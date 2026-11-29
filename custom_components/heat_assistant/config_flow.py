@@ -1,4 +1,4 @@
-"""Config flow for Heat Assistant."""
+"""Config flow for Climate Assistant."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ class HeatAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                title="Heat Assistant", data={}, options=_to_options(user_input)
+                title="Climate Assistant", data={}, options=_to_options(user_input)
             )
         all_climate = self.hass.states.async_entity_ids("climate")
         return self.async_show_form(

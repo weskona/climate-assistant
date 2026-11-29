@@ -1,9 +1,9 @@
-"""Constants for Heat Assistant."""
+"""Constants for Climate Assistant."""
 
 from __future__ import annotations
 
 DOMAIN = "heat_assistant"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -21,7 +21,7 @@ DEFAULT_PROFILES: dict[str, float] = {
 
 PANEL_URL_PATH = "heat-assistant"
 PANEL_COMPONENT = "heat-assistant-panel"
-PANEL_TITLE = "Heat Assistant"
+PANEL_TITLE = "Climate Assistant"
 PANEL_ICON = "mdi:radiator"
 STATIC_URL = f"/{DOMAIN}_static"
 

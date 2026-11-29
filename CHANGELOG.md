@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+### Changed
+- The project is now called **Climate Assistant** (repository `climate-assistant`): panel title,
+  integration name, texts, translations and documentation. Repository links in `manifest.json` and the
+  changelog point to the new name.
+- The internal name is unchanged (`heat_assistant` domain, services, WebSocket commands, the
+  `heat_assistant_event` event, the `/heat-assistant` panel URL and the `custom_components/heat_assistant`
+  folder), so existing installations keep working without any migration. An existing entry keeps its old
+  title "Heat Assistant" until it is renamed under Settings → Devices & services.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
@@ -99,8 +110,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/weskona/heat-assistant/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/weskona/heat-assistant/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/weskona/heat-assistant/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/weskona/heat-assistant/releases/tag/v0.1.0
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/weskona/climate-assistant/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/weskona/climate-assistant/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/weskona/climate-assistant/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/weskona/climate-assistant/releases/tag/v0.1.0

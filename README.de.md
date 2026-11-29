@@ -1,4 +1,4 @@
-# Heat Assistant (Deutsch)
+# Climate Assistant (Deutsch)
 
 Home-Assistant-Integration mit eigenem Seitenleisten-Panel zur zentralen Steuerung von
 Heizkörperthermostaten (TRV), Klimaanlagen und beliebigen `climate`-Entitäten.
@@ -29,7 +29,9 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 
 ## Installation (HACS)
 1. HACS → Benutzerdefinierte Repositories → Repository als *Integration* hinzufügen
-2. „Heat Assistant“ installieren, Home Assistant neu starten
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Heat Assistant**
+2. „Climate Assistant“ installieren, Home Assistant neu starten
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**
 
 Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
+
+Hinweis: Das Projekt heißt Climate Assistant. Der interne Name der Integration bleibt aus Kompatibilitätsgründen `heat_assistant` (Ordner, Dienste, Ereignis, Panel-URL).

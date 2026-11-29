@@ -1,4 +1,4 @@
-# Heat Assistant
+# Climate Assistant
 
 Home Assistant integration with its own sidebar panel for central control of radiator
 thermostats (TRVs), air conditioners and any other `climate` entity.
@@ -20,7 +20,7 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 - Services `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations
 
 ## How it works
-Heat Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
+Climate Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
 what that requires:
 
 - **Window open:** after the open delay the device is set to the window-open temperature, or switched off
@@ -57,8 +57,8 @@ what that requires:
 
 ## Installation (HACS)
 1. HACS → Custom repositories → add this repository as *Integration*
-2. Install "Heat Assistant" and restart Home Assistant
-3. Settings → Devices & services → Add integration → **Heat Assistant**
+2. Install "Climate Assistant" and restart Home Assistant
+3. Settings → Devices & services → Add integration → **Climate Assistant**
 
 Manual: copy `custom_components/heat_assistant` to `<config>/custom_components/`.
 
@@ -73,6 +73,11 @@ data:
 Bump `version` in `manifest.json` and `VERSION` in `const.py`, and add a `## [x.y.z] - date`
 section to [CHANGELOG.md](CHANGELOG.md). When the pull request is merged and CI is green,
 a tag `vx.y.z` and a GitHub release (with the changelog section as notes) are created automatically.
+
+## Naming
+The project is called Climate Assistant. For compatibility the integration's internal name stays
+`heat_assistant` (folder `custom_components/heat_assistant`, services `heat_assistant.*`, event
+`heat_assistant_event`, panel URL `/heat-assistant`).
 
 ## Credits
 The panel design is inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard). The bundled font [Outfit](https://github.com/Outfitio/Outfit-Fonts) is licensed under the SIL Open Font License 1.1 (see `custom_components/heat_assistant/frontend/fonts/OFL.txt`).

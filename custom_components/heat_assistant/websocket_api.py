@@ -1,4 +1,4 @@
-"""Websocket API used by the Heat Assistant panel."""
+"""Websocket API used by the Climate Assistant panel."""
 
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
     """Save the configuration (admin only). Omitted keys are left unchanged."""
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     entry = entries[0]
     options = dict(entry.options)
@@ -215,7 +215,7 @@ def ws_subscribe_state(hass: HomeAssistant, connection, msg) -> None:
     """Push the managed state (desired target, window, external sensor) on every change."""
     manager = _manager(hass)
     if manager is None:
-        connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
 
     @callback
@@ -233,7 +233,7 @@ def ws_subscribe_log(hass: HomeAssistant, connection, msg) -> None:
     """Send the activity log history, then every new entry as it happens."""
     manager = _manager(hass)
     if manager is None:
-        connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
 
     @callback

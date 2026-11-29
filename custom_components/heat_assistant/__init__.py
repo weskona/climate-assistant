@@ -1,4 +1,4 @@
-"""Heat Assistant: central panel for controlling climate entities."""
+"""Climate Assistant: central panel for controlling climate entities."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def _targets(manager: HeatManager, call: ServiceCall) -> list[str]:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Heat Assistant."""
+    """Set up Climate Assistant."""
     manager = HeatManager(hass, entry)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = manager
 
@@ -118,7 +118,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload Heat Assistant."""
+    """Unload Climate Assistant."""
     for service in (
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
