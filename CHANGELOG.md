@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-11-29
+
+### Changed
+- The "All devices…" menu in the overview (apply a profile or a mode to all or all filtered devices) is a menu in the
+  panel's own dark design instead of the browser's drop-down list: grouped into Profile and Mode with the temperature
+  of each profile, closes after a choice, with Escape or with a click outside.
+
 ## [0.20.0] - 2026-11-29
 
 ### Added
