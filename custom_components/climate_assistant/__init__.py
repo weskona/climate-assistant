@@ -20,6 +20,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     ATTR_ENABLED,
+    PLATFORMS,
     ATTR_PROFILE,
     DOMAIN,
     PANEL_COMPONENT,
@@ -117,6 +118,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async_register_websocket(hass)
     await _async_register_panel(hass)
     await manager.async_start()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     async def _options_updated(hass: HomeAssistant, updated: ConfigEntry) -> None:
         await manager.async_reconfigure()
@@ -138,6 +140,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.components import frontend
 
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
     await manager.async_stop()
     return True

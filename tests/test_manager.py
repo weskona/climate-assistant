@@ -850,3 +850,74 @@ async def test_read_only_vacation_entity_cannot_be_switched_from_here(hass, make
     assert manager.snapshot()["vacation_controllable"] is False
     with pytest.raises(ServiceValidationError):
         await manager.async_set_vacation(True)
+
+
+# ------------------------------------------------------------------- sensors
+async def test_room_temperature_averages_the_devices_of_the_area(hass, make_manager):
+    trvs, _windows, _other, living = _living_room(hass)
+    trv_state(hass, "heat", target=21, cur=20.0, entity_id=trvs[0])
+    trv_state(hass, "heat", target=21, cur=22.0, entity_id=trvs[1])
+    manager = await make_manager(_no_delay(*trvs))
+    assert manager.areas() == [living.id]
+    assert manager.area_temperature(living.id) == 21.0
+    assert manager.area_temperature("nowhere") is None
+    assert manager.house_temperature() == (21.0, 0)
+
+
+async def test_room_temperature_prefers_the_external_sensor(hass, make_manager):
+    trvs, _windows, _other, living = _living_room(hass)
+    trv_state(hass, "heat", target=21, cur=25.0, entity_id=trvs[0])
+    trv_state(hass, "heat", target=21, cur=25.0, entity_id=trvs[1])
+    hass.states.async_set(EXT, "19.0")
+    options = _no_delay(*trvs)
+    options["devices"][trvs[0]]["temp_sensor"] = EXT
+    manager = await make_manager(options)
+    assert manager.area_temperature(living.id) == 22.0  # (19 from the sensor + 25) / 2
+
+
+async def test_sensor_entities_report_house_and_room(hass, make_manager):
+    from types import SimpleNamespace
+
+    from custom_components.climate_assistant.sensor import HouseTemperatureSensor, RoomTemperatureSensor
+
+    trvs, _windows, _other, living = _living_room(hass)
+    trv_state(hass, "heat", target=21, cur=20.0, entity_id=trvs[0])
+    trv_state(hass, "heat", target=21, cur=22.0, entity_id=trvs[1])
+    manager = await make_manager(_no_delay(*trvs))
+    entry = SimpleNamespace(entry_id="abc")
+    house, room = HouseTemperatureSensor(manager, entry), RoomTemperatureSensor(manager, entry, living.id)
+    assert house.native_value == 21.0 and house.extra_state_attributes == {"devices": 2, "heating": 0}
+    assert room.native_value == 21.0 and room.available is True
+    assert room._attr_translation_placeholders == {"area": "Wohnzimmer"}
+    assert house.unique_id == "abc_house_temperature" and room.unique_id == f"abc_area_{living.id}"
+    hass.states.async_remove(trvs[0])
+    hass.states.async_remove(trvs[1])
+    assert room.native_value is None and room.available is False
+    assert house.native_value is None
+
+
+async def test_sensor_platform_adds_rooms_that_appear_later(hass, make_manager):
+    from types import SimpleNamespace
+
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.climate_assistant import sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    registry = er.async_get(hass)
+    trv = registry.async_get_or_create("climate", "test", "k1", suggested_object_id="kitchen_trv").entity_id
+    trv_state(hass, "heat", target=21, cur=20.0, entity_id=trv)
+    manager = await make_manager(_no_delay(trv))
+    added, unloads = [], []
+    entry = SimpleNamespace(entry_id="abc", async_on_unload=unloads.append)
+    hass.data[DOMAIN] = {"abc": manager}
+    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor"]  # no room yet
+    area = ar.async_get(hass).async_create("Küche")
+    registry.async_update_entity(trv, area_id=area.id)
+    await hass.async_block_till_done()
+    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "RoomTemperatureSensor"]
+    manager._notify()  # a second change does not add the room twice
+    assert len(added) == 2
+    assert len(unloads) == 1

@@ -61,6 +61,10 @@ what that requires:
 The overview shows the average temperature of all devices together with a graph of the last 24 hours. The values are
 recorded by the integration itself every 5 minutes, so no recorder history is needed.
 
+## Sensors
+The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
+that contains managed devices (e.g. "Living room temperature"). Use them in automations, dashboards and statistics.
+
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
 temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, optionally driven by an existing entity (settings), and **summer mode**

@@ -36,6 +36,10 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 Die Übersicht zeigt die Durchschnittstemperatur aller Geräte mit einem Graphen der letzten 24 Stunden. Die Werte zeichnet
 die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht benötigt.
 
+## Sensoren
+Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
+Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“). Nutze sie in Automationen, Dashboards und Statistiken.
+
 ## Modi
 Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpläne, Fensterlogik und
 Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der

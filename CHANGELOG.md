@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.13.0] - 2026-11-29
 
 ### Added
+- Temperature sensors for automations, dashboards and the long-term statistics of Home Assistant: **House temperature**
+  (average of all managed devices; attributes `devices` and `heating`) and one **<Area> temperature** sensor for every
+  area that contains managed devices. Rooms that appear later get their sensor automatically, a renamed area renames
+  its sensor, and a thermostat's external temperature sensor is used if one is assigned. All sensors belong to the
+  "Climate Assistant" service device.
 - Vacation mode can follow an existing entity (`input_boolean`, `switch`, `binary_sensor` or `schedule`), just like
   summer mode: choose it in the settings. Switches and input booleans can still be toggled from the panel (the entity
   is switched); read-only entities disable the button. Without an entity the button in the panel works as before.

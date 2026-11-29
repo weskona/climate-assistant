@@ -997,20 +997,37 @@ class ClimateManager:
         self._notify()
 
     # --------------------------------------------------------------- history
+    def _current_temperature(self, entity_id: str) -> float | None:
+        """Measured temperature of a device: the external sensor if there is one, else the thermostat's own."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        ext = self.ext_temp(entity_id)
+        current = ext if ext is not None else state.attributes.get("current_temperature")
+        if isinstance(current, (int, float)) and not isinstance(current, bool):
+            return float(current)
+        return None
+
     def house_temperature(self) -> tuple[float, int] | None:
         """Average current temperature of all managed devices and how many of them are heating."""
-        values, heating = [], 0
-        for entity_id in self.entities:
-            state = self.hass.states.get(entity_id)
-            if state is None:
-                continue
-            ext = self.ext_temp(entity_id)
-            current = ext if ext is not None else state.attributes.get("current_temperature")
-            if isinstance(current, (int, float)) and not isinstance(current, bool):
-                values.append(float(current))
-            if state.attributes.get("hvac_action") == "heating":
-                heating += 1
+        values = [v for v in (self._current_temperature(e) for e in self.entities) if v is not None]
+        heating = sum(
+            1 for e in self.entities
+            if (state := self.hass.states.get(e)) is not None and state.attributes.get("hvac_action") == "heating"
+        )
         return (round(sum(values) / len(values), 2), heating) if values else None
+
+    def areas(self) -> list[str]:
+        """Areas that contain at least one managed device."""
+        return sorted({area for entity_id, area in self._entity_area.items() if entity_id in self.entities})
+
+    def area_temperature(self, area_id: str) -> float | None:
+        """Average current temperature of the managed devices in an area."""
+        values = [
+            v for e, a in self._entity_area.items()
+            if a == area_id and e in self.entities and (v := self._current_temperature(e)) is not None
+        ]
+        return round(sum(values) / len(values), 2) if values else None
 
     def _sample_history(self, force: bool = False) -> None:
         """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
