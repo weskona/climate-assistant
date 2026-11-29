@@ -11,7 +11,7 @@ const I18N = {
     coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
     cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
     cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "Wert des Handy-Kompasses eintragen, z. B. „225“, „225° SW“ oder „Südwest“: Handy flach an die Scheibe halten, die Oberkante zeigt nach draußen. (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; Leer = keine Beschattung.) Der Kompass zeigt oft Magnetisch-Nord, ein Unterschied von wenigen Grad spielt hier keine Rolle.", cvDirectionBad: "Ungültige Richtung",
-    cvRange: "Sonnenbereich ± zur Fensterrichtung", cvElevation: "Mindest-Sonnenhöhe", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
+    cvRange: "Azimut ± zur Fensterrichtung", cvElevation: "Elevation mindestens", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
     cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
     cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
     cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
@@ -43,9 +43,9 @@ const I18N = {
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
     filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
-    diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagSun: "Sonne",
+    diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagEl: "Elevation",
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
-    cvAngleHint: "Sonnenbereich: wie weit die Sonne seitlich von der Fensterrichtung abweichen darf, damit beschattet wird (45° = ein Fächer von 90° vor dem Fenster, der gelbe Bereich in der Grafik). Mindest-Sonnenhöhe: wie hoch die Sonne über dem Horizont stehen muss.",
+    cvAngleHint: "Azimut: die Himmelsrichtung der Sonne (Kompasswinkel). Die Sonne darf bis zu ± so weit von der Fensterrichtung abweichen, damit beschattet wird (45° = ein Fächer von 90° vor dem Fenster, der gelbe Bereich in der Draufsicht). Elevation: die Höhe der Sonne über dem Horizont; sie muss mindestens so hoch stehen (Seitenansicht).",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -126,7 +126,7 @@ const I18N = {
     coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
     cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
     cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "Enter the value of your phone compass, e.g. “225”, “225° SW” or “southwest”: hold the phone flat against the glass with its top edge pointing outside. (0 = north, 90 = east, 180 = south, 270 = west; empty = no shading.) The compass often shows magnetic north; a few degrees of difference do not matter here.", cvDirectionBad: "Invalid direction",
-    cvRange: "Sun range ± from the window direction", cvElevation: "Minimum sun height", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
+    cvRange: "Azimuth ± from the window direction", cvElevation: "Elevation at least", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
     cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
     cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
     cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
@@ -158,9 +158,9 @@ const I18N = {
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
     filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
-    diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagSun: "Sun",
+    diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagEl: "Elevation",
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
-    cvAngleHint: "Sun range: how far the sun may be to either side of the window direction for shading (45° = a fan of 90° in front of the window, the yellow area in the diagram). Minimum sun height: how high the sun has to be above the horizon.",
+    cvAngleHint: "Azimuth: the compass direction of the sun. The sun may deviate by up to ± this much from the window direction for shading (45° = a fan of 90° in front of the window, the yellow area in the top view). Elevation: the height of the sun above the horizon; it has to be at least this high (side view).",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -1503,8 +1503,8 @@ class ClimateAssistantPanel extends HTMLElement {
       <path class="sun" d="M${ox} ${oy}L${ex} ${ey}A${len} ${len} 0 0 0 ${ox} ${oy - len}Z"/>
       <line class="dir" x1="${ox}" y1="${oy}" x2="${ex}" y2="${ey}" stroke-dasharray="4 3"/>
       <rect class="house" x="${ox - 14}" y="${oy - 74}" width="14" height="74"/><line class="win" x1="${ox}" y1="${oy - 62}" x2="${ox}" y2="${oy - 22}"/>
-      <text x="${ox + 22}" y="${oy - 4}">${el}°</text><text x="${ox + len - 8}" y="${oy + 16}" text-anchor="middle">${this.t("diagSun")}</text>`;
-    const caption = has ? `${this.t("diagWindow")} ${azimuth}° (${this._compassName(azimuth)}) · ${this.t("diagSun")} ± ${rg}° · ≥ ${el}°` : this.t("diagNone");
+      <text x="${ox + 22}" y="${oy - 4}">${el}°</text><text x="${ox + len - 8}" y="${oy + 16}" text-anchor="middle">${this.t("diagEl")}</text>`;
+    const caption = has ? `${this.t("diagWindow")} ${azimuth}° (${this._compassName(azimuth)}) · ${this.t("diagAz")} ± ${rg}° · ${this.t("diagEl")} ≥ ${el}°` : this.t("diagNone");
     return `<svg viewBox="0 0 330 168" role="img" aria-label="${esc(caption)}"><title>${esc(caption)}</title>
       <text x="4" y="12" class="cap">${this.t("diagTop")}</text><text x="${ox - 18}" y="12" class="cap">${this.t("diagSide")}</text>${top}${side}</svg>
       <div class="cap2">${esc(caption)}</div>`;

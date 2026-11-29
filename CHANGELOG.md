@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   direction as "225° SW", the sun range as "45°" and the minimum sun height as "10°" (input with or without the sign
   and with comma or point is understood; out-of-range values are limited). The same goes for the other fields of the
   shading block and for all positions: "40 % auf" (or "% zu"), "23.5 °C".
-- Clearer names: "Sun range ± from the window direction" and "Minimum sun height", with a short explanation below
-  the diagram.
+- Clearer names with the technical terms: "Azimuth ± from the window direction" and "Elevation at least", with a
+  short explanation below the diagram (azimuth = compass direction, elevation = height above the horizon).
 
 ## [0.23.0] - 2026-11-29
 
