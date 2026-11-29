@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-29
+
+### Added
+- A **binary sensor for every schedule** (heating and shutters): on while the schedule is inside one of its time
+  windows, off otherwise and while the schedule is disabled. Like the schedule helpers of Home Assistant it has the
+  attribute `next_event` (when the state changes next, looking up to a week ahead), plus `kind`, `enabled`, `devices`,
+  `entities` and `windows`. Shutter schedules respect workdays and free days (Workday sensor). New schedules get their
+  sensor automatically, a renamed schedule renames it, and a deleted schedule removes it.
+
 ## [0.21.0] - 2026-11-29
 
 ### Added

@@ -126,6 +126,11 @@
       "closed_covers": {
         "name": "Geschlossene Rollläden"
       }
+    },
+    "binary_sensor": {
+      "schedule": {
+        "name": "Zeitplan {name}"
+      }
     }
   }
 }
