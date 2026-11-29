@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "heat_assistant"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -28,6 +28,8 @@ STATIC_URL = f"/{DOMAIN}_static"
 SERVICE_SET_TEMPERATURE = "set_temperature"
 SERVICE_SET_HVAC_MODE = "set_hvac_mode"
 SERVICE_APPLY_PROFILE = "apply_profile"
+SERVICE_SET_VACATION = "set_vacation"
+ATTR_ENABLED = "enabled"
 
 ATTR_PROFILE = "profile"
 
@@ -42,12 +44,22 @@ DEV_CLOSE_DELAY = "window_close_delay"
 DEFAULT_OPEN_DELAY = 30  # seconds a window must be open before the TRV is paused
 DEFAULT_CLOSE_DELAY = 60  # seconds a window must be closed before the TRV resumes
 
-# Schedule entry keys
-ENTRY_DAYS = "days"  # 0 = Monday ... 6 = Sunday
-ENTRY_TIME = "time"  # "HH:MM"
-ENTRY_TEMPERATURE = "temperature"
-ENTRY_PROFILE = "profile"
-ENTRY_MODE = "mode"
+# Heating plan temperatures: global defaults live in options[CONF_PLAN],
+# every device can override them in CONF_DEVICES[entity_id].
+CONF_PLAN = "plan"
+PLAN_TARGET = "target"  # while a heating schedule is active
+PLAN_SETBACK = "setback"  # while no heating schedule is active
+PLAN_WINDOW = "window"  # while a window is open; unset = switch the device off
+DEFAULT_PLAN: dict[str, float] = {PLAN_TARGET: 21.0, PLAN_SETBACK: 17.0}
+DEV_TARGET_TEMP = "target_temp"
+DEV_SETBACK_TEMP = "setback_temp"
+DEV_WINDOW_TEMP = "window_temp"
+DEV_PREHEAT = "preheat_minutes"  # start heating this long before a schedule window begins
+
+# Schedule entry keys: a time window in which the schedule is active
+ENTRY_DAYS = "days"  # 0 = Monday ... 6 = Sunday; the window starts on these days
+ENTRY_START = "start"  # "HH:MM"
+ENTRY_END = "end"  # "HH:MM"; an end before the start continues past midnight
 
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.state"

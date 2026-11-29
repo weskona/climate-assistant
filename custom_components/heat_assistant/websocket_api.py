@@ -13,19 +13,26 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     CONF_DEVICES,
     CONF_ENTITIES,
+    CONF_PLAN,
     CONF_PROFILES,
     CONF_SCHEDULES,
+    DEFAULT_PLAN,
     DEFAULT_PROFILES,
     DEV_CLOSE_DELAY,
     DEV_OPEN_DELAY,
+    DEV_PREHEAT,
+    DEV_SETBACK_TEMP,
+    DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
     DEV_WINDOW_SENSORS,
+    DEV_WINDOW_TEMP,
     DOMAIN,
     ENTRY_DAYS,
-    ENTRY_MODE,
-    ENTRY_PROFILE,
-    ENTRY_TEMPERATURE,
-    ENTRY_TIME,
+    ENTRY_END,
+    ENTRY_START,
+    PLAN_SETBACK,
+    PLAN_TARGET,
+    PLAN_WINDOW,
     PROFILES,
 )
 from .manager import HeatManager
@@ -54,6 +61,7 @@ def _config(manager: HeatManager) -> dict[str, Any]:
     return {
         "entities": options.get(CONF_ENTITIES, []),
         "profiles": manager.profiles(),
+        "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
     }
@@ -67,7 +75,13 @@ def ws_get_config(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_result(
             msg["id"],
-            {"entities": [], "profiles": DEFAULT_PROFILES, "devices": {}, "schedules": []},
+            {
+                "entities": [],
+                "profiles": DEFAULT_PROFILES,
+                "plan": DEFAULT_PLAN,
+                "devices": {},
+                "schedules": [],
+            },
         )
         return
     connection.send_result(msg["id"], _config(manager))
@@ -103,22 +117,26 @@ def _time(value):
 
 _TEMP = vol.All(vol.Coerce(float), vol.Range(min=5, max=35))
 
+_OPT_TEMP = vol.Any(None, "", _TEMP)
+
 _DEVICE = vol.Schema(
     {
         vol.Optional(DEV_WINDOW_SENSORS, default=list): [_domain_id("binary_sensor")],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional(DEV_CLOSE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
+        vol.Optional(DEV_TARGET_TEMP): _OPT_TEMP,
+        vol.Optional(DEV_SETBACK_TEMP): _OPT_TEMP,
+        vol.Optional(DEV_WINDOW_TEMP): _OPT_TEMP,
+        vol.Optional(DEV_PREHEAT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=480))),
     }
 )
 
 _ENTRY = vol.Schema(
     {
         vol.Required(ENTRY_DAYS): [vol.All(int, vol.Range(min=0, max=6))],
-        vol.Required(ENTRY_TIME): _time,
-        vol.Optional(ENTRY_TEMPERATURE): vol.Any(None, _TEMP),
-        vol.Optional(ENTRY_PROFILE): vol.Any(None, "", vol.In(PROFILES)),
-        vol.Optional(ENTRY_MODE): vol.Any(None, "", cv.string),
+        vol.Required(ENTRY_START): _time,
+        vol.Required(ENTRY_END): _time,
     }
 )
 
@@ -129,6 +147,14 @@ _SCHEDULE = vol.Schema(
         vol.Optional("enabled", default=True): cv.boolean,
         vol.Required("entities"): [_climate_id],
         vol.Required("entries"): [_ENTRY],
+    }
+)
+
+_PLAN = vol.Schema(
+    {
+        vol.Required(PLAN_TARGET): _TEMP,
+        vol.Required(PLAN_SETBACK): _TEMP,
+        vol.Optional(PLAN_WINDOW): _OPT_TEMP,
     }
 )
 
@@ -144,6 +170,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Required("type"): f"{DOMAIN}/set_config",
         vol.Required("entities"): [_climate_id],
         vol.Required("profiles"): vol.Schema({vol.In(PROFILES): _TEMP}),
+        vol.Optional("plan"): _PLAN,
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
     }
@@ -160,6 +187,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
     entities = list(dict.fromkeys(msg["entities"]))
     options[CONF_ENTITIES] = entities
     options[CONF_PROFILES] = {**DEFAULT_PROFILES, **msg["profiles"]}
+    if "plan" in msg:
+        options[CONF_PLAN] = _clean(msg["plan"])
     if "devices" in msg:
         options[CONF_DEVICES] = {
             eid: _clean(cfg) for eid, cfg in msg["devices"].items() if eid in entities

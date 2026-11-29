@@ -37,20 +37,27 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_DEVICES,
     CONF_ENTITIES,
+    CONF_PLAN,
     CONF_PROFILES,
     CONF_SCHEDULES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
+    DEFAULT_PLAN,
     DEFAULT_PROFILES,
     DEV_CLOSE_DELAY,
     DEV_OPEN_DELAY,
+    DEV_PREHEAT,
+    DEV_SETBACK_TEMP,
+    DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
     DEV_WINDOW_SENSORS,
+    DEV_WINDOW_TEMP,
     ENTRY_DAYS,
-    ENTRY_MODE,
-    ENTRY_PROFILE,
-    ENTRY_TEMPERATURE,
-    ENTRY_TIME,
+    ENTRY_END,
+    ENTRY_START,
+    PLAN_SETBACK,
+    PLAN_TARGET,
+    PLAN_WINDOW,
     STORAGE_KEY,
     STORAGE_VERSION,
 )
@@ -60,6 +67,7 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
+_WEEK = 7 * 24 * 60  # minutes
 
 
 class HeatManager:
@@ -69,7 +77,7 @@ class HeatManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False}
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._listeners: list[Callable[[], None]] = []
@@ -95,6 +103,47 @@ class HeatManager:
     def profiles(self) -> dict[str, float]:
         return {**DEFAULT_PROFILES, **self.options.get(CONF_PROFILES, {})}
 
+    _PLAN_DEVICE_KEYS = {
+        PLAN_TARGET: DEV_TARGET_TEMP,
+        PLAN_SETBACK: DEV_SETBACK_TEMP,
+        PLAN_WINDOW: DEV_WINDOW_TEMP,
+    }
+
+    def plan_temp(self, entity_id: str, kind: str) -> float | None:
+        """Temperature for ``kind`` (target/setback/window): device override, else global."""
+        value = self.device_cfg(entity_id).get(self._PLAN_DEVICE_KEYS[kind])
+        if value is None:
+            value = self.options.get(CONF_PLAN, {}).get(kind, DEFAULT_PLAN.get(kind))
+        return None if value is None else float(value)
+
+    @property
+    def vacation(self) -> bool:
+        return bool(self._data.get("vacation"))
+
+    async def async_set_vacation(self, enabled: bool) -> None:
+        """Vacation mode: every device holds its setback temperature, schedules are paused."""
+        if enabled == self.vacation:
+            return
+        self._data["vacation"] = enabled
+        for entity_id in self.entities:
+            dev = self._dev(entity_id)
+            if enabled:
+                dev["vacation_prev"] = dev.get("target")
+                setback = self.plan_temp(entity_id, PLAN_SETBACK)
+                if setback is not None:
+                    dev["target"] = setback
+            else:
+                prev = dev.pop("vacation_prev", None)
+                if prev is not None:
+                    dev["target"] = prev
+        self._data["applied"].clear()
+        self._save()
+        for entity_id in self.entities:
+            await self._async_apply(entity_id)
+        if not enabled:
+            await self._async_run_schedules()  # schedule devices go back to their plan
+        self._notify()
+
     # --------------------------------------------------------------- lifecycle
     async def async_start(self) -> None:
         stored = await self._store.async_load()
@@ -102,6 +151,7 @@ class HeatManager:
             self._data = {
                 "devices": stored.get("devices", {}),
                 "applied": stored.get("applied", {}),
+                "vacation": bool(stored.get("vacation", False)),
             }
         self._subscribe()
         self._unsubs.append(
@@ -139,6 +189,7 @@ class HeatManager:
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
         self._resubscribe_state()
+        self._data["applied"].clear()  # settings changed: re-apply the current plan state
         if self._started:
             for entity_id in self.entities:
                 self._init_desired(entity_id)
@@ -295,7 +346,15 @@ class HeatManager:
         if state is None or state.state in _UNKNOWN:
             return  # enforced once the device is back (see _async_state_event)
         modes = state.attributes.get("hvac_modes") or []
-        if HVACMode.OFF in modes:
+        window_temp = self.plan_temp(entity_id, PLAN_WINDOW)
+        mode = dev.get("mode")
+        if window_temp is not None and mode != HVACMode.OFF:
+            if mode and mode != state.state and mode in modes:
+                await self._call(entity_id, SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: mode})
+            window_temp = self._clamp(window_temp, state)
+            if state.attributes.get(ATTR_TEMPERATURE) != window_temp:
+                await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: window_temp})
+        elif HVACMode.OFF in modes:
             if state.state != HVACMode.OFF:
                 await self._call(entity_id, SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: HVACMode.OFF})
         else:
@@ -322,6 +381,15 @@ class HeatManager:
         except ValueError:
             return None
 
+    @staticmethod
+    def _clamp(value: float, state) -> float:
+        low, high = state.attributes.get(ATTR_MIN_TEMP), state.attributes.get(ATTR_MAX_TEMP)
+        if low is not None:
+            value = max(float(low), value)
+        if high is not None:
+            value = min(float(high), value)
+        return value
+
     def _setpoint(self, entity_id: str, target: float, state) -> float:
         """Setpoint sent to the TRV, shifted so it regulates on the external sensor."""
         value = target
@@ -330,13 +398,7 @@ class HeatManager:
         if ext is not None and isinstance(cur, (int, float)):
             value = target + (float(cur) - ext)
         step = float(state.attributes.get("target_temp_step") or 0.5)
-        value = round(value / step) * step
-        low, high = state.attributes.get(ATTR_MIN_TEMP), state.attributes.get(ATTR_MAX_TEMP)
-        if low is not None:
-            value = max(float(low), value)
-        if high is not None:
-            value = min(float(high), value)
-        return round(value, 2)
+        return round(self._clamp(round(value / step) * step, state), 2)
 
     async def _async_apply(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
@@ -454,60 +516,78 @@ class HeatManager:
         self._notify()
 
     @staticmethod
-    def _occurrence(entry: dict[str, Any], now: datetime) -> datetime | None:
-        """Latest time at or before ``now`` when ``entry`` fired."""
+    def _minutes(value: str) -> int | None:
         try:
-            hour, minute = (int(p) for p in entry[ENTRY_TIME].split(":")[:2])
-        except (KeyError, ValueError):
+            hour, minute = (int(p) for p in str(value).split(":")[:2])
+        except ValueError:
             return None
-        for back in range(8):
-            day = now - timedelta(days=back)
-            if day.weekday() not in entry.get(ENTRY_DAYS, []):
-                continue
-            ts = day.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            if ts <= now:
-                return ts
-        return None
+        return hour * 60 + minute
+
+    @classmethod
+    def _entry_active(cls, entry: dict[str, Any], now: datetime, preheat: int = 0) -> bool:
+        """True if ``now`` lies in the window of ``entry`` (starting ``preheat`` min early)."""
+        start = cls._minutes(entry.get(ENTRY_START, ""))
+        end = cls._minutes(entry.get(ENTRY_END, ""))
+        if start is None or end is None:
+            return False
+        length = (end - start) % (24 * 60) or 24 * 60  # end <= start continues past midnight
+        position = now.weekday() * 24 * 60 + now.hour * 60 + now.minute
+        for day in entry.get(ENTRY_DAYS, []):
+            begin = day * 24 * 60 + start - preheat
+            for shift in (-_WEEK, 0, _WEEK):  # windows wrap around the end of the week
+                if begin + shift <= position < begin + shift + preheat + length:
+                    return True
+        return False
+
+    def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
+        return [
+            sc
+            for sc in self.options.get(CONF_SCHEDULES, [])
+            if sc.get("enabled", True) and entity_id in sc.get("entities", [])
+        ]
+
+    def plan_active(self, entity_id: str, now: datetime | None = None) -> bool | None:
+        """True/False if a heating schedule applies to the device, None if it has none."""
+        schedules = self._schedules_for(entity_id)
+        if not schedules:
+            return None
+        now = now or dt_util.now()
+        preheat = int(self.device_cfg(entity_id).get(DEV_PREHEAT, 0) or 0)
+        return any(
+            self._entry_active(entry, now, preheat)
+            for schedule in schedules
+            for entry in schedule.get("entries", [])
+        )
 
     async def _async_run_schedules(self) -> None:
+        """Switch devices between target and setback temperature when the plan changes."""
+        if self.vacation:
+            return
         now = dt_util.now()
         for entity_id in self.entities:
-            best: tuple[datetime, str, dict[str, Any]] | None = None
-            for schedule in self.options.get(CONF_SCHEDULES, []):
-                if not schedule.get("enabled", True) or entity_id not in schedule.get("entities", []):
-                    continue
-                for entry in schedule.get("entries", []):
-                    ts = self._occurrence(entry, now)
-                    if ts is not None and (best is None or ts > best[0]):
-                        best = (ts, f"{schedule.get('id')}|{ts.isoformat()}", entry)
-            if best is None:
+            active = self.plan_active(entity_id, now)
+            if active is None:
                 continue
-            _ts, key, entry = best
+            key = "active" if active else "inactive"
             applied = self._data["applied"]
             if applied.get(entity_id) == key:
-                continue
+                continue  # already applied; manual changes stay until the next change
             applied[entity_id] = key
-            dev = self._dev(entity_id)
-            if entry.get(ENTRY_PROFILE) in self.profiles():
-                dev["target"] = float(self.profiles()[entry[ENTRY_PROFILE]])
-            elif entry.get(ENTRY_TEMPERATURE) is not None:
-                dev["target"] = float(entry[ENTRY_TEMPERATURE])
-            if entry.get(ENTRY_MODE):
-                dev["mode"] = entry[ENTRY_MODE]
-            elif dev.get("mode") == HVACMode.OFF and entry.get(ENTRY_TEMPERATURE) is not None:
-                dev["mode"] = HVACMode.HEAT
+            temperature = self.plan_temp(entity_id, PLAN_TARGET if active else PLAN_SETBACK)
+            if temperature is not None:
+                self._dev(entity_id)["target"] = temperature
             self._save()
             await self._async_apply(entity_id)
 
     # --------------------------------------------------------------- snapshot
-    def snapshot(self) -> list[dict[str, Any]]:
-        result = []
+    def snapshot(self) -> dict[str, Any]:
+        devices = []
         for entity_id in self.entities:
             dev = self._data["devices"].get(entity_id, {})
             state = self.hass.states.get(entity_id)
             ext = self.ext_temp(entity_id)
             trv = state.attributes.get("current_temperature") if state else None
-            result.append(
+            devices.append(
                 {
                     "entity_id": entity_id,
                     "target": dev.get("target"),
@@ -516,6 +596,7 @@ class HeatManager:
                     "window_open": self.window_open(entity_id),
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,
+                    "plan_active": self.plan_active(entity_id),
                 }
             )
-        return result
+        return {"devices": devices, "vacation": self.vacation}

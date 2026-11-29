@@ -7,7 +7,9 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 ## Funktionen
 - Panel mit allen Geräten: Solltemperatur per +/-, Betriebsart, Presets
 - Sammelaktionen: Profile **Komfort / Eco / Abwesend**, alle aus, alle heizen
-- **Heizpläne:** Wochenzeitpunkte mit Temperatur, Profil oder „Aus“, pro Gerät
+- **Heizpläne:** Wochen-Zeitfenster; Zieltemperatur innerhalb, Absenktemperatur außerhalb, optional mit Vorheizen
+- **Urlaubsmodus:** alle Geräte halten die Absenktemperatur
+- **Temperaturen:** Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), global und pro Gerät einstellbar
 - **Fensterkontakte:** ein oder mehrere Kontakte je Thermostat; Fenster auf → Thermostat aus,
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
 - **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft

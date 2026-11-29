@@ -81,6 +81,16 @@
           "description": "Profil."
         }
       }
+    },
+    "set_vacation": {
+      "name": "Urlaubsmodus setzen",
+      "description": "Der Urlaubsmodus hält alle verwalteten Geräte auf der Absenktemperatur und pausiert die Heizpläne.",
+      "fields": {
+        "enabled": {
+          "name": "Aktiv",
+          "description": "Urlaubsmodus ein- oder ausschalten."
+        }
+      }
     }
   }
 }

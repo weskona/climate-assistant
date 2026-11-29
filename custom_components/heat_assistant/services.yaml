@@ -38,3 +38,9 @@ apply_profile:
         select:
           translation_key: profile
           options: ["comfort", "eco", "away"]
+set_vacation:
+  fields:
+    enabled:
+      required: true
+      selector:
+        boolean:

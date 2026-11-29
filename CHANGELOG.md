@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
+### Added
+- Heating plan temperatures: a **target temperature** while a heating schedule is active, a
+  **setback temperature** while it is inactive, and a **window-open temperature** (empty = switch
+  the device off). Defaults are set in the Profiles tab, every device can override them.
+- Preheating: per device, heating starts a configurable number of minutes before a schedule window.
+- Vacation mode: a button in the panel and the service `heat_assistant.set_vacation` hold every
+  device at its setback temperature and pause the schedules; the previous targets are restored when
+  it is switched off. The state is persisted across restarts.
+- The panel shows whether the plan is active or inactive on each card.
+
+### Changed
+- **Breaking:** heating schedules are now time windows (days, start, end; an end before the start
+  continues past midnight) instead of time slots with a temperature. Schedules created with 0.3.0
+  are converted to windows from their old time to 22:00 and should be checked.
+- Saving the settings re-applies the current plan state to all devices.
+- The WebSocket state subscription now delivers `{devices, vacation}`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
@@ -70,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/weskona/heat-assistant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/weskona/heat-assistant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/weskona/heat-assistant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/weskona/heat-assistant/releases/tag/v0.1.0
