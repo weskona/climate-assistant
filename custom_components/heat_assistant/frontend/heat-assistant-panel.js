@@ -21,6 +21,22 @@ const I18N = {
   },
 };
 
+// @font-face rules are ignored inside a shadow root, so they are added once to the page head.
+(function loadFonts() {
+  if (document.getElementById("heat-assistant-fonts")) return;
+  const url = (f) => new URL(`fonts/${f}`, import.meta.url).href;
+  const st = document.createElement("style");
+  st.id = "heat-assistant-fonts";
+  st.textContent = `
+    @font-face{font-family:"Outfit";font-style:normal;font-display:swap;font-weight:100 900;
+      src:url(${url("outfit-latin-ext-wght-normal.woff2")}) format("woff2");
+      unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:"Outfit";font-style:normal;font-display:swap;font-weight:100 900;
+      src:url(${url("outfit-latin-wght-normal.woff2")}) format("woff2");
+      unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`;
+  document.head.appendChild(st);
+})();
+
 class HeatAssistantPanel extends HTMLElement {
   constructor() {
     super();
@@ -30,48 +46,73 @@ class HeatAssistantPanel extends HTMLElement {
     this._root = this.attachShadow({ mode: "open" });
     this._root.innerHTML = `
       <style>
-        :host { display:block; background:var(--primary-background-color); color:var(--primary-text-color);
-                min-height:100vh; font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); }
-        header { display:flex; align-items:center; gap:12px; padding:0 16px; height:56px;
-                 background:var(--app-header-background-color, var(--primary-color));
-                 color:var(--app-header-text-color, #fff); position:sticky; top:0; z-index:1; }
-        header button.menu { background:none; border:0; color:inherit; cursor:pointer; padding:8px; }
-        header h1 { font-size:20px; font-weight:400; margin:0; flex:1; }
-        main { padding:16px; max-width:1200px; margin:0 auto; }
-        .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
-        .bar .label { font-weight:500; margin-right:8px; }
-        .summary { margin-left:auto; color:var(--secondary-text-color); font-size:14px; }
-        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
-        .card { background:var(--card-background-color,#fff); border-radius:12px; padding:16px;
-                box-shadow:var(--ha-card-box-shadow, 0 2px 4px rgba(0,0,0,.15)); }
-        .card.unavailable { opacity:.5; }
-        .card h2 { font-size:16px; margin:0 0 4px; font-weight:500; cursor:pointer; }
-        .sub { font-size:13px; color:var(--secondary-text-color); display:flex; justify-content:space-between; }
-        .badge { padding:1px 8px; border-radius:10px; font-size:12px; background:var(--divider-color); }
-        .badge.heating { background:var(--state-climate-heat-color, #ff8100); color:#fff; }
-        .badge.cooling { background:var(--state-climate-cool-color, #2b9af9); color:#fff; }
-        .setpoint { display:flex; align-items:center; justify-content:center; gap:20px; margin:16px 0; }
-        .setpoint .val { font-size:36px; font-weight:300; min-width:110px; text-align:center; }
-        .round { width:44px; height:44px; border-radius:50%; border:1px solid var(--divider-color);
-                 background:none; color:var(--primary-text-color); font-size:24px; cursor:pointer; }
-        .round:hover:not(:disabled) { background:var(--secondary-background-color); }
+        :host { --bg:#0b0d12; --panel:#14171e; --text:#f3f5f9; --muted:#8b91a1; --dim:#5d6373;
+                --line:rgba(255,255,255,.065); --tile:rgba(255,255,255,.032); --tileb:rgba(255,255,255,.07);
+                --heat:#fb923c; --cool:#38bdf8; --green:#34d399; --red:#f87171;
+                display:block; min-height:100vh; background:var(--bg); color:var(--text);
+                font-family:'Outfit','Plus Jakarta Sans','Segoe UI',system-ui,sans-serif; }
+        * { box-sizing:border-box; }
+        header { display:flex; align-items:center; gap:12px; padding:14px 22px; position:sticky; top:0; z-index:2;
+                 background:rgba(11,13,18,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+        header h1 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+                    color:var(--muted); margin:0; flex:1; }
+        header button { background:var(--tile); border:1px solid var(--tileb); color:var(--text); cursor:pointer;
+                        border-radius:12px; width:38px; height:38px; font-size:18px; }
+        header button[hidden] { display:none; }
+        header button:hover { border-color:rgba(255,255,255,.18); }
+        main { padding:22px; max-width:1400px; margin:0 auto; }
+        .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
+        .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
+        .summary { margin-left:auto; color:var(--muted); font-size:14px; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
+                border-radius:30px; padding:20px 22px; position:relative; overflow:hidden; }
+        .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
+        .card.cooling { border-color:rgba(56,189,248,.35); box-shadow:0 0 40px -20px var(--cool) inset; }
+        .card.unavailable { opacity:.45; }
+        .card h2 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+                   color:var(--muted); margin:0 0 14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+        .cur { font-size:56px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+        .cur small { font-size:20px; font-weight:400; color:var(--muted); margin-left:2px; }
+        .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+        .badge { padding:4px 12px; border-radius:12px; font-size:13px; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
+        .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
+        .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
+        .setpoint { display:flex; align-items:center; gap:10px; margin:18px 0 14px; padding:10px; border-radius:18px;
+                    background:var(--tile); border:1px solid var(--tileb); }
+        .setpoint .mid { flex:1; text-align:center; }
+        .setpoint .lbl { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+        .setpoint .val { font-size:28px; font-weight:600; }
+        .round { width:44px; height:44px; border-radius:14px; border:1px solid var(--tileb); background:var(--tile);
+                 color:var(--text); font:inherit; font-size:24px; cursor:pointer; transition:border-color .2s; }
+        .round:hover:not(:disabled) { border-color:var(--heat); }
         .modes { display:flex; flex-wrap:wrap; gap:6px; }
-        button.chip, select { border:1px solid var(--divider-color); background:none; color:var(--primary-text-color);
-                font:inherit; font-size:13px; padding:6px 12px; border-radius:16px; cursor:pointer; }
-        button.chip.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:transparent; }
+        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13.5px; font-weight:600;
+                padding:7px 12px; border-radius:12px; background:var(--tile); border:1px solid var(--tileb);
+                color:inherit; cursor:pointer; white-space:nowrap; transition:border-color .2s; }
+        button.chip:hover:not(:disabled) { border-color:rgba(255,255,255,.2); }
+        button.chip.on { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.45); }
+        button.chip.cool.on { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.45); }
+        button.chip.save { color:var(--green); background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.4); }
         button:disabled { opacity:.4; cursor:default; }
-        select { margin-top:10px; width:100%; border-radius:8px; }
-        .settings { background:var(--card-background-color,#fff); border-radius:12px; padding:16px; max-width:640px; margin:0 auto; }
-        .settings h2 { font-size:16px; margin:16px 0 8px; font-weight:500; }
-        .settings label.row { display:flex; align-items:center; gap:8px; padding:4px 0; }
-        .settings .list { max-height:340px; overflow:auto; border:1px solid var(--divider-color); border-radius:8px; padding:4px 12px; }
-        .settings input[type=number], .settings input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--divider-color);
-                border-radius:8px; background:none; color:var(--primary-text-color); }
-        .settings .profrow { display:flex; align-items:center; gap:12px; margin:6px 0; }
-        .settings .profrow span { width:100px; }
-        .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
-        .settings .err { color:var(--error-color,#db4437); margin-top:8px; }
-        .empty { text-align:center; color:var(--secondary-text-color); margin-top:48px; }
+        select, input[type=number], input[type=text] { font:inherit; font-size:14px; color:var(--text); background:var(--tile);
+                border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
+        select { margin-top:10px; width:100%; }
+        select option { background:#14171e; }
+        .settings { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:30px;
+                    padding:22px; max-width:680px; margin:0 auto; }
+        .settings h2 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:18px 0 10px; }
+        .settings h2:first-child { margin-top:0; }
+        .settings .list { max-height:340px; overflow:auto; border:1px solid var(--tileb); border-radius:16px; padding:6px 14px; background:var(--tile); }
+        .settings label.row { display:flex; align-items:center; gap:10px; padding:6px 0; }
+        .settings input[type=checkbox] { accent-color:var(--heat); width:18px; height:18px; }
+        .settings .profrow { display:flex; align-items:center; gap:12px; margin:8px 0; }
+        .settings .profrow span { width:110px; color:var(--muted); }
+        .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+        .settings .err { color:var(--red); margin-top:10px; }
+        .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
+        @media (max-width:600px) { main { padding:14px; } .card { border-radius:24px; padding:16px; } .cur { font-size:46px; } }
       </style>
       <header>
         <button class="menu" title="Menu">☰</button>
@@ -160,22 +201,27 @@ class HeatAssistantPanel extends HTMLElement {
     const presets = a.preset_modes || [];
     const id = s.entity_id;
     const name = a.friendly_name || id;
+    const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
     const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
+    const cardCls = unavailable ? "unavailable" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
     return `
-      <div class="card ${unavailable ? "unavailable" : ""}" data-id="${id}" data-step="${step}">
-        <h2 data-more="${id}">${name}</h2>
-        <div class="sub">
-          <span>${this.t("current")}: ${fmt(a.current_temperature)}</span>
+      <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
+        <h2 data-more="${id}" title="${name}">${name}</h2>
+        <div class="top">
+          <div>
+            <div class="curl">${this.t("current")}</div>
+            <div class="cur">${num(a.current_temperature)}<small>${unit}</small></div>
+          </div>
           ${unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
             : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : ""}
         </div>
         <div class="setpoint">
           <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
-          <div class="val">${fmt(target)}</div>
+          <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
           <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
         </div>
         <div class="modes">
-          ${modes.map((m) => `<button class="chip ${s.state === m ? "on" : ""}" data-mode="${m}"
+          ${modes.map((m) => `<button class="chip ${m === "cool" ? "cool" : ""} ${s.state === m ? "on" : ""}" data-mode="${m}"
             ${unavailable ? "disabled" : ""}>${this.t(m)}</button>`).join("")}
         </div>
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
@@ -210,7 +256,7 @@ class HeatAssistantPanel extends HTMLElement {
           <input type="number" min="5" max="35" step="0.5" data-prof="${k}" value="${p[k] ?? ""}"> ${this._hass.config.unit_system.temperature}</div>`).join("")}
         <div class="err" hidden>${this.t("saveError")}</div>
         <div class="actions"><button class="chip" data-act="cancel">${this.t("cancel")}</button>
-          <button class="chip on" data-act="save">${this.t("save")}</button></div>
+          <button class="chip save" data-act="save">${this.t("save")}</button></div>
       </div>`;
     R.querySelector(".flt").addEventListener("input", (ev) => {
       const q = ev.target.value.toLowerCase();

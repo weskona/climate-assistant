@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   automatic tag and GitHub release on `main` once CI is green and the version is new.
 
 ### Changed
+- New panel design inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard):
+  dark card layout, large current temperature, heating/cooling accent colours.
+- The panel uses the Outfit font (SIL Open Font License 1.1), bundled locally in
+  `frontend/fonts/` together with its license; no external font requests are made.
 - All code, documentation and the changelog are in English; German is provided as a
   translation and is selected automatically according to the Home Assistant language.
 

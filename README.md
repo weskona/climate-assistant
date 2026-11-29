@@ -28,3 +28,6 @@ data:
 Bump `version` in `manifest.json` and `VERSION` in `const.py`, and add a `## [x.y.z] - date`
 section to [CHANGELOG.md](CHANGELOG.md). When the pull request is merged and CI is green,
 a tag `vx.y.z` and a GitHub release (with the changelog section as notes) are created automatically.
+
+## Credits
+The panel design is inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard). The bundled font [Outfit](https://github.com/Outfitio/Outfit-Fonts) is licensed under the SIL Open Font License 1.1 (see `custom_components/heat_assistant/frontend/fonts/OFL.txt`).
