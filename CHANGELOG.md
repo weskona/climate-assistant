@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Shading by sun position and window orientation:** per shutter you enter the direction its window faces
     (azimuth), how far the sun may be to either side, the minimum sun elevation and the shading position. While the
     sun shines onto the window the shutter moves to that position and goes back to where it was once the sun has
-    moved on. It shades **once per day**: clouds or a cooling room do not open it in between, and it does not shade
+    moved on. The window direction can be entered the way a phone compass shows it ("225", "225° SW", "Südwest")
+    or picked from a list of compass points. It shades **once per day**: clouds or a cooling room do not open it in between, and it does not shade
     again the same day. Optional: a brightness sensor (global) and a minimum room temperature (so free solar heat is not shaded
     away); delays prevent flapping.
   - **Ventilation position:** if a shutter is lower than its ventilation position and its window is opened, it moves to

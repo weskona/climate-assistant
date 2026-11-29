@@ -38,7 +38,8 @@ die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht ben�
 
 ## Rollläden
 Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
-- **Beschattung:** Ausrichtung des Fensters (0 = Nord, 90 = Ost, 180 = Süd, 270 = West), wie weit die Sonne seitlich
+- **Beschattung:** Ausrichtung des Fensters (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; trage ein, was dein
+  Handy-Kompass anzeigt, z. B. „225° SW“, oder wähle eine Himmelsrichtung), wie weit die Sonne seitlich
   abweichen darf, die minimale Sonnenhöhe, die Position beim Beschatten und optional eine Mindest-Raumtemperatur. Ein
   Helligkeitssensor ist optional und gilt für alle Rollläden. Beschattet wird einmal pro Tag: Wolken öffnen den Rollladen nicht wieder, er öffnet erst, wenn die Sonne weitergezogen ist. Der Sonnenstand kommt von der Integration `sun`.
 - **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
