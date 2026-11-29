@@ -96,3 +96,26 @@ async def test_shutter_goes_to_the_ventilation_position_when_the_window_is_tilte
     await manager.covers.async_contacts_changed()
     await manager.covers._async_end_vent(COVER)
     assert hass.states.get(COVER).attributes["current_position"] == 0
+
+
+async def test_ignored_contacts_are_not_picked_up_for_the_room_but_still_work_when_chosen_by_hand(hass, make_manager):
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+
+    registry, areas = er.async_get(hass), ar.async_get(hass)
+    room = areas.async_create("Flur")
+    trv = registry.async_get_or_create("climate", "test", "i1", suggested_object_id="flur_trv").entity_id
+    window = registry.async_get_or_create("binary_sensor", "test", "i2", suggested_object_id="flur_fenster", original_device_class="window").entity_id
+    door = registry.async_get_or_create("binary_sensor", "test", "i3", suggested_object_id="haustuer", original_device_class="door").entity_id
+    for entity in (trv, window, door):
+        registry.async_update_entity(entity, area_id=room.id)
+    trv_state(hass, "heat", target=21, entity_id=trv)
+    hass.states.async_set(window, "off")
+    hass.states.async_set(door, "off")
+    manager = await make_manager({"entities": [trv]})
+    assert manager.area_contacts(trv) == sorted([window, door])
+    manager.entry.options["ignored_contacts"] = [door]  # the front door should not stop the heating
+    await manager.async_reconfigure()
+    assert manager.area_contacts(trv) == [window]
+    manager.entry.options["devices"] = {trv: {"window_sensors": [door]}}  # ...unless somebody chooses it for this device
+    assert door in manager.window_sensors(trv)

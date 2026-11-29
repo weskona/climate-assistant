@@ -37,6 +37,8 @@ const I18N = {
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
     cvSchedules: "Zeitpläne", cvNoSchedule: "Kein Zeitplan: es gelten die Standardzeiten aus den Rollladen-Einstellungen.", cvCreateSchedule: "Zeitplan anlegen",
+    winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
+    winContactsHint2: "Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -143,6 +145,8 @@ const I18N = {
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
     cvSchedules: "Schedules", cvNoSchedule: "No schedule: the default times of the shutter settings apply.", cvCreateSchedule: "Create schedule",
+    winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
+    winContactsHint2: "The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -450,6 +454,9 @@ const CSS = `
         .inw i { white-space:nowrap; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
+        .wrow.ign { opacity:.55; }
+        .wrow .ck { flex:none; }
+        .wrow[hidden] { display:none; }
         .wdot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--green); }
         .wdot.open { background:var(--cool); box-shadow:0 0 0 3px rgba(56,189,248,.2); }
         .wdot.unknown { background:var(--dim); }
@@ -1047,6 +1054,8 @@ class ClimateAssistantPanel extends HTMLElement {
       if (sc.setback === undefined) sc.setback = gp.setback;
       if (sc.window === undefined && gp.window !== undefined) sc.window = gp.window;
     }
+    this._draft.ignored_contacts = this._draft.ignored_contacts || [];
+    this._windowFilter = "";
     this._draft.covers = this._draft.covers || {};
     this._draft.cover_settings = this._draft.cover_settings || {};
     this._selCover = null;
@@ -1418,14 +1427,16 @@ class ClimateAssistantPanel extends HTMLElement {
     const contacts = this._windowContacts();
     // what reacts to which contact (from the current, possibly unsaved settings)
     const areaOn = d.area_windows !== false;
+    const ignored = d.ignored_contacts || [];
+    const q = (this._windowFilter || "").toLowerCase();
     const inArea = (contact, device) => { const a = this._loc(contact).areaId; return !!a && a === this._loc(device).areaId; };
     const heating = (contact) => d.entities.filter((id) => {
       const c = d.devices[id] || {};
-      return (c.window_sensors || []).includes(contact) || (areaOn && c.use_area_windows !== false && inArea(contact, id) && this._isContactId(contact));
+      return (c.window_sensors || []).includes(contact) || (areaOn && c.use_area_windows !== false && inArea(contact, id) && this._isContactId(contact) && !ignored.includes(contact));
     });
     const shutters = (contact) => Object.keys(d.covers || {}).filter((id) => {
       const own = (d.covers[id] || {}).contacts || [];
-      return own.length ? own.includes(contact) : inArea(contact, id) && this._isContactId(contact);
+      return own.length ? own.includes(contact) : inArea(contact, id) && this._isContactId(contact) && !ignored.includes(contact);
     });
     const groups = this._floorGroups(contacts);
     const showFloors = groups.some((g) => g.key !== "__none");
@@ -1433,8 +1444,12 @@ class ClimateAssistantPanel extends HTMLElement {
       const s = this._contactState(id), l = this._loc(id);
       const h = heating(id).map((x) => this._name(x)), c = shutters(id).map((x) => this._name(x));
       const affects = [h.length ? `${this.t("winHeating")}: ${h.map(esc).join(", ")}` : "", c.length ? `${this.t("winShutters")}: ${c.map(esc).join(", ")}` : ""].filter(Boolean).join(" · ");
-      return `<div class="wrow"><i class="wdot ${s.open === null ? "unknown" : s.open ? "open" : ""}"></i>
-        <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
+      const off = ignored.includes(id);
+      const hay = `${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase();
+      return `<div class="wrow ${off ? "ign" : ""}" data-name="${esc(hay)}" ${q && !hay.includes(q) ? "hidden" : ""}>
+        <label class="ck" title="${this.t("winUse")}"><input type="checkbox" data-contact-use="${esc(id)}" ${off ? "" : "checked"}></label>
+        <i class="wdot ${s.open === null ? "unknown" : s.open ? "open" : ""}"></i>
+        <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
         <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
     }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
     return `<div class="cards2">
@@ -1444,7 +1459,10 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
         <div class="sub">${this.t("tiltHint")}</div></div>
       <div class="scard" style="grid-column:1/-1"><h3>${this.t("winContacts")}</h3>
-        <div class="sub" style="margin:0 0 6px">${this.t("winContactsHint")}</div>${list}</div>
+        <div class="sub" style="margin:0 0 6px">${this.t("winContactsHint")} ${this.t("winContactsHint2")}</div>
+        ${contacts.length ? `<div class="msearch" style="margin:6px 0 4px"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
+          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}
+        <div class="wlist">${list}</div></div>
     </div>`;
   }
 
@@ -1567,7 +1585,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -1602,6 +1620,12 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (this._view !== "settings") return;
     const el = e.target;
+    if (el.classList.contains("wflt")) {
+      const q = el.value.toLowerCase();
+      this._root.querySelectorAll(".wrow").forEach((r) => (r.hidden = !r.dataset.name.includes(q)));
+      this._windowFilter = el.value;
+      return;
+    }
     if (el.classList.contains("flt")) {
       const q = el.value.toLowerCase();
       this._root.querySelectorAll(".list .mrow").forEach((r) => (r.hidden = !r.dataset.name.includes(q)));
@@ -1638,7 +1662,13 @@ class ClimateAssistantPanel extends HTMLElement {
       return;
     }
     if (this._view === "settings") {
-      if (el.dataset.azimuthPick !== undefined) {
+      if (el.dataset.contactUse !== undefined) {
+        const list = this._draft.ignored_contacts;
+        const k = list.indexOf(el.dataset.contactUse);
+        if (el.checked && k >= 0) list.splice(k, 1);
+        else if (!el.checked && k < 0) list.push(el.dataset.contactUse);
+        this._renderSettings();
+      } else if (el.dataset.azimuthPick !== undefined) {
         this._set(el.dataset.azimuthPick, el.value === "" ? "" : parseFloat(el.value));
         this._renderSettings();
       } else if (el.dataset.type === "azimuth" && el.dataset.bind) {
@@ -1748,6 +1778,12 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.act === "save") return this._saveSettings();
     if (ds.act === "cancel" || ds.act === "back") { this._goMain(); return; }
     if (ds.selDev !== undefined) { this._selDev = ds.selDev; return this._renderSettings(); }
+    if (ds.contactAll !== undefined) { // all / none of the contacts that are visible (after filtering)
+      const ids = [...this._root.querySelectorAll(".wrow:not([hidden]) [data-contact-use]")].map((i) => i.dataset.contactUse);
+      const rest = d.ignored_contacts.filter((id) => !ids.includes(id));
+      d.ignored_contacts = ds.contactAll === "1" ? rest : [...new Set([...rest, ...ids])];
+      return this._renderSettings();
+    }
     if (ds.selCover !== undefined) { this._selCover = ds.selCover; return this._renderSettings(); }
     if (ds.coverToggle !== undefined) { this._toggleCover(ds.coverToggle); return this._renderSettings(); }
     if (ds.rmCoverContact) { this._toggle(`covers/${ds.rmCoverContact}/contacts`, ds.val); return this._renderSettings(); }

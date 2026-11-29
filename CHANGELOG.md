@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-29
+
+### Added
+- Contacts found automatically can be **deselected** on the Windows page: every contact has a checkbox ("use
+  automatically for the room"), e.g. to take the front door or the garage door out of the heating logic. Ignored
+  contacts are dimmed and no longer count for the devices and shutters of their room; contacts assigned by hand to a
+  device or shutter keep working. There is a filter field and "All" / "None" for the visible contacts.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

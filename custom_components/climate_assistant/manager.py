@@ -49,6 +49,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
@@ -567,6 +568,7 @@ class ClimateManager:
     def _rebuild_areas(self) -> bool:
         """Work out which contacts/devices sit in which area and which entities belong to each device."""
         managed = set(self.entities)
+        ignored = set(self.options.get(CONF_IGNORED_CONTACTS, []))
         entity_area: dict[str, str] = {}
         contacts: dict[str, list[str]] = {}
         by_device: dict[str, list] = {}
@@ -591,7 +593,7 @@ class ClimateManager:
                 continue
             if entry.entity_id in managed:
                 entity_area[entry.entity_id] = area
-            if is_contact:
+            if is_contact and entry.entity_id not in ignored:  # ignored contacts only count where chosen by hand
                 contacts.setdefault(area, []).append(entry.entity_id)
         for sensors in contacts.values():
             sensors.sort()
