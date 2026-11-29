@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
+### Added
+- Heating plans can be assigned from the device side: every device in the settings (Devices tab) lists all heating
+  plans as toggles, so you can choose which plans apply to it without opening each plan. It is the same assignment
+  as in the plan editor, so changes show up in both places. With several plans a device counts as active as soon as
+  one of them is active; without a plan it is never switched automatically.
+- Each card shows the names of the plans that apply to the device.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
@@ -147,7 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/weskona/climate-assistant/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/weskona/climate-assistant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/weskona/climate-assistant/compare/v0.3.0...v0.4.0

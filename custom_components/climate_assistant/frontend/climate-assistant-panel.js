@@ -41,6 +41,9 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
+    planMulti: "Bei mehreren Plänen gilt das Gerät als aktiv, sobald einer davon aktiv ist.",
+    createPlanFirst: "Es gibt noch keinen Heizplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
@@ -81,6 +84,9 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
+    planMulti: "With several plans the device counts as active as soon as one of them is active.",
+    createPlanFirst: "There is no heating plan yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
@@ -545,7 +551,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="bar2"><div style="width:${Math.round(m.valve)}%"></div></div></div>` : ""}
         ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
           ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
-          ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}</span>` : ""}
+          ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
         </div>` : ""}
       </div>`;
   }
@@ -668,7 +674,13 @@ class ClimateAssistantPanel extends HTMLElement {
       const cfg = d.devices[id] || {};
       const sensors = cfg.window_sensors || [];
       const contacts = binary.filter((b) => !sensors.includes(b));
+      const plans = d.schedules || [];
+      const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
       return `<div class="dev"><h3>${esc(this._name(id))} <small style="color:var(--dim)">${esc(id)}</small></h3>
+        <div class="fld"><span class="lbl">${this.t("devicePlan")}</span>
+          ${plans.length ? `<div class="chips">${plans.map((sc, i) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
+            <div class="sub" style="margin:0 0 8px">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
+          : `<div class="sub" style="margin:0 0 8px">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}</div>
         <div class="fld"><span class="lbl">${this.t("windowContacts")}</span>
           ${((this._managed[id] || {}).area_contacts || []).length ? `<div class="chips">
             <label class="row" style="padding:0"><input type="checkbox" data-type="bool" data-bind="devices/${esc(id)}/use_area_windows" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label></div>
@@ -937,6 +949,15 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list label:not([hidden]) input").forEach((i) => {
         if (i.checked !== on) this._toggle("entities", i.dataset.val);
       });
+      return this._renderSettings();
+    }
+    if (ds.devSched !== undefined) {
+      const sc = d.schedules[Number(ds.devSched)];
+      if (sc) {
+        sc.entities = sc.entities || [];
+        const k = sc.entities.indexOf(ds.dev);
+        if (k >= 0) sc.entities.splice(k, 1); else sc.entities.push(ds.dev);
+      }
       return this._renderSettings();
     }
     if (ds.floorSched !== undefined) {

@@ -442,3 +442,13 @@ async def test_moving_a_window_into_the_area_is_picked_up(hass, make_manager):
     er.async_get(hass).async_update_entity(other, area_id=area.id)  # now it belongs to the living room
     await hass.async_block_till_done()
     assert [hass.states.get(t).state for t in trvs] == ["off", "off"]
+
+
+async def test_snapshot_lists_the_schedules_of_a_device(hass, make_manager):
+    trv_state(hass, "heat", target=19)
+    options = _plan()
+    options["schedules"].append({"id": "s2", "name": "Urlaub", "enabled": False, "entities": [TRV],
+                                 "entries": [{"days": [0], "start": "06:00", "end": "07:00"}]})
+    options["schedules"].append({"id": "s3", "name": "Other", "enabled": True, "entities": ["climate.other"], "entries": []})
+    manager = await make_manager(options, start=False)
+    assert manager.snapshot()["devices"][0]["schedules"] == ["Week"]  # disabled and foreign plans are not listed

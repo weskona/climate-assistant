@@ -9,6 +9,7 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 - Bulk actions: **Comfort / Eco / Away** profiles, all off, all heat
 - **Heating schedules:** weekly time windows; target temperature inside, setback temperature outside,
   optional preheating
+  (assign plans in the plan editor or per device; several plans can apply to one device)
 - **Vacation mode:** hold every device at its setback temperature
 - **Window contacts:** one or more contacts per thermostat, plus the window and door sensors of its Home Assistant
   area: if any window in a room opens, all thermostats in that room switch off and come back when every window is
