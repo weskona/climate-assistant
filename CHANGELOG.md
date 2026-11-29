@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The "All devices…" menu in the overview (apply a profile or a mode to all or all filtered devices) is a menu in the
   panel's own dark design instead of the browser's drop-down list: grouped into Profile and Mode with the temperature
   of each profile, closes after a choice, with Escape or with a click outside.
+- The drop-down lists of all other selection fields (filters, presets, settings) now open in the dark design as well
+  (they used to be light with white group headings).
 
 ## [0.20.0] - 2026-11-29
 

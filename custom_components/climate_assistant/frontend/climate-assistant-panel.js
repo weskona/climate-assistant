@@ -286,7 +286,11 @@ const CSS = `
                 border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
         select { margin-top:10px; width:100%; }
         .card select { margin-top:8px; padding:5px 10px; font-size:13px; border-radius:10px; }
-        select option { background:#14171e; }
+        /* the drop-down list of every select follows the dark design (it was light with white group headings) */
+        select { color-scheme:dark; }
+        select option, select optgroup { background:#161920; color:var(--text); }
+        select optgroup { color:var(--dim); font-style:normal; font-weight:600; }
+        select option:checked { background:#2a2f3a; color:var(--text); }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
         @media (max-width:700px) { main { padding:12px; } .grid { grid-template-columns:1fr; } }
 
