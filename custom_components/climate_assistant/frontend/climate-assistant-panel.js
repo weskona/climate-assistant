@@ -510,6 +510,7 @@ const CSS = `
         .azdiag .win { stroke:var(--heat); stroke-width:4.5; fill:none; stroke-linecap:round; }
         .azdiag .house { fill:var(--tile); stroke:var(--tileb); stroke-width:1.2; }
         .azdiag text { fill:var(--muted); font-size:10px; font-family:inherit; }
+        .azdiag text.edge { fill:#f7b733; font-size:9.5px; font-weight:600; }
         .azdiag text.cap { fill:var(--dim); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
         .azdiag .cap2 { margin-top:2px; font-size:12px; color:var(--muted); }
         .ccard { width:316px; max-width:100%; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:12px 14px; }
@@ -1493,6 +1494,12 @@ class ClimateAssistantPanel extends HTMLElement {
       top += rg >= 180 ? `<circle class="sun" cx="${cx}" cy="${cy}" r="${r}"/>`
         : `<path class="sun" d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${rg > 90 ? 1 : 0} 1 ${x1} ${y1}Z"/>`;
       const [wx0, wy0] = pt(azimuth - 9, r + 1), [wx1, wy1] = pt(azimuth + 9, r + 1), [tx, ty] = pt(azimuth, r - 4);
+      // the compass values of the two edges of the fan, just outside it
+      if (rg < 180) {
+        const norm = (a) => Math.round(((a % 360) + 360) % 360);
+        const [lx, ly] = pt(a0 - 11, r - 11), [rx, ry] = pt(a1 + 11, r - 11);
+        top += `<text class="edge" x="${lx}" y="${(Number(ly) + 3).toFixed(1)}" text-anchor="middle">${norm(a0)}°</text><text class="edge" x="${rx}" y="${(Number(ry) + 3).toFixed(1)}" text-anchor="middle">${norm(a1)}°</text>`;
+      }
       top += `<line class="dir" x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}"/><path class="win" d="M${wx0} ${wy0}A${r + 1} ${r + 1} 0 0 1 ${wx1} ${wy1}"/>
         <circle class="house" cx="${cx}" cy="${cy}" r="5"/>`;
     }
