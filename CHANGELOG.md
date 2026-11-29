@@ -17,7 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pick list for compass points next to the window direction is gone: the field already understands degrees and
   compass points ("225° SW", "Südwest"), and the diagram shows the direction.
 - Input fields in a row of the settings line up even when one label wraps to two lines, and the redundant "°" behind
-  the direction, range and minimum height fields is gone (the labels already say it).
+  the direction, range and minimum height fields is gone. Instead the fields show their unit in the value: the
+  direction as "225° SW", the sun range as "45°" and the minimum sun height as "10°" (input with or without the sign
+  and with comma or point is understood; out-of-range values are limited).
+- Clearer names: "Sun range ± from the window direction" and "Minimum sun height", with a short explanation below
+  the diagram.
 
 ## [0.23.0] - 2026-11-29
 
