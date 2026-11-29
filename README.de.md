@@ -10,6 +10,7 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - **Heizpläne:** Wochen-Zeitfenster; Zieltemperatur innerhalb, Absenktemperatur außerhalb, optional mit Vorheizen
   (Zuordnung im Plan-Editor oder je Gerät; mehrere Pläne pro Gerät möglich)
 - **Urlaubsmodus:** alle Geräte halten die Absenktemperatur
+- **Sommermodus:** alles pausieren und alle Thermostate ausschalten, gesteuert über eine Entität, die du schon hast
 - **Temperaturen:** Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), global und pro Gerät einstellbar
 - **Fensterkontakte:** ein oder mehrere Kontakte je Thermostat; Fenster auf → Thermostat aus,
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
@@ -23,6 +24,16 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - **Protokoll:** alles, was passiert, filterbar nach Gerät, Kategorie und Text
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
+
+## Sommermodus
+Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Heizpläne, Fensterlogik und Urlaubsmodus
+tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
+seine vorherige Solltemperatur und Betriebsart zurück, und die Heizpläne gelten wieder.
+
+- **Mit einer vorhandenen Entität:** Einstellungen → Geräte → *Sommermodus* → eine `input_boolean`, `switch`, `binary_sensor`
+  oder `schedule` wählen. „an“ = Sommermodus, „aus“ = die Steuerung läuft wieder (bei „nicht verfügbar“ bleibt der letzte Zustand).
+  Bei `input_boolean` und `switch` schaltet der Knopf im Panel diese Entität, schreibgeschützte Entitäten werden nur verfolgt.
+- **Ohne:** den Knopf **Sommer** im Panel oder den Dienst `climate_assistant.set_summer_mode` benutzen.
 
 ## Bereiche und Fensterkontakte
 Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle

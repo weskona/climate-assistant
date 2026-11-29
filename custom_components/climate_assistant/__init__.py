@@ -29,6 +29,7 @@ from .const import (
     PROFILES,
     SERVICE_APPLY_PROFILE,
     SERVICE_SET_HVAC_MODE,
+    SERVICE_SET_SUMMER,
     SERVICE_SET_TEMPERATURE,
     SERVICE_SET_VACATION,
     STATIC_URL,
@@ -106,6 +107,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         DOMAIN, SERVICE_SET_VACATION, _set_vacation, VACATION_SCHEMA
     )
 
+    async def _set_summer(call: ServiceCall) -> None:
+        await manager.async_set_summer(call.data[ATTR_ENABLED])
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_SUMMER, _set_summer, VACATION_SCHEMA
+    )
+
     async_register_websocket(hass)
     await _async_register_panel(hass)
     await manager.async_start()
@@ -124,6 +132,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         SERVICE_SET_HVAC_MODE,
         SERVICE_APPLY_PROFILE,
         SERVICE_SET_VACATION,
+        SERVICE_SET_SUMMER,
     ):
         hass.services.async_remove(DOMAIN, service)
     from homeassistant.components import frontend

@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-29
+
+### Added
+- Summer mode: pauses all control and keeps every thermostat switched off (or at its minimum temperature if it has no
+  off mode). While it is on, heating plans, window handling (including the window-open temperature), the external
+  sensor shift and vacation mode do nothing, manual changes on a thermostat are not adopted, and a thermostat that
+  comes back after a power loss or reboot is switched off again. When summer mode ends, the previous target and mode of
+  every device are restored, window states are checked and the heating plans apply again. The state survives restarts.
+- Use an entity you already have: choose it under Settings → Devices → Summer mode. It can be an `input_boolean`,
+  `switch`, `binary_sensor` or `schedule`; "on" means summer mode, "off" means control resumes. An unknown or
+  unavailable state keeps the last mode. For `input_boolean` and `switch` the panel button and the service switch that
+  entity; for read-only entities (binary sensors, schedules) the button is disabled and shows what it follows.
+- Without such an entity the **Summer** button in the panel (and the service `climate_assistant.set_summer_mode`) switches
+  the mode itself.
+- The panel shows a banner while summer mode is on, marks every card with "Summer mode" and dims its controls and the
+  bulk actions. The log records when and by which entity summer mode was switched.
+- Tests for summer mode with and without an entity (restart, window, heating plan, reconnecting device, manual
+  changes, read-only entity).
+
+### Changed
+- Much more compact device cards (about a third of the height): the target temperature control now sits next to the
+  current temperature, mode buttons and the status share one row, and paddings, fonts and the grid are smaller (cards
+  from 270 px width, one column on a phone). The status text for an open window is now just "Window open".
+- The word "TRV" is left out of the card title ("TRV Gästezimmer" shows as "Gästezimmer"); the entity names in Home Assistant
+  and the lists in the settings are unchanged.
+
 ## [0.8.1] - 2026-11-29
 
 ### Changed
@@ -181,7 +207,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/weskona/climate-assistant/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/weskona/climate-assistant/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/weskona/climate-assistant/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/weskona/climate-assistant/compare/v0.6.0...v0.7.0

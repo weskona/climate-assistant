@@ -11,6 +11,7 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
   optional preheating
   (assign plans in the plan editor or per device; several plans can apply to one device)
 - **Vacation mode:** hold every device at its setback temperature
+- **Summer mode:** pause everything and switch all thermostats off, driven by an entity you already have
 - **Window contacts:** one or more contacts per thermostat, plus the window and door sensors of its Home Assistant
   area: if any window in a room opens, all thermostats in that room switch off and come back when every window is
   closed (with configurable delays)
@@ -47,6 +48,22 @@ what that requires:
   overridden per device.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
+
+## Summer mode
+Summer mode pauses all control and keeps every thermostat switched off: heating plans, window handling and vacation mode do
+nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous
+target and mode back and the plans apply again.
+
+- **With an entity you already have:** Settings → Devices → *Summer mode* → pick an `input_boolean`, `switch`,
+  `binary_sensor` or `schedule`. "on" = summer mode, "off" = control resumes (an unavailable state keeps the last mode).
+  For `input_boolean` and `switch` the button in the panel switches that entity; read-only entities are followed only.
+- **Without one:** use the **Summer** button in the panel or the service `climate_assistant.set_summer_mode`.
+
+```yaml
+action: climate_assistant.set_summer_mode
+data:
+  enabled: true
+```
 
 ## Areas and window contacts
 Put your thermostats and your window/door sensors in the same Home Assistant area (Settings → Areas, labels &

@@ -91,6 +91,16 @@
           "description": "Turn vacation mode on or off."
         }
       }
+    },
+    "set_summer_mode": {
+      "name": "Set summer mode",
+      "description": "Summer mode pauses all control (schedules, window handling, vacation mode) and keeps the thermostats switched off. If a summer mode entity is configured it is switched instead.",
+      "fields": {
+        "enabled": {
+          "name": "Enabled",
+          "description": "Turn summer mode on or off."
+        }
+      }
     }
   }
 }

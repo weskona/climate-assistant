@@ -11,7 +11,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
-    windowOpen: "Fenster offen – pausiert", windowPaused: "pausiert", extSensor: "Sensor",
+    windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
     tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
     closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
@@ -30,7 +30,8 @@ const I18N = {
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
     cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
-      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
+      summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
       config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
       device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
       window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
@@ -41,6 +42,10 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    summer: "Sommer", summerBanner: "Sommermodus aktiv – die Steuerung ist pausiert, alle Thermostate sind aus.",
+    summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
+    summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
+    summerFollows: "Folgt", summerReadOnly: "wird von der Entität gesteuert und lässt sich hier nicht schalten",
     deviceData: "Gerätedaten", battery: "Batterie", batteryLow: "Batterie schwach", detected: "Erkannt", stateOn: "an", stateOff: "aus", ok: "OK",
     devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
     planMulti: "Bei mehreren Plänen gilt das Gerät als aktiv, sobald einer davon aktiv ist.",
@@ -66,7 +71,7 @@ const I18N = {
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
-    windowOpen: "Window open – paused", windowPaused: "paused", extSensor: "Sensor",
+    windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
     tempSensor: "External temperature sensor", none: "None", openDelay: "Delay window open (s)",
     closeDelay: "Delay window closed (s)", selectDevices: "Controlled devices",
@@ -85,6 +90,10 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    summer: "Summer", summerBanner: "Summer mode is on – control is paused and all thermostats are off.",
+    summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
+    summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
+    summerFollows: "Follows", summerReadOnly: "is controlled by the entity and cannot be switched here",
     deviceData: "Device data", battery: "Battery", batteryLow: "Battery low", detected: "Detected", stateOn: "on", stateOff: "off", ok: "OK",
     devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
     planMulti: "With several plans the device counts as active as soon as one of them is active.",
@@ -138,34 +147,36 @@ const CSS = `
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
         .summary { margin-left:auto; color:var(--muted); font-size:14px; }
-        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
-                border-radius:30px; padding:20px 22px; position:relative; overflow:hidden; }
+                border-radius:22px; padding:14px 16px; position:relative; overflow:hidden; }
         .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
         .card.cooling { border-color:rgba(56,189,248,.35); box-shadow:0 0 40px -20px var(--cool) inset; }
         .card.unavailable { opacity:.45; }
-        .card h2 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
-                   color:var(--muted); margin:0 0 14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .card h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+                   color:var(--muted); margin:0 0 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
-        .cur { font-size:56px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+        .cur { font-size:38px; font-weight:600; line-height:1; letter-spacing:-.02em; }
         .currow { display:flex; align-items:stretch; gap:6px; }
-        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:5px 0 4px; }
-        .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
-        .unit { font-size:20px; font-weight:400; line-height:1; color:var(--muted); }
-        .badge { padding:4px 12px; border-radius:12px; font-size:13px; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
+        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:3px 0 2px; }
+        .curl { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
+        .unit { font-size:15px; font-weight:400; line-height:1; color:var(--muted); }
+        .badge { padding:3px 9px; border-radius:10px; font-size:12px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
         .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
-        .setpoint { display:flex; align-items:center; gap:10px; margin:18px 0 14px; padding:10px; border-radius:18px;
+        .setpoint { display:flex; align-items:center; gap:6px; margin:0; padding:5px 6px; border-radius:14px; flex:none;
                     background:var(--tile); border:1px solid var(--tileb); }
-        .setpoint .mid { flex:1; text-align:center; }
-        .setpoint .lbl { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-        .setpoint .val { font-size:28px; font-weight:600; }
-        .round { width:44px; height:44px; border-radius:14px; border:1px solid var(--tileb); background:var(--tile);
-                 color:var(--text); font:inherit; font-size:24px; cursor:pointer; transition:border-color .2s; }
+        .setpoint .mid { min-width:62px; text-align:center; }
+        .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+        .setpoint .val { font-size:19px; font-weight:600; line-height:1.15; }
+        .round { width:32px; height:32px; border-radius:10px; border:1px solid var(--tileb); background:var(--tile);
+                 color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
-        .modes { display:flex; flex-wrap:wrap; gap:6px; }
-        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13.5px; font-weight:600;
-                padding:7px 12px; border-radius:12px; background:var(--tile); border:1px solid var(--tileb);
+        .modes { display:flex; flex-wrap:wrap; gap:5px; }
+        .main { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 10px; }
+        .row3 { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 8px; }
+        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
+                padding:5px 11px; border-radius:11px; background:var(--tile); border:1px solid var(--tileb);
                 color:inherit; cursor:pointer; white-space:nowrap; transition:border-color .2s; }
         button.chip:hover:not(:disabled) { border-color:rgba(255,255,255,.2); }
         button.chip.on { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.45); }
@@ -175,6 +186,7 @@ const CSS = `
         select, input[type=number], input[type=text] { font:inherit; font-size:14px; color:var(--text); background:var(--tile);
                 border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
         select { margin-top:10px; width:100%; }
+        .card select { margin-top:8px; padding:5px 10px; font-size:13px; border-radius:10px; }
         select option { background:#14171e; }
         .settings { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:30px;
                     padding:22px; max-width:680px; margin:0 auto; }
@@ -188,7 +200,7 @@ const CSS = `
         .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
         .settings .err { color:var(--red); margin-top:10px; }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
-        @media (max-width:600px) { main { padding:14px; } .card { border-radius:24px; padding:16px; } .cur { font-size:46px; } }
+        @media (max-width:600px) { main { padding:12px; } .cards, .grid { grid-template-columns:1fr; } }
 
         .tabs { display:flex; gap:6px; margin-bottom:16px; }
         .settings .sub { color:var(--muted); font-size:13px; margin:-4px 0 10px; }
@@ -212,32 +224,39 @@ const CSS = `
         .entry select { width:auto; min-width:130px; }
         .entry .x { margin-left:auto; }
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
-        .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
+        .info { font-size:12px; color:var(--muted); margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; }
         .settings { max-width:820px; }
         .floorwrap { grid-column:1/-1; }
-        .floor { margin-bottom:28px; }
+        .floor { margin-bottom:20px; }
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
                    text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
         .floorhd small { font-size:13px; letter-spacing:0; text-transform:none; color:var(--dim); font-weight:400; }
-        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
         .frow input { flex:1; min-width:160px; margin:0; }
         .frow [hidden] { display:none; }
         .chip small { opacity:.65; margin-left:2px; }
-        .card .area { font-size:12px; color:var(--dim); margin:-10px 0 12px; }
+        .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
-        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
-        .badges { display:flex; align-items:center; gap:12px; flex:none; margin-top:-3px; }
+        .badges { display:flex; align-items:center; gap:10px; flex:none; margin-top:-2px; }
         .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
         .mini svg { flex:none; }
         .mini.vt.on { color:var(--heat); }
         .mini.bat { color:var(--green); }
         .mini.bat.low { color:var(--red); }
+        .banner { display:flex; align-items:center; gap:10px; margin-bottom:16px; padding:12px 16px; border-radius:16px; font-weight:600;
+                  color:var(--gold, #f7b733); background:rgba(247,183,51,.1); border:1px solid rgba(247,183,51,.35); }
+        .banner[hidden] { display:none; }
+        .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
+        .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
+        .bar.summerdim [data-profile], .bar.summerdim [data-allmode] { opacity:.4; pointer-events:none; }
+        button.chip.summer.on { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.45); }
         .lowbat { color:var(--red); font-weight:600; }
-        details.dd { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+        details.dd { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
         details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
         details.dd summary::-webkit-details-marker { display:none; }
         details.dd summary::before { content:"▸ "; } details.dd[open] summary::before { content:"▾ "; }
@@ -248,7 +267,7 @@ const CSS = `
         .ddrow .k { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .ddrow.low .v { color:var(--red); font-weight:600; }
-        .area-block { margin-bottom:22px; }
+        .area-block { margin-bottom:16px; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
@@ -289,7 +308,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden>⚙</button>
       </header>
-      <main><div class="bar"></div><div class="filters"></div><div class="grid"></div></main>`;
+      <main><div class="banner" hidden></div><div class="bar"></div><div class="filters"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
@@ -328,6 +347,9 @@ class ClimateAssistantPanel extends HTMLElement {
       this._unsub = await this._hass.connection.subscribeMessage((snap) => {
         this._managed = Object.fromEntries(snap.devices.map((s) => [s.entity_id, s]));
         this._vacation = !!snap.vacation;
+        this._summer = !!snap.summer;
+        this._summerEntity = snap.summer_entity || "";
+        this._summerControllable = snap.summer_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
@@ -353,6 +375,13 @@ class ClimateAssistantPanel extends HTMLElement {
     return (s && s.attributes.friendly_name) || id;
   }
 
+  /** Name for the card title: without the word "TRV" (it only repeats what every card already is). */
+  _title(id) {
+    const name = this._name(id);
+    const title = name.replace(/\btrv\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[\s\-–:·,]+|[\s\-–:·,]+$/g, "");
+    return title || name;
+  }
+
   _entities() {
     if (!this._config) return [];
     return this._config.entities.map((id) => this._hass.states[id]).filter(Boolean)
@@ -367,6 +396,9 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".gear").title = this.t("settings");
     R.querySelector(".logbtn").title = this.t("log");
     R.querySelector("h1").textContent = this.t("title");
+    const banner = R.querySelector(".banner");
+    banner.hidden = !this._summer;
+    banner.textContent = `☀ ${this.t("summerBanner")}${this._summerEntity ? ` (${this._name(this._summerEntity)})` : ""}`;
     if (this._view !== "main") return; // settings and log re-render themselves on demand
     // Don't clobber an open <select> while the user is interacting with it.
     if (R.activeElement && R.activeElement.tagName === "SELECT") return;
@@ -384,6 +416,7 @@ class ClimateAssistantPanel extends HTMLElement {
       return cur.length ? (cur.reduce((a, b) => a + b, 0) / cur.length).toFixed(1) : "–";
     };
     const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
+    R.querySelector(".bar").classList.toggle("summerdim", !!this._summer);
     R.querySelector(".bar").innerHTML = list.length ? `
       <span class="label">${active ? `${this.t("filtered")} (${list.length})` : this.t("all")}:</span>
       ${["comfort", "eco", "away"].map((p) =>
@@ -391,6 +424,8 @@ class ClimateAssistantPanel extends HTMLElement {
       <button class="chip" data-allmode="off">${this.t("off")}</button>
       <button class="chip" data-allmode="heat">${this.t("heat")}</button>
       <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
+      <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
+        title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
       <span class="summary">${this.t("avgNote")}: ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
@@ -557,28 +592,31 @@ class ClimateAssistantPanel extends HTMLElement {
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
         : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
     ].join("");
-    const cardCls = unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
+    const cardCls = (this._summer ? "summer " : "") + (unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "");
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
+      : this._summer ? `<span class="badge summer">☀ ${this.t("summerBadge")}</span>`
       : m.paused ? `<span class="badge warn">${this.t(m.window_open ? "windowOpen" : "windowPaused")}</span>`
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
           ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
-        <div class="top">
+        <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
             <span class="side"><span class="curl">${this.t("current")}</span><span class="unit">${unit}</span></span></div>
+          <div class="setpoint">
+            <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
+            <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
+            <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="modes">
+            ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
+              ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
+          </div>
           ${badge}
-        </div>
-        <div class="setpoint">
-          <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
-          <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
-          <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
-        </div>
-        <div class="modes">
-          ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
-            ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
         </div>
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
           ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
@@ -651,6 +689,7 @@ class ClimateAssistantPanel extends HTMLElement {
       let v = d[k];
       if (v === undefined || v === null) return "–";
       if (k === "sensor") return this._name(v);
+      if (k === "source") return v === "manual" ? this.t("manual") : this._name(v);
       if (typeof v === "number" && !Number.isInteger(v)) return v.toFixed(1);
       if (k === "window") return { open: this._lang === "de" ? "offen" : "open", closed: this._lang === "de" ? "geschlossen" : "closed", unknown: this._lang === "de" ? "unbekannt" : "unknown" }[v] || v;
       if (typeof v === "boolean") return v ? (this._lang === "de" ? "ja" : "yes") : (this._lang === "de" ? "nein" : "no");
@@ -790,6 +829,13 @@ class ClimateAssistantPanel extends HTMLElement {
             <span>${esc(this._name(id))} <small style="color:var(--dim)">${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></span></label>`;
         }).join("")}`).join("");
       })()}</div>
+      <h2>${this.t("summerEntity")}</h2>
+      <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>
+        ${["input_boolean", "switch", "binary_sensor", "schedule"].map((dom) => {
+          const opts = Object.keys(this._hass.states).filter((id) => id.startsWith(dom + ".")).sort(sortName);
+          return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${d.summer_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
+        }).join("")}</select>
+      <div class="sub" style="margin-top:6px">${this.t("summerHint")}</div>
       <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")} ${this.t("overrideHint")}</div>
       <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
       <div class="sub">${this.t("areaHint")}</div>${blocks}`;
@@ -879,7 +925,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false,
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";
@@ -974,6 +1020,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const id = card && card.dataset.id;
     if (el.dataset.profile) {
       this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile, ...this._targetIds() });
+    } else if (el.dataset.summer !== undefined) {
+      this._hass.callService("climate_assistant", "set_summer_mode", { enabled: el.dataset.summer === "1" });
     } else if (el.dataset.vacation !== undefined) {
       this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
     } else if (el.dataset.allmode) {
