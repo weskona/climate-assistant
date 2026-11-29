@@ -21,7 +21,8 @@ from .manager import ClimateManager
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     """Add the house sensor and one sensor per floor and room; those that appear later are added on the fly."""
     manager: ClimateManager = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([HouseTemperatureSensor(manager, entry), OpenWindowsSensor(manager, entry), TiltedWindowsSensor(manager, entry)])
+    async_add_entities([HouseTemperatureSensor(manager, entry), OpenWindowsSensor(manager, entry), TiltedWindowsSensor(manager, entry),
+                        OpenCoversSensor(manager, entry), ClosedCoversSensor(manager, entry)])
     known: set[str] = set()
 
     @callback
@@ -70,14 +71,16 @@ class _TemperatureSensor(_BaseSensor):
         return self._manager.hass.config.units.temperature_unit
 
 
-class _WindowCountSensor(_BaseSensor):
-    """Number of windows in one state; every window device is counted once (tilted, else open, else closed)."""
+class _CountSensor(_BaseSensor):
+    """A count with the things that were counted in the attributes."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _state_key = "open"
+    _list_key = "windows"  # attribute with the names
+    _by_device = True  # name windows by their device, shutters by their entity
 
     def _ids(self) -> list[str]:
-        return self._manager.window_status()[self._state_key]
+        raise NotImplementedError
 
     @property
     def native_value(self) -> int:
@@ -89,7 +92,7 @@ class _WindowCountSensor(_BaseSensor):
         entry = er.async_get(hass).async_get(entity_id)
         device = dr.async_get(hass).async_get(entry.device_id) if entry and entry.device_id else None
         state = hass.states.get(entity_id)
-        name = (device.name_by_user or device.name) if device else None
+        name = (device.name_by_user or device.name) if device and self._by_device else None
         area_id = self._manager._area_of(entry) if entry else None
         area = ar.async_get(hass).async_get_area(area_id) if area_id else None
         return {"name": name or (state.name if state else entity_id), "area": area.name if area else "", "entity_id": entity_id}
@@ -98,9 +101,46 @@ class _WindowCountSensor(_BaseSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         devices = sorted((self._describe(e) for e in self._ids()), key=lambda d: (d["area"], d["name"]))
         return {
-            "windows": [f"{d['name']} ({d['area']})" if d["area"] else d["name"] for d in devices],  # the devices, by name
-            "devices": devices,
+            self._list_key: [f"{d['name']} ({d['area']})" if d["area"] else d["name"] for d in devices],  # by name
+            "devices" if self._by_device else "entities": devices,
         }
+
+
+class _WindowCountSensor(_CountSensor):
+    """Number of windows in one state; every window device is counted once (tilted, else open, else closed)."""
+
+    def _ids(self) -> list[str]:
+        return self._manager.window_status()[self._state_key]
+
+
+class _CoverCountSensor(_CountSensor):
+    """Number of shutters under control that are open (position above 0) or closed."""
+
+    _list_key = "shutters"
+    _by_device = False
+
+    def _ids(self) -> list[str]:
+        return self._manager.covers.status()[self._state_key]
+
+
+class OpenCoversSensor(_CoverCountSensor):
+    _attr_translation_key = "open_covers"
+    _attr_icon = "mdi:window-shutter-open"
+    _state_key = "open"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry)
+        self._attr_unique_id = f"{entry.entry_id}_open_covers"
+
+
+class ClosedCoversSensor(_CoverCountSensor):
+    _attr_translation_key = "closed_covers"
+    _attr_icon = "mdi:window-shutter"
+    _state_key = "closed"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry)
+        self._attr_unique_id = f"{entry.entry_id}_closed_covers"
 
 
 class OpenWindowsSensor(_WindowCountSensor):

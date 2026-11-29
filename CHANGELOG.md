@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-29
+
+### Added
+- Two sensors: **Open shutters** and **Closed shutters**, the number of the shutters chosen on the Shutters page that
+  are closed (position 0) or open (any position above 0, so partly open counts as open). Shutters without a known
+  position (unavailable) are not counted. The attributes list the shutters with their areas.
+
 ## [0.19.2] - 2026-11-29
 
 ### Changed

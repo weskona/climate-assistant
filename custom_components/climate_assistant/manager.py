@@ -443,6 +443,7 @@ class ClimateManager:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
         watched.extend(self.covers.watched())
         watched.extend(self._window_entities())
+        watched.extend(self.covers.ids())
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -990,8 +991,8 @@ class ClimateManager:
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
-        if changed in self._window_entities():
-            self._notify()  # the open/tilted window counters
+        if changed in self._window_entities() or changed in self.covers.ids():
+            self._notify()  # the counters of open/tilted windows and of open/closed shutters
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):

@@ -498,6 +498,16 @@ class CoverController:
             st["mode"] = None
             await self._move(entity_id, previous, "cover_unshade")
 
+    def status(self) -> dict[str, list[str]]:
+        """The shutters under control by state: closed (position 0) or open (anything above); unknown ones are left out."""
+        status: dict[str, list[str]] = {"open": [], "closed": []}
+        for entity_id in self.ids():
+            position = self.position(entity_id)
+            if position is None:
+                continue
+            status["closed" if position <= 0 else "open"].append(entity_id)
+        return status
+
     # --------------------------------------------------------------- snapshot
     def snapshot(self) -> list[dict[str, Any]]:
         now_ts = dt_util.utcnow().timestamp()

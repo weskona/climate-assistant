@@ -643,3 +643,50 @@ def test_websocket_accepts_shutter_schedules():
     assert schedule["entries"][0]["start"] == "06:30" and schedule["kind"] == "cover" and schedule["entries"][0]["days"] == []
     heating = _SCHEDULE({"name": "Heizung", "entities": ["climate.a"], "entries": [{"days": [0, 1], "start": "06:00", "end": "22:00"}]})
     assert heating["kind"] == "heating"
+
+
+# ----------------------------------------------------- open / closed shutter counters
+async def test_shutters_are_counted_as_open_or_closed(hass, make_manager):
+    cover_state(hass, 0)  # cover.sued: closed
+    cover_state(hass, 40, "cover.west")
+    cover_state(hass, 100, "cover.nord")
+    hass.states.async_set("cover.unbekannt", "unavailable")
+    cover_state(hass, 100, "cover.ohne_automatik")  # not under control: not counted
+    opts = {"covers": {c: {} for c in (COVER, "cover.west", "cover.nord", "cover.unbekannt")}}
+    manager = await make_manager(opts, start=False)
+    status = manager.covers.status()
+    assert status["closed"] == [COVER]
+    assert sorted(status["open"]) == ["cover.nord", "cover.west"]  # partly open counts as open; unknown is left out
+
+
+async def test_shutter_counter_sensors_list_the_shutters_and_follow_changes(hass, make_manager):
+    from types import SimpleNamespace
+
+    from custom_components.climate_assistant import sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    cover_state(hass, 0)
+    cover_state(hass, 100, "cover.west")
+    manager = await make_manager({"covers": {COVER: {}, "cover.west": {}}})
+    entry = SimpleNamespace(entry_id="abc", async_on_unload=lambda cb: None)
+    added = []
+    hass.data[DOMAIN] = {"abc": manager}
+    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    opened = next(e for e in added if type(e).__name__ == "OpenCoversSensor")
+    closed = next(e for e in added if type(e).__name__ == "ClosedCoversSensor")
+    assert (opened.native_value, closed.native_value) == (1, 1)
+    cover_state(hass, 0, "cover.west")
+    assert (opened.native_value, closed.native_value) == (0, 2)
+    attributes = closed.extra_state_attributes
+    assert len(attributes["shutters"]) == 2 and {e["entity_id"] for e in attributes["entities"]} == {COVER, "cover.west"}
+    assert opened.unique_id == "abc_open_covers" and closed.unique_id == "abc_closed_covers"
+
+
+async def test_counters_are_refreshed_when_a_shutter_moves(hass, make_manager):
+    cover_state(hass, 100)
+    manager = await make_manager({"covers": {COVER: {}}})
+    calls = []
+    manager.async_add_listener(lambda: calls.append(1))
+    cover_state(hass, 0)
+    await hass.async_block_till_done()
+    assert calls and manager.covers.status()["closed"] == [COVER]

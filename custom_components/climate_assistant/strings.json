@@ -119,6 +119,12 @@
       },
       "tilted_windows": {
         "name": "Tilted windows"
+      },
+      "open_covers": {
+        "name": "Open shutters"
+      },
+      "closed_covers": {
+        "name": "Closed shutters"
       }
     }
   }
