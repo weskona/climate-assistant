@@ -19,6 +19,8 @@ from .const import (
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
+    COVER_OUTDOOR_MIN,
+    COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
     COVER_OPEN_DELAY,
     COVER_RANGE,
@@ -222,6 +224,8 @@ _COVER = vol.Schema(
 _COVER_SETTINGS = vol.Schema(
     {
         vol.Optional(COVER_LUX_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(COVER_OUTDOOR_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("weather")),
+        vol.Optional(COVER_OUTDOOR_MIN): _opt(float, -30, 50),
         vol.Optional(COVER_LUX_THRESHOLD): _opt(float, 0, 200000),
         vol.Optional(COVER_SHADE_DELAY): _opt(int, 0, 120),
         vol.Optional(COVER_OPEN_DELAY): _opt(int, 0, 240),

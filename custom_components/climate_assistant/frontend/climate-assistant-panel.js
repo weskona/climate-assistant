@@ -39,6 +39,8 @@ const I18N = {
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     saved: "Gespeichert",
+    cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
+    cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -147,6 +149,8 @@ const I18N = {
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     saved: "Saved",
+    cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
+    cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -1414,6 +1418,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
       .sort((a, b) => this._name(a).localeCompare(this._name(b)));
     if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
+    const outdoor = Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")
+      || (x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "temperature"))
+      .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
+    if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
     const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
     return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvScale")}</h4>
@@ -1429,7 +1437,12 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub">${this.t("cvSunsetHint")}</div>
       <div class="sub">${this.t("cvTimesHint")}</div></div>
       <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
-      <span class="lbl">${this.t("cvLux")}</span>
+      <span class="lbl">${this.t("cvOutdoor")}</span>
+      <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
+        ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: "18" })}</div>
+      <div class="sub">${this.t("cvOutdoorHint")}</div>
+      <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
         ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
@@ -1640,7 +1653,7 @@ class ClimateAssistantPanel extends HTMLElement {
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
           shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
-        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
+        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
           open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",

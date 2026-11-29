@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-29
+
+### Added
+- **Outdoor temperature for the sun protection:** in the general settings (shutters, "Shading and manual use") you
+  can choose an outdoor temperature sensor or a weather entity and a minimum temperature (default 18 °). A shutter is
+  only shaded when it is at least that warm outside, so the winter sun is not shaded away even if the room is already
+  warm. Like the brightness and the room temperature it only decides whether shading starts: a shaded shutter stays
+  shaded when it gets colder, and an unknown outdoor temperature is ignored.
+
 ## [0.22.0] - 2026-11-29
 
 ### Added
