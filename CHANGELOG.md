@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
+### Added
+- New settings page **Windows** (between Devices and Heating plans): all window and door contacts and tilt sensors
+  with their current state (closed, open, tilted with the angle), grouped by floor and room, and which heating
+  devices and shutters react to each one (following your current, even unsaved, settings). The window options moved
+  here from the general settings: use the contacts of a room automatically, and the tilt sensor threshold.
+
 ## [0.16.0] - 2026-11-29
 
 ### Added

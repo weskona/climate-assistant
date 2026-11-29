@@ -29,6 +29,9 @@ const I18N = {
     cvScale: "Prozentangabe", cvScaleClosed: "Prozent geschlossen (100 % = ganz zu)", cvScaleOpen: "Prozent geöffnet (100 % = ganz auf, wie in Home Assistant)",
     cvUnitClosed: "% zu", cvUnitOpen: "% auf", cvStateClosed: "geschlossen", cvStateOpen: "geöffnet",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Sensoren, die einen Neigungswinkel melden (0 = zu, z. B. 10 = gekippt), werden im Raum automatisch erkannt und lassen sich zusätzlich auswählen. Ein Wert über dieser Schwelle gilt als offen oder gekippt.",
+    windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
+    winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
+    winContactsHint: "Fenster- und Türkontakte sowie Neigungssensoren. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -127,6 +130,9 @@ const I18N = {
     cvScale: "Percentages", cvScaleClosed: "Percent closed (100 % = fully closed)", cvScaleOpen: "Percent open (100 % = fully open, like Home Assistant)",
     cvUnitClosed: "% closed", cvUnitOpen: "% open", cvStateClosed: "closed", cvStateOpen: "open",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "Sensors that report a tilt angle (0 = closed, e.g. 10 = tilted) are detected in the room automatically and can be picked as well. A value above this threshold counts as open or tilted.",
+    windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
+    winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
+    winContactsHint: "Window and door contacts and tilt sensors. In the settings of a device or shutter you can choose additional contacts.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -430,6 +436,16 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
+        .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
+        .wrow:first-child { border-top:0; }
+        .wdot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--green); }
+        .wdot.open { background:var(--cool); box-shadow:0 0 0 3px rgba(56,189,248,.2); }
+        .wdot.unknown { background:var(--dim); }
+        .wrow .wn { flex:1; min-width:0; }
+        .wrow .wn b { display:block; font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .wrow .wn small { display:block; color:var(--dim); font-size:12px; margin-top:1px; }
+        .wrow .ws { flex:none; font-size:13px; color:var(--muted); }
+        .wrow .ws.open { color:var(--cool); }
         .azrow { display:flex; align-items:center; gap:10px; margin:6px 0 2px; }
         .azrow select { flex:1; min-width:0; }
         .azrow b { font-weight:600; min-width:34px; text-align:right; }
@@ -1022,7 +1038,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._draft.covers = this._draft.covers || {};
     this._draft.cover_settings = this._draft.cover_settings || {};
     this._selCover = null;
-    if (!["general", "devices", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "windows", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._orig = JSON.stringify(this._draft);
@@ -1049,8 +1065,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers() }[this._tab]();
+    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1103,11 +1119,6 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
-      <div class="scard"><h3>${this.t("windowsSection")}</h3>
-        <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
-        <div class="sub">${this.t("areaHint")}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
-        <div class="sub">${this.t("tiltHint")}</div></div>
     </div>`;
   }
 
@@ -1357,6 +1368,73 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="in2" style="margin-top:8px">${n(this.t("cvOpenDelay"), "open_delay", { type: "int", min: 0, max: 240, step: 1, unit: "", placeholder: "15" })}
         ${n(this.t("cvManualPause"), "manual_pause", { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: "60" })}</div>
       <div class="sub">${this.t("cvGeneralHint")}</div></div>`;
+  }
+
+  // -------- windows: settings and all contacts with their state and what reacts to them
+  /** Window/door contacts and tilt sensors (plus every contact that is configured somewhere). */
+  _windowContacts() {
+    const h = this._hass, d = this._draft || this._config || {};
+    const ids = new Set(Object.keys(h.states).filter((id) => id.startsWith("binary_sensor.")
+      && ["window", "door", "opening", "garage_door"].includes(h.states[id].attributes.device_class)));
+    for (const id of this._tiltSensors()) ids.add(id);
+    for (const c of Object.values(d.devices || {})) for (const id of c.window_sensors || []) ids.add(id);
+    for (const c of Object.values(d.covers || {})) for (const id of c.contacts || []) ids.add(id);
+    return [...ids].filter((id) => h.states[id]);
+  }
+
+  /** Open/tilted/closed for a contact: binary sensors, angle sensors (a value above the threshold) and text states. */
+  _contactState(id) {
+    const st = this._hass.states[id];
+    const raw = String(st ? st.state : "").trim().toLowerCase();
+    const threshold = Number((this._draft || this._config || {}).tilt_threshold) || 0;
+    if (!st || ["unknown", "unavailable", ""].includes(raw)) return { open: null, label: this.t("unavailable") };
+    if (["on", "open", "opened", "true", "offen"].includes(raw)) return { open: true, label: this.t("winOpen") };
+    if (["tilted", "tilt", "kipp", "gekippt"].includes(raw)) return { open: true, label: this.t("winTilted") };
+    if (["off", "closed", "close", "false", "zu", "geschlossen"].includes(raw)) return { open: false, label: this.t("winClosed") };
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n > threshold ? { open: true, label: `${this.t("winTilted")} · ${raw}${st.attributes.unit_of_measurement || "°"}` } : { open: false, label: this.t("winClosed") };
+    return { open: null, label: raw };
+  }
+
+  _setWindows() {
+    const d = this._draft;
+    const contacts = this._windowContacts();
+    // what reacts to which contact (from the current, possibly unsaved settings)
+    const areaOn = d.area_windows !== false;
+    const inArea = (contact, device) => { const a = this._loc(contact).areaId; return !!a && a === this._loc(device).areaId; };
+    const heating = (contact) => d.entities.filter((id) => {
+      const c = d.devices[id] || {};
+      return (c.window_sensors || []).includes(contact) || (areaOn && c.use_area_windows !== false && inArea(contact, id) && this._isContactId(contact));
+    });
+    const shutters = (contact) => Object.keys(d.covers || {}).filter((id) => {
+      const own = (d.covers[id] || {}).contacts || [];
+      return own.length ? own.includes(contact) : inArea(contact, id) && this._isContactId(contact);
+    });
+    const groups = this._floorGroups(contacts);
+    const showFloors = groups.some((g) => g.key !== "__none");
+    const list = contacts.length ? groups.map((g) => `${showFloors ? `<div class="listhd" style="margin-top:10px">${esc(g.name)}</div>` : ""}${g.ids.map((id) => {
+      const s = this._contactState(id), l = this._loc(id);
+      const h = heating(id).map((x) => this._name(x)), c = shutters(id).map((x) => this._name(x));
+      const affects = [h.length ? `${this.t("winHeating")}: ${h.map(esc).join(", ")}` : "", c.length ? `${this.t("winShutters")}: ${c.map(esc).join(", ")}` : ""].filter(Boolean).join(" · ");
+      return `<div class="wrow"><i class="wdot ${s.open === null ? "unknown" : s.open ? "open" : ""}"></i>
+        <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
+        <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
+    }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
+    return `<div class="cards2">
+      <div class="scard"><h3>${this.t("windowsSection")}</h3>
+        <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
+        <div class="sub">${this.t("areaHint")}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
+        <div class="sub">${this.t("tiltHint")}</div></div>
+      <div class="scard" style="grid-column:1/-1"><h3>${this.t("winContacts")}</h3>
+        <div class="sub" style="margin:0 0 6px">${this.t("winContactsHint")}</div>${list}</div>
+    </div>`;
+  }
+
+  /** Contacts that count for a whole room automatically (the others only where they are chosen by hand). */
+  _isContactId(id) {
+    const st = this._hass.states[id];
+    return !!st && ((id.startsWith("binary_sensor.") && ["window", "door", "opening", "garage_door"].includes(st.attributes.device_class)) || this._tiltSensors().includes(id));
   }
 
   // -------- heating plans: list on the left, editor on the right

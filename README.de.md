@@ -56,6 +56,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von Hand pausiert die Automatik.
 
 ## Fensterkontakte
+Die Einstellungsseite „Fenster“ listet alle Kontakte mit ihrem Zustand und zeigt, welche Geräte und Rollläden darauf reagieren.
 Neben Binärsensoren funktionieren auch Sensoren mit einem Neigungswinkel als Fensterkontakt (0 = zu, z. B. 10 =
 gekippt): Sie werden im Raum erkannt, wenn sie „tilt“, „Neigung“, „Kipp“, „Winkel“ (oder „angle“ in Grad) heißen, und
 lassen sich in den Geräte- und Rollladen-Einstellungen wählen. Ein gekipptes Fenster pausiert die Heizung und schickt
