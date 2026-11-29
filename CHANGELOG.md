@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
+### Added
+- **Window contacts with a tilt angle:** sensors that report an angle (0 = closed, e.g. 10 = tilted) work as window
+  contacts for heating (pause), shutters (ventilation position, daily closing) and the log. They are detected in the
+  room automatically if they are named like a tilt sensor ("tilt", "Neigung", "Kipp", "Winkel", or "angle" in
+  degrees) and can be picked in the device and shutter settings (group "Tilt sensors"). Text states such as
+  "tilted"/"open"/"closed" are understood too. A threshold in the general settings (default 0) ignores small values.
+
 ## [0.15.0] - 2026-11-29
 
 ### Added

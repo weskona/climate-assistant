@@ -34,6 +34,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
     COVER_CLOSE_FREE,
@@ -97,6 +98,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
+        "tilt_threshold": options.get(CONF_TILT_THRESHOLD) or "",
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
         "covers": options.get(CONF_COVERS, {}),
@@ -144,6 +146,14 @@ def _domain_id(domain: str):
     return _check
 
 
+def _contact_id(value):
+    """A window/door contact: a binary sensor, or a sensor/number reporting a tilt angle."""
+    value = cv.entity_id(value)
+    if value.split(".")[0] not in ("binary_sensor", "sensor", "number"):
+        raise vol.Invalid("not a contact entity")
+    return value
+
+
 def _time(value):
     value = str(value)
     parts = value.split(":")
@@ -161,7 +171,7 @@ _OPT_TEMP = vol.Any(None, "", _TEMP)
 
 _DEVICE = vol.Schema(
     {
-        vol.Optional(DEV_WINDOW_SENSORS, default=list): [_domain_id("binary_sensor")],
+        vol.Optional(DEV_WINDOW_SENSORS, default=list): [_contact_id],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
         vol.Optional(DEV_AREA_WINDOWS): cv.boolean,
         vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
@@ -189,7 +199,7 @@ _COVER = vol.Schema(
         vol.Optional(COVER_SHADE_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_SHADE_TEMP): _opt(float, 5, 45),
         vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
-        vol.Optional(COVER_CONTACTS, default=list): [_domain_id("binary_sensor")],
+        vol.Optional(COVER_CONTACTS, default=list): [_contact_id],
         vol.Optional(COVER_DAILY): cv.boolean,
         vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_OPEN_WORKDAY): _OPT_TIME,
@@ -263,6 +273,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("workday_entity"): vol.Any(None, "", _domain_id("binary_sensor")),
+        vol.Optional("tilt_threshold"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=90))),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
         vol.Optional("covers"): {_domain_id("cover"): _COVER},
@@ -296,6 +307,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_WORKDAY_ENTITY] = msg["workday_entity"]
         else:
             options.pop(CONF_WORKDAY_ENTITY, None)
+    if "tilt_threshold" in msg:
+        if msg["tilt_threshold"] not in (None, "", 0):
+            options[CONF_TILT_THRESHOLD] = msg["tilt_threshold"]
+        else:
+            options.pop(CONF_TILT_THRESHOLD, None)
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "plan" in msg:
