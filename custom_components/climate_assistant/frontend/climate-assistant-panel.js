@@ -30,7 +30,7 @@ const I18N = {
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
     cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
-      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
       config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
       device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
       window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
@@ -41,6 +41,7 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    deviceData: "Gerätedaten", battery: "Batterie", batteryLow: "Batterie schwach", detected: "Erkannt", stateOn: "an", stateOff: "aus", ok: "OK",
     devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
     planMulti: "Bei mehreren Plänen gilt das Gerät als aktiv, sobald einer davon aktiv ist.",
     createPlanFirst: "Es gibt noch keinen Heizplan.", planOff: "deaktiviert",
@@ -84,6 +85,7 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    deviceData: "Device data", battery: "Battery", batteryLow: "Battery low", detected: "Detected", stateOn: "on", stateOff: "off", ok: "OK",
     devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
     planMulti: "With several plans the device counts as active as soon as one of them is active.",
     createPlanFirst: "There is no heating plan yet.", planOff: "disabled",
@@ -224,16 +226,36 @@ const CSS = `
         .chip small { opacity:.65; margin-left:2px; }
         .card .area { font-size:12px; color:var(--dim); margin:-10px 0 12px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
+        .stats { display:flex; gap:10px; margin:0 0 14px; }
+        .stat { flex:1; min-width:0; background:var(--tile); border:1px solid var(--tileb); border-radius:14px; padding:9px 12px; }
+        .stat .sl { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600;
+                    letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+        .stat .sl b { font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text); font-variant-numeric:tabular-nums; }
+        .stat .bar2 { height:6px; margin-top:7px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; }
+        .stat .bar2 > div { height:100%; border-radius:3px; transition:width .4s; }
+        .stat.vt .bar2 > div { background:var(--heat); }
+        .stat.bat .bar2 > div { background:var(--green); }
+        .stat.low { border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.08); }
+        .stat.low .sl b { color:var(--red); }
+        .stat.low .bar2 > div { background:var(--red); }
+        .lowbat { color:var(--red); font-weight:600; }
+        details.dd { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+        details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
+        details.dd summary::-webkit-details-marker { display:none; }
+        details.dd summary::before { content:"▸ "; } details.dd[open] summary::before { content:"▾ "; }
+        .ddrows { margin-top:6px; max-height:260px; overflow:auto; }
+        .ddrow { display:flex; justify-content:space-between; gap:12px; width:100%; background:none; border:0; border-top:1px solid var(--line);
+                 padding:6px 0; color:inherit; font:inherit; font-size:13px; text-align:left; cursor:pointer; }
+        .ddrow:first-child { border-top:0; } .ddrow:hover .k { color:var(--text); }
+        .ddrow .k { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .ddrow.low .v { color:var(--red); font-weight:600; }
         .area-block { margin-bottom:22px; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
         .contact.open { color:var(--cool); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.12); }
         .contact.closed { color:var(--green); }
-        .valve { margin-top:12px; }
-        .valve .vl { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
-        .valve .bar2 { height:6px; border-radius:3px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; }
-        .valve .bar2 > div { height:100%; background:var(--heat); border-radius:3px; transition:width .4s; }
         .logrow.valve .c { color:var(--heat); }
         .logwrap { grid-column:1/-1; }
         .logfilters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
@@ -274,6 +296,13 @@ class ClimateAssistantPanel extends HTMLElement {
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
     this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
+    this._root.addEventListener("toggle", (e) => {
+      const d = e.target;
+      if (d && d.dataset && d.dataset.det) {
+        this._openDetails = this._openDetails || new Set();
+        if (d.open) this._openDetails.add(d.dataset.det); else this._openDetails.delete(d.dataset.det);
+      }
+    }, true);
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -522,6 +551,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const current = m.current ?? a.current_temperature;
     const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
     const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
+    const tile = (cls, label, value, pct) => `<div class="stat ${cls}"><div class="sl"><span>${label}</span><b>${value}</b></div>
+      ${pct == null ? "" : `<div class="bar2"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`}</div>`;
+    const tiles = [
+      m.valve != null ? tile("vt", this.t("valve"), `${Math.round(m.valve)} %`, m.valve) : "",
+      m.battery != null ? tile(`bat ${m.battery_low ? "low" : ""}`, this.t("battery"), `${Math.round(m.battery)} %`, m.battery)
+        : m.battery_low != null ? tile(`bat ${m.battery_low ? "low" : ""}`, this.t("battery"), this.t(m.battery_low ? "batteryLow" : "ok"), null) : "",
+    ].join("");
     const cardCls = unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
       : m.paused ? `<span class="badge warn">${this.t(m.window_open ? "windowOpen" : "windowPaused")}</span>`
@@ -540,6 +576,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
           <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
         </div>
+        ${tiles ? `<div class="stats">${tiles}</div>` : ""}
         <div class="modes">
           ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
             ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
@@ -547,13 +584,40 @@ class ClimateAssistantPanel extends HTMLElement {
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
           ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
         </select>` : ""}
-        ${m.valve != null ? `<div class="valve"><div class="vl"><span>${this.t("valve")}</span><span>${Math.round(m.valve)} %</span></div>
-          <div class="bar2"><div style="width:${Math.round(m.valve)}%"></div></div></div>` : ""}
         ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
           ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
           ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
         </div>` : ""}
+        ${this._deviceDetails(id, m)}
       </div>`;
+  }
+
+  /** Collapsible list of the other entities of the thermostat's device (battery, valve, signal, settings...). */
+  _deviceDetails(id, m) {
+    const states = (m.device_entities || []).map((e) => this._hass.states[e]).filter(Boolean);
+    if (!states.length) return "";
+    const base = this._name(id).toLowerCase();
+    const order = { sensor: 1, binary_sensor: 2, number: 3, select: 4, switch: 5 };
+    const rank = (st) => (st.attributes.device_class === "battery" ? -2 : st.entity_id === m.valve_source ? -1 : 0);
+    const label = (st) => {
+      const n = (st.attributes.friendly_name || st.entity_id);
+      return n.toLowerCase().startsWith(base) && n.length > base.length ? n.slice(base.length).trim().replace(/^./, (c) => c.toUpperCase()) : n;
+    };
+    const value = (st) => {
+      const v = st.state;
+      if (v === "unavailable" || v === "unknown") return this.t("unavailable");
+      if (st.entity_id.startsWith("binary_sensor.") && st.attributes.device_class === "battery") return this.t(v === "on" ? "batteryLow" : "ok");
+      if (v === "on" || v === "off") return this.t(v === "on" ? "stateOn" : "stateOff");
+      const num = Number(v);
+      const text = v !== "" && !Number.isNaN(num) ? String(Math.round(num * 10) / 10) : v;
+      return st.attributes.unit_of_measurement ? `${text} ${st.attributes.unit_of_measurement}` : text;
+    };
+    states.sort((a, b) => rank(a) - rank(b) || (order[a.entity_id.split(".")[0]] || 9) - (order[b.entity_id.split(".")[0]] || 9)
+      || label(a).localeCompare(label(b)));
+    const open = this._openDetails && this._openDetails.has(id);
+    return `<details class="dd" data-det="${esc(id)}" ${open ? "open" : ""}><summary>${this.t("deviceData")} · ${states.length}</summary>
+      <div class="ddrows">${states.map((st) => `<button class="ddrow ${st.attributes.device_class === "battery" && m.battery_low ? "low" : ""}" data-more="${esc(st.entity_id)}" title="${esc(st.entity_id)}">
+        <span class="k">${esc(label(st))}</span><span class="v">${esc(value(st))}</span></button>`).join("")}</div></details>`;
   }
 
   // --------------------------------------------------------------------- log
@@ -695,7 +759,8 @@ class ClimateAssistantPanel extends HTMLElement {
             ${temps.sort(sortName).map((t) => `<option value="${esc(t)}" ${cfg.temp_sensor === t ? "selected" : ""}>${esc(this._name(t))} (${esc(t)})</option>`).join("")}</select></div>
         <div class="fld"><span class="lbl">${this.t("valveSensor")}</span>
           <select data-bind="devices/${esc(id)}/valve_sensor"><option value="">${this.t("none")}</option>
-            ${valves.sort(sortName).map((v) => `<option value="${esc(v)}" ${cfg.valve_sensor === v ? "selected" : ""}>${esc(this._name(v))} (${esc(v)})</option>`).join("")}</select></div>
+            ${valves.sort(sortName).map((v) => `<option value="${esc(v)}" ${cfg.valve_sensor === v ? "selected" : ""}>${esc(this._name(v))} (${esc(v)})</option>`).join("")}</select>
+          ${!cfg.valve_sensor && (this._managed[id] || {}).valve_source ? `<div class="sub" style="margin:6px 0 0">${this.t("detected")}: ${esc(this._name(this._managed[id].valve_source))}</div>` : ""}</div>
         <div class="row2 fld">
           ${[["target_temp", "targetTemp"], ["setback_temp", "setbackTemp"], ["window_temp", "windowTemp"]].map(([k, l]) => `
             <div><span class="lbl">${this.t(l)}</span>

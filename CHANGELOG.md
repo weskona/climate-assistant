@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+### Added
+- All entities of a thermostat's Home Assistant device are collected from the registries (hidden and disabled ones
+  excluded): battery, valve position, signal strength, local temperature, calibration offset, child lock, window
+  detection and so on. Each card has a collapsible "Device data" list with their values; a click opens the usual
+  more-info dialog. The list stays open while the panel updates.
+- Battery and valve position are shown directly on every card as two tiles with a bar below the target temperature
+  (without a battery level, a battery-low sensor shows OK/low instead). The battery tile turns red at 20 % or below
+  and a "battery low" entry is written to the log once per drop (again after it recovered).
+- Valve position is now also found automatically among the device's entities (for example `pi_heating_demand` or
+  `valve_position` sensors/numbers); settings like "valve closing degree" or "offset" are ignored. An explicit
+  sensor and the thermostat's own attributes still take precedence, and the settings show what was detected.
+- Tests with real registries (battery, valve detection, device entities, low-battery logging) and a test that
+  guards the panel's translation table against duplicate or missing keys.
+
 ## [0.7.0] - 2026-11-29
 
 ### Added
@@ -156,7 +172,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/weskona/climate-assistant/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/weskona/climate-assistant/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/weskona/climate-assistant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.5.0

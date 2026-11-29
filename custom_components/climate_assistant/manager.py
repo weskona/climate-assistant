@@ -79,12 +79,16 @@ _WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
 _VALVE_LOG_STEP = 10  # log valve position changes of at least this many percent points
+_BATTERY_LOW = 20  # percent; at or below this a battery counts as low
+# words in a sibling entity's id/name that mark a valve position (best match first) and words that rule it out
+_VALVE_KEYS = ("valve_position", "valve_opening", "pi_heating_demand", "heating_demand", "valve")
+_VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", "alarm", "stuck", "fault", "motor", "offset", "calibrat")
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
 EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "migrated": "system", "areas_changed": "system", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -95,6 +99,7 @@ LOG_CATEGORIES = {
 
 _MESSAGES = {
     "start": "Home Assistant started, checking {count} device(s)",
+    "battery_low": "Battery low ({value})",
     "areas_changed": "Areas or devices changed, window contacts re-evaluated",
     "migrated": "Imported state and log from the previous Heat Assistant installation",
     "check": "Startup check: window {window}, paused={paused}",
@@ -137,6 +142,9 @@ class ClimateManager:
         self._last_sent: dict[str, tuple[float, float]] = {}
         self._last_valve: dict[str, float | None] = {}
         self._entity_area: dict[str, str] = {}  # managed entity -> area id
+        self._device_entities: dict[str, list[str]] = {}  # managed entity -> other entities of its device
+        self._device_meta: dict[str, dict[str, str]] = {}  # those entities -> domain, device class, name text
+        self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._started = False
 
@@ -243,6 +251,7 @@ class ClimateManager:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
             self._log_valve(entity_id)
+            self._log_battery(entity_id)
         await self._async_run_schedules()
         self._notify()
 
@@ -278,6 +287,7 @@ class ClimateManager:
                 watched.append(cfg[DEV_TEMP_SENSOR])
             if cfg.get(DEV_VALVE_SENSOR):
                 watched.append(cfg[DEV_VALVE_SENSOR])
+            watched.extend(e for e in (self.battery_entity(entity_id), self.battery_low_entity(entity_id), self.valve_entity(entity_id)) if e)
         return list(dict.fromkeys(watched))
 
     def _subscribe(self) -> None:
@@ -395,13 +405,19 @@ class ClimateManager:
         return None
 
     def _rebuild_areas(self) -> bool:
-        """Work out which window/door contacts and managed devices sit in which area."""
+        """Work out which contacts/devices sit in which area and which entities belong to each device."""
         managed = set(self.entities)
         entity_area: dict[str, str] = {}
         contacts: dict[str, list[str]] = {}
+        by_device: dict[str, list] = {}
+        managed_device: dict[str, str] = {}
         for entry in er.async_get(self.hass).entities.values():
             if entry.disabled:
                 continue
+            if entry.device_id:
+                by_device.setdefault(entry.device_id, []).append(entry)
+                if entry.entity_id in managed:
+                    managed_device[entry.entity_id] = entry.device_id
             is_contact = entry.domain == "binary_sensor" and (
                 entry.device_class or entry.original_device_class
             ) in CONTACT_CLASSES
@@ -415,8 +431,25 @@ class ClimateManager:
                 contacts.setdefault(area, []).append(entry.entity_id)
         for sensors in contacts.values():
             sensors.sort()
-        changed = (entity_area, contacts) != (self._entity_area, self._area_contacts)
+        device_entities: dict[str, list[str]] = {}
+        meta: dict[str, dict[str, str]] = {}
+        for entity_id, device_id in managed_device.items():
+            siblings = [
+                e for e in by_device[device_id]
+                if e.entity_id != entity_id and e.domain != "climate" and not e.hidden_by
+            ]
+            device_entities[entity_id] = sorted(e.entity_id for e in siblings)
+            for e in siblings:
+                meta[e.entity_id] = {
+                    "domain": e.domain,
+                    "device_class": e.device_class or e.original_device_class or "",
+                    "text": " ".join(filter(None, [e.entity_id, e.translation_key, e.original_name])).lower(),
+                }
+        changed = (entity_area, contacts, device_entities, meta) != (
+            self._entity_area, self._area_contacts, self._device_entities, self._device_meta,
+        )
         self._entity_area, self._area_contacts = entity_area, contacts
+        self._device_entities, self._device_meta = device_entities, meta
         return changed
 
     async def _async_registry_event(self, _event: Event) -> None:
@@ -428,6 +461,62 @@ class ClimateManager:
             for entity_id in self.entities:
                 await self._async_reconcile(entity_id, immediate=True)
         self._notify()
+
+    # ------------------------------------------------------- device entities
+    def device_entities(self, entity_id: str) -> list[str]:
+        """The other entities of the thermostat's Home Assistant device (battery, valve, ...)."""
+        return list(self._device_entities.get(entity_id, []))
+
+    def _sibling(self, entity_id: str, match) -> str | None:
+        for sid in self._device_entities.get(entity_id, []):
+            if match(self._device_meta.get(sid, {})):
+                return sid
+        return None
+
+    def battery_entity(self, entity_id: str) -> str | None:
+        return self._sibling(entity_id, lambda m: m.get("domain") == "sensor" and m.get("device_class") == "battery")
+
+    def battery_low_entity(self, entity_id: str) -> str | None:
+        return self._sibling(entity_id, lambda m: m.get("domain") == "binary_sensor" and m.get("device_class") == "battery")
+
+    def valve_entity(self, entity_id: str) -> str | None:
+        """A sensor/number of the same device that carries the valve position."""
+        for key in _VALVE_KEYS:
+            found = self._sibling(
+                entity_id,
+                lambda m, k=key: m.get("domain") in ("sensor", "number")
+                and k in m.get("text", "")
+                and not any(x in m.get("text", "") for x in _VALVE_EXCLUDE),
+            )
+            if found:
+                return found
+        return None
+
+    def battery_level(self, entity_id: str) -> float | None:
+        sid = self.battery_entity(entity_id)
+        state = self.hass.states.get(sid) if sid else None
+        if state is None or state.state in _UNKNOWN:
+            return None
+        return self._percent(state.state)
+
+    def battery_low(self, entity_id: str) -> bool | None:
+        level = self.battery_level(entity_id)
+        if level is not None:
+            return level <= _BATTERY_LOW
+        sid = self.battery_low_entity(entity_id)
+        state = self.hass.states.get(sid) if sid else None
+        if state is None or state.state in _UNKNOWN:
+            return None
+        return state.state == STATE_ON
+
+    def _log_battery(self, entity_id: str) -> None:
+        low = self.battery_low(entity_id)
+        if low is None:
+            return
+        if low and not self._battery_low_logged.get(entity_id):
+            level = self.battery_level(entity_id)
+            self._event(entity_id, "battery_low", value=f"{level:.0f} %" if level is not None else "low")
+        self._battery_low_logged[entity_id] = low
 
     def area_contacts(self, entity_id: str) -> list[str]:
         """Window/door contacts in the same area as the device."""
@@ -575,6 +664,9 @@ class ClimateManager:
         for attribute in _VALVE_ATTRIBUTES:
             if (value := self._percent(state.attributes.get(attribute))) is not None:
                 return value
+        sibling = self.valve_entity(entity_id)  # a sensor/number of the same device
+        if sibling and (sstate := self.hass.states.get(sibling)) is not None and sstate.state not in _UNKNOWN:
+            return self._percent(sstate.state)
         return None
 
     def _log_valve(self, entity_id: str) -> None:
@@ -673,6 +765,12 @@ class ClimateManager:
                 await self._async_update_offset(entity_id)
                 self._notify()
             elif changed == cfg.get(DEV_VALVE_SENSOR):
+                self._log_valve(entity_id)
+                self._notify()
+            elif changed in (self.battery_entity(entity_id), self.battery_low_entity(entity_id)):
+                self._log_battery(entity_id)
+                self._notify()
+            elif changed == self.valve_entity(entity_id):
                 self._log_valve(entity_id)
                 self._notify()
             elif changed == entity_id and new is not None:
@@ -840,6 +938,10 @@ class ClimateManager:
                     "plan_active": self.plan_active(entity_id),
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
                     "valve": self.valve_position(entity_id),
+                    "valve_source": self.valve_entity(entity_id),
+                    "battery": self.battery_level(entity_id),
+                    "battery_low": self.battery_low(entity_id),
+                    "device_entities": self.device_entities(entity_id),
                     "window_sensors": self.window_sensors(entity_id),
                     "area_contacts": self.area_contacts(entity_id)
                     if self.options.get(CONF_AREA_WINDOWS, True) and self.device_cfg(entity_id).get(DEV_AREA_WINDOWS, True)
