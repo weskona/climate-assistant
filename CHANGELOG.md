@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-11-29
+
+### Changed
+- Times and schedules are no longer set per shutter: the shutter settings only keep the switch "use the daily times
+  for this shutter" (opening and closing times come from the schedules, shutters without a schedule use the default
+  times). The per-shutter open/close times and sunset position are gone; schedules have their own sunset position, the
+  default sunset position is in the block "Default times". Values saved earlier per shutter are no longer used.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added

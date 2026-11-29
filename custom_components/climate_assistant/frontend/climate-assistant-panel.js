@@ -18,7 +18,7 @@ const I18N = {
     cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
-    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Eigene Zeiten und Standardzeiten gelten nur für Rollläden ohne Zeitplan. Leere Felder übernehmen die Standardzeiten.",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus dem Block „Standardzeiten“.",
     cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
     cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
     cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
@@ -36,7 +36,6 @@ const I18N = {
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
-    cvSchedules: "Zeitpläne", cvNoSchedule: "Kein Zeitplan: es gelten die Standardzeiten aus den Rollladen-Einstellungen.", cvCreateSchedule: "Zeitplan anlegen",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
@@ -126,7 +125,7 @@ const I18N = {
     cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
-    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Own times and default times only apply to shutters without a schedule. Empty fields use the default times.",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the block \"Default times\" apply.",
     cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
     cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
     cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
@@ -144,7 +143,6 @@ const I18N = {
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
-    cvSchedules: "Schedules", cvNoSchedule: "No schedule: the default times of the shutter settings apply.", cvCreateSchedule: "Create schedule",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
@@ -1260,9 +1258,6 @@ class ClimateAssistantPanel extends HTMLElement {
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
-    const gs = d.cover_settings || {};
-    const coverPlans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => sc.kind === "cover");
-    const tm = (label, key) => this._timeIn(this.t(label), bind(key), cfg[key], gs[key]);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
         <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
@@ -1283,13 +1278,6 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvContactsHint")}</div></div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
-        <span class="lbl">${this.t("cvSchedules")}</span>
-        ${coverPlans.length ? `<div class="chips">${coverPlans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}</button>`).join("")}</div>
-          ${coverPlans.some((sc) => (sc.entities || []).includes(id)) ? "" : `<div class="sub">${this.t("cvNoSchedule")}</div>`}`
-          : `<div class="sub">${this.t("cvNoSchedule")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
-        <div class="in2">${tm("cvOpenWork", "open_workday")}${tm("cvCloseWork", "close_workday")}</div>
-        <div class="in2" style="margin-top:8px">${tm("cvOpenFree", "open_free")}${tm("cvCloseFree", "close_free")}</div>
-        <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position, gs.sunset_position)}</div>
         <div class="sub">${this.t("cvDailyHint")}</div></div>
     </div>`;
   }
@@ -1613,8 +1601,7 @@ class ClimateAssistantPanel extends HTMLElement {
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
-          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false, sunset_position: c.sunset_position ?? "",
-          open_workday: c.open_workday ?? "", close_workday: c.close_workday ?? "", open_free: c.open_free ?? "", close_free: c.close_free ?? "" }])),
+          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",

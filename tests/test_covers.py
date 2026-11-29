@@ -357,17 +357,9 @@ async def test_daily_time_wins_over_a_manual_pause_and_shading(hass, make_manage
     assert manager.snapshot()["covers"][0]["mode"] == ""
 
 
-async def test_single_shutter_can_have_its_own_times_or_none(hass, make_manager, cover_calls):
+async def test_a_shutter_can_be_taken_out_of_the_daily_automation(hass, make_manager, cover_calls):
     cover_state(hass, 0)
     hass.states.async_set(WORKDAY, "on")
-    manager = await daily_manager(hass, make_manager, cover={"open_workday": "09:00"})
-    await manager.covers.async_evaluate(at(MON, 6, 0))
-    await manager.covers.async_evaluate(at(MON, 6, 30))
-    assert cover_calls == []  # its own time, not the default
-    await manager.covers.async_evaluate(at(MON, 9, 0))
-    assert len(cover_calls) == 1
-    cover_calls.clear()
-    cover_state(hass, 0)
     off = await daily_manager(hass, make_manager, cover={"daily": False})
     await off.covers.async_evaluate(at(MON, 6, 0))
     await off.covers.async_evaluate(at(MON, 6, 30))
@@ -455,8 +447,9 @@ def sun_state(hass, state, elevation=-5, azimuth=270):
     hass.states.async_set("sun.sun", state, {"elevation": elevation, "azimuth": azimuth})
 
 
-async def sunset_manager(hass, make_manager, cover=None, **extra):
+async def sunset_manager(hass, make_manager, cover=None, schedules=None, **extra):
     opts = options(cover=cover, **{**DAY_TIMES, "sunset_position": 20, **extra})
+    opts["schedules"] = schedules or []
     opts["covers"][COVER].pop("azimuth")
     opts["workday_entity"] = WORKDAY
     return await make_manager(opts, start=False)
@@ -530,11 +523,12 @@ async def test_sunset_with_a_tilted_window_stops_at_the_ventilation_position(has
     assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 20})
 
 
-async def test_shutter_can_have_its_own_sunset_position(hass, make_manager, cover_calls):
+async def test_a_schedule_can_have_its_own_sunset_position(hass, make_manager, cover_calls):
     cover_state(hass, 100)
     hass.states.async_set(WORKDAY, "on")
     sun_state(hass, "above_horizon", 5)
-    manager = await sunset_manager(hass, make_manager, cover={"sunset_position": 60})
+    entries = [{"daytype": "workday", "start": "06:30", "end": "21:00"}]
+    manager = await sunset_manager(hass, make_manager, schedules=[cover_schedule(entries, sunset_position=60)])
     await manager.covers.async_evaluate(at(MON, 15, 0))
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
