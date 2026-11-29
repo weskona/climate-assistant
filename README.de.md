@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-light.svg" alt="Climate Assistant" width="400">
+  </picture>
+</p>
+
 # Climate Assistant (Deutsch)
 
 Home-Assistant-Integration mit eigenem Seitenleisten-Panel zur zentralen Steuerung von
@@ -11,7 +18,7 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
   (Zuordnung im Plan-Editor oder je Gerät; mehrere Pläne pro Gerät möglich)
 - **Urlaubsmodus:** alle Geräte halten die Absenktemperatur
 - **Sommermodus:** alles pausieren und alle Thermostate ausschalten, gesteuert über eine Entität, die du schon hast
-- **Temperaturen:** Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), global und pro Gerät einstellbar
+- **Temperaturen im Heizplan:** Jeder Plan hat seine eigene Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), das Gerät wählt nur seinen Plan. Bei mehreren Plänen bestimmt der erste aktive Plan das Ziel, der erste Plan die Absenkung und die Fenster-Temperatur
 - **Fensterkontakte:** ein oder mehrere Kontakte je Thermostat; Fenster auf → Thermostat aus,
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
 - **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft

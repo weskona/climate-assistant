@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-29
+
+### Added
+- Logo: a dial that runs from cool (blue) to warm (orange) around a house, in the colours of the panel, with a
+  wordmark set in Outfit (converted to outlines, so it looks the same everywhere). The vector files are in `docs/`
+  (icon, and the logo for light and dark backgrounds), the README shows it, and the panel header carries the icon.
+- Brand images for Home Assistant in `custom_components/climate_assistant/brand/` (`icon.png`, `logo.png`,
+  `dark_logo.png` and their `@2x` versions), picked up by Home Assistant versions that read brand images from the
+  integration folder.
+- A test that checks the brand images (presence, sizes, transparency) and the files the README refers to.
+
+### Changed
+- **The temperatures now belong to the heating plan.** Every plan has its own target temperature (inside its time
+  windows), setback temperature (outside) and window-open temperature (empty = switch the device off), set in the
+  plan editor. A device only picks its plan(s) and shows their temperatures; the "Temperatures of the heating plan"
+  card under General and the per-device temperature fields are gone. With several plans on a device the first *active*
+  plan sets the target, the first plan sets the setback and the window-open temperature, and a change from one active
+  plan to another applies the new plan's target. Vacation mode uses the setback of the device's plan.
+- Migration is automatic: plans without temperatures take over the former global values when you open the
+  settings (saved with the next Save; until then the global values keep working). Temperature overrides that were set
+  on a device are cleared by the next Save. Preheating stays a setting of the device.
+- Leaving the settings and the log is easy: a "← Back" button with the page title at the top, the header button
+  that opened the page now closes it again (and is highlighted while you are there), a click on the title or the
+  Escape key goes back too. With unsaved changes in the settings it asks before discarding them.
+- The settings button in the header is now a gear drawn as a vector icon (outline with eight teeth, in the same style
+  as the log icon) instead of the gear character from the system font, so it looks the same on every device;
+  the Filter button carries a funnel icon.
+
 ## [0.11.0] - 2026-11-29
 
 ### Changed
@@ -239,7 +267,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/weskona/climate-assistant/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/weskona/climate-assistant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/weskona/climate-assistant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/weskona/climate-assistant/compare/v0.8.1...v0.9.0

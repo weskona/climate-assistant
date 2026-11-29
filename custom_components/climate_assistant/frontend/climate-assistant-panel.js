@@ -22,7 +22,7 @@ const I18N = {
     planTemps: "Temperaturen des Heizplans", targetTemp: "Zieltemperatur (Heizplan aktiv)",
     setbackTemp: "Absenktemperatur (Heizplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
     windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
-    quickProfiles: "Schnellprofile", overrideHint: "Leer = Standardwert aus „Allgemein“ verwenden.",
+    quickProfiles: "Schnellprofile",
     vacation: "Urlaub", vacationOn: "Urlaubsmodus aktiv", planActive: "Plan aktiv", planInactive: "Plan inaktiv",
     from: "von", to: "bis", addWindow: "Zeitfenster hinzufügen",
     valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
@@ -46,7 +46,7 @@ const I18N = {
     lblOpen: "Fenster auf (s)", lblClose: "Fenster zu (s)", temperatures: "Temperaturen", windowsSection: "Fenster",
     sensorsSection: "Sensoren", notControlled: "Dieses Gerät wird nicht gesteuert.", addDevice: "Zur Steuerung hinzufügen",
     unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", noDevices: "Keine Klimageräte gefunden.",
-    planWindows: "Zeitfenster", planTempsHint: "Gelten für alle Geräte, solange du sie bei einem Gerät nicht überschreibst. Fenster offen leer = Gerät ausschalten.",
+    planWindows: "Zeitfenster", planTempsHint: "Die Zieltemperatur gilt in den Zeitfenstern, die Absenkung außerhalb. „Fenster offen“ leer = Gerät ausschalten.",
     allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
     filterBtn: "Filter", more: "Mehr",
     summer: "Sommer", summerBanner: "Sommermodus aktiv – die Steuerung ist pausiert, alle Thermostate sind aus.",
@@ -89,7 +89,7 @@ const I18N = {
     planTemps: "Heating plan temperatures", targetTemp: "Target temperature (plan active)",
     setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
     windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
-    quickProfiles: "Quick profiles", overrideHint: "Empty = use the default from General.",
+    quickProfiles: "Quick profiles",
     vacation: "Vacation", vacationOn: "Vacation mode on", planActive: "Plan active", planInactive: "Plan inactive",
     from: "from", to: "to", addWindow: "Add time window",
     valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
@@ -101,7 +101,7 @@ const I18N = {
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", temperatures: "Temperatures", windowsSection: "Windows",
     sensorsSection: "Sensors", notControlled: "This device is not controlled.", addDevice: "Add to control",
     unsaved: "Unsaved changes", discard: "Discard changes?", noDevices: "No climate devices found.",
-    planWindows: "Time windows", planTempsHint: "Apply to all devices unless you override them for a device. Window open empty = switch the device off.",
+    planWindows: "Time windows", planTempsHint: "The target applies inside the time windows, the setback outside. Window open empty = switch the device off.",
     allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
     filterBtn: "Filter", more: "More",
     summer: "Summer", summerBanner: "Summer mode is on – control is paused and all thermostats are off.",
@@ -142,6 +142,9 @@ const I18N = {
   document.head.appendChild(st);
 })();
 
+// The Climate Assistant icon without its tile (from docs/icon.svg), shown in the panel header.
+const LOGO = `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="42 42 172 160" width="31" height="29" aria-hidden="true"> <defs> <linearGradient id="ca-bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#1c212c"/><stop offset="1" stop-color="#0c0e13"/> </linearGradient> <linearGradient id="ca-arc" x1="46" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse"> <stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#34d399"/><stop offset="1" stop-color="#fb923c"/> </linearGradient> <linearGradient id="ca-dot" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#fb923c"/> </linearGradient> <radialGradient id="ca-glow" cx="128" cy="134" r="110" gradientUnits="userSpaceOnUse"> <stop offset="0" stop-color="#fb923c" stop-opacity=".16"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/> </radialGradient> <filter id="ca-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter> </defs> <path d="M 72.6 189.4 A 78 78 0 1 1 183.4 189.4" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="14" stroke-linecap="round"/> <path d="M 72.6 189.4 A 78 78 0 1 1 202.8 107.8" fill="none" stroke="url(#ca-arc)" stroke-width="14" stroke-linecap="round"/> <circle cx="202.8" cy="107.8" r="13" fill="#fb923c" opacity=".45" filter="url(#ca-soft)"/> <circle cx="202.8" cy="107.8" r="9" fill="#ffffff"/> <path d="M 90 138 L 128 105 L 166 138" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/> <path d="M 99 131 V 168 a 6 6 0 0 0 6 6 H 151 a 6 6 0 0 0 6 -6 V 131" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/> <circle cx="128" cy="150" r="9" fill="url(#ca-dot)"/> </svg>`;
+
 const CSS = `
         :host { --bg:#0b0d12; --panel:#14171e; --text:#f3f5f9; --muted:#8b91a1; --dim:#5d6373;
                 --line:rgba(255,255,255,.065); --tile:rgba(255,255,255,.032); --tileb:rgba(255,255,255,.07);
@@ -152,11 +155,14 @@ const CSS = `
         header { display:flex; align-items:center; gap:12px; padding:14px 22px; position:sticky; top:0; z-index:2;
                  background:rgba(11,13,18,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
         header h1 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
-                    color:var(--muted); margin:0; flex:1; }
+                    color:var(--muted); margin:0; flex:1; display:flex; align-items:center; gap:10px; }
+        header h1 .logo { width:31px; height:29px; flex:none; }
         header button { background:var(--tile); border:1px solid var(--tileb); color:var(--text); cursor:pointer;
                         border-radius:12px; width:38px; height:38px; font-size:18px; }
         header button[hidden] { display:none; }
         header button:hover { border-color:rgba(255,255,255,.18); }
+        header button.on { border-color:rgba(251,146,60,.5); color:var(--heat); }
+        .bartitle { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-left:4px; }
         main { padding:22px; max-width:1400px; margin:0 auto; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
@@ -372,15 +378,21 @@ class ClimateAssistantPanel extends HTMLElement {
       <style>${CSS}</style>
       <header>
         <button class="menu" title="Menu">☰</button>
-        <h1></h1>
+        <h1>${LOGO}<span></span></h1>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
-        <button class="gear" hidden>⚙</button>
+        <button class="gear" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10.19 4.72 L10.45 2.22 L13.55 2.22 L13.81 4.72 A7.5 7.5 0 0 1 15.86 5.57 L15.86 5.57 L17.82 3.99 L20.01 6.18 L18.43 8.14 A7.5 7.5 0 0 1 19.28 10.19 L19.28 10.19 L21.78 10.45 L21.78 13.55 L19.28 13.81 A7.5 7.5 0 0 1 18.43 15.86 L18.43 15.86 L20.01 17.82 L17.82 20.01 L15.86 18.43 A7.5 7.5 0 0 1 13.81 19.28 L13.81 19.28 L13.55 21.78 L10.45 21.78 L10.19 19.28 A7.5 7.5 0 0 1 8.14 18.43 L8.14 18.43 L6.18 20.01 L3.99 17.82 L5.57 15.86 A7.5 7.5 0 0 1 4.72 13.81 L4.72 13.81 L2.22 13.55 L2.22 10.45 L4.72 10.19 A7.5 7.5 0 0 1 5.57 8.14 L5.57 8.14 L3.99 6.18 L6.18 3.99 L8.14 5.57 A7.5 7.5 0 0 1 10.19 4.72 Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
       </header>
       <main><div class="banner" hidden></div><div class="bar"></div><div class="filters"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
-    this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
-    this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
+    this._root.querySelector(".gear").addEventListener("click", () => (this._view === "settings" ? this._goMain() : this._openSettings()));
+    this._root.querySelector(".logbtn").addEventListener("click", () => {
+      if (this._view === "log") this._goMain();
+      else if (this._view === "settings") { if (this._goMain()) this._openLog(); }
+      else this._openLog();
+    });
+    this._root.querySelector("h1").addEventListener("click", () => { if (this._view !== "main") this._goMain(); });
+    this._onKey = (e) => { if (e.key === "Escape" && this._view !== "main") this._goMain(); };
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -396,8 +408,27 @@ class ClimateAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
+  connectedCallback() { document.addEventListener("keydown", this._onKey); }
+
   disconnectedCallback() {
+    document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
+  }
+
+  /** Highlight the header button of the current view; the title leads back from settings and log. */
+  _markHeader() {
+    const R = this._root;
+    R.querySelector(".gear").classList.toggle("on", this._view === "settings");
+    R.querySelector(".logbtn").classList.toggle("on", this._view === "log");
+    R.querySelector("h1").style.cursor = this._view === "main" ? "default" : "pointer";
+  }
+
+  /** Back to the overview; asks first if there are unsaved changes in the settings. Returns false if the user stays. */
+  _goMain() {
+    if (this._view === "settings" && this._isDirty() && !window.confirm(this.t("discard"))) return false;
+    this._view = "main";
+    this._render();
+    return true;
   }
 
   t(k) { const v = (I18N[this._lang] || {})[k]; return v !== undefined ? v : (I18N.en[k] ?? k); }
@@ -456,7 +487,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
     R.querySelector(".gear").title = this.t("settings");
     R.querySelector(".logbtn").title = this.t("log");
-    R.querySelector("h1").textContent = this.t("title");
+    this._markHeader();
+    R.querySelector("h1 span").textContent = this.t("title");
     const banner = R.querySelector(".banner");
     banner.hidden = !this._summer;
     banner.textContent = `☀ ${this.t("summerBanner")}${this._summerEntity ? ` (${this._name(this._summerEntity)})` : ""}`;
@@ -623,7 +655,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${hasFloors ? `<button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allShort")}</button>
           ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)}</button>`).join("")}` : ""}
         <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
-        <button class="chip ${extra ? "on" : ""}" data-ftoggle>⚙ ${this.t("filterBtn")}</button>
+        <button class="chip ${extra ? "on" : ""}" data-ftoggle><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3 5h18l-7 8.2V19l-4-2v-3.8z"/></svg> ${this.t("filterBtn")}</button>
         <button class="chip" data-freset title="${this.t("resetFilter")}" ${this._filterActive() ? "" : "hidden"}>↺</button>
       </div>
       ${extra ? `<div class="frow">
@@ -732,7 +764,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
     const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
-    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button>`;
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("log")}</span>`;
+    this._markHeader();
     R.querySelector(".grid").innerHTML = `<div class="logwrap">
       <div class="logfilters">
         <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
@@ -802,6 +835,13 @@ class ClimateAssistantPanel extends HTMLElement {
     this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
       ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
     }));
+    // temperatures belong to the heating plan now: plans without them take over the former global values
+    const gp = this._draft.plan;
+    for (const sc of this._draft.schedules) {
+      if (sc.target === undefined) sc.target = gp.target;
+      if (sc.setback === undefined) sc.setback = gp.setback;
+      if (sc.window === undefined && gp.window !== undefined) sc.window = gp.window;
+    }
     if (!["general", "devices", "schedules"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
@@ -826,7 +866,8 @@ class ClimateAssistantPanel extends HTMLElement {
   _renderSettings() {
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
-    R.querySelector(".bar").innerHTML = "";
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
+    this._markHeader();
     const d = this._draft;
     const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length]];
     const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans() }[this._tab]();
@@ -866,9 +907,6 @@ class ClimateAssistantPanel extends HTMLElement {
       return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${d.summer_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
     return `<div class="cards2">
-      <div class="scard"><h3>${this.t("planTemps")}</h3>
-        <div class="inrow">${this._numIn(this.t("lblTarget"), "plan/target", plan.target)}${this._numIn(this.t("lblSetback"), "plan/setback", plan.setback)}${this._numIn(this.t("lblWindow"), "plan/window", plan.window, { placeholder: "–" })}</div>
-        <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
@@ -921,20 +959,19 @@ class ClimateAssistantPanel extends HTMLElement {
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const plans = d.schedules || [];
     const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
-    const dflt = { target_temp: d.plan.target, setback_temp: d.plan.setback, window_temp: d.plan.window };
+    const unit = this._hass.config.unit_system.temperature;
+    const deg = (v) => (v === undefined || v === null || v === "" ? "–" : `${v}${unit}`);
+    const planLines = plans.filter((sc) => (sc.entities || []).includes(id)).map((sc) => `<div class="sub" style="margin:4px 0 0"><b>${esc(sc.name || "–")}</b>:
+      ${this.t("lblTarget")} ${deg(sc.target)} · ${this.t("lblSetback")} ${deg(sc.setback)} · ${this.t("lblWindow")} ${sc.window === undefined || sc.window === null || sc.window === "" ? this.t("stateOff") : deg(sc.window)}</div>`).join("");
     const areaContacts = m.area_contacts || [];
     const bind = (k) => `devices/${esc(id)}/${k}`;
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
         ${plans.length ? `<div class="chips">${plans.map((sc, i) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
-        : `<div class="sub">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}</div>
-      <div class="sec"><h4>${this.t("temperatures")}</h4>
-        <div class="in2">${this._numIn(this.t("lblTarget"), bind("target_temp"), cfg.target_temp, { placeholder: dflt.target_temp ?? "" })}
-          ${this._numIn(this.t("lblSetback"), bind("setback_temp"), cfg.setback_temp, { placeholder: dflt.setback_temp ?? "" })}
-          ${this._numIn(this.t("lblWindow"), bind("window_temp"), cfg.window_temp, { placeholder: dflt.window_temp ?? "–" })}
-          ${this._numIn(this.t("lblPreheat"), bind("preheat_minutes"), cfg.preheat_minutes, { type: "int", min: 0, max: 480, step: 5, placeholder: "0", unit: "" })}</div>
-        <div class="sub">${this.t("overrideHint")}</div></div>
+        : `<div class="sub">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
+        ${planLines}
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("lblPreheat"), bind("preheat_minutes"), cfg.preheat_minutes, { type: "int", min: 0, max: 480, step: 5, placeholder: "0", unit: "" })}</div></div>
       <div class="sec"><h4>${this.t("windowContacts")}</h4>
         ${areaContacts.length ? `<label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("use_area_windows")}" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label>
           <div class="sub" style="margin:0 0 6px">${areaContacts.map((c) => esc(this._name(c))).join(", ")}</div>` : ""}
@@ -970,6 +1007,9 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
         <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>
+      <div class="sec"><h4>${this.t("planTemps")}</h4>
+        <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
+        <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${(() => {
           const groups = this._floorGroups(ids);
@@ -1019,6 +1059,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false,
+      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), start: e.start || "06:00", end: e.end || "22:00" })),
     }));
@@ -1028,7 +1069,8 @@ class ClimateAssistantPanel extends HTMLElement {
       devices[id] = { use_area_windows: c.use_area_windows !== false, window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
-      for (const k of ["target_temp", "setback_temp", "window_temp", "preheat_minutes"]) devices[id][k] = c[k] ?? "";
+      devices[id].preheat_minutes = c.preheat_minutes ?? "";
+      for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {
       this._config = await this._hass.callWS({
@@ -1125,7 +1167,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
-    if (this._view === "log") { if (el.dataset.act === "back") { this._view = "main"; this._render(); } return; }
+    if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.ffloor !== undefined) {
       const key = el.dataset.ffloor;
@@ -1179,11 +1221,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft;
     const ds = el.dataset;
     if (ds.act === "save") return this._saveSettings();
-    if (ds.act === "cancel") {
-      if (this._isDirty() && !window.confirm(this.t("discard"))) return;
-      this._view = "main";
-      return this._render();
-    }
+    if (ds.act === "cancel" || ds.act === "back") { this._goMain(); return; }
     if (ds.selDev !== undefined) { this._selDev = ds.selDev; return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }
     if (ds.addDev !== undefined) { if (!d.entities.includes(ds.addDev)) d.entities.push(ds.addDev); return this._renderSettings(); }
@@ -1216,7 +1254,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
     if (ds.addSchedule) {
-      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, entities: [...d.entities],
+      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: [...d.entities],
         entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" },
                   { days: [5, 6], start: "08:00", end: "23:00" }] });
       this._selPlan = d.schedules.length - 1;

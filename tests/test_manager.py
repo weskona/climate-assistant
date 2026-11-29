@@ -666,3 +666,96 @@ async def test_read_only_summer_entity_cannot_be_switched_from_here(hass, make_m
     hass.states.async_set("binary_sensor.sommer", "on")  # but it still drives the mode
     await hass.async_block_till_done()
     assert hass.states.get(TRV).state == "off"
+
+
+# ------------------------------------------------ temperatures live in the heating plan
+def _plans(*extra):
+    """Plans for TRV: Mon-Fri 06-22; further plans can be given as dicts."""
+    base = {"id": "p1", "name": "Week", "enabled": True, "entities": [TRV],
+            "entries": [{"days": [0, 1, 2, 3, 4], "start": "06:00", "end": "22:00"}]}
+    return [base, *extra]
+
+
+async def test_plan_temperatures_come_from_the_plan(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    plans = _plans()
+    plans[0].update({"target": 23, "setback": 15})
+    manager = await make_manager({"schedules": plans, "plan": {"target": 21, "setback": 17}}, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.states.get(TRV).attributes["temperature"] == 23.0  # not the global 21
+    await _run(manager, _at(*MONDAY, 23))
+    assert hass.states.get(TRV).attributes["temperature"] == 15.0  # not the global 17
+
+
+async def test_each_plan_has_its_own_temperatures(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    weekend = {"id": "p2", "name": "Weekend", "enabled": True, "entities": [TRV], "target": 25, "setback": 14,
+               "entries": [{"days": [5, 6], "start": "08:00", "end": "23:00"}]}
+    plans = _plans(weekend)
+    plans[0].update({"target": 22, "setback": 16})
+    manager = await make_manager({"schedules": plans}, start=False)
+    await _run(manager, _at(*SATURDAY, 9))  # only the weekend plan is active: its target applies
+    assert hass.states.get(TRV).attributes["temperature"] == 25.0
+    await _run(manager, _at(*MONDAY, 9))  # only the week plan is active
+    assert hass.states.get(TRV).attributes["temperature"] == 22.0
+    await _run(manager, _at(*MONDAY, 23))  # nothing active: setback of the first plan
+    assert hass.states.get(TRV).attributes["temperature"] == 16.0
+
+
+async def test_first_active_plan_wins_when_several_are_active(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    second = {"id": "p2", "name": "Boost", "enabled": True, "entities": [TRV], "target": 25,
+              "entries": [{"days": [0, 1, 2, 3, 4], "start": "06:00", "end": "22:00"}]}
+    plans = _plans(second)
+    plans[0]["target"] = 22
+    manager = await make_manager({"schedules": plans}, start=False)
+    await _run(manager, _at(*MONDAY, 9))
+    assert hass.states.get(TRV).attributes["temperature"] == 22.0
+
+
+async def test_plan_without_temperatures_uses_the_global_defaults(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager({"schedules": _plans(), "plan": {"target": 20.5, "setback": 16.5}}, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.states.get(TRV).attributes["temperature"] == 20.5
+    await _run(manager, _at(*MONDAY, 23))
+    assert hass.states.get(TRV).attributes["temperature"] == 16.5
+
+
+async def test_window_open_temperature_comes_from_the_plan(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "off")
+    plans = _plans()
+    plans[0]["window"] = 6
+    await make_manager({"devices": DEV, "schedules": plans})
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    state = hass.states.get(TRV)
+    assert state.state == "heat" and state.attributes["temperature"] == 6.0  # not switched off
+
+
+async def test_plan_without_window_temperature_switches_the_device_off(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "off")
+    await make_manager({"devices": DEV, "schedules": _plans()})
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off"
+
+
+async def test_vacation_mode_uses_the_setback_of_the_plan(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    plans = _plans()
+    plans[0]["setback"] = 14
+    manager = await make_manager({"schedules": plans, "plan": {"target": 21, "setback": 17}})
+    await manager.async_set_vacation(True)
+    assert hass.states.get(TRV).attributes["temperature"] == 14.0
+
+
+async def test_older_device_overrides_still_win_over_the_plan(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    plans = _plans()
+    plans[0].update({"target": 23, "setback": 15})
+    manager = await make_manager({"schedules": plans, "devices": {TRV: {"target_temp": 19}}}, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.states.get(TRV).attributes["temperature"] == 19.0

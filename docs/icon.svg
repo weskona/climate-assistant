@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c212c"/><stop offset="1" stop-color="#0c0e13"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="46" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#34d399"/><stop offset="1" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#fb923c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="128" cy="134" r="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fb923c" stop-opacity=".16"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="57.5" fill="none" stroke="#ffffff" stroke-opacity=".09"/>
+  <circle cx="128" cy="134" r="110" fill="url(#glow)"/>
+  <!-- dial: 270 degree track and the filled part -->
+  <path d="M 72.6 189.4 A 78 78 0 1 1 183.4 189.4" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 72.6 189.4 A 78 78 0 1 1 202.8 107.8" fill="none" stroke="url(#arc)" stroke-width="14" stroke-linecap="round"/>
+  <!-- knob at the end of the arc -->
+  <circle cx="202.8" cy="107.8" r="13" fill="#fb923c" opacity=".45" filter="url(#soft)"/>
+  <circle cx="202.8" cy="107.8" r="9" fill="#ffffff"/>
+  <!-- house -->
+  <path d="M 90 138 L 128 105 L 166 138" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 99 131 V 168 a 6 6 0 0 0 6 6 H 151 a 6 6 0 0 0 6 -6 V 131" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="150" r="9" fill="url(#dot)"/>
+</svg>
