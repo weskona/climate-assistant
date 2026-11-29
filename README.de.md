@@ -32,6 +32,11 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 
+## Modi
+Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpläne, Fensterlogik und
+Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, und der
+**Sommermodus** (siehe unten) pausiert alles und hält die Thermostate aus.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Heizpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
