@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.13.1] - 2026-11-29
 
 ### Fixed
-- While a window is open, the card now shows what the device actually holds: the window temperature of its heating
-  plan (or "Off" if there is none), labelled "Window", instead of the desired temperature. The +/- buttons are disabled
+- While a window is open, the target on the card shows what the device actually holds: the window temperature of its
+  heating plan (or "Off" if there is none, in blue), instead of the desired temperature. The +/- buttons are disabled
   during that time; the tooltip names the temperature the device returns to afterwards.
 
 ## [0.13.0] - 2026-11-29
