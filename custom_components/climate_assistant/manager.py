@@ -1132,12 +1132,15 @@ class ClimateManager:
             state = self.hass.states.get(entity_id)
             ext = self.ext_temp(entity_id)
             trv = state.attributes.get("current_temperature") if state else None
+            hold = bool(dev.get("paused")) and not self.summer and dev.get("mode") != HVACMode.OFF
             devices.append(
                 {
                     "entity_id": entity_id,
                     "target": dev.get("target"),
                     "mode": dev.get("mode"),
                     "paused": bool(dev.get("paused")),
+                    # what the device actually holds while a window is open: the plan's window temperature (None = off)
+                    "window_target": self.plan_temp(entity_id, PLAN_WINDOW) if hold else None,
                     "window_open": self.window_open(entity_id),
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,

@@ -12,6 +12,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
+    windowTarget: "Fenster", holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
     tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
@@ -81,6 +82,7 @@ const I18N = {
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
+    windowTarget: "Window", holdTitle: "Window open: the device holds this temperature, afterwards it returns to {temp}",
     windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
     tempSensor: "External temperature sensor", none: "None", openDelay: "Delay window open (s)",
@@ -199,6 +201,7 @@ const CSS = `
         .setpoint .mid { min-width:66px; text-align:center; }
         .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
         .setpoint .val { font-size:21px; font-weight:600; line-height:1.15; }
+        .setpoint.holding .val { color:var(--cool); }
         .round { width:34px; height:34px; border-radius:11px; border:1px solid var(--tileb); background:var(--tile);
                  color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
@@ -755,6 +758,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const step = a.target_temp_step || (unit === "°F" ? 1 : 0.5);
     const target = m.target ?? a.temperature;
     const mode = m.mode ?? s.state;
+    // while a window is open the device holds the window temperature (or is off); the wish comes back afterwards
+    const holding = !!m.paused && !this._summer && mode !== "off";
     const modes = a.hvac_modes || [];
     const action = a.hvac_action;
     const presets = a.preset_modes || [];
@@ -786,10 +791,11 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
             <span class="side"><span class="curl">${this.t("current")}</span><span class="unit">${unit}</span></span></div>
-          <div class="setpoint">
-            <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
-            <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
-            <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
+          <div class="setpoint ${holding ? "holding" : ""}" ${holding ? `title="${esc(this.t("holdTitle").replace("{temp}", fmt(target)))}"` : ""}>
+            <button class="round" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
+            <div class="mid"><div class="lbl">${this.t(holding ? "windowTarget" : "target")}</div>
+              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(target)}</div></div>
+            <button class="round" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
           </div>
         </div>
         <div class="row3">
