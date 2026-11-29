@@ -5,6 +5,9 @@ faces), is bright enough (optional lux sensor) and the room is warm enough (opti
 shading position; when the conditions are gone for a while it goes back to where it was. A manual move pauses the
 automation for a while. Nothing is moved while a window or door of the shutter is open.
 
+Daily times: shutters open and close at default times that differ between workdays (Workday sensor, else Monday to
+Friday) and free days. Closing waits while a window or door of the shutter is open.
+
 Ventilation: if a shutter is lower than its ventilation position and its window is opened, it goes to the ventilation
 position and returns to where it was once the window is closed again.
 """
@@ -23,6 +26,10 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_COVER_SETTINGS,
+    CONF_WORKDAY_ENTITY,
+    COVER_CLOSE_POSITION,
+    COVER_DAILY,
+    COVER_OPEN_POSITION,
     CONF_COVERS,
     COVER_AZIMUTH,
     COVER_CONTACTS,
@@ -51,6 +58,16 @@ _SETTLE = 90  # seconds after our own command before a different position counts
 _TOLERANCE = 5  # percent difference that counts as "moved"
 
 
+def _minutes(value: Any) -> int | None:
+    """Minutes since midnight for "HH:MM", else None."""
+    try:
+        hour, minute = str(value).split(":")[:2]
+        hour, minute = int(hour), int(minute)
+    except ValueError:
+        return None
+    return hour * 60 + minute if 0 <= hour < 24 and 0 <= minute < 60 else None
+
+
 def angle_difference(a: float, b: float) -> float:
     """Smallest difference between two compass angles in degrees (0..180)."""
     diff = abs(a - b) % 360
@@ -65,6 +82,90 @@ class CoverController:
         self.hass = manager.hass
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._want: dict[str, tuple[bool, float]] = {}  # entity -> (wanted shading, since)
+
+    # ------------------------------------------------------------ daily times
+    def is_workday(self, local) -> bool:
+        """Workday according to the Workday sensor; without a usable sensor Monday to Friday count."""
+        entity = self.m.options.get(CONF_WORKDAY_ENTITY)
+        state = self.hass.states.get(entity) if entity else None
+        if state is not None and state.state in (STATE_ON, "off"):
+            return state.state == STATE_ON
+        return local.weekday() < 5
+
+    def times(self, entity_id: str, workday: bool) -> tuple[str | None, str | None]:
+        """Opening and closing time ("HH:MM" or None) for this kind of day: the shutter's own, else the default."""
+        kind = "workday" if workday else "free"
+        own, general = self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()
+        out = []
+        for what in ("open", "close"):
+            value = own.get(f"{what}_{kind}") or general.get(f"{what}_{kind}")
+            out.append(value if _minutes(value) is not None else None)
+        return out[0], out[1]
+
+    async def _async_daily(self, entity_id: str, now, position: float) -> bool:
+        """Open/close at the daily times. Returns True if the shutter was moved."""
+        if self.cfg(entity_id).get(COVER_DAILY) is False:
+            return False
+        local = dt_util.as_local(now)
+        workday = self.is_workday(local)
+        opening, closing = self.times(entity_id, workday)
+        events = [(m, kind) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None]
+        st = self._st(entity_id)
+        past = [e for e in events if e[0] <= local.hour * 60 + local.minute]
+        if past:
+            _, kind = max(past)
+            key = f"{local.date().isoformat()}:{kind}"
+        else:
+            kind, key = None, "init"
+        if "daily" not in st:
+            st["daily"] = key  # first run: just note where we are, do not move anything
+            self.m._save()
+        elif st["daily"] != key and kind is not None:
+            st["daily"] = key
+            st.pop("postponed", None)
+            self.m._save()
+            if kind == "open":
+                st.pop("pending", None)
+                return await self._async_daily_move(entity_id, "open", position, workday)
+            st["pending"] = "close"
+        if st.get("pending") == "close":
+            if self.contacts_open(entity_id) is True or st.get("mode") == "vent":
+                return await self._async_close_with_open_window(entity_id, position, workday)
+            st.pop("pending", None)
+            st.pop("postponed", None)
+            return await self._async_daily_move(entity_id, "close", position, workday)
+        return False
+
+    async def _async_close_with_open_window(self, entity_id: str, position: float, workday: bool) -> bool:
+        """Daily closing while the window is open (e.g. tilted): only down to the ventilation position, the rest follows
+        once the window is closed. Without a ventilation position the closing just waits."""
+        st = self._st(entity_id)
+        vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
+        if vent in (None, ""):
+            if not st.get("postponed"):
+                st["postponed"] = True
+                self.m._event(entity_id, "cover_postponed")
+            return False
+        if st.get("mode") != "vent":
+            if position <= float(vent) + 1:
+                return False  # already as low as the ventilation position allows
+            st["vent_prev"], st["vent_from"], st["mode"] = position, None, "vent"  # the end of the ventilation finishes the closing
+            await self._move(entity_id, float(vent), "cover_daily_vent", daytype="workday" if workday else "free")
+            return True
+        return False
+
+    async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool) -> bool:
+        target = float(self.settings()[COVER_OPEN_POSITION if kind == "open" else COVER_CLOSE_POSITION])
+        st = self._st(entity_id)
+        for key in ("mode", "shade_prev", "vent_prev", "vent_from", "manual_until"):
+            st.pop(key, None)  # the daily time wins over shading and a manual pause
+        self._cancel(entity_id)
+        self._want.pop(entity_id, None)
+        if (kind == "open" and position >= target - 1) or (kind == "close" and position <= target + 1):
+            self.m._save()
+            return False
+        await self._move(entity_id, target, f"cover_daily_{kind}", daytype="workday" if workday else "free")
+        return True
 
     # ------------------------------------------------------------- settings
     def ids(self) -> list[str]:
@@ -220,6 +321,13 @@ class CoverController:
         st = self._st(entity_id)
         if st.get("mode") != "vent":
             return
+        if st.get("pending") == "close":  # the daily closing was waiting for this window: finish it now
+            for key in ("mode", "vent_prev", "vent_from", "pending", "postponed"):
+                st.pop(key, None)
+            position = self.position(entity_id)
+            if position is not None:
+                await self._async_daily_move(entity_id, "close", position, self.is_workday(dt_util.now()))
+            return
         previous = st.pop("vent_prev", None)
         st["mode"] = st.pop("vent_from", None)
         position = self.position(entity_id)
@@ -242,11 +350,12 @@ class CoverController:
     # ---------------------------------------------------------------- shading
     async def async_evaluate(self, now=None) -> None:
         """Called every minute: manual moves, shading and un-shading."""
-        now_ts = (now or dt_util.utcnow()).timestamp()
+        now = now or dt_util.utcnow()
         for entity_id in self.ids():
-            await self._async_evaluate_one(entity_id, now_ts)
+            await self._async_evaluate_one(entity_id, now)
 
-    async def _async_evaluate_one(self, entity_id: str, now_ts: float) -> None:
+    async def _async_evaluate_one(self, entity_id: str, now) -> None:
+        now_ts = now.timestamp()
         st = self._st(entity_id)
         position = self.position(entity_id)
         if position is None or self._moving(entity_id):
@@ -260,6 +369,8 @@ class CoverController:
             self._cancel(entity_id)
             self.m._save()
             self.m._event(entity_id, "cover_manual", position=round(position), minutes=pause)
+            return
+        if await self._async_daily(entity_id, now, position):
             return
         if now_ts < st.get("manual_until", 0) or st.get("mode") == "vent":
             return
@@ -284,14 +395,19 @@ class CoverController:
     # --------------------------------------------------------------- snapshot
     def snapshot(self) -> list[dict[str, Any]]:
         now_ts = dt_util.utcnow().timestamp()
+        workday = self.is_workday(dt_util.now())
         out = []
         for entity_id in self.ids():
             st = self._st(entity_id)
             mode = st.get("mode") or ("manual" if now_ts < st.get("manual_until", 0) else "")
             cfg = self.cfg(entity_id)
+            opening, closing = self.times(entity_id, workday)
+            daily = cfg.get(COVER_DAILY) is not False
             out.append(
                 {
                     "entity_id": entity_id,
+                    "open_at": opening if daily else None,
+                    "close_at": closing if daily else None,
                     "position": self.position(entity_id),
                     "mode": mode,
                     "area": self.area(entity_id),

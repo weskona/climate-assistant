@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Settings tab "Shutters" (list by floor and room, per-shutter settings, global settings), a "Shutters" section in
     the overview with position, status (shading, ventilation, manual) and open/close buttons, and log entries.
   - Shutters without position support are closed/opened instead of moved to a position.
+  - **Daily opening and closing times:** default times for workdays and for free days, optionally overridden per
+    shutter (or switched off for a shutter). The **Workday sensor** (binary sensor of the Workday integration, chosen in
+    the general settings) decides which times apply; without one Monday to Friday count as workdays. A time missed while
+    Home Assistant was down is caught up. The daily time wins over shading and over a manual pause. If a window is open
+    when it is time to close (e.g. tilted), the shutter only closes down to its ventilation position and finishes
+    closing once the window is shut; without a ventilation position it waits. The overview shows today's times.
 
 ## [0.13.1] - 2026-11-29
 

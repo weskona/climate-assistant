@@ -18,6 +18,12 @@ const I18N = {
     cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Leere Felder übernehmen die Standardzeiten (alle Rollläden).",
+    cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
+    cvOpenPos: "Position beim Öffnen (%)", cvClosePos: "Position beim Schließen (%)", cvDefault: "Standard",
+    cvTimesHint: "Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
+    workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
+    workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -54,6 +60,9 @@ const I18N = {
       valve: "Ventilposition {value} %",
       cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
       cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
+      cover_daily_open: "Tageszeit ({daytype}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}): Rollladen schließt auf {position} %",
+      cover_daily_vent: "Tageszeit ({daytype}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
+      cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
       cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
@@ -101,6 +110,12 @@ const I18N = {
     cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Empty fields use the default times (all shutters).",
+    cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
+    cvOpenPos: "Position when opening (%)", cvClosePos: "Position when closing (%)", cvDefault: "default",
+    cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
+    workdayEntity: "Workdays", workdayNone: "None (Monday to Friday)", workdayHint: "Optional: the workday sensor (Workday integration, on = workday). It decides which times apply to the shutters. Without one Monday to Friday count.",
+    workdayToday: "Today: workday", freeToday: "Today: free day",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -559,6 +574,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
         this._covers = snap.covers || [];
+        this._workday = snap.workday;
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
@@ -665,13 +681,15 @@ class ClimateAssistantPanel extends HTMLElement {
     const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
     const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
     const badge = { shaded: "cvShaded", vent: "cvVent", manual: "cvManual" };
-    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small></h3>
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small>
+      ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
       <div class="cards">${order.map((id) => {
         const c = byId[id], pos = c.position, l = this._loc(id);
         return `<div class="ccard" data-id="${esc(id)}"><div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
           ${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
           ${l.areaName ? `<div class="area">${esc(l.areaName)}</div>` : ""}
           <div class="cbar"><i style="width:${typeof pos === "number" ? pos : 0}%"></i></div>
+          ${c.open_at || c.close_at ? `<div class="area" style="margin:-2px 0 6px">${c.open_at ? "↑ " + esc(c.open_at) : ""}${c.open_at && c.close_at ? " · " : ""}${c.close_at ? "↓ " + esc(c.close_at) : ""}</div>` : ""}
           <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}</span>
             <span><button class="chip" data-cover="open_cover" data-id="${esc(id)}">${this.t("cvOpen")}</button>
             <button class="chip" data-cover="close_cover" data-id="${esc(id)}">${this.t("cvClose")}</button></span></div></div>`;
@@ -1051,6 +1069,10 @@ class ClimateAssistantPanel extends HTMLElement {
       return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${current === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
     const summer = modeOptions(d.summer_entity), vacation = modeOptions(d.vacation_entity);
+    const binaries = Object.keys(this._hass.states).filter((id) => id.startsWith("binary_sensor.")).sort(sortName);
+    const workdayFirst = (id) => /workday|werktag|feiertag|holiday/i.test(id) ? 0 : 1;
+    const workday = binaries.sort((a, b) => workdayFirst(a) - workdayFirst(b) || sortName(a, b))
+      .map((id) => `<option value="${esc(id)}" ${d.workday_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("");
     return `<div class="cards2">
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
@@ -1060,6 +1082,9 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
+      <div class="scard"><h3>${this.t("workdayEntity")}</h3>
+        <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
+        <div class="sub">${this.t("workdayHint")}</div></div>
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
         <div class="sub">${this.t("areaHint")}</div></div>
@@ -1182,6 +1207,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
+    const gs = d.cover_settings || {};
+    const tm = (label, key) => this._timeIn(this.t(label), bind(key), cfg[key], gs[key]);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
         <div class="in2">${n(this.t("cvAzimuth"), "azimuth", { min: 0, max: 360, step: 5, unit: "°", placeholder: "180" })}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
@@ -1198,7 +1225,17 @@ class ClimateAssistantPanel extends HTMLElement {
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
         <div class="sub">${this.t("cvContactsHint")}</div></div>
+      <div class="sec"><h4>${this.t("cvDaily")}</h4>
+        <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
+        <div class="in2">${tm("cvOpenWork", "open_workday")}${tm("cvCloseWork", "close_workday")}</div>
+        <div class="in2" style="margin-top:8px">${tm("cvOpenFree", "open_free")}${tm("cvCloseFree", "close_free")}</div>
+        <div class="sub">${this.t("cvDailyHint")}</div></div>
     </div>`;
+  }
+
+  /** Time input with a small label; the label shows the default time if there is one. */
+  _timeIn(label, bind, value, fallback) {
+    return `<label class="in"><span>${label}${fallback ? ` (${this.t("cvDefault")} ${esc(fallback)})` : ""}</span><div class="inw"><input type="time" data-bind="${bind}" value="${esc(value || "")}"></div></label>`;
   }
 
   _coverGeneral() {
@@ -1207,7 +1244,14 @@ class ClimateAssistantPanel extends HTMLElement {
       .sort((a, b) => this._name(a).localeCompare(this._name(b)));
     if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
-    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+    const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
+      <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
+      <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOpenPos"), "open_position", { type: "int", min: 0, max: 100, step: 5, unit: "%", placeholder: "100" })}
+        ${n(this.t("cvClosePos"), "close_position", { type: "int", min: 0, max: 100, step: 5, unit: "%", placeholder: "0" })}</div>
+      <div class="sub">${this.t("cvTimesHint")}</div></div>
+      <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
       <span class="lbl">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
         ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
@@ -1306,13 +1350,17 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
-          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [] }])),
+          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false,
+          open_workday: c.open_workday ?? "", close_workday: c.close_workday ?? "", open_free: c.open_free ?? "", close_free: c.close_free ?? "" }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
-          shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "" },
+          shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
+          open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
+          open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
+          open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "" },
       });
       this._view = "main";
       this._render();

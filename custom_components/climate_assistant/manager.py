@@ -49,6 +49,7 @@ from .const import (
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
     CONF_VACATION_ENTITY,
+    CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
@@ -101,7 +102,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -137,6 +138,10 @@ _MESSAGES = {
     "cover_unshade": "Shading over: shutter moves back to {position} %",
     "cover_vent": "Window open: shutter moves to the ventilation position {position} % (was {previous} %)",
     "cover_vent_end": "Window closed: shutter moves back to {position} %",
+    "cover_daily_open": "Daily time ({daytype}): shutter opens to {position} %",
+    "cover_daily_close": "Daily time ({daytype}): shutter closes to {position} %",
+    "cover_daily_vent": "Daily time ({daytype}): window open, shutter closes only to the ventilation position {position} %",
+    "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "error": "Command {service} failed: {error}",
 }
@@ -1204,4 +1209,6 @@ class ClimateManager:
             "vacation_entity": self.vacation_entity(),
             "vacation_controllable": self.vacation_controllable(),
             "covers": self.covers.snapshot(),
+            "workday": self.covers.is_workday(dt_util.now()),
+            "workday_entity": self.options.get(CONF_WORKDAY_ENTITY) or None,
         }

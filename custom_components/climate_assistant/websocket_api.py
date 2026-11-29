@@ -33,6 +33,14 @@ from .const import (
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
     CONF_VACATION_ENTITY,
+    CONF_WORKDAY_ENTITY,
+    COVER_CLOSE_FREE,
+    COVER_CLOSE_POSITION,
+    COVER_CLOSE_WORKDAY,
+    COVER_DAILY,
+    COVER_OPEN_FREE,
+    COVER_OPEN_POSITION,
+    COVER_OPEN_WORKDAY,
     DEFAULT_PLAN,
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
@@ -86,6 +94,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
+        "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
         "covers": options.get(CONF_COVERS, {}),
@@ -163,6 +172,9 @@ _DEVICE = vol.Schema(
     }
 )
 
+_OPT_TIME = vol.Any(None, "", _time)
+
+
 def _opt(coerce, low, high):
     return vol.Any(None, "", vol.All(vol.Coerce(coerce), vol.Range(min=low, max=high)))
 
@@ -176,6 +188,11 @@ _COVER = vol.Schema(
         vol.Optional(COVER_SHADE_TEMP): _opt(float, 5, 45),
         vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
         vol.Optional(COVER_CONTACTS, default=list): [_domain_id("binary_sensor")],
+        vol.Optional(COVER_DAILY): cv.boolean,
+        vol.Optional(COVER_OPEN_WORKDAY): _OPT_TIME,
+        vol.Optional(COVER_CLOSE_WORKDAY): _OPT_TIME,
+        vol.Optional(COVER_OPEN_FREE): _OPT_TIME,
+        vol.Optional(COVER_CLOSE_FREE): _OPT_TIME,
     }
 )
 
@@ -186,6 +203,12 @@ _COVER_SETTINGS = vol.Schema(
         vol.Optional(COVER_SHADE_DELAY): _opt(int, 0, 120),
         vol.Optional(COVER_OPEN_DELAY): _opt(int, 0, 240),
         vol.Optional(COVER_MANUAL_PAUSE): _opt(int, 0, 1440),
+        vol.Optional(COVER_OPEN_WORKDAY): _OPT_TIME,
+        vol.Optional(COVER_CLOSE_WORKDAY): _OPT_TIME,
+        vol.Optional(COVER_OPEN_FREE): _OPT_TIME,
+        vol.Optional(COVER_CLOSE_FREE): _OPT_TIME,
+        vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_CLOSE_POSITION): _opt(int, 0, 100),
     }
 )
 
@@ -234,6 +257,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
+        vol.Optional("workday_entity"): vol.Any(None, "", _domain_id("binary_sensor")),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
         vol.Optional("covers"): {_domain_id("cover"): _COVER},
@@ -262,6 +286,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_VACATION_ENTITY] = msg["vacation_entity"]
         else:
             options.pop(CONF_VACATION_ENTITY, None)
+    if "workday_entity" in msg:
+        if msg["workday_entity"]:
+            options[CONF_WORKDAY_ENTITY] = msg["workday_entity"]
+        else:
+            options.pop(CONF_WORKDAY_ENTITY, None)
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "plan" in msg:

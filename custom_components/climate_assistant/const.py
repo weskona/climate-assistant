@@ -54,10 +54,23 @@ COVER_LUX_THRESHOLD = "lux_threshold"
 COVER_SHADE_DELAY = "shade_delay"  # minutes the sun conditions must hold before shading
 COVER_OPEN_DELAY = "open_delay"  # minutes the conditions must be gone before the shutter opens again
 COVER_MANUAL_PAUSE = "manual_pause"  # minutes the automation pauses after a manual move
+# Daily opening and closing: default times (global, optionally overridden per shutter) for workdays and free days
+CONF_WORKDAY_ENTITY = "workday_entity"  # binary sensor of the Workday integration: on = workday (default: Monday-Friday)
+COVER_DAILY = "daily"  # per shutter: follow the daily times (default on)
+COVER_OPEN_WORKDAY = "open_workday"
+COVER_CLOSE_WORKDAY = "close_workday"
+COVER_OPEN_FREE = "open_free"
+COVER_CLOSE_FREE = "close_free"
+COVER_OPEN_POSITION = "open_position"  # position the daily opening moves to (default 100)
+COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (default 0)
+COVER_TIME_KEYS = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE)
 DEFAULT_COVER = {
     COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30, COVER_SHADE_TEMP: 24,
 }
-DEFAULT_COVER_SETTINGS = {COVER_LUX_THRESHOLD: 20000, COVER_SHADE_DELAY: 5, COVER_OPEN_DELAY: 15, COVER_MANUAL_PAUSE: 60}
+DEFAULT_COVER_SETTINGS = {
+    COVER_LUX_THRESHOLD: 20000, COVER_SHADE_DELAY: 5, COVER_OPEN_DELAY: 15, COVER_MANUAL_PAUSE: 60,
+    COVER_OPEN_POSITION: 100, COVER_CLOSE_POSITION: 0,
+}
 PLATFORMS = ["sensor"]  # temperature sensors for the house and for every room
 CONF_VACATION_ENTITY = "vacation_entity"  # existing on/off entity that switches vacation mode on and off
 CONF_SUMMER_ENTITY = "summer_entity"  # existing on/off entity that switches summer mode on and off

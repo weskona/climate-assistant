@@ -68,6 +68,10 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
   brightness sensor is optional and shared by all shutters. The sun position comes from the `sun` integration.
 - **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
 
+- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). Choose
+  the Workday sensor in the general settings (otherwise Monday to Friday are workdays). If a window is open at closing
+  time (e.g. tilted), the shutter only closes down to its ventilation position and finishes once the window is shut.
+
 Nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses the automation.
 
 ## Sensors

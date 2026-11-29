@@ -44,6 +44,11 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 - **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
   fährt er zurück.
 
+- **Tageszeiten:** Standardzeiten zum Öffnen und Schließen an Werktagen und an freien Tagen (pro Rollladen
+  überschreibbar). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
+  Ist zur Schließzeit ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach
+  ganz, sobald das Fenster zu ist.
+
 Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von Hand pausiert die Automatik.
 
 ## Sensoren
