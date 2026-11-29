@@ -14,8 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   excluded): battery, valve position, signal strength, local temperature, calibration offset, child lock, window
   detection and so on. Each card has a collapsible "Device data" list with their values; a click opens the usual
   more-info dialog. The list stays open while the panel updates.
-- Battery: the battery level (or a battery-low binary sensor) of the device is shown on the card, highlighted at 20 %
-  or below, and a "battery low" entry is written to the log once per drop (again after it recovered).
+- Battery and valve position are shown directly on every card as two tiles with a bar below the target temperature
+  (without a battery level, a battery-low sensor shows OK/low instead). The battery tile turns red at 20 % or below
+  and a "battery low" entry is written to the log once per drop (again after it recovered).
 - Valve position is now also found automatically among the device's entities (for example `pi_heating_demand` or
   `valve_position` sensors/numbers); settings like "valve closing degree" or "offset" are ignored. An explicit
   sensor and the thermostat's own attributes still take precedence, and the settings show what was detected.
