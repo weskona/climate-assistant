@@ -153,34 +153,34 @@ const CSS = `
         .summary { margin-left:auto; color:var(--muted); font-size:14px; }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
-                border-radius:22px; padding:14px 16px; position:relative; overflow:hidden; }
+                border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
         .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
         .card.cooling { border-color:rgba(56,189,248,.35); box-shadow:0 0 40px -20px var(--cool) inset; }
         .card.unavailable { opacity:.45; }
         .card h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
                    color:var(--muted); margin:0 0 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
-        .cur { font-size:38px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+        .cur { font-size:42px; font-weight:600; line-height:1; letter-spacing:-.02em; }
         .currow { display:flex; align-items:stretch; gap:6px; }
         .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:3px 0 2px; }
         .curl { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
         .unit { font-size:15px; font-weight:400; line-height:1; color:var(--muted); }
-        .badge { padding:3px 9px; border-radius:10px; font-size:12px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
+        .badge { padding:2px 8px; border-radius:9px; font-size:11.5px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
         .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .setpoint { display:flex; align-items:center; gap:6px; margin:0; padding:5px 6px; border-radius:14px; flex:none;
                     background:var(--tile); border:1px solid var(--tileb); }
-        .setpoint .mid { min-width:62px; text-align:center; }
+        .setpoint .mid { min-width:66px; text-align:center; }
         .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-        .setpoint .val { font-size:19px; font-weight:600; line-height:1.15; }
-        .round { width:32px; height:32px; border-radius:10px; border:1px solid var(--tileb); background:var(--tile);
+        .setpoint .val { font-size:21px; font-weight:600; line-height:1.15; }
+        .round { width:34px; height:34px; border-radius:11px; border:1px solid var(--tileb); background:var(--tile);
                  color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
         .modes { display:flex; flex-wrap:wrap; gap:5px; }
-        .main { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 10px; }
+        .main { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
         .row3 { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 8px; }
-        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
-                padding:5px 11px; border-radius:11px; background:var(--tile); border:1px solid var(--tileb);
+        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; font-weight:600;
+                padding:4px 10px; border-radius:10px; background:var(--tile); border:1px solid var(--tileb);
                 color:inherit; cursor:pointer; white-space:nowrap; transition:border-color .2s; }
         button.chip:hover:not(:disabled) { border-color:rgba(255,255,255,.2); }
         button.chip.on { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.45); }
@@ -204,7 +204,7 @@ const CSS = `
         .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
         .settings .err { color:var(--red); margin-top:10px; }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
-        @media (max-width:600px) { main { padding:12px; } .cards, .grid { grid-template-columns:1fr; } }
+        @media (max-width:700px) { main { padding:12px; } .grid { grid-template-columns:1fr; } }
 
         .tabs { display:flex; gap:6px; margin-bottom:16px; }
         .settings .sub { color:var(--muted); font-size:13px; margin:-4px 0 10px; }
@@ -235,7 +235,10 @@ const CSS = `
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
                    text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
         .floorhd small { font-size:13px; letter-spacing:0; text-transform:none; color:var(--dim); font-weight:400; }
-        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
+        .areas { display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px 34px; }
+        .cards { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+        .card { width:316px; max-width:100%; }
+        @media (max-width:700px) { .areas { display:block; } .card { width:100%; } }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
@@ -244,7 +247,7 @@ const CSS = `
         .chip small { opacity:.65; margin-left:2px; }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
-        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:4px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
         .badges { display:flex; align-items:center; gap:10px; flex:none; margin-top:-2px; }
         .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -275,7 +278,7 @@ const CSS = `
         .ddrow .k { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .ddrow.low .v { color:var(--red); font-weight:600; }
-        .area-block { margin-bottom:16px; }
+        .area-block { margin-bottom:14px; max-width:100%; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
@@ -442,8 +445,8 @@ class ClimateAssistantPanel extends HTMLElement {
         ${(() => {
           const areaGroups = this._areaGroups(g.ids);
           const showAreas = areaGroups.some((x) => x.id !== "__none");
-          return areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
-            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("");
+          return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
+            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
     }).join("")}</div>`;
   }

@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Filter button, and a reset button shows up while a filter is active.
   - Floor headers show just the name and the number of devices; each room shows one window chip ("1 open" /
     "closed") instead of one chip per contact, with the individual contacts in its tooltip.
+  - Rooms now flow side by side across the whole panel width instead of standing in one narrow column with empty
+    space next to it; the cards have a fixed compact width (one full-width column on a phone), and the mode buttons
+    and the status share one row.
   - Device cards show only what you need every day: temperature, target control, mode, status, valve and battery.
     Preset, sensor/plan line and the device data list appear when you expand a card with the small arrow; the
     expanded cards are remembered in the browser.
