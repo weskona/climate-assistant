@@ -51,7 +51,7 @@ what that requires:
   temperature; with preheating the window starts earlier. The switch is made once per change, so manual
   changes stay until the next change. A device without an enabled schedule is never switched automatically.
   Saving the settings re-applies the current state.
-- **Temperatures per heating plan:** every plan has its own target, setback and window-open temperature (empty = switch
+- **Temperatures per heating schedule:** every schedule has its own target, setback and window-open temperature (empty = switch
   the device off); a device just picks its plan(s). With several plans on a device, the first active plan sets the target
   and the first plan the setback and window-open temperature.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
@@ -60,6 +60,12 @@ what that requires:
 ## House temperature graph
 The overview shows the average temperature of all devices together with a graph of the last 24 hours. The values are
 recorded by the integration itself every 5 minutes, so no recorder history is needed.
+
+## Schedules
+The "Schedules" page (formerly "Heating plans") has two kinds: **heating schedules** (time windows with target,
+setback and window-open temperature) and **shutter schedules** (a shutter is open between "Open" and "Close", on
+selected weekdays or on workdays / free days, with its own open, close and sunset positions). A shutter without a
+schedule uses the default times of the shutter settings.
 
 ## Shutters
 Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
@@ -77,6 +83,7 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
 Nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses the automation.
 
 ## Window contacts
+The settings page "Windows" lists all contacts with their state and shows which devices and shutters react to them.
 Besides binary sensors, sensors that report a tilt angle work as window contacts (0 = closed, e.g. 10 = tilted): they
 are detected in the room if they are named like "tilt", "Neigung", "Kipp", "Winkel" (or "angle" in degrees) and can be
 chosen in the device and shutter settings. A tilted window pauses the heating and lets shutters go to their
@@ -87,12 +94,12 @@ The integration creates a **House temperature** sensor (average of all devices) 
 that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
 
 ## Modes
-The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
+The header always shows the current mode: **winter mode** is the normal operation (schedules, window handling and
 temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, optionally driven by an existing entity (settings), and **summer mode**
 (below) pauses everything and keeps the thermostats off.
 
 ## Summer mode
-Summer mode pauses all control and keeps every thermostat switched off: heating plans, window handling and vacation mode do
+Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous
 target and mode back and the plans apply again.
 

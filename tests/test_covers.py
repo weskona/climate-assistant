@@ -539,3 +539,113 @@ async def test_shutter_can_have_its_own_sunset_position(hass, make_manager, cove
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 60})]
+
+
+# ------------------------------------------------------------- shutter schedules
+def cover_schedule(entries, **extra):
+    return {"id": "c1", "name": "Rollos", "kind": "cover", "enabled": True, "entities": [COVER], "entries": entries, **extra}
+
+
+async def schedule_manager(hass, make_manager, schedules, **extra):
+    opts = options(**{**DAY_TIMES, **extra})
+    opts["covers"][COVER].pop("azimuth")
+    opts["workday_entity"] = WORKDAY
+    opts["schedules"] = schedules
+    return await make_manager(opts, start=False)
+
+
+async def test_schedule_opens_and_closes_on_workdays_and_free_days(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    entries = [{"daytype": "workday", "start": "06:00", "end": "20:00"}, {"daytype": "free", "start": "09:00", "end": "23:00"}]
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries)])
+    await manager.covers.async_evaluate(at(MON, 5, 0))
+    await manager.covers.async_evaluate(at(MON, 6, 0))  # the schedule, not the default 06:30
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 100})]
+    await manager.covers.async_evaluate(at(MON, 20, 0))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})
+    snap = manager.snapshot()["covers"][0]
+    assert (snap["open_at"], snap["close_at"]) == ("06:00", "20:00")
+
+
+async def test_schedule_can_use_weekdays(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    entries = [{"days": [0, 1, 2], "start": "07:00", "end": "20:00"}]  # Monday to Wednesday only
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries)])
+    await manager.covers.async_evaluate(at(SAT, 6, 0))
+    await manager.covers.async_evaluate(at(SAT, 7, 30))
+    assert cover_calls == []  # Saturday: no entry, and the default times do not apply either
+    await manager.covers.async_evaluate(at(MON, 6, 0))
+    await manager.covers.async_evaluate(at(MON, 7, 0))
+    assert len(cover_calls) == 1
+
+
+async def test_schedule_positions_override_the_defaults(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    entries = [{"days": [0], "start": "07:00", "end": "20:00"}]
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries, close_position=10, open_position=90)])
+    cover_state(hass, 0)
+    await manager.covers.async_evaluate(at(MON, 6, 0))
+    await manager.covers.async_evaluate(at(MON, 7, 0))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 90})
+    await manager.covers.async_evaluate(at(MON, 20, 0))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 10})
+
+
+async def test_schedule_closing_with_a_tilted_window_stops_at_ventilation_then_uses_its_position(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WINDOW, "on")
+    entries = [{"days": [0], "start": "07:00", "end": "20:00"}]
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries, close_position=10)], cover={"vent_position": 40, "contacts": [WINDOW]})
+    manager._data["covers"] = {COVER: {"daily": "init"}}
+    await manager.covers.async_evaluate(at(MON, 7, 0))
+    cover_calls.clear()
+    await manager.covers.async_evaluate(at(MON, 20, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 40})]
+    hass.states.async_set(WINDOW, "off")
+    await manager.covers.async_contacts_changed()
+    await manager.covers._async_end_vent(COVER)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 10})
+
+
+async def test_overnight_entry_closes_the_next_morning(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    entries = [{"days": [0], "start": "22:00", "end": "06:00"}]  # open at night (e.g. a bedroom window shutter)
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries)])
+    events_monday = manager.covers.events(COVER, at(MON, 12, 0), True)
+    assert events_monday == [(22 * 60, "open", None)]
+    tuesday = manager.covers.events(COVER, datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc), True)
+    assert tuesday == [(6 * 60, "close", None)]
+
+
+async def test_a_shutter_without_a_schedule_keeps_the_default_times(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    other = cover_schedule([{"days": [0], "start": "09:00", "end": "10:00"}])
+    other["entities"] = ["cover.other"]  # a different shutter
+    manager = await schedule_manager(hass, make_manager, [other])
+    await manager.covers.async_evaluate(at(MON, 6, 0))
+    await manager.covers.async_evaluate(at(MON, 6, 30))
+    assert len(cover_calls) == 1  # the default workday time
+
+
+async def test_disabled_schedule_is_ignored_and_heating_ignores_shutter_schedules(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    entries = [{"days": [0], "start": "09:00", "end": "10:00"}]
+    manager = await schedule_manager(hass, make_manager, [cover_schedule(entries, enabled=False)])
+    assert manager.covers.schedules(COVER) == []
+    heating = cover_schedule(entries)
+    heating["entities"] = [TRV, COVER]
+    manager2 = await schedule_manager(hass, make_manager, [heating])
+    assert manager2._schedules_for(TRV) == []  # a shutter schedule never controls a thermostat
+
+
+def test_websocket_accepts_shutter_schedules():
+    from custom_components.climate_assistant.websocket_api import _SCHEDULE
+
+    schedule = _SCHEDULE({"name": "Rollos", "kind": "cover", "entities": ["cover.a"], "close_position": 10,
+                          "entries": [{"daytype": "workday", "start": "6:30", "end": "20:00"}]})
+    assert schedule["entries"][0]["start"] == "06:30" and schedule["kind"] == "cover" and schedule["entries"][0]["days"] == []
+    heating = _SCHEDULE({"name": "Heizung", "entities": ["climate.a"], "entries": [{"days": [0, 1], "start": "06:00", "end": "22:00"}]})
+    assert heating["kind"] == "heating"

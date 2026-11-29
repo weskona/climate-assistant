@@ -14,11 +14,11 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 ## Funktionen
 - Panel mit allen Geräten: Solltemperatur per +/-, Betriebsart, Presets
 - Sammelaktionen: Profile **Komfort / Eco / Abwesend**, alle aus, alle heizen
-- **Heizpläne:** Wochen-Zeitfenster; Zieltemperatur innerhalb, Absenktemperatur außerhalb, optional mit Vorheizen
+- **Zeitpläne (Heizung):** Wochen-Zeitfenster; Zieltemperatur innerhalb, Absenktemperatur außerhalb, optional mit Vorheizen
   (Zuordnung im Plan-Editor oder je Gerät; mehrere Pläne pro Gerät möglich)
 - **Urlaubsmodus:** alle Geräte halten die Absenktemperatur
 - **Sommermodus:** alles pausieren und alle Thermostate ausschalten, gesteuert über eine Entität, die du schon hast
-- **Temperaturen im Heizplan:** Jeder Plan hat seine eigene Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), das Gerät wählt nur seinen Plan. Bei mehreren Plänen bestimmt der erste aktive Plan das Ziel, der erste Plan die Absenkung und die Fenster-Temperatur
+- **Temperaturen im Zeitplan:** Jeder Zeitplan hat seine eigene Zieltemperatur, Absenktemperatur und Temperatur bei offenem Fenster (leer = Gerät aus), das Gerät wählt nur seinen Plan. Bei mehreren Plänen bestimmt der erste aktive Plan das Ziel, der erste Plan die Absenkung und die Fenster-Temperatur
 - **Fensterkontakte:** ein oder mehrere Kontakte je Thermostat; Fenster auf → Thermostat aus,
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
 - **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft
@@ -35,6 +35,12 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 ## Temperaturverlauf
 Die Übersicht zeigt die Durchschnittstemperatur aller Geräte mit einem Graphen der letzten 24 Stunden. Die Werte zeichnet
 die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht benötigt.
+
+## Zeitpläne
+Die Seite „Zeitpläne“ (früher „Heizpläne“) kennt zwei Arten: **Heizungs-Zeitpläne** (Zeitfenster mit Ziel-, Absenk- und
+Fenster-offen-Temperatur) und **Rollladen-Zeitpläne** (ein Rollladen ist zwischen „Öffnen“ und „Schließen“ offen, an
+gewählten Wochentagen oder an Werktagen / freien Tagen, mit eigenen Positionen fürs Öffnen, Schließen und den
+Sonnenuntergang). Ein Rollladen ohne Zeitplan nutzt die Standardzeiten aus den Rollladen-Einstellungen.
 
 ## Rollläden
 Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
@@ -56,6 +62,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von Hand pausiert die Automatik.
 
 ## Fensterkontakte
+Die Einstellungsseite „Fenster“ listet alle Kontakte mit ihrem Zustand und zeigt, welche Geräte und Rollläden darauf reagieren.
 Neben Binärsensoren funktionieren auch Sensoren mit einem Neigungswinkel als Fensterkontakt (0 = zu, z. B. 10 =
 gekippt): Sie werden im Raum erkannt, wenn sie „tilt“, „Neigung“, „Kipp“, „Winkel“ (oder „angle“ in Grad) heißen, und
 lassen sich in den Geräte- und Rollladen-Einstellungen wählen. Ein gekipptes Fenster pausiert die Heizung und schickt
@@ -66,14 +73,14 @@ Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.
 
 ## Modi
-Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpläne, Fensterlogik und
+Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Zeitpläne, Fensterlogik und
 Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der
 **Sommermodus** (siehe unten) pausiert alles und hält die Thermostate aus.
 
 ## Sommermodus
-Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Heizpläne, Fensterlogik und Urlaubsmodus
+Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
-seine vorherige Solltemperatur und Betriebsart zurück, und die Heizpläne gelten wieder.
+seine vorherige Solltemperatur und Betriebsart zurück, und die Zeitpläne gelten wieder.
 
 - **Mit einer vorhandenen Entität:** Einstellungen → Allgemein → *Sommermodus* → eine `input_boolean`, `switch`, `binary_sensor`
   oder `schedule` wählen. „an“ = Sommermodus, „aus“ = die Steuerung läuft wieder (bei „nicht verfügbar“ bleibt der letzte Zustand).
@@ -95,7 +102,7 @@ unter „Ohne Etage“.
 
 ## Protokoll
 - **Panel → Listen-Symbol (oben rechts):** jede Entscheidung mit Zeit, Gerät, Kategorie und Klartext, filterbar nach
-  Gerät, Kategorie (Fenster, Ventil, Heizplan, Änderungen, Befehle, System, Fehler) und Freitext.
+  Gerät, Kategorie (Fenster, Ventil, Zeitplan, Änderungen, Befehle, System, Fehler) und Freitext.
   Die letzten 300 Einträge bleiben nach einem Neustart erhalten.
 - **Home-Assistant-Log:** alle Einträge auf `info`-Ebene; mehr Details mit `logger:` →
   `custom_components.climate_assistant: debug`.
@@ -110,7 +117,7 @@ Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
 
 ## Umstieg von „Heat Assistant“
 Das Projekt wurde umbenannt, der interne Name der Integration ist jetzt `climate_assistant` statt `heat_assistant`.
-Einstellungen, Geräte, Heizpläne und der gespeicherte Zustand werden übernommen, die Integration muss aber neu
+Einstellungen, Geräte, Zeitpläne und der gespeicherte Zustand werden übernommen, die Integration muss aber neu
 hinzugefügt werden:
 
 1. Neue Version installieren, den alten Ordner `custom_components/heat_assistant` löschen, neu starten.
