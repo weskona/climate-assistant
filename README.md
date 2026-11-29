@@ -94,6 +94,7 @@ ventilation position.
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
 that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
 
+Every schedule has a **binary sensor** (on while it is inside a time window, attribute `next_event` like the schedule helpers).
 Two sensors count the **open** and **closed shutters** (those chosen in the shutter settings; partly open counts as open).
 Two more sensors count the **open** and the **tilted windows** (every window device once; the attributes list the
 devices). Doors are not counted.
