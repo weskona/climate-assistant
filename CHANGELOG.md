@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-11-29
+
+### Changed
+- The settings that apply to all shutters (percentage scale, default times and positions, brightness sensor, shading
+  and manual-use delays) moved from the shutter page to the **General** settings (card "Shutters"); the shutter page
+  only shows the list and the settings of the selected shutter.
+
 ## [0.19.1] - 2026-11-29
 
 ### Changed
