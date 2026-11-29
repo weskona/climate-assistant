@@ -177,9 +177,20 @@ class ClimateManager:
         PLAN_WINDOW: DEV_WINDOW_TEMP,
     }
 
-    def plan_temp(self, entity_id: str, kind: str) -> float | None:
-        """Temperature for ``kind`` (target/setback/window): device override, else global."""
+    def plan_temp(
+        self, entity_id: str, kind: str, schedules: list[dict[str, Any]] | None = None
+    ) -> float | None:
+        """Temperature for ``kind`` (target/setback/window).
+
+        It lives in the heating plan: the first of the device's plans (or of ``schedules``) that sets it
+        wins. A temperature override on the device (older versions) comes first, the global default last.
+        """
         value = self.device_cfg(entity_id).get(self._PLAN_DEVICE_KEYS[kind])
+        if value is None:
+            for schedule in self._schedules_for(entity_id) if schedules is None else schedules:
+                if schedule.get(kind) not in (None, ""):
+                    value = schedule[kind]
+                    break
         if value is None:
             value = self.options.get(CONF_PLAN, {}).get(kind, DEFAULT_PLAN.get(kind))
         return None if value is None else float(value)
@@ -972,18 +983,20 @@ class ClimateManager:
             if sc.get("enabled", True) and entity_id in sc.get("entities", [])
         ]
 
+    def _active_schedules(self, entity_id: str, now: datetime) -> list[dict[str, Any]]:
+        """The device's heating plans that are in one of their time windows right now."""
+        preheat = int(self.device_cfg(entity_id).get(DEV_PREHEAT, 0) or 0)
+        return [
+            schedule
+            for schedule in self._schedules_for(entity_id)
+            if any(self._entry_active(entry, now, preheat) for entry in schedule.get("entries", []))
+        ]
+
     def plan_active(self, entity_id: str, now: datetime | None = None) -> bool | None:
         """True/False if a heating schedule applies to the device, None if it has none."""
-        schedules = self._schedules_for(entity_id)
-        if not schedules:
+        if not self._schedules_for(entity_id):
             return None
-        now = now or dt_util.now()
-        preheat = int(self.device_cfg(entity_id).get(DEV_PREHEAT, 0) or 0)
-        return any(
-            self._entry_active(entry, now, preheat)
-            for schedule in schedules
-            for entry in schedule.get("entries", [])
-        )
+        return bool(self._active_schedules(entity_id, now or dt_util.now()))
 
     async def _async_run_schedules(self) -> None:
         """Switch devices between target and setback temperature when the plan changes."""
@@ -991,15 +1004,23 @@ class ClimateManager:
             return
         now = dt_util.now()
         for entity_id in self.entities:
-            active = self.plan_active(entity_id, now)
-            if active is None:
+            schedules = self._schedules_for(entity_id)
+            if not schedules:
                 continue
-            key = "active" if active else "inactive"
+            active_plans = self._active_schedules(entity_id, now)
+            active = bool(active_plans)
+            # a change from one active plan to another applies the new plan's target, too
+            key = "active:" + ",".join(str(sc.get("id")) for sc in active_plans) if active else "inactive"
             applied = self._data["applied"]
             if applied.get(entity_id) == key:
                 continue  # already applied; manual changes stay until the next change
             applied[entity_id] = key
-            temperature = self.plan_temp(entity_id, PLAN_TARGET if active else PLAN_SETBACK)
+            # the target comes from the plan that is active, the setback from the device's first plan
+            temperature = (
+                self.plan_temp(entity_id, PLAN_TARGET, active_plans)
+                if active
+                else self.plan_temp(entity_id, PLAN_SETBACK, schedules)
+            )
             self._event(entity_id, "plan_active" if active else "plan_inactive", value=temperature)
             if temperature is not None:
                 self._dev(entity_id)["target"] = temperature

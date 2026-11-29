@@ -51,8 +51,9 @@ what that requires:
   temperature; with preheating the window starts earlier. The switch is made once per change, so manual
   changes stay until the next change. A device without an enabled schedule is never switched automatically.
   Saving the settings re-applies the current state.
-- **Temperatures:** target, setback and window-open temperature are set globally (Settings → General) and can be
-  overridden per device.
+- **Temperatures per heating plan:** every plan has its own target, setback and window-open temperature (empty = switch
+  the device off); a device just picks its plan(s). With several plans on a device, the first active plan sets the target
+  and the first plan the setback and window-open temperature.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
 

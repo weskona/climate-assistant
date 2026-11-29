@@ -157,6 +157,9 @@ _SCHEDULE = vol.Schema(
         vol.Optional("enabled", default=True): cv.boolean,
         vol.Required("entities"): [_climate_id],
         vol.Required("entries"): [_ENTRY],
+        vol.Optional(PLAN_TARGET): _OPT_TEMP,  # temperatures of the plan
+        vol.Optional(PLAN_SETBACK): _OPT_TEMP,
+        vol.Optional(PLAN_WINDOW): _OPT_TEMP,
     }
 )
 
@@ -219,6 +222,9 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             schedule["id"] = schedule.get("id") or uuid.uuid4().hex[:8]
             schedule["entities"] = [e for e in schedule["entities"] if e in entities]
             schedule["entries"] = [_clean(e) for e in schedule["entries"]]
+            for key in (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW):  # an empty value means "not set"
+                if schedule.get(key) in (None, ""):
+                    schedule.pop(key, None)
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     hass.config_entries.async_update_entry(entry, options=options)

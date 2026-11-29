@@ -22,7 +22,7 @@ const I18N = {
     planTemps: "Temperaturen des Heizplans", targetTemp: "Zieltemperatur (Heizplan aktiv)",
     setbackTemp: "Absenktemperatur (Heizplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
     windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
-    quickProfiles: "Schnellprofile", overrideHint: "Leer = Standardwert aus „Allgemein“ verwenden.",
+    quickProfiles: "Schnellprofile",
     vacation: "Urlaub", vacationOn: "Urlaubsmodus aktiv", planActive: "Plan aktiv", planInactive: "Plan inaktiv",
     from: "von", to: "bis", addWindow: "Zeitfenster hinzufügen",
     valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
@@ -46,7 +46,7 @@ const I18N = {
     lblOpen: "Fenster auf (s)", lblClose: "Fenster zu (s)", temperatures: "Temperaturen", windowsSection: "Fenster",
     sensorsSection: "Sensoren", notControlled: "Dieses Gerät wird nicht gesteuert.", addDevice: "Zur Steuerung hinzufügen",
     unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", noDevices: "Keine Klimageräte gefunden.",
-    planWindows: "Zeitfenster", planTempsHint: "Gelten für alle Geräte, solange du sie bei einem Gerät nicht überschreibst. Fenster offen leer = Gerät ausschalten.",
+    planWindows: "Zeitfenster", planTempsHint: "Die Zieltemperatur gilt in den Zeitfenstern, die Absenkung außerhalb. „Fenster offen“ leer = Gerät ausschalten.",
     allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
     filterBtn: "Filter", more: "Mehr",
     summer: "Sommer", summerBanner: "Sommermodus aktiv – die Steuerung ist pausiert, alle Thermostate sind aus.",
@@ -89,7 +89,7 @@ const I18N = {
     planTemps: "Heating plan temperatures", targetTemp: "Target temperature (plan active)",
     setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
     windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
-    quickProfiles: "Quick profiles", overrideHint: "Empty = use the default from General.",
+    quickProfiles: "Quick profiles",
     vacation: "Vacation", vacationOn: "Vacation mode on", planActive: "Plan active", planInactive: "Plan inactive",
     from: "from", to: "to", addWindow: "Add time window",
     valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
@@ -101,7 +101,7 @@ const I18N = {
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", temperatures: "Temperatures", windowsSection: "Windows",
     sensorsSection: "Sensors", notControlled: "This device is not controlled.", addDevice: "Add to control",
     unsaved: "Unsaved changes", discard: "Discard changes?", noDevices: "No climate devices found.",
-    planWindows: "Time windows", planTempsHint: "Apply to all devices unless you override them for a device. Window open empty = switch the device off.",
+    planWindows: "Time windows", planTempsHint: "The target applies inside the time windows, the setback outside. Window open empty = switch the device off.",
     allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
     filterBtn: "Filter", more: "More",
     summer: "Summer", summerBanner: "Summer mode is on – control is paused and all thermostats are off.",
@@ -835,6 +835,13 @@ class ClimateAssistantPanel extends HTMLElement {
     this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
       ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
     }));
+    // temperatures belong to the heating plan now: plans without them take over the former global values
+    const gp = this._draft.plan;
+    for (const sc of this._draft.schedules) {
+      if (sc.target === undefined) sc.target = gp.target;
+      if (sc.setback === undefined) sc.setback = gp.setback;
+      if (sc.window === undefined && gp.window !== undefined) sc.window = gp.window;
+    }
     if (!["general", "devices", "schedules"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
@@ -900,9 +907,6 @@ class ClimateAssistantPanel extends HTMLElement {
       return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${d.summer_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
     return `<div class="cards2">
-      <div class="scard"><h3>${this.t("planTemps")}</h3>
-        <div class="inrow">${this._numIn(this.t("lblTarget"), "plan/target", plan.target)}${this._numIn(this.t("lblSetback"), "plan/setback", plan.setback)}${this._numIn(this.t("lblWindow"), "plan/window", plan.window, { placeholder: "–" })}</div>
-        <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
@@ -955,20 +959,19 @@ class ClimateAssistantPanel extends HTMLElement {
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const plans = d.schedules || [];
     const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
-    const dflt = { target_temp: d.plan.target, setback_temp: d.plan.setback, window_temp: d.plan.window };
+    const unit = this._hass.config.unit_system.temperature;
+    const deg = (v) => (v === undefined || v === null || v === "" ? "–" : `${v}${unit}`);
+    const planLines = plans.filter((sc) => (sc.entities || []).includes(id)).map((sc) => `<div class="sub" style="margin:4px 0 0"><b>${esc(sc.name || "–")}</b>:
+      ${this.t("lblTarget")} ${deg(sc.target)} · ${this.t("lblSetback")} ${deg(sc.setback)} · ${this.t("lblWindow")} ${sc.window === undefined || sc.window === null || sc.window === "" ? this.t("stateOff") : deg(sc.window)}</div>`).join("");
     const areaContacts = m.area_contacts || [];
     const bind = (k) => `devices/${esc(id)}/${k}`;
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
         ${plans.length ? `<div class="chips">${plans.map((sc, i) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
-        : `<div class="sub">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}</div>
-      <div class="sec"><h4>${this.t("temperatures")}</h4>
-        <div class="in2">${this._numIn(this.t("lblTarget"), bind("target_temp"), cfg.target_temp, { placeholder: dflt.target_temp ?? "" })}
-          ${this._numIn(this.t("lblSetback"), bind("setback_temp"), cfg.setback_temp, { placeholder: dflt.setback_temp ?? "" })}
-          ${this._numIn(this.t("lblWindow"), bind("window_temp"), cfg.window_temp, { placeholder: dflt.window_temp ?? "–" })}
-          ${this._numIn(this.t("lblPreheat"), bind("preheat_minutes"), cfg.preheat_minutes, { type: "int", min: 0, max: 480, step: 5, placeholder: "0", unit: "" })}</div>
-        <div class="sub">${this.t("overrideHint")}</div></div>
+        : `<div class="sub">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
+        ${planLines}
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("lblPreheat"), bind("preheat_minutes"), cfg.preheat_minutes, { type: "int", min: 0, max: 480, step: 5, placeholder: "0", unit: "" })}</div></div>
       <div class="sec"><h4>${this.t("windowContacts")}</h4>
         ${areaContacts.length ? `<label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("use_area_windows")}" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label>
           <div class="sub" style="margin:0 0 6px">${areaContacts.map((c) => esc(this._name(c))).join(", ")}</div>` : ""}
@@ -1004,6 +1007,9 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
         <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>
+      <div class="sec"><h4>${this.t("planTemps")}</h4>
+        <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
+        <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${(() => {
           const groups = this._floorGroups(ids);
@@ -1053,6 +1059,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false,
+      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), start: e.start || "06:00", end: e.end || "22:00" })),
     }));
@@ -1062,7 +1069,8 @@ class ClimateAssistantPanel extends HTMLElement {
       devices[id] = { use_area_windows: c.use_area_windows !== false, window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
-      for (const k of ["target_temp", "setback_temp", "window_temp", "preheat_minutes"]) devices[id][k] = c[k] ?? "";
+      devices[id].preheat_minutes = c.preheat_minutes ?? "";
+      for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {
       this._config = await this._hass.callWS({
@@ -1246,7 +1254,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
     if (ds.addSchedule) {
-      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, entities: [...d.entities],
+      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: [...d.entities],
         entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" },
                   { days: [5, 6], start: "08:00", end: "23:00" }] });
       this._selPlan = d.schedules.length - 1;
