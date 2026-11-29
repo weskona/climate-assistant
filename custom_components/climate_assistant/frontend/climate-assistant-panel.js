@@ -375,6 +375,13 @@ class ClimateAssistantPanel extends HTMLElement {
     return (s && s.attributes.friendly_name) || id;
   }
 
+  /** Name for the card title: without the word "TRV" (it only repeats what every card already is). */
+  _title(id) {
+    const name = this._name(id);
+    const title = name.replace(/\btrv\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[\s\-–:·,]+|[\s\-–:·,]+$/g, "");
+    return title || name;
+  }
+
   _entities() {
     if (!this._config) return [];
     return this._config.entities.map((id) => this._hass.states[id]).filter(Boolean)
@@ -592,7 +599,7 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
           ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">
