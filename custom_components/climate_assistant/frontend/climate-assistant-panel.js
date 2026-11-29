@@ -15,10 +15,10 @@ const I18N = {
     cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
     cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
     cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
-    cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
+    cvGeneral: "Beschattung und Handbedienung", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
-    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus dem Block „Standardzeiten“.",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus den allgemeinen Einstellungen.",
     cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
     cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
     cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
@@ -35,7 +35,7 @@ const I18N = {
     kindHeating: "Heizung", kindCover: "Rollläden", newCoverSchedule: "Neuer Rollladen-Zeitplan", newHeatingSchedule: "Neuer Heizungs-Zeitplan",
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
-    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
+    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den allgemeinen Einstellungen (Rollläden). Ende vor Start = über Mitternacht.",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
@@ -122,10 +122,10 @@ const I18N = {
     cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
     cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
     cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
-    cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
+    cvGeneral: "Shading and manual use", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
-    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the block \"Default times\" apply.",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the general settings apply.",
     cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
     cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
     cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
@@ -142,7 +142,7 @@ const I18N = {
     kindHeating: "Heating", kindCover: "Shutters", newCoverSchedule: "New shutter schedule", newHeatingSchedule: "New heating schedule",
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
-    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
+    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the general settings (shutters). An end before the start continues past midnight.",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
@@ -1138,6 +1138,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
+      <div class="scard" style="grid-column:1/-1"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>
     </div>`;
   }
 
@@ -1226,8 +1227,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _setCovers() {
     const d = this._draft;
     const ids = this._coverIds();
-    const general = this._coverGeneral();
-    if (!ids.length) return `<div class="scard"><div class="sub">${this.t("cvNone")}</div></div>${general}`;
+    if (!ids.length) return `<div class="scard"><div class="sub">${this.t("cvNone")}</div></div>`;
     if (!this._selCover || !ids.includes(this._selCover)) this._selCover = Object.keys(d.covers).find((id) => ids.includes(id)) || ids[0];
     const groups = this._floorGroups(ids);
     const showFloors = groups.some((g) => g.key !== "__none");
@@ -1240,7 +1240,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }).join("")}</div>`).join("");
     return `<div class="md">
       <div class="mlist"><div class="msearch"><input type="text" class="flt" placeholder="${this.t("filter")}"></div><div class="list">${list}</div></div>
-      <div class="mdetail">${this._coverDetail(this._selCover)}${general}</div></div>`;
+      <div class="mdetail">${this._coverDetail(this._selCover)}</div></div>`;
   }
 
   _coverDetail(id) {
