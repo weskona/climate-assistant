@@ -11,7 +11,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 
 from .const import (
@@ -19,10 +19,17 @@ from .const import (
     CONF_PROFILES,
     DEFAULT_PROFILES,
     DOMAIN,
+    LEGACY_DOMAIN,
     PROFILE_AWAY,
     PROFILE_COMFORT,
     PROFILE_ECO,
 )
+
+
+def legacy_options(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Options of an entry from before the rename (it stays in the registry even if its code is gone)."""
+    entries = hass.config_entries.async_entries(LEGACY_DOMAIN)
+    return dict(entries[0].options) if entries else None
 
 
 def _schema(entities: list[str], profiles: dict[str, float]) -> vol.Schema:
@@ -57,7 +64,7 @@ def _to_options(
     }
 
 
-class HeatAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
+class ClimateAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the initial setup."""
 
     VERSION = 1
@@ -65,22 +72,29 @@ class HeatAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        legacy = legacy_options(self.hass)  # settings of the pre-rename installation, if any
         if user_input is not None:
+            # devices, schedules and plan temperatures are carried over from the old entry
             return self.async_create_entry(
-                title="Climate Assistant", data={}, options=_to_options(user_input)
+                title="Climate Assistant", data={}, options=_to_options(user_input, legacy)
             )
-        all_climate = self.hass.states.async_entity_ids("climate")
+        if legacy:
+            entities = list(legacy.get(CONF_ENTITIES, []))
+            profiles = {**DEFAULT_PROFILES, **legacy.get(CONF_PROFILES, {})}
+        else:
+            entities = self.hass.states.async_entity_ids("climate")
+            profiles = DEFAULT_PROFILES
         return self.async_show_form(
-            step_id="user", data_schema=_schema(all_climate, DEFAULT_PROFILES)
+            step_id="user", data_schema=_schema(entities, profiles)
         )
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        return HeatAssistantOptionsFlow()
+        return ClimateAssistantOptionsFlow()
 
 
-class HeatAssistantOptionsFlow(OptionsFlow):
+class ClimateAssistantOptionsFlow(OptionsFlow):
     """Edit entities and profiles."""
 
     async def async_step_init(

@@ -7,16 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-11-29
+## [0.5.0] - 2026-11-29
 
 ### Changed
-- The project is now called **Climate Assistant** (repository `climate-assistant`): panel title,
-  integration name, texts, translations and documentation. Repository links in `manifest.json` and the
-  changelog point to the new name.
-- The internal name is unchanged (`heat_assistant` domain, services, WebSocket commands, the
-  `heat_assistant_event` event, the `/heat-assistant` panel URL and the `custom_components/heat_assistant`
-  folder), so existing installations keep working without any migration. An existing entry keeps its old
-  title "Heat Assistant" until it is renamed under Settings → Devices & services.
+- **Breaking:** the project is now called **Climate Assistant** and the internal name changed with it.
+  Everything that was `heat_assistant` / `heat-assistant` is now `climate_assistant` / `climate-assistant`:
+  - integration domain and folder `custom_components/climate_assistant`
+  - services `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile`, `set_vacation`
+  - event `climate_assistant_event`
+  - WebSocket commands `climate_assistant/...`
+  - panel URL `/climate-assistant`, panel element and file names, storage file `climate_assistant.state`
+  - repository links in `manifest.json` and the changelog point to `climate-assistant`
+- Panel title, integration name, texts, translations and documentation use the new name.
+
+### Added
+- Migration from `heat_assistant`: when the integration is set up, entities, profiles, devices, schedules and
+  plan temperatures of an existing "Heat Assistant" entry are offered as defaults and carried over, and the
+  stored desired state, vacation mode and activity log are imported on first start.
+
+### Migration
+1. Update to this version (HACS: download it, then remove the old `custom_components/heat_assistant` folder).
+2. Restart Home Assistant. The old "Heat Assistant" entry will show an error because its code is gone.
+3. Settings → Devices & services → Add integration → **Climate Assistant**. Confirm the form: your settings are
+   already filled in and devices and schedules are carried over.
+4. Delete the old "Heat Assistant" entry.
+5. Rename `heat_assistant.*` services and the `heat_assistant_event` event in your automations and scripts.
 
 ## [0.4.0] - 2026-11-29
 
@@ -110,8 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.4.1...HEAD
-[0.4.1]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.4.1
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/weskona/climate-assistant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/weskona/climate-assistant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/weskona/climate-assistant/compare/v0.1.0...v0.2.0

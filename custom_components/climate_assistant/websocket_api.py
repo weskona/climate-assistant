@@ -36,7 +36,7 @@ from .const import (
     PLAN_WINDOW,
     PROFILES,
 )
-from .manager import HeatManager
+from .manager import ClimateManager
 
 
 @callback
@@ -51,14 +51,14 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     hass.data[DOMAIN]["ws_registered"] = True
 
 
-def _manager(hass: HomeAssistant) -> HeatManager | None:
+def _manager(hass: HomeAssistant) -> ClimateManager | None:
     for value in hass.data.get(DOMAIN, {}).values():
-        if isinstance(value, HeatManager):
+        if isinstance(value, ClimateManager):
             return value
     return None
 
 
-def _config(manager: HeatManager) -> dict[str, Any]:
+def _config(manager: ClimateManager) -> dict[str, Any]:
     options = manager.options
     return {
         "entities": options.get(CONF_ENTITIES, []),

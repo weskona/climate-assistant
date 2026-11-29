@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --check custom_components/heat_assistant/frontend/heat-assistant-panel.js
+      - run: node --check custom_components/climate_assistant/frontend/climate-assistant-panel.js
 
   hassfest:
     name: Hassfest

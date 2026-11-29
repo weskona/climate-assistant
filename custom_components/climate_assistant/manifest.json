@@ -1,5 +1,5 @@
 {
-  "domain": "heat_assistant",
+  "domain": "climate_assistant",
   "name": "Climate Assistant",
   "codeowners": ["@weskona"],
   "config_flow": true,
@@ -9,5 +9,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/weskona/climate-assistant/issues",
   "single_config_entry": true,
-  "version": "0.4.1"
+  "version": "0.5.0"
 }

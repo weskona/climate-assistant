@@ -125,7 +125,7 @@ SATURDAY = (2026, 11, 28)
 
 
 async def _run(manager, when):
-    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=when):
+    with patch("custom_components.climate_assistant.manager.dt_util.now", return_value=when):
         manager._started = True
         await manager._async_run_schedules()
 
@@ -272,7 +272,7 @@ async def test_log_entries_have_readable_message_and_are_published(hass, make_ma
     trv_state(hass, "heat", target=21)
     manager = await make_manager()
     seen = []
-    hass.bus.async_listen("heat_assistant_event", lambda e: seen.append(e.data))
+    hass.bus.async_listen("climate_assistant_event", lambda e: seen.append(e.data))
     await manager.async_set_target(TRV, 22.5)
     await hass.async_block_till_done()
     entry = next(e for e in manager.log if e["kind"] == "target_set")
@@ -323,3 +323,28 @@ async def test_valve_position_from_configured_sensor(hass, make_manager):
     assert manager.snapshot()["devices"][0]["valve"] == 40.0
     hass.states.async_set("sensor.valve", "unavailable")
     assert manager.snapshot()["devices"][0]["valve"] is None
+
+
+async def test_state_is_imported_from_pre_rename_storage(hass, make_manager):
+    from homeassistant.helpers.storage import Store
+    from custom_components.climate_assistant.const import LEGACY_STORAGE_KEY, STORAGE_VERSION
+
+    trv_state(hass, "heat", target=19)
+    await Store(hass, STORAGE_VERSION, LEGACY_STORAGE_KEY).async_save(
+        {"devices": {TRV: {"target": 22.0, "mode": "heat"}}, "applied": {}, "vacation": True, "log": []}
+    )
+    manager = await make_manager()
+    assert manager.vacation is True
+    assert manager.snapshot()["devices"][0]["target"] == 22.0
+    assert "migrated" in [e["kind"] for e in manager.log]
+
+
+async def test_own_storage_wins_over_legacy_storage(hass, make_manager):
+    from homeassistant.helpers.storage import Store
+    from custom_components.climate_assistant.const import LEGACY_STORAGE_KEY, STORAGE_VERSION
+
+    trv_state(hass, "heat", target=19)
+    await Store(hass, STORAGE_VERSION, LEGACY_STORAGE_KEY).async_save({"devices": {TRV: {"target": 30.0}}, "applied": {}})
+    manager = await make_manager({}, stored={"devices": {TRV: {"target": 20.0, "mode": "heat"}}, "applied": {}})
+    assert manager.snapshot()["devices"][0]["target"] == 20.0
+    assert "migrated" not in [e["kind"] for e in manager.log]

@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).parent.parent / "custom_components" / "heat_assistant"
+ROOT = Path(__file__).parent.parent / "custom_components" / "climate_assistant"
 
 
 def test_manifest_version_matches_const():
