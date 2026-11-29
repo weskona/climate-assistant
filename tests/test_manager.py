@@ -759,3 +759,42 @@ async def test_older_device_overrides_still_win_over_the_plan(hass, make_manager
     manager = await make_manager({"schedules": plans, "devices": {TRV: {"target_temp": 19}}}, start=False)
     await _run(manager, _at(*MONDAY, 7))
     assert hass.states.get(TRV).attributes["temperature"] == 19.0
+
+
+# --------------------------------------------------------- temperature history
+async def test_house_temperature_is_the_average_of_all_devices(hass, make_manager):
+    trv_state(hass, "heat", target=19, cur=20.0)
+    hass.states.async_set("climate.other", "heat", {"current_temperature": 22.0, "hvac_action": "heating"})
+    options = _plan()
+    options["entities"] = [TRV, "climate.other"]
+    manager = await make_manager(options, start=False)
+    assert manager.house_temperature() == (21.0, 1)
+
+
+async def test_history_is_recorded_and_limited_to_the_requested_hours(hass, make_manager):
+    import time
+
+    trv_state(hass, "heat", target=19, cur=20.5)
+    manager = await make_manager(_plan(), start=False)
+    now = int(time.time())
+    manager._data["history"] = [[now - 30 * 3600, 18.0, 0], [now - 3600, 19.0, 1]]
+    manager._sample_history(force=True)
+    assert [row[1] for row in manager.history(24)] == [19.0, 20.5]  # the 30 hour old sample is left out
+    assert len(manager.history(48)) == 3
+    manager._sample_history(force=True)  # sampled again within the same minute: ignored
+    assert len(manager.history(48)) == 3
+
+
+async def test_history_is_only_sampled_every_five_minutes(hass, make_manager):
+    from unittest.mock import patch
+
+    from homeassistant.util import dt as dt_util
+
+    trv_state(hass, "heat", target=19, cur=20.5)
+    manager = await make_manager(_plan(), start=False)
+    with patch("custom_components.climate_assistant.manager.dt_util.utcnow", return_value=dt_util.utcnow().replace(minute=7)):
+        manager._sample_history()
+    assert manager.history(1) == []
+    with patch("custom_components.climate_assistant.manager.dt_util.utcnow", return_value=dt_util.utcnow().replace(minute=10)):
+        manager._sample_history()
+    assert len(manager._data["history"]) == 1

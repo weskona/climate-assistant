@@ -57,6 +57,10 @@ what that requires:
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
 
+## House temperature graph
+The overview shows the average temperature of all devices together with a graph of the last 24 hours. The values are
+recorded by the integration itself every 5 minutes, so no recorder history is needed.
+
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
 temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, and **summer mode**

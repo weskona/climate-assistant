@@ -51,6 +51,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_config)
     websocket_api.async_register_command(hass, ws_subscribe_state)
     websocket_api.async_register_command(hass, ws_subscribe_log)
+    websocket_api.async_register_command(hass, ws_get_history)
     hass.data[DOMAIN]["ws_registered"] = True
 
 
@@ -229,6 +230,19 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_SCHEDULES] = schedules
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], _config(_manager(hass)))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/get_history", vol.Optional("hours", default=24): vol.All(vol.Coerce(float), vol.Range(min=1, max=168))}
+)
+@callback
+def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
+    """Return the recorded house temperature as [timestamp, average, heating devices] rows."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], {"history": manager.history(msg["hours"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})

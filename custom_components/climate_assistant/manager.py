@@ -87,6 +87,8 @@ _BATTERY_LOW = 20  # percent; at or below this a battery counts as low
 _VALVE_KEYS = ("valve_position", "valve_opening", "pi_heating_demand", "heating_demand", "valve")
 _VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", "alarm", "stuck", "fault", "motor", "offset", "calibrat")
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
+_HISTORY_STEP = 5  # minutes between two samples of the house temperature
+_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
 EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
@@ -138,7 +140,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": []}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -313,6 +315,7 @@ class ClimateManager:
                 "vacation": bool(stored.get("vacation", False)),
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
+                "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
             }
         if migrated:
             self._event(None, "migrated")
@@ -346,6 +349,7 @@ class ClimateManager:
             self._log_valve(entity_id)
             self._log_battery(entity_id)
         await self._async_run_schedules()
+        self._sample_history(force=True)
         self._notify()
 
     async def async_stop(self) -> None:
@@ -950,7 +954,44 @@ class ClimateManager:
         if not self._started:
             return
         await self._async_run_schedules()
+        self._sample_history()
         self._notify()
+
+    # --------------------------------------------------------------- history
+    def house_temperature(self) -> tuple[float, int] | None:
+        """Average current temperature of all managed devices and how many of them are heating."""
+        values, heating = [], 0
+        for entity_id in self.entities:
+            state = self.hass.states.get(entity_id)
+            if state is None:
+                continue
+            ext = self.ext_temp(entity_id)
+            current = ext if ext is not None else state.attributes.get("current_temperature")
+            if isinstance(current, (int, float)) and not isinstance(current, bool):
+                values.append(float(current))
+            if state.attributes.get("hvac_action") == "heating":
+                heating += 1
+        return (round(sum(values) / len(values), 2), heating) if values else None
+
+    def _sample_history(self, force: bool = False) -> None:
+        """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
+        now = dt_util.utcnow()
+        if not force and now.minute % _HISTORY_STEP:
+            return
+        sample = self.house_temperature()
+        if sample is None:
+            return
+        history = self._data.setdefault("history", [])
+        stamp = int(now.timestamp())
+        if history and stamp - history[-1][0] < 60:  # already sampled this minute
+            return
+        history.append([stamp, sample[0], sample[1]])
+        del history[:-_HISTORY_LIMIT]
+        self._save()
+
+    def history(self, hours: float = 24) -> list[list[float]]:
+        cutoff = dt_util.utcnow().timestamp() - hours * 3600
+        return [row for row in self._data.get("history", []) if row[0] >= cutoff]
 
     @staticmethod
     def _minutes(value: str) -> int | None:
