@@ -14,3 +14,9 @@ def test_translations_same_keys():
     de = json.loads((ROOT / "translations" / "de.json").read_text())
     en = json.loads((ROOT / "translations" / "en.json").read_text())
     assert de.keys() == en.keys()
+
+
+def test_changelog_has_current_version():
+    manifest = json.loads((ROOT / "manifest.json").read_text())
+    changelog = (ROOT.parent.parent / "CHANGELOG.md").read_text()
+    assert f"## [{manifest['version']}]" in changelog

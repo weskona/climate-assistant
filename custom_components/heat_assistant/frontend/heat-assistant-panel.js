@@ -1,4 +1,5 @@
 /* Heat Assistant panel – vanilla web component, no build step. */
+// English is the default and fallback; German is used when Home Assistant is set to German.
 const I18N = {
   de: {
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profil-Temperaturen", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
@@ -96,7 +97,7 @@ class HeatAssistantPanel extends HTMLElement {
   set panel(v) {}
   set route(v) {}
 
-  t(k) { return I18N[this._lang || "en"][k] || k; }
+  t(k) { return (I18N[this._lang] || {})[k] || I18N.en[k] || k; }
 
   async _loadConfig() {
     try {

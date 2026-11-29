@@ -1,34 +1,46 @@
 # Changelog
 
-Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
+All notable changes to this project are documented in this file.
 
-Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
-und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/de/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
-- Konfiguration direkt im Panel (Zahnrad-Symbol, nur für Administratoren): Geräteauswahl mit Filter
-  und Profil-Temperaturen lassen sich ohne Umweg über die Integrationseinstellungen ändern.
-- WebSocket-Befehl `heat_assistant/set_config` (nur Administratoren).
+- GitHub Actions: CI (tests, hassfest, HACS validation) on every pull request, and an
+  automatic tag and GitHub release on `main` once CI is green and the version is new.
 
 ### Changed
-- Änderungen an den Optionen laden die Integration nicht mehr neu; sie gelten sofort.
+- All code, documentation and the changelog are in English; German is provided as a
+  translation and is selected automatically according to the Home Assistant language.
+
+## [0.2.0] - 2026-11-29
+
+### Added
+- Configuration directly in the panel (gear icon, administrators only): device selection with
+  filter and profile temperatures can be changed without the integration settings dialog.
+- WebSocket command `heat_assistant/set_config` (administrators only).
+
+### Changed
+- Option changes no longer reload the integration; they apply immediately.
+- The sidebar panel is now named "Heat Assistant".
 
 ## [0.1.0] - 2026-11-29
 
 ### Added
-- Erste Version der Home-Assistant-Integration `heat_assistant` (HACS-kompatibel).
-- Config Flow und Options Flow zur Auswahl der zu steuernden `climate`-Entitäten
-  (Thermostate/TRV, Klimaanlagen u. a.) sowie der Profil-Temperaturen.
-- Seitenleisten-Panel „Heat Assistant“ ohne Build-Schritt: Ist-/Solltemperatur je Gerät,
-  Temperatur per +/−, Betriebsart, Voreinstellungen (Presets), Heizaktivität und More-Info-Dialog.
-- Sammelaktionen im Panel: Profile Komfort/Eco/Abwesend sowie „Alle aus“ / „Alle heizen“.
-- Dienste `heat_assistant.set_temperature`, `heat_assistant.set_hvac_mode`
-  und `heat_assistant.apply_profile` (nur auf verwaltete Geräte, Temperatur wird auf
-  `min_temp`/`max_temp` des Geräts begrenzt).
-- WebSocket-Befehl `heat_assistant/get_config` für das Panel.
-- Übersetzungen auf Deutsch und Englisch.
+- Initial release of the `heat_assistant` Home Assistant integration (HACS compatible).
+- Config flow and options flow to select the `climate` entities to control
+  (TRVs, air conditioners, ...) and the profile temperatures.
+- Sidebar panel without a build step: current/target temperature per device, +/- control,
+  HVAC mode, presets, heating activity and the more-info dialog.
+- Bulk actions in the panel: Comfort/Eco/Away profiles, "All off" and "All heat".
+- Services `heat_assistant.set_temperature`, `heat_assistant.set_hvac_mode` and
+  `heat_assistant.apply_profile` (managed devices only, temperature is clamped to the
+  device's `min_temp`/`max_temp`).
+- WebSocket command `heat_assistant/get_config` for the panel.
+- English and German translations.
 
-[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/weskona/heat-assistant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/weskona/heat-assistant/releases/tag/v0.1.0
