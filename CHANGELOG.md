@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.20.1] - 2026-11-29
+## [0.21.0] - 2026-11-29
+
+### Added
+- Two sensors: **Open shutters** and **Closed shutters**, the number of the shutters chosen on the Shutters page that
+  are closed (position 0) or open (any position above 0, so partly open counts as open). Shutters without a known
+  position (unavailable) are not counted. The attributes list the shutters with their areas.
 
 ### Changed
 - The "All devices…" menu in the overview (apply a profile or a mode to all or all filtered devices) is a menu in the
@@ -16,12 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The drop-down lists of all other selection fields (filters, presets, settings) now open in the dark design as well
   (they used to be light with white group headings).
 
-## [0.20.0] - 2026-11-29
-
-### Added
-- Two sensors: **Open shutters** and **Closed shutters**, the number of the shutters chosen on the Shutters page that
-  are closed (position 0) or open (any position above 0, so partly open counts as open). Shutters without a known
-  position (unavailable) are not counted. The attributes list the shutters with their areas.
+### Fixed
+- Workdays / free days in a shutter schedule were not kept: the setting got lost when the settings were opened again
+  and the next save overwrote it. They are saved and shown correctly now.
+- Saving the settings no longer jumps back to the overview: you stay on the settings page, see "Saved" for a moment,
+  and the page continues from what was saved.
 
 ## [0.19.2] - 2026-11-29
 

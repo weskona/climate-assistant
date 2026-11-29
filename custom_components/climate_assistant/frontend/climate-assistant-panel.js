@@ -38,6 +38,7 @@ const I18N = {
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den allgemeinen Einstellungen (Rollläden). Ende vor Start = über Mitternacht.",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
+    saved: "Gespeichert",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -145,6 +146,7 @@ const I18N = {
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the general settings (shutters). An end before the start continues past midnight.",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
+    saved: "Saved",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -465,6 +467,7 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
+        .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
         .wrow.ign { opacity:.55; }
@@ -1061,14 +1064,14 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   // ---------------------------------------------------------------- settings
-  _openSettings() {
-    this._view = "settings";
+  /** The editable copy of the saved configuration (also used again after saving, so ids and defaults are in sync). */
+  _buildDraft() {
     this._draft = clone(this._config);
     this._draft.devices = this._draft.devices || {};
     this._draft.plan = { target: 21, setback: 17, ...(this._draft.plan || {}) };
     // entries from the older slot-based format (single "time") become time windows
     this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
-      ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
+      ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], ...(e.daytype ? { daytype: e.daytype } : {}), start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
     }));
     // temperatures belong to the heating plan now: plans without them take over the former global values
     const gp = this._draft.plan;
@@ -1082,11 +1085,17 @@ class ClimateAssistantPanel extends HTMLElement {
     this._bulkOpen = false;
     this._draft.covers = this._draft.covers || {};
     this._draft.cover_settings = this._draft.cover_settings || {};
+    this._orig = JSON.stringify(this._draft);
+  }
+
+  _openSettings() {
+    this._view = "settings";
+    this._buildDraft();
     this._selCover = null;
     if (!["general", "devices", "windows", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
-    this._orig = JSON.stringify(this._draft);
+    this._savedNote = false;
     this._error = "";
     this._renderSettings();
   }
@@ -1096,6 +1105,8 @@ class ClimateAssistantPanel extends HTMLElement {
   _updateDirty() {
     const el = this._root.querySelector(".dirty");
     if (el) el.hidden = !this._isDirty();
+    const note = this._root.querySelector(".saved");
+    if (note && this._isDirty()) note.hidden = true;
   }
 
   _climateIds() {
@@ -1121,6 +1132,7 @@ class ClimateAssistantPanel extends HTMLElement {
       </div>
       <div class="sbar">
         <span class="dirty" ${this._isDirty() ? "" : "hidden"}>● ${this.t("unsaved")}</span>
+        <span class="saved" ${this._savedNote && !this._isDirty() ? "" : "hidden"}>✓ ${this.t("saved")}</span>
         <span class="err" ${this._error ? "" : "hidden"}>${esc(this._error)}</span>
         <button class="chip" data-act="cancel">${this.t("cancel")}</button>
         <button class="chip save" data-act="save">${this.t("save")}</button>
@@ -1635,8 +1647,13 @@ class ClimateAssistantPanel extends HTMLElement {
           open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
           sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale === "closed" ? "closed" : "" },
       });
-      this._view = "main";
-      this._render();
+      // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
+      this._buildDraft();
+      this._error = "";
+      this._savedNote = true;
+      clearTimeout(this._savedTimer);
+      this._savedTimer = setTimeout(() => { this._savedNote = false; const note = this._root.querySelector(".saved"); if (note) note.hidden = true; }, 2500);
+      this._renderSettings();
     } catch (e) {
       this._error = `${this.t("saveError")}: ${e.message || ""}`;
       this._renderSettings();
