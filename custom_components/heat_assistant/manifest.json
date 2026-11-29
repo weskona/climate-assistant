@@ -1,0 +1,13 @@
+{
+  "domain": "heat_assistant",
+  "name": "Heat Assistant",
+  "codeowners": ["@weskona"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "panel_custom", "websocket_api", "climate"],
+  "documentation": "https://github.com/weskona/heat-assistant",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/weskona/heat-assistant/issues",
+  "single_config_entry": true,
+  "version": "0.2.0"
+}
