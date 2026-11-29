@@ -142,6 +142,9 @@ const I18N = {
   document.head.appendChild(st);
 })();
 
+// The Climate Assistant icon without its tile (from docs/icon.svg), shown in the panel header.
+const LOGO = `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="42 42 172 160" width="31" height="29" aria-hidden="true"> <defs> <linearGradient id="ca-bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#1c212c"/><stop offset="1" stop-color="#0c0e13"/> </linearGradient> <linearGradient id="ca-arc" x1="46" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse"> <stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#34d399"/><stop offset="1" stop-color="#fb923c"/> </linearGradient> <linearGradient id="ca-dot" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#fb923c"/> </linearGradient> <radialGradient id="ca-glow" cx="128" cy="134" r="110" gradientUnits="userSpaceOnUse"> <stop offset="0" stop-color="#fb923c" stop-opacity=".16"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/> </radialGradient> <filter id="ca-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter> </defs> <path d="M 72.6 189.4 A 78 78 0 1 1 183.4 189.4" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="14" stroke-linecap="round"/> <path d="M 72.6 189.4 A 78 78 0 1 1 202.8 107.8" fill="none" stroke="url(#ca-arc)" stroke-width="14" stroke-linecap="round"/> <circle cx="202.8" cy="107.8" r="13" fill="#fb923c" opacity=".45" filter="url(#ca-soft)"/> <circle cx="202.8" cy="107.8" r="9" fill="#ffffff"/> <path d="M 90 138 L 128 105 L 166 138" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/> <path d="M 99 131 V 168 a 6 6 0 0 0 6 6 H 151 a 6 6 0 0 0 6 -6 V 131" fill="none" stroke="#f3f5f9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/> <circle cx="128" cy="150" r="9" fill="url(#ca-dot)"/> </svg>`;
+
 const CSS = `
         :host { --bg:#0b0d12; --panel:#14171e; --text:#f3f5f9; --muted:#8b91a1; --dim:#5d6373;
                 --line:rgba(255,255,255,.065); --tile:rgba(255,255,255,.032); --tileb:rgba(255,255,255,.07);
@@ -152,7 +155,8 @@ const CSS = `
         header { display:flex; align-items:center; gap:12px; padding:14px 22px; position:sticky; top:0; z-index:2;
                  background:rgba(11,13,18,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
         header h1 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
-                    color:var(--muted); margin:0; flex:1; }
+                    color:var(--muted); margin:0; flex:1; display:flex; align-items:center; gap:10px; }
+        header h1 .logo { width:31px; height:29px; flex:none; }
         header button { background:var(--tile); border:1px solid var(--tileb); color:var(--text); cursor:pointer;
                         border-radius:12px; width:38px; height:38px; font-size:18px; }
         header button[hidden] { display:none; }
@@ -372,7 +376,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <style>${CSS}</style>
       <header>
         <button class="menu" title="Menu">☰</button>
-        <h1></h1>
+        <h1>${LOGO}<span></span></h1>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden>⚙</button>
       </header>
@@ -456,7 +460,7 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
     R.querySelector(".gear").title = this.t("settings");
     R.querySelector(".logbtn").title = this.t("log");
-    R.querySelector("h1").textContent = this.t("title");
+    R.querySelector("h1 span").textContent = this.t("title");
     const banner = R.querySelector(".banner");
     banner.hidden = !this._summer;
     banner.textContent = `☀ ${this.t("summerBanner")}${this._summerEntity ? ` (${this._name(this._summerEntity)})` : ""}`;

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-11-29
+
+### Added
+- Logo: a dial that runs from cool (blue) to warm (orange) around a house, in the colours of the panel, with a
+  wordmark set in Outfit (converted to outlines, so it looks the same everywhere). The vector files are in `docs/`
+  (icon, and the logo for light and dark backgrounds), the README shows it, and the panel header carries the icon.
+- Brand images for Home Assistant in `custom_components/climate_assistant/brand/` (`icon.png`, `logo.png`,
+  `dark_logo.png` and their `@2x` versions), picked up by Home Assistant versions that read brand images from the
+  integration folder.
+- A test that checks the brand images (presence, sizes, transparency) and the files the README refers to.
+
 ## [0.11.0] - 2026-11-29
 
 ### Changed
@@ -239,7 +250,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/weskona/climate-assistant/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/weskona/climate-assistant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/weskona/climate-assistant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/weskona/climate-assistant/compare/v0.8.1...v0.9.0

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-light.svg" alt="Climate Assistant" width="400">
+  </picture>
+</p>
+
 # Climate Assistant
 
 Home Assistant integration with its own sidebar panel for central control of radiator
