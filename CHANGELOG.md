@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only shaded when it is at least that warm outside, so the winter sun is not shaded away even if the room is already
   warm. Like the brightness and the room temperature it only decides whether shading starts: a shaded shutter stays
   shaded when it gets colder, and an unknown outdoor temperature is ignored.
+- **Filter field for long selection lists** in the settings (sensors, contacts, entities): lists with many entries get
+  a field above them; type words to narrow the list down (name or entity id), the chosen entry stays. The outdoor
+  temperature list only offers weather entities and temperature sensors that do not belong to one of your thermostats
+  or shutters.
 
 ## [0.22.0] - 2026-11-29
 

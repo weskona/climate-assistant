@@ -41,6 +41,7 @@ const I18N = {
     saved: "Gespeichert",
     cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
+    filterList: "Liste filtern…",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -151,6 +152,7 @@ const I18N = {
     saved: "Saved",
     cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
+    filterList: "Filter the list…",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -471,6 +473,8 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
+        .sfilter { margin:8px 0 4px; width:100%; padding:6px 10px; font-size:13px; }
+        .sfilter + select { margin-top:0; }
         .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
@@ -1144,6 +1148,40 @@ class ClimateAssistantPanel extends HTMLElement {
     const list = R.querySelector(".list");
     if (list) list.scrollTop = listTop;
     window.scrollTo(0, scroll);
+    this._enhanceSelects();
+  }
+
+  /** Long lists of entities get a filter field above them (type to narrow the list down). */
+  _enhanceSelects() {
+    this._root.querySelectorAll(".sbody select").forEach((sel) => {
+      if (sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
+      // remember the structure: the options at the top level and the options inside the groups
+      sel._snap = [...sel.children].map((ch) => (ch.tagName === "OPTGROUP" ? { group: ch, opts: [...ch.children] } : { opt: ch }));
+      const input = document.createElement("input");
+      input.type = "text"; input.className = "sfilter"; input.placeholder = this.t("filterList"); input.setAttribute("aria-label", this.t("filterList"));
+      sel.parentNode.insertBefore(input, sel);
+    });
+  }
+
+  /** Narrow a select down to the options that contain every word typed (name or entity id); the chosen option always stays. */
+  _filterSelect(input) {
+    const sel = input.nextElementSibling;
+    if (!sel || !sel._snap) return;
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const chosen = sel.value;
+    // decide first, then rebuild: moving options around changes which one the select considers chosen
+    const fits = (o) => o.value === chosen || o.value === "" || words.every((w) => o.textContent.toLowerCase().includes(w));
+    const verdict = new Map();
+    for (const item of sel._snap) for (const o of item.opt ? [item.opt] : item.opts) verdict.set(o, fits(o));
+    const frag = document.createDocumentFragment();
+    for (const item of sel._snap) {
+      if (item.opt) { if (verdict.get(item.opt)) frag.appendChild(item.opt); continue; }
+      const keep = item.opts.filter((o) => verdict.get(o));
+      item.group.replaceChildren(...keep);
+      if (keep.length) frag.appendChild(item.group);
+    }
+    sel.replaceChildren(frag);
+    sel.value = chosen;
   }
 
   /** Number input with a small label above and the unit next to it. */
@@ -1418,8 +1456,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
       .sort((a, b) => this._name(a).localeCompare(this._name(b)));
     if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
+    const ent = this._hass.entities || {};
+    const ownDevices = new Set([...(this._draft.entities || []), ...Object.keys(this._draft.covers || {})].map((id) => (ent[id] || {}).device_id).filter(Boolean));
     const outdoor = Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")
-      || (x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "temperature"))
+      || (x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "temperature" && !ownDevices.has((ent[x] || {}).device_id)))
       .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
     if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
@@ -1699,6 +1739,7 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list .lgroup").forEach((g) => (g.hidden = !g.querySelector(".mrow:not([hidden])")));
       return;
     }
+    if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
       this._updateDirty();
