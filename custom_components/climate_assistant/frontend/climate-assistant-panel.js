@@ -11,7 +11,7 @@ const I18N = {
     coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
     cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
     cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "Wert des Handy-Kompasses eintragen, z. B. „225“, „225° SW“ oder „Südwest“: Handy flach an die Scheibe halten, die Oberkante zeigt nach draußen. (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; Leer = keine Beschattung.) Der Kompass zeigt oft Magnetisch-Nord, ein Unterschied von wenigen Grad spielt hier keine Rolle.", cvDirectionBad: "Ungültige Richtung",
-    cvRange: "Azimut ± zur Fensterrichtung", cvElevation: "Elevation mindestens", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
+    cvLeft: "Azimut links", cvRight: "Azimut rechts", cvElevation: "Elevation mindestens", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
     cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
     cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
     cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
@@ -26,8 +26,7 @@ const I18N = {
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     cvSunset: "Sonnenuntergang", cvSunsetPos: "Position bei Sonnenuntergang",
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
-    cvScale: "Prozentangabe", cvScaleClosed: "Prozent geschlossen (100 % = ganz zu)", cvScaleOpen: "Prozent geöffnet (100 % = ganz auf, wie in Home Assistant)",
-    cvUnitClosed: "% zu", cvUnitOpen: "% auf", cvStateClosed: "geschlossen", cvStateOpen: "geöffnet",
+    cvUnitOpen: "% auf", cvStateOpen: "geöffnet",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
@@ -43,9 +42,9 @@ const I18N = {
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
     filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
-    diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagEl: "Elevation",
+    diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagLeft: "links", diagRight: "rechts", diagEl: "Elevation",
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
-    cvAngleHint: "Azimut: die Himmelsrichtung der Sonne (Kompasswinkel). Die Sonne darf bis zu ± so weit von der Fensterrichtung abweichen, damit beschattet wird (45° = ein Fächer von 90° vor dem Fenster, der gelbe Bereich in der Draufsicht). Elevation: die Höhe der Sonne über dem Horizont; sie muss mindestens so hoch stehen (Seitenansicht).",
+    cvAngleHint: "Azimut: die Himmelsrichtung der Sonne (Kompasswinkel). Von der Fensterrichtung aus (Blick aus dem Fenster nach draußen) darf die Sonne links (L, gegen den Uhrzeigersinn, zu kleineren Kompasswerten) und rechts (R, im Uhrzeigersinn) um je so viele Grad abweichen, damit beschattet wird. Beide Seiten lassen sich einzeln einstellen, z. B. wenn ein Baum die Sonne auf einer Seite abschirmt; 0 = auf dieser Seite nie. Elevation: die Höhe der Sonne über dem Horizont; sie muss mindestens so hoch stehen (Seitenansicht).",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -126,7 +125,7 @@ const I18N = {
     coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
     cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
     cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "Enter the value of your phone compass, e.g. “225”, “225° SW” or “southwest”: hold the phone flat against the glass with its top edge pointing outside. (0 = north, 90 = east, 180 = south, 270 = west; empty = no shading.) The compass often shows magnetic north; a few degrees of difference do not matter here.", cvDirectionBad: "Invalid direction",
-    cvRange: "Azimuth ± from the window direction", cvElevation: "Elevation at least", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
+    cvLeft: "Azimuth left", cvRight: "Azimuth right", cvElevation: "Elevation at least", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
     cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
     cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
     cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
@@ -141,8 +140,7 @@ const I18N = {
     workdayToday: "Today: workday", freeToday: "Today: free day",
     cvSunset: "Sunset", cvSunsetPos: "Position at sunset",
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
-    cvScale: "Percentages", cvScaleClosed: "Percent closed (100 % = fully closed)", cvScaleOpen: "Percent open (100 % = fully open, like Home Assistant)",
-    cvUnitClosed: "% closed", cvUnitOpen: "% open", cvStateClosed: "closed", cvStateOpen: "open",
+    cvUnitOpen: "% open", cvStateOpen: "open",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
@@ -158,9 +156,9 @@ const I18N = {
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
     filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
-    diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagEl: "Elevation",
+    diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagLeft: "left", diagRight: "right", diagEl: "Elevation",
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
-    cvAngleHint: "Azimuth: the compass direction of the sun. The sun may deviate by up to ± this much from the window direction for shading (45° = a fan of 90° in front of the window, the yellow area in the top view). Elevation: the height of the sun above the horizon; it has to be at least this high (side view).",
+    cvAngleHint: "Azimuth: the compass direction of the sun. Looking out of the window, the sun may deviate to the left (L, counterclockwise, towards smaller compass values) and to the right (R, clockwise) by this many degrees for shading. Both sides can be set separately, e.g. if a tree shades the sun on one side; 0 = never on that side. Elevation: the height of the sun above the horizon; it has to be at least this high (side view).",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -810,15 +808,14 @@ class ClimateAssistantPanel extends HTMLElement {
     return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small>
       ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
       <div class="cards">${order.map((id) => {
-        const c = byId[id], pos = this._posDisplay(c.position), l = this._loc(id);
-        const closedScale = this._scale() === "closed";
+        const c = byId[id], pos = c.position, l = this._loc(id);
         return `<div class="ccard" data-id="${esc(id)}"><div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
           ${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
           ${l.areaName ? `<div class="area">${esc(l.areaName)}</div>` : ""}
           <div class="cbar"><i style="width:${typeof pos === "number" ? pos : 0}%"></i></div>
           ${c.open_at || c.close_at || c.sunset_position != null ? `<div class="area" style="margin:-2px 0 6px">${[c.open_at ? "↑ " + esc(c.open_at) : "",
-            c.sunset_position != null ? "☾ " + Math.round(this._posDisplay(c.sunset_position)) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean).join(" · ")}</div>` : ""}
-          <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}<small style="font-size:11.5px;font-weight:500;color:var(--dim)"> ${this.t(closedScale ? "cvStateClosed" : "cvStateOpen")}</small></span>
+            c.sunset_position != null ? "☾ " + Math.round(c.sunset_position) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean).join(" · ")}</div>` : ""}
+          <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}<small style="font-size:11.5px;font-weight:500;color:var(--dim)"> ${this.t("cvStateOpen")}</small></span>
             <span><button class="chip" data-cover="open_cover" data-id="${esc(id)}">${this.t("cvOpen")}</button>
             <button class="chip" data-cover="close_cover" data-id="${esc(id)}">${this.t("cvClose")}</button></span></div></div>`;
       }).join("")}</div></section></div>`;
@@ -1133,6 +1130,13 @@ class ClimateAssistantPanel extends HTMLElement {
     this._windowFilter = "";
     this._bulkOpen = false;
     this._draft.covers = this._draft.covers || {};
+    for (const c of Object.values(this._draft.covers)) {
+      if (c.azimuth_range !== undefined) { // one value for both sides became left and right
+        if (c.azimuth_left === undefined) c.azimuth_left = c.azimuth_range;
+        if (c.azimuth_right === undefined) c.azimuth_right = c.azimuth_range;
+        delete c.azimuth_range;
+      }
+    }
     this._draft.cover_settings = this._draft.cover_settings || {};
     this._orig = JSON.stringify(this._draft);
   }
@@ -1381,8 +1385,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
-        <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${this._degIn(this.t("cvRange"), bind("azimuth_range"), cfg.azimuth_range, { min: 10, max: 180, int: true, placeholder: "80°" })}</div>
-        <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation)}</div>
+        <div class="inrow">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${this._degIn(this.t("cvLeft"), bind("azimuth_left"), cfg.azimuth_left, { min: 0, max: 180, int: true, placeholder: "80°" })}${this._degIn(this.t("cvRight"), bind("azimuth_right"), cfg.azimuth_right, { min: 0, max: 180, int: true, placeholder: "80°" })}</div>
+        <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_left, cfg.azimuth_right, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAngleHint")}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
         <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
@@ -1404,17 +1408,9 @@ class ClimateAssistantPanel extends HTMLElement {
     </div>`;
   }
 
-  /** Percentages are shown as "percent open" like Home Assistant (default, 0 = closed) or as "percent closed"; stored values are always HA's (100 = open). */
-  _scale() {
-    const cs = ((this._view === "settings" && this._draft ? this._draft : this._config) || {}).cover_settings || {};
-    return cs.position_scale === "closed" ? "closed" : "open";
-  }
-
-  _posDisplay(v) { return typeof v === "number" ? (this._scale() === "closed" ? 100 - v : v) : v; }
-
   _posIn(label, bind, value, fallback = "") {
-    const unit = this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen");
-    const sh = (v) => (v === "" || v === undefined || v === null ? "" : `${this._posDisplay(Number(v))} ${unit}`);
+    const unit = this.t("cvUnitOpen"); // positions are always Home Assistant's: 0 = closed, 100 = fully open
+    const sh = (v) => (v === "" || v === undefined || v === null ? "" : `${Number(v)} ${unit}`);
     return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="numeric" data-type="pos" data-bind="${bind}"
       value="${esc(sh(value))}" placeholder="${esc(sh(fallback) || "–")}"></div></label>`;
   }
@@ -1476,9 +1472,10 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Explains the shading angles: top view (window direction and the sun range left/right) and side view (minimum sun height). */
-  _azimuthDiagram(azimuth, range, elevation) {
+  _azimuthDiagram(azimuth, left, right, elevation) {
     const has = typeof azimuth === "number";
-    const rg = Math.max(10, Math.min(180, Number(range) || 80));
+    const deg = (v) => (v === "" || v === undefined || v === null || !Number.isFinite(Number(v)) ? 80 : Math.max(0, Math.min(180, Number(v))));
+    const lf = deg(left), rt = deg(right);
     const el = Math.max(0, Math.min(60, Number(elevation ?? 10)));
     const rad = (deg) => (deg * Math.PI) / 180;
     // top view: 0 degrees = north = up, clockwise
@@ -1489,16 +1486,16 @@ class ClimateAssistantPanel extends HTMLElement {
       <text x="${cx}" y="${cy - r - 9}" text-anchor="middle">${dirs[0]}</text><text x="${cx + r + 10}" y="${cy + 3}" text-anchor="middle">${dirs[1]}</text>
       <text x="${cx}" y="${cy + r + 17}" text-anchor="middle">${dirs[2]}</text><text x="${cx - r - 10}" y="${cy + 3}" text-anchor="middle">${dirs[3]}</text>`;
     if (has) {
-      const a0 = azimuth - rg, a1 = azimuth + rg;
+      const a0 = azimuth - lf, a1 = azimuth + rt, span = lf + rt;
       const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
-      top += rg >= 180 ? `<circle class="sun" cx="${cx}" cy="${cy}" r="${r}"/>`
-        : `<path class="sun" d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${rg > 90 ? 1 : 0} 1 ${x1} ${y1}Z"/>`;
+      if (span >= 360) top += `<circle class="sun" cx="${cx}" cy="${cy}" r="${r}"/>`;
+      else if (span > 0) top += `<path class="sun" d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${x1} ${y1}Z"/>`;
       const [wx0, wy0] = pt(azimuth - 9, r + 1), [wx1, wy1] = pt(azimuth + 9, r + 1), [tx, ty] = pt(azimuth, r - 4);
       // the compass values of the two edges of the fan, just outside it
-      if (rg < 180) {
+      if (span < 360) {
         const norm = (a) => Math.round(((a % 360) + 360) % 360);
         const [lx, ly] = pt(a0 - 11, r - 11), [rx, ry] = pt(a1 + 11, r - 11);
-        top += `<text class="edge" x="${lx}" y="${(Number(ly) + 3).toFixed(1)}" text-anchor="middle">${norm(a0)}°</text><text class="edge" x="${rx}" y="${(Number(ry) + 3).toFixed(1)}" text-anchor="middle">${norm(a1)}°</text>`;
+        top += `<text class="edge" x="${lx}" y="${(Number(ly) + 3).toFixed(1)}" text-anchor="middle">L ${norm(a0)}°</text><text class="edge" x="${rx}" y="${(Number(ry) + 3).toFixed(1)}" text-anchor="middle">R ${norm(a1)}°</text>`;
       }
       top += `<line class="dir" x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}"/><path class="win" d="M${wx0} ${wy0}A${r + 1} ${r + 1} 0 0 1 ${wx1} ${wy1}"/>
         <circle class="house" cx="${cx}" cy="${cy}" r="5"/>`;
@@ -1511,7 +1508,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <line class="dir" x1="${ox}" y1="${oy}" x2="${ex}" y2="${ey}" stroke-dasharray="4 3"/>
       <rect class="house" x="${ox - 14}" y="${oy - 74}" width="14" height="74"/><line class="win" x1="${ox}" y1="${oy - 62}" x2="${ox}" y2="${oy - 22}"/>
       <text x="${ox + 22}" y="${oy - 4}">${el}°</text><text x="${ox + len - 8}" y="${oy + 16}" text-anchor="middle">${this.t("diagEl")}</text>`;
-    const caption = has ? `${this.t("diagWindow")} ${azimuth}° (${this._compassName(azimuth)}) · ${this.t("diagAz")} ± ${rg}° · ${this.t("diagEl")} ≥ ${el}°` : this.t("diagNone");
+    const caption = has ? `${this.t("diagWindow")} ${azimuth}° (${this._compassName(azimuth)}) · ${this.t("diagAz")} ${this.t("diagLeft")} ${lf}° / ${this.t("diagRight")} ${rt}° · ${this.t("diagEl")} ≥ ${el}°` : this.t("diagNone");
     return `<svg viewBox="0 0 330 168" role="img" aria-label="${esc(caption)}"><title>${esc(caption)}</title>
       <text x="4" y="12" class="cap">${this.t("diagTop")}</text><text x="${ox - 18}" y="12" class="cap">${this.t("diagSide")}</text>${top}${side}</svg>
       <div class="cap2">${esc(caption)}</div>`;
@@ -1520,7 +1517,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _updateAzDiagram() {
     const box = this._root.querySelector(".azdiag");
     const cfg = (this._draft && this._draft.covers && this._draft.covers[this._selCover]) || null;
-    if (box && cfg) box.innerHTML = this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation);
+    if (box && cfg) box.innerHTML = this._azimuthDiagram(cfg.azimuth, cfg.azimuth_left, cfg.azimuth_right, cfg.min_elevation);
   }
 
   /** A number of degrees shown with its unit ("45°"); it accepts input with or without the sign. */
@@ -1555,11 +1552,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
     const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
-    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvScale")}</h4>
-      <select data-bind="cover_settings/position_scale" data-rerender="1">
-        <option value="open" ${this._scale() === "open" ? "selected" : ""}>${this.t("cvScaleOpen")}</option>
-        <option value="closed" ${this._scale() === "closed" ? "selected" : ""}>${this.t("cvScaleClosed")}</option></select></div>
-      <div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
       <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
       <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
       <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvOpenPos"), "cover_settings/open_position", cs.open_position, 100)}
@@ -1782,14 +1775,14 @@ class ClimateAssistantPanel extends HTMLElement {
         type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
-          azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
+          azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
           shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
           open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
           open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
-          sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale === "closed" ? "closed" : "" },
+          sunset_position: (d.cover_settings || {}).sunset_position ?? "" },
       });
       // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
       this._buildDraft();
@@ -1833,7 +1826,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
-      if (/\/(azimuth|azimuth_range|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
+      if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
       this._updateDirty();
     }
   }
@@ -1853,7 +1846,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const n = parseInt(String(el.value).trim(), 10);
       if (el.value.trim() === "") v = "";
       else if (!Number.isFinite(n)) { el.classList.add("bad"); el.title = this.t("cvDirectionBad"); return; }
-      else { v = Math.max(0, Math.min(100, n)); if (this._scale() === "closed") v = 100 - v; } // back to Home Assistant's scale
+      else v = Math.max(0, Math.min(100, n));
       el.classList.remove("bad"); el.title = "";
     } else if (el.dataset.type === "azimuth") {
       v = this._parseAzimuth(el.value);

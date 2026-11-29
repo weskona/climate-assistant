@@ -52,8 +52,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
   fährt er zurück.
 
 - **Sonnenuntergang:** Zum Sonnenuntergang fährt ein Rollladen auf eine eingestellte Position (nie weiter auf). Die
-  Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf) und ist in den Rollladen-Einstellungen auf „Prozent
-  geschlossen“ umschaltbar.
+  Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf).
 - **Tageszeiten:** Standardzeiten zum Öffnen und Schließen an Werktagen und an freien Tagen (pro Rollladen
   überschreibbar). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
   Ist zur Schließzeit ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach

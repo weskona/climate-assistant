@@ -741,3 +741,42 @@ async def test_a_shaded_shutter_stays_shaded_when_it_gets_colder_outside(hass, m
     for minutes in (20, 40, 60):
         await manager.covers.async_evaluate(t0 + timedelta(minutes=minutes))
     assert len(cover_calls) == 1
+
+
+# ------------------------------------------------- left and right of the window direction
+async def shade_at(hass, make_manager, sun_azimuth, **cover):
+    cover_state(hass, 100)
+    sun(hass, 40, sun_azimuth)
+    manager = await manager_with(hass, make_manager, cover=cover)
+    return manager.covers.sun_hits(COVER)
+
+
+async def test_the_sun_range_can_be_set_separately_for_left_and_right(hass, make_manager):
+    # window to the south (180): 10 degrees to the left (counterclockwise, towards the east), 60 to the right (towards the west)
+    sides = {"azimuth": 180, "azimuth_left": 10, "azimuth_right": 60}
+    assert await shade_at(hass, make_manager, 175, **sides) is True  # 5 to the left
+    assert await shade_at(hass, make_manager, 165, **sides) is False  # 15 to the left: too far
+    assert await shade_at(hass, make_manager, 235, **sides) is True  # 55 to the right
+    assert await shade_at(hass, make_manager, 250, **sides) is False  # 70 to the right: too far
+
+
+async def test_the_sides_work_across_north(hass, make_manager):
+    sides = {"azimuth": 350, "azimuth_left": 20, "azimuth_right": 40}  # from 330 over north to 30
+    assert await shade_at(hass, make_manager, 335, **sides) is True
+    assert await shade_at(hass, make_manager, 25, **sides) is True
+    assert await shade_at(hass, make_manager, 35, **sides) is False
+    assert await shade_at(hass, make_manager, 320, **sides) is False
+
+
+async def test_a_single_old_range_still_counts_for_both_sides(hass, make_manager):
+    old = {"azimuth": 180, "azimuth_range": 30}
+    assert await shade_at(hass, make_manager, 155, **old) is True and await shade_at(hass, make_manager, 205, **old) is True
+    assert await shade_at(hass, make_manager, 140, **old) is False and await shade_at(hass, make_manager, 215, **old) is False
+    one_side = {"azimuth": 180, "azimuth_range": 30, "azimuth_right": 50}  # only the right side changed
+    assert await shade_at(hass, make_manager, 225, **one_side) is True and await shade_at(hass, make_manager, 140, **one_side) is False
+
+
+async def test_zero_on_one_side_means_only_the_other_side(hass, make_manager):
+    afternoon = {"azimuth": 180, "azimuth_left": 0, "azimuth_right": 90}
+    assert await shade_at(hass, make_manager, 200, **afternoon) is True
+    assert await shade_at(hass, make_manager, 170, **afternoon) is False

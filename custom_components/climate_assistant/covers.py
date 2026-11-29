@@ -46,7 +46,9 @@ from .const import (
     COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
     COVER_OPEN_DELAY,
+    COVER_LEFT,
     COVER_RANGE,
+    COVER_RIGHT,
     COVER_SHADE_DELAY,
     COVER_SHADE_POSITION,
     COVER_SHADE_TEMP,
@@ -345,7 +347,22 @@ class CoverController:
         if sun is None:
             return False
         elevation, azimuth = sun
-        return elevation >= float(cfg[COVER_MIN_ELEVATION]) and angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) <= float(cfg[COVER_RANGE])
+        if elevation < float(cfg[COVER_MIN_ELEVATION]):
+            return False
+        left, right = self.sides(entity_id)
+        # where the sun is relative to the window direction: negative = to the left (counterclockwise), positive = to the right
+        offset = (azimuth - float(cfg[COVER_AZIMUTH]) + 540) % 360 - 180
+        return -left <= offset <= right
+
+    def sides(self, entity_id: str) -> tuple[float, float]:
+        """Degrees the sun may be left and right of the window direction (a single old value counts for both)."""
+        cfg = self.cfg(entity_id)
+
+        def side(key: str) -> float:
+            value = cfg.get(key)
+            return float(cfg[COVER_RANGE] if value in (None, "") else value)
+
+        return side(COVER_LEFT), side(COVER_RIGHT)
 
     def outdoor_temperature(self) -> float | None:
         """Outdoor temperature from the configured temperature sensor or weather entity; None if unknown or not configured."""

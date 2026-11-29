@@ -36,7 +36,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --check custom_components/climate_assistant/frontend/climate-assistant-panel.js
+      # checked as an ES module (that is how the browser loads it); a plain .js file is parsed more leniently
+      - run: |
+          cp custom_components/climate_assistant/frontend/climate-assistant-panel.js "$RUNNER_TEMP/climate-assistant-panel.mjs"
+          node --check "$RUNNER_TEMP/climate-assistant-panel.mjs"
 
   hassfest:
     name: Hassfest

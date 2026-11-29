@@ -13,7 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Diagram for the shading angles** in the shutter settings: a top view (compass with the window direction and the
   range from which the sun shades it; the compass values of the two edges of the range are written next to it) and a side view (minimum sun height) that follow the values while you type.
 
+### Fixed
+- The CI syntax check of the panel now checks the file as an ES module, like the browser loads it. As a plain `.js` file
+  it let a duplicate variable name pass that stopped the whole panel from loading.
+
+### Removed
+- The setting "Percentages" (percent closed instead of percent open) is gone: positions always use Home Assistant's
+  scale, 0 % = closed and 100 % = fully open. Values stay as they were stored.
+
 ### Changed
+- Azimuth to the left and to the right of the window direction can be set separately (e.g. when a tree shades the sun
+  on one side); the diagram shows both edges, marked L and R (looking out of the window: left = counterclockwise,
+  towards smaller compass values). A single value saved earlier counts for both sides until it is changed.
 - The pick list for compass points next to the window direction is gone: the field already understands degrees and
   compass points ("225° SW", "Südwest"), and the diagram shows the direction.
 - Input fields in a row of the settings line up even when one label wraps to two lines, and the redundant "°" behind
