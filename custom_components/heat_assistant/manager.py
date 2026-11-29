@@ -50,6 +50,7 @@ from .const import (
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
+    DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
     DEV_WINDOW_TEMP,
     ENTRY_DAYS,
@@ -68,6 +69,47 @@ _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 _WEEK = 7 * 24 * 60  # minutes
+# climate attributes that commonly carry the valve position (percent)
+_VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
+_VALVE_LOG_STEP = 10  # log valve position changes of at least this many percent points
+_LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
+EVENT_NAME = "heat_assistant_event"
+
+# category per event kind (used by the panel's log filter)
+LOG_CATEGORIES = {
+    "start": "system", "check": "system", "config": "system", "device_unavailable": "system",
+    "device_back": "system",
+    "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
+    "resume_scheduled": "window", "paused": "window", "resumed": "window",
+    "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
+    "target_set": "user", "mode_set": "user", "adopted": "user",
+    "send": "command", "offset": "command", "valve": "valve", "error": "error",
+}
+
+_MESSAGES = {
+    "start": "Home Assistant started, checking {count} device(s)",
+    "check": "Startup check: window {window}, paused={paused}",
+    "config": "Settings changed, plan state re-applied",
+    "device_unavailable": "Device became unavailable",
+    "device_back": "Device is available again, reconciling",
+    "window_open": "Window contact {sensor} opened",
+    "window_closed": "Window contact {sensor} closed",
+    "pause_scheduled": "Will pause in {delay}s if the window stays open",
+    "resume_scheduled": "Will resume in {delay}s if the window stays closed",
+    "paused": "Paused because of an open window ({action})",
+    "resumed": "Resumed after window closed",
+    "plan_active": "Heating plan active, target {value}",
+    "plan_inactive": "Heating plan inactive, setback {value}",
+    "vacation_on": "Vacation mode on, setback {value}",
+    "vacation_off": "Vacation mode off",
+    "target_set": "Target set to {value}",
+    "mode_set": "Mode set to {value}",
+    "adopted": "Change on the device adopted: {what}",
+    "send": "Sent {service} {value}",
+    "offset": "External sensor {ext} vs thermostat {trv}: setpoint {value}",
+    "valve": "Valve position {value} %",
+    "error": "Command {service} failed: {error}",
+}
 
 
 class HeatManager:
@@ -77,12 +119,14 @@ class HeatManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "log": []}
+        self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._listeners: list[Callable[[], None]] = []
         self._ignore_until: dict[str, float] = {}
         self._last_sent: dict[str, tuple[float, float]] = {}
+        self._last_valve: dict[str, float | None] = {}
         self._started = False
 
     # ------------------------------------------------------------------ config
@@ -127,6 +171,7 @@ class HeatManager:
         self._data["vacation"] = enabled
         for entity_id in self.entities:
             dev = self._dev(entity_id)
+            self._event(entity_id, "vacation_on" if enabled else "vacation_off", value=self.plan_temp(entity_id, PLAN_SETBACK))
             if enabled:
                 dev["vacation_prev"] = dev.get("target")
                 setback = self.plan_temp(entity_id, PLAN_SETBACK)
@@ -152,6 +197,7 @@ class HeatManager:
                 "devices": stored.get("devices", {}),
                 "applied": stored.get("applied", {}),
                 "vacation": bool(stored.get("vacation", False)),
+                "log": list(stored.get("log", []))[-_LOG_LIMIT:],
             }
         self._subscribe()
         self._unsubs.append(
@@ -172,9 +218,11 @@ class HeatManager:
     async def _async_startup(self) -> None:
         """After (re)start: check every window contact and reconcile."""
         self._started = True
+        self._event(None, "start", count=len(self.entities))
         for entity_id in self.entities:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
+            self._log_valve(entity_id)
         await self._async_run_schedules()
         self._notify()
 
@@ -191,6 +239,7 @@ class HeatManager:
         self._resubscribe_state()
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
         if self._started:
+            self._event(None, "config")
             for entity_id in self.entities:
                 self._init_desired(entity_id)
                 await self._async_reconcile(entity_id, immediate=True)
@@ -206,6 +255,8 @@ class HeatManager:
             watched.extend(cfg.get(DEV_WINDOW_SENSORS, []))
             if cfg.get(DEV_TEMP_SENSOR):
                 watched.append(cfg[DEV_TEMP_SENSOR])
+            if cfg.get(DEV_VALVE_SENSOR):
+                watched.append(cfg[DEV_VALVE_SENSOR])
         return list(dict.fromkeys(watched))
 
     def _subscribe(self) -> None:
@@ -230,6 +281,45 @@ class HeatManager:
     def _notify(self) -> None:
         for listener in list(self._listeners):
             listener()
+
+    # ----------------------------------------------------------------- log
+    @property
+    def log(self) -> list[dict[str, Any]]:
+        return list(self._data["log"])
+
+    def async_add_log_listener(self, listener: Callable[[dict[str, Any]], None]) -> CALLBACK_TYPE:
+        self._log_listeners.append(listener)
+
+        def _remove() -> None:
+            self._log_listeners.remove(listener)
+
+        return _remove
+
+    def _event(self, entity_id: str | None, kind: str, **data: Any) -> None:
+        """Record what happened: activity log, Home Assistant log and a bus event."""
+        try:
+            message = _MESSAGES.get(kind, kind).format(**{k: ("–" if v is None else v) for k, v in data.items()})
+        except (KeyError, IndexError):
+            message = kind
+        entry = {
+            "ts": dt_util.utcnow().isoformat(),
+            "entity_id": entity_id,
+            "kind": kind,
+            "category": LOG_CATEGORIES.get(kind, "system"),
+            "data": data,
+            "msg": message,
+        }
+        log = self._data["log"]
+        log.append(entry)
+        del log[:-_LOG_LIMIT]
+        self._save()
+        level = logging.WARNING if kind == "error" else logging.INFO
+        _LOGGER.log(level, "[%s] %s", entity_id or "global", message)
+        self.hass.bus.async_fire(
+            EVENT_NAME, {"entity_id": entity_id, "kind": kind, "category": entry["category"], "message": message, **data}
+        )
+        for listener in list(self._log_listeners):
+            listener(entry)
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self._data, 1)
@@ -256,12 +346,14 @@ class HeatManager:
         self._save()
 
     async def async_set_target(self, entity_id: str, temperature: float) -> None:
+        self._event(entity_id, "target_set", value=float(temperature))
         self._dev(entity_id)["target"] = float(temperature)
         self._save()
         await self._async_apply(entity_id)
         self._notify()
 
     async def async_set_mode(self, entity_id: str, mode: str) -> None:
+        self._event(entity_id, "mode_set", value=str(mode))
         self._dev(entity_id)["mode"] = str(mode)
         self._save()
         await self._async_apply(entity_id)
@@ -289,6 +381,12 @@ class HeatManager:
         cfg = self.device_cfg(entity_id)
         is_open = self.window_open(entity_id)
         dev = self._dev(entity_id)
+        if immediate and cfg.get(DEV_WINDOW_SENSORS):
+            self._event(
+                entity_id, "check",
+                window={True: "open", False: "closed", None: "unknown"}[is_open],
+                paused=bool(dev.get("paused")),
+            )
         if is_open is None:
             # no contact configured or all unknown: keep whatever was stored
             if dev.get("paused"):
@@ -316,6 +414,8 @@ class HeatManager:
         if delay is None:
             delay = DEFAULT_OPEN_DELAY if is_open else DEFAULT_CLOSE_DELAY
         self._cancel_timer(entity_id)
+        if delay > 0:
+            self._event(entity_id, "pause_scheduled" if is_open else "resume_scheduled", delay=delay)
 
         async def _fire(_now: datetime) -> None:
             self._timers.pop(entity_id, None)
@@ -339,14 +439,18 @@ class HeatManager:
 
     async def _async_pause(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
+        window_temp = self.plan_temp(entity_id, PLAN_WINDOW)
         if not dev.get("paused"):
             dev["paused"] = True
             self._save()
+            self._event(
+                entity_id, "paused",
+                action=f"{window_temp} °" if window_temp is not None and dev.get("mode") != HVACMode.OFF else "off",
+            )
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _UNKNOWN:
             return  # enforced once the device is back (see _async_state_event)
         modes = state.attributes.get("hvac_modes") or []
-        window_temp = self.plan_temp(entity_id, PLAN_WINDOW)
         mode = dev.get("mode")
         if window_temp is not None and mode != HVACMode.OFF:
             if mode and mode != state.state and mode in modes:
@@ -366,9 +470,44 @@ class HeatManager:
         dev = self._dev(entity_id)
         dev["paused"] = False
         self._save()
+        self._event(entity_id, "resumed")
         await self._async_apply(entity_id)
 
     # ------------------------------------------------------------- applying
+    @staticmethod
+    def _percent(value: Any) -> float | None:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return max(0.0, min(100.0, number))
+
+    def valve_position(self, entity_id: str) -> float | None:
+        """Valve opening in percent: configured sensor, else a known climate attribute."""
+        sensor = self.device_cfg(entity_id).get(DEV_VALVE_SENSOR)
+        if sensor:
+            state = self.hass.states.get(sensor)
+            if state is not None and state.state not in _UNKNOWN:
+                return self._percent(state.state)
+            return None
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        for attribute in _VALVE_ATTRIBUTES:
+            if (value := self._percent(state.attributes.get(attribute))) is not None:
+                return value
+        return None
+
+    def _log_valve(self, entity_id: str) -> None:
+        """Log the valve position on a significant change (not on every report)."""
+        value = self.valve_position(entity_id)
+        if value is None:
+            return
+        last = self._last_valve.get(entity_id)
+        if last is None or abs(value - last) >= _VALVE_LOG_STEP or (value == 0) != (last == 0):
+            self._last_valve[entity_id] = value
+            self._event(entity_id, "valve", value=round(value))
+
     def ext_temp(self, entity_id: str) -> float | None:
         sensor = self.device_cfg(entity_id).get(DEV_TEMP_SENSOR)
         if not sensor:
@@ -425,12 +564,17 @@ class HeatManager:
 
     async def _call(self, entity_id: str, service: str, data: dict[str, Any]) -> None:
         self._ignore_until[entity_id] = monotonic_time.monotonic() + _IGNORE_SECONDS
+        self._event(
+            entity_id, "send", service=service,
+            value=data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE)),
+        )
         try:
             await self.hass.services.async_call(
                 CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
             )
-        except Exception:  # noqa: BLE001 - a broken device must not stop the others
-            _LOGGER.exception("Calling %s on %s failed", service, entity_id)
+        except Exception as err:  # noqa: BLE001 - a broken device must not stop the others
+            _LOGGER.debug("Calling %s on %s failed", service, entity_id, exc_info=True)
+            self._event(entity_id, "error", service=service, error=str(err))
 
     # --------------------------------------------------------------- events
     async def _async_state_event(self, event: Event) -> None:
@@ -442,10 +586,15 @@ class HeatManager:
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in cfg.get(DEV_WINDOW_SENSORS, []):
+                if new is not None and new.state in (STATE_ON, "off") and (old is None or old.state != new.state):
+                    self._event(entity_id, "window_open" if new.state == STATE_ON else "window_closed", sensor=changed)
                 await self._async_reconcile(entity_id, immediate=False)
                 self._notify()
             elif changed == cfg.get(DEV_TEMP_SENSOR):
                 await self._async_update_offset(entity_id)
+                self._notify()
+            elif changed == cfg.get(DEV_VALVE_SENSOR):
+                self._log_valve(entity_id)
                 self._notify()
             elif changed == entity_id and new is not None:
                 await self._async_device_event(entity_id, old, new)
@@ -453,22 +602,29 @@ class HeatManager:
 
     async def _async_device_event(self, entity_id: str, old, new) -> None:
         dev = self._dev(entity_id)
+        if not self.device_cfg(entity_id).get(DEV_VALVE_SENSOR):
+            self._log_valve(entity_id)
         was_gone = old is None or old.state in _UNKNOWN
         if new.state in _UNKNOWN:
+            if not was_gone:
+                self._event(entity_id, "device_unavailable")
             return
         if was_gone:
             # device came back (e.g. after a restart): reconcile with window state
+            self._event(entity_id, "device_back")
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
             return
         if dev.get("paused"):
             return
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
+            _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
             return
         # a change we did not cause: adopt it as the new desired state
         modes = new.attributes.get("hvac_modes") or []
         if new.state != dev.get("mode") and new.state in modes:
             dev["mode"] = new.state
+            self._event(entity_id, "adopted", what=f"mode {new.state}")
             self._save()
         target = new.attributes.get(ATTR_TEMPERATURE)
         if isinstance(target, (int, float)) and new.state != HVACMode.OFF:
@@ -481,6 +637,7 @@ class HeatManager:
                 if ext is not None and isinstance(cur, (int, float)):
                     shift = float(cur) - ext
                 dev["target"] = float(target) - shift
+                self._event(entity_id, "adopted", what=f"target {dev['target']:.1f}")
                 self._last_sent[entity_id] = (monotonic_time.monotonic(), float(target))
                 self._save()
             elif old is not None and old.attributes.get("current_temperature") != new.attributes.get(
@@ -506,6 +663,10 @@ class HeatManager:
                 return
             if abs(setpoint - last[1]) < step:
                 return
+        self._event(
+            entity_id, "offset", ext=self.ext_temp(entity_id),
+            trv=state.attributes.get("current_temperature"), value=setpoint,
+        )
         await self._async_apply(entity_id)
 
     # ------------------------------------------------------------- schedules
@@ -574,6 +735,7 @@ class HeatManager:
                 continue  # already applied; manual changes stay until the next change
             applied[entity_id] = key
             temperature = self.plan_temp(entity_id, PLAN_TARGET if active else PLAN_SETBACK)
+            self._event(entity_id, "plan_active" if active else "plan_inactive", value=temperature)
             if temperature is not None:
                 self._dev(entity_id)["target"] = temperature
             self._save()
@@ -597,6 +759,7 @@ class HeatManager:
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,
                     "plan_active": self.plan_active(entity_id),
+                    "valve": self.valve_position(entity_id),
                 }
             )
         return {"devices": devices, "vacation": self.vacation}

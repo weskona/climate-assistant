@@ -24,6 +24,7 @@ from .const import (
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
+    DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
     DEV_WINDOW_TEMP,
     DOMAIN,
@@ -46,6 +47,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_config)
     websocket_api.async_register_command(hass, ws_set_config)
     websocket_api.async_register_command(hass, ws_subscribe_state)
+    websocket_api.async_register_command(hass, ws_subscribe_log)
     hass.data[DOMAIN]["ws_registered"] = True
 
 
@@ -123,6 +125,7 @@ _DEVICE = vol.Schema(
     {
         vol.Optional(DEV_WINDOW_SENSORS, default=list): [_domain_id("binary_sensor")],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional(DEV_CLOSE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional(DEV_TARGET_TEMP): _OPT_TEMP,
@@ -222,3 +225,21 @@ def ws_subscribe_state(hass: HomeAssistant, connection, msg) -> None:
     connection.subscriptions[msg["id"]] = manager.async_add_listener(_send)
     connection.send_result(msg["id"])
     _send()
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_log"})
+@callback
+def ws_subscribe_log(hass: HomeAssistant, connection, msg) -> None:
+    """Send the activity log history, then every new entry as it happens."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
+        return
+
+    @callback
+    def _send(entry: dict[str, Any]) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"entries": [entry]}))
+
+    connection.subscriptions[msg["id"]] = manager.async_add_log_listener(_send)
+    connection.send_result(msg["id"])
+    connection.send_message(websocket_api.event_message(msg["id"], {"entries": manager.log, "history": True}))

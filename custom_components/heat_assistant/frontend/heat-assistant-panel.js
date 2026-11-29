@@ -25,6 +25,22 @@ const I18N = {
     quickProfiles: "Schnellprofile", overrideHint: "Leer = Standardwert aus dem Tab „Profile“ verwenden.",
     vacation: "Urlaub", vacationOn: "Urlaubsmodus aktiv", planActive: "Plan aktiv", planInactive: "Plan inaktiv",
     from: "von", to: "bis", addWindow: "Zeitfenster hinzufügen",
+    valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
+    log: "Protokoll", back: "Zurück", allDevices: "Alle Geräte", globalLog: "Allgemein", allCategories: "Alle Kategorien",
+    searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
+    cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
+    logt: {
+      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
+      device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
+      window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
+      resume_scheduled: "Läuft in {delay} s weiter, wenn das Fenster zu bleibt", paused: "Pausiert wegen offenem Fenster ({action})",
+      resumed: "Fortgesetzt, Fenster wieder zu", plan_active: "Heizplan aktiv, Ziel {value}", plan_inactive: "Heizplan inaktiv, Absenkung {value}",
+      vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
+      mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
+      valve: "Ventilposition {value} %",
+      offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
+    },
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
   },
   en: {
@@ -50,6 +66,11 @@ const I18N = {
     quickProfiles: "Quick profiles", overrideHint: "Empty = use the default from the Profiles tab.",
     vacation: "Vacation", vacationOn: "Vacation mode on", planActive: "Plan active", planInactive: "Plan inactive",
     from: "from", to: "to", addWindow: "Add time window",
+    valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
+    log: "Log", back: "Back", allDevices: "All devices", globalLog: "General", allCategories: "All categories",
+    searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
+    cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
+    logt: {},
     days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], noSchedules: "No schedules yet.",
   },
 };
@@ -163,6 +184,24 @@ const CSS = `
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
         .settings { max-width:820px; }
+        .valve { margin-top:12px; }
+        .valve .vl { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
+        .valve .bar2 { height:6px; border-radius:3px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; }
+        .valve .bar2 > div { height:100%; background:var(--heat); border-radius:3px; transition:width .4s; }
+        .logrow.valve .c { color:var(--heat); }
+        .logwrap { grid-column:1/-1; }
+        .logfilters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
+        .logfilters select, .logfilters input { margin:0; width:auto; min-width:160px; }
+        .logfilters input { flex:1; min-width:180px; }
+        .logrows { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:24px; padding:6px 16px; }
+        .logrow { display:grid; grid-template-columns:150px 170px 90px 1fr; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; align-items:baseline; }
+        .logrow:first-child { border-top:0; }
+        .logrow .t { color:var(--dim); font-variant-numeric:tabular-nums; }
+        .logrow .d { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .logrow .c { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+        .logrow.window .c { color:var(--cool); } .logrow.plan .c { color:var(--green); } .logrow.user .c { color:var(--heat); }
+        .logrow.error .c, .logrow.error .m { color:var(--red); }
+        @media (max-width:700px) { .logrow { grid-template-columns:1fr; gap:2px; } }
 `;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -181,12 +220,14 @@ class HeatAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1></h1>
+        <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden>⚙</button>
       </header>
       <main><div class="bar"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
+    this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -202,7 +243,9 @@ class HeatAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
-  disconnectedCallback() { if (this._unsub) { this._unsub(); this._unsub = null; } }
+  disconnectedCallback() {
+    for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
+  }
 
   t(k) { const v = (I18N[this._lang] || {})[k]; return v !== undefined ? v : (I18N.en[k] ?? k); }
 
@@ -215,6 +258,12 @@ class HeatAssistantPanel extends HTMLElement {
         this._render();
       }, { type: "heat_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
+    try {
+      this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
+        this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
+        if (this._view === "log") this._renderLogRows();
+      }, { type: "heat_assistant/subscribe_log" });
+    } catch (e) { /* log view stays empty */ }
   }
 
   async _loadConfig() {
@@ -243,8 +292,9 @@ class HeatAssistantPanel extends HTMLElement {
     const R = this._root;
     R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
     R.querySelector(".gear").title = this.t("settings");
+    R.querySelector(".logbtn").title = this.t("log");
     R.querySelector("h1").textContent = this.t("title");
-    if (this._view === "settings") return; // settings re-render themselves on demand
+    if (this._view !== "main") return; // settings and log re-render themselves on demand
     // Don't clobber an open <select> while the user is interacting with it.
     if (R.activeElement && R.activeElement.tagName === "SELECT") return;
     const list = this._entities();
@@ -305,11 +355,75 @@ class HeatAssistantPanel extends HTMLElement {
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
           ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
         </select>` : ""}
+        ${m.valve != null ? `<div class="valve"><div class="vl"><span>${this.t("valve")}</span><span>${Math.round(m.valve)} %</span></div>
+          <div class="bar2"><div style="width:${Math.round(m.valve)}%"></div></div></div>` : ""}
         ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
           ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
           ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}</span>` : ""}
         </div>` : ""}
       </div>`;
+  }
+
+  // --------------------------------------------------------------------- log
+  _openLog() {
+    this._view = "log";
+    this._logFilter = this._logFilter || { device: "", category: "", text: "" };
+    const R = this._root;
+    const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button>`;
+    R.querySelector(".grid").innerHTML = `<div class="logwrap">
+      <div class="logfilters">
+        <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
+          <option value="__global" ${this._logFilter.device === "__global" ? "selected" : ""}>${this.t("globalLog")}</option>
+          ${ids.map((id) => `<option value="${esc(id)}" ${this._logFilter.device === id ? "selected" : ""}>${esc(this._name(id))}</option>`).join("")}</select>
+        <select data-logfilter="category"><option value="">${this.t("allCategories")}</option>
+          ${Object.entries(this.t("cat")).map(([k, v]) => `<option value="${k}" ${this._logFilter.category === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <input type="text" data-logfilter="text" placeholder="${this.t("searchLog")}" value="${esc(this._logFilter.text)}">
+        <span class="sub" style="margin:0"><span class="logcount"></span></span>
+      </div><div class="logrows"></div></div>`;
+    this._renderLogRows();
+  }
+
+  _logText(e) {
+    const tpl = (this.t("logt") || {})[e.kind];
+    if (!tpl) return e.msg;
+    const d = e.data || {};
+    return tpl.replace(/\{(\w+)\}/g, (_, k) => {
+      let v = d[k];
+      if (v === undefined || v === null) return "–";
+      if (k === "sensor") return this._name(v);
+      if (typeof v === "number" && !Number.isInteger(v)) return v.toFixed(1);
+      if (k === "window") return { open: this._lang === "de" ? "offen" : "open", closed: this._lang === "de" ? "geschlossen" : "closed", unknown: this._lang === "de" ? "unbekannt" : "unknown" }[v] || v;
+      if (typeof v === "boolean") return v ? (this._lang === "de" ? "ja" : "yes") : (this._lang === "de" ? "nein" : "no");
+      if (["mode_set"].includes(e.kind) && k === "value") return this.t(v);
+      return String(v);
+    });
+  }
+
+  _renderLogRows() {
+    const R = this._root;
+    const box = R.querySelector(".logrows");
+    if (!box) return;
+    const f = this._logFilter;
+    const q = f.text.trim().toLowerCase();
+    const rows = (this._log || []).filter((e) => {
+      if (f.device === "__global" ? e.entity_id : f.device && e.entity_id !== f.device) return false;
+      if (f.category && e.category !== f.category) return false;
+      if (q && !(`${this._logText(e)} ${e.msg} ${e.entity_id ? this._name(e.entity_id) : ""}`).toLowerCase().includes(q)) return false;
+      return true;
+    }).reverse();
+    const today = new Date().toDateString();
+    const fmt = (iso) => {
+      const d = new Date(iso);
+      const time = d.toLocaleTimeString(this._hass.language, { hour12: false });
+      return d.toDateString() === today ? time : `${d.toLocaleDateString(this._hass.language, { day: "2-digit", month: "2-digit" })} ${time}`;
+    };
+    R.querySelector(".logcount").textContent = `${rows.length} ${this.t("entriesCount")}`;
+    box.innerHTML = rows.length ? rows.map((e) => `<div class="logrow ${esc(e.category)}">
+      <span class="t">${fmt(e.ts)}</span>
+      <span class="d" title="${esc(e.entity_id || "")}">${e.entity_id ? esc(this._name(e.entity_id)) : this.t("globalLog")}</span>
+      <span class="c">${esc((this.t("cat") || {})[e.category] || e.category)}</span>
+      <span class="m">${esc(this._logText(e))}</span></div>`).join("") : `<div class="sub" style="padding:14px 0">${this.t("noEntries")}</div>`;
   }
 
   // ---------------------------------------------------------------- settings
@@ -356,6 +470,7 @@ class HeatAssistantPanel extends HTMLElement {
     const isContact = (id) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[id].attributes.device_class);
     const temps = Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.")
       && this._hass.states[id].attributes.device_class === "temperature");
+    const valves = Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.") || id.startsWith("number."));
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (id) => `<option value="${esc(id)}">${esc(this._name(id))} (${esc(id)})</option>`;
     const blocks = d.entities.filter((id) => ids.includes(id)).map((id) => {
@@ -372,6 +487,9 @@ class HeatAssistantPanel extends HTMLElement {
         <div class="fld"><span class="lbl">${this.t("tempSensor")}</span>
           <select data-bind="devices/${esc(id)}/temp_sensor"><option value="">${this.t("none")}</option>
             ${temps.sort(sortName).map((t) => `<option value="${esc(t)}" ${cfg.temp_sensor === t ? "selected" : ""}>${esc(this._name(t))} (${esc(t)})</option>`).join("")}</select></div>
+        <div class="fld"><span class="lbl">${this.t("valveSensor")}</span>
+          <select data-bind="devices/${esc(id)}/valve_sensor"><option value="">${this.t("none")}</option>
+            ${valves.sort(sortName).map((v) => `<option value="${esc(v)}" ${cfg.valve_sensor === v ? "selected" : ""}>${esc(this._name(v))} (${esc(v)})</option>`).join("")}</select></div>
         <div class="row2 fld">
           ${[["target_temp", "targetTemp"], ["setback_temp", "setbackTemp"], ["window_temp", "windowTemp"]].map(([k, l]) => `
             <div><span class="lbl">${this.t(l)}</span>
@@ -471,7 +589,7 @@ class HeatAssistantPanel extends HTMLElement {
     const devices = {};
     for (const id of d.entities) {
       const c = d.devices[id] || {};
-      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "" };
+      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
       for (const k of ["target_temp", "setback_temp", "window_temp", "preheat_minutes"]) devices[id][k] = c[k] ?? "";
@@ -491,6 +609,9 @@ class HeatAssistantPanel extends HTMLElement {
 
   // ------------------------------------------------------------------ events
   _onInput(e) {
+    if (this._view === "log" && e.target.dataset.logfilter === "text") {
+      this._logFilter.text = e.target.value; this._renderLogRows(); return;
+    }
     if (this._view !== "settings") return;
     const el = e.target;
     if (el.classList.contains("flt")) {
@@ -513,6 +634,10 @@ class HeatAssistantPanel extends HTMLElement {
 
   _onChange(e) {
     const el = e.target;
+    if (this._view === "log") {
+      if (el.dataset.logfilter) { this._logFilter[el.dataset.logfilter] = el.value; this._renderLogRows(); }
+      return;
+    }
     if (this._view === "settings") {
       if (el.dataset.addContact !== undefined) {
         if (el.value) { this._toggle(`devices/${el.dataset.addContact}/window_sensors`, el.value); this._renderSettings(); }
@@ -532,6 +657,7 @@ class HeatAssistantPanel extends HTMLElement {
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
+    if (this._view === "log") { if (el.dataset.act === "back") { this._view = "main"; this._render(); } return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     const card = el.closest(".card");
     const id = card && card.dataset.id;

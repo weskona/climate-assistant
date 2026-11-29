@@ -246,3 +246,80 @@ async def test_vacation_survives_restart(hass, make_manager):
         {}, stored={"devices": {TRV: {"target": 17.0, "mode": "heat"}}, "applied": {}, "vacation": True}
     )
     assert manager.vacation is True
+
+
+def _kinds(manager, entity_id=TRV):
+    return [e["kind"] for e in manager.log if e["entity_id"] == entity_id]
+
+
+async def test_activity_log_records_window_cycle(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "off")
+    manager = await make_manager({"devices": DEV})
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(WINDOW, "off")
+    await hass.async_block_till_done()
+    kinds = _kinds(manager)
+    for expected in ("check", "window_open", "paused", "send", "window_closed", "resumed"):
+        assert expected in kinds, (expected, kinds)
+    assert kinds.index("window_open") < kinds.index("paused") < kinds.index("window_closed") < kinds.index("resumed")
+    paused = next(e for e in manager.log if e["kind"] == "paused")
+    assert paused["category"] == "window" and "open window" in paused["msg"]
+
+
+async def test_log_entries_have_readable_message_and_are_published(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    seen = []
+    hass.bus.async_listen("heat_assistant_event", lambda e: seen.append(e.data))
+    await manager.async_set_target(TRV, 22.5)
+    await hass.async_block_till_done()
+    entry = next(e for e in manager.log if e["kind"] == "target_set")
+    assert entry["msg"] == "Target set to 22.5" and entry["category"] == "user"
+    assert any(d["kind"] == "target_set" and d["entity_id"] == TRV for d in seen)
+
+
+async def test_plan_changes_and_commands_are_logged(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager(_plan(), start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    await _run(manager, _at(*MONDAY, 23))
+    kinds = _kinds(manager)
+    assert kinds.count("plan_active") == 1 and kinds.count("plan_inactive") == 1
+    assert "send" in kinds
+
+
+async def test_log_is_capped_and_persisted(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    for i in range(350):
+        manager._event(TRV, "target_set", value=i)
+    assert len(manager.log) == 300
+    await manager._store.async_save(manager._data)
+    again = await make_manager(start=False)
+    await again._store.async_load()  # no crash loading what we saved
+
+
+async def test_valve_position_from_attribute_and_logged(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "pi_heating_demand": 0})
+    manager = await make_manager()
+    assert manager.snapshot()["devices"][0]["valve"] == 0.0
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "pi_heating_demand": 3})  # tiny change: no log
+    hass.states.async_set(TRV, "heat", {**hass.states.get(TRV).attributes, "pi_heating_demand": 55})
+    await hass.async_block_till_done()
+    valves = [e for e in manager.log if e["kind"] == "valve"]
+    assert [e["data"]["value"] for e in valves] == [0, 55]
+    assert manager.snapshot()["devices"][0]["valve"] == 55.0
+
+
+async def test_valve_position_from_configured_sensor(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("sensor.valve", "40")
+    manager = await make_manager({"devices": {TRV: {"valve_sensor": "sensor.valve"}}})
+    assert manager.snapshot()["devices"][0]["valve"] == 40.0
+    hass.states.async_set("sensor.valve", "unavailable")
+    assert manager.snapshot()["devices"][0]["valve"] is None

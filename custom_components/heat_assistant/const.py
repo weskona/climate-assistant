@@ -54,6 +54,7 @@ DEFAULT_PLAN: dict[str, float] = {PLAN_TARGET: 21.0, PLAN_SETBACK: 17.0}
 DEV_TARGET_TEMP = "target_temp"
 DEV_SETBACK_TEMP = "setback_temp"
 DEV_WINDOW_TEMP = "window_temp"
+DEV_VALVE_SENSOR = "valve_sensor"  # optional sensor/number with the valve position in %
 DEV_PREHEAT = "preheat_minutes"  # start heating this long before a schedule window begins
 
 # Schedule entry keys: a time window in which the schedule is active

@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   device at its setback temperature and pause the schedules; the previous targets are restored when
   it is switched off. The state is persisted across restarts.
 - The panel shows whether the plan is active or inactive on each card.
+- Activity log: every decision is recorded (startup checks, window opened/closed, pause/resume,
+  plan changes, vacation mode, user and manual changes, commands sent to the thermostats, external
+  sensor shifts, valve changes, errors). It is shown in a new Log view in the panel with filters for
+  device, category (window, valve, plan, changes, commands, system, errors) and free text, written to
+  the Home Assistant log (`custom_components.heat_assistant`, details at debug level), fired as
+  `heat_assistant_event` on the event bus, and the last 300 entries are kept across restarts.
+- Valve position: shown on each card and logged on significant changes. It is detected from common
+  climate attributes (`valve_position`, `pi_heating_demand`, `position`, `valve_opening`,
+  `heating_demand`) or read from an optional sensor/number entity per device.
+- WebSocket command `heat_assistant/subscribe_log`.
 
 ### Changed
 - **Breaking:** heating schedules are now time windows (days, start, end; an end before the start
