@@ -1385,7 +1385,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAngleHint")}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
         <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
-        <div class="in2" style="margin-top:8px">${n(this.t("cvShadeTemp"), "shade_temp", { min: 5, max: 45, step: 0.5, placeholder: "24" })}</div>
+        <div class="in2" style="margin-top:8px">${this._degIn(this.t("cvShadeTemp"), bind("shade_temp"), cfg.shade_temp, { min: 5, max: 45, unit: this._hass.config.unit_system.temperature, sep: " ", placeholder: `24 ${this._hass.config.unit_system.temperature}` })}</div>
         <div class="sub">${this.t("cvShadeTempHint")}</div></div>
       <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
         <div class="in2">${this._posIn(this.t("cvVentPos"), bind("vent_position"), cfg.vent_position)}</div>
@@ -1412,9 +1412,10 @@ class ClimateAssistantPanel extends HTMLElement {
   _posDisplay(v) { return typeof v === "number" ? (this._scale() === "closed" ? 100 - v : v) : v; }
 
   _posIn(label, bind, value, fallback = "") {
-    const sh = (v) => (v === "" || v === undefined || v === null ? "" : this._posDisplay(Number(v)));
-    return `<label class="in"><span>${label}</span><div class="inw"><input type="number" min="0" max="100" step="5" data-type="pos" data-bind="${bind}"
-      value="${sh(value)}" placeholder="${esc(String(sh(fallback) === "" ? "–" : sh(fallback)))}"><i>${this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen")}</i></div></label>`;
+    const unit = this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen");
+    const sh = (v) => (v === "" || v === undefined || v === null ? "" : `${this._posDisplay(Number(v))} ${unit}`);
+    return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="numeric" data-type="pos" data-bind="${bind}"
+      value="${esc(sh(value))}" placeholder="${esc(sh(fallback) || "–")}"></div></label>`;
   }
 
   /** Contacts the way the integration finds them: binary sensors of the window/door classes, and the tilt angles
@@ -1516,10 +1517,10 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** A number of degrees shown with its unit ("45°"); it accepts input with or without the sign. */
-  _degIn(label, bind, value, { min = 0, max = 360, int = false, placeholder = "" } = {}) {
+  _degIn(label, bind, value, { min = 0, max = 360, int = false, placeholder = "", unit = "°", sep = "" } = {}) {
     const has = typeof value === "number" && Number.isFinite(value);
     return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="decimal" data-type="deg" data-min="${min}" data-max="${max}" ${int ? "data-int" : ""}
-      data-bind="${bind}" value="${has ? `${value}°` : ""}" placeholder="${esc(placeholder)}"></div></label>`;
+      data-bind="${bind}" value="${has ? esc(`${value}${sep}${unit}`) : ""}" placeholder="${esc(placeholder)}"></div></label>`;
   }
 
   /** The window's direction: free text (what the phone compass shows) plus a pick list of compass points. */
@@ -1842,8 +1843,11 @@ class ClimateAssistantPanel extends HTMLElement {
       else v = Math.max(Number(el.dataset.min), Math.min(Number(el.dataset.max), el.dataset.int !== undefined ? Math.round(n) : Math.round(n * 10) / 10));
       el.classList.remove("bad"); el.title = "";
     } else if (el.dataset.type === "pos") {
-      v = el.value === "" ? "" : Math.max(0, Math.min(100, parseInt(el.value, 10)));
-      if (v !== "" && this._scale() === "closed") v = 100 - v; // back to Home Assistant's scale
+      const n = parseInt(String(el.value).trim(), 10);
+      if (el.value.trim() === "") v = "";
+      else if (!Number.isFinite(n)) { el.classList.add("bad"); el.title = this.t("cvDirectionBad"); return; }
+      else { v = Math.max(0, Math.min(100, n)); if (this._scale() === "closed") v = 100 - v; } // back to Home Assistant's scale
+      el.classList.remove("bad"); el.title = "";
     } else if (el.dataset.type === "azimuth") {
       v = this._parseAzimuth(el.value);
       el.classList.toggle("bad", v === null);
@@ -1866,7 +1870,7 @@ class ClimateAssistantPanel extends HTMLElement {
         if (el.checked && k >= 0) list.splice(k, 1);
         else if (!el.checked && k < 0) list.push(el.dataset.contactUse);
         this._renderSettings();
-      } else if ((el.dataset.type === "azimuth" || el.dataset.type === "deg") && el.dataset.bind) {
+      } else if ((el.dataset.type === "azimuth" || el.dataset.type === "deg" || el.dataset.type === "pos") && el.dataset.bind) {
         this._bind(el);
         if (!el.classList.contains("bad")) this._renderSettings(); // normalises the text ("225° SW" becomes 225)
       } else if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
