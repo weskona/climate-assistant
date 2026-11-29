@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.23.0] - 2026-11-29
 
 ### Added
+- A **binary sensor for every schedule** (heating and shutters): on while the schedule is inside one of its time
+  windows, off otherwise and while the schedule is disabled. Like the schedule helpers of Home Assistant it has the
+  attribute `next_event` (when the state changes next, looking up to a week ahead), plus `kind`, `enabled`, `devices`,
+  `entities` and `windows`. Shutter schedules respect workdays and free days (Workday sensor). New schedules get their
+  sensor automatically, a renamed schedule renames it, and a deleted schedule removes it.
 - **Outdoor temperature for the sun protection:** in the general settings (shutters, "Shading and manual use") you
   can choose an outdoor temperature sensor or a weather entity and a minimum temperature (default 18 °). A shutter is
   only shaded when it is at least that warm outside, so the winter sun is not shaded away even if the room is already
@@ -22,15 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a field above them; type words to narrow the list down (name or entity id), the chosen entry stays. The outdoor
   temperature list only offers weather entities and temperature sensors that do not belong to one of your thermostats
   or shutters.
-
-## [0.22.0] - 2026-11-29
-
-### Added
-- A **binary sensor for every schedule** (heating and shutters): on while the schedule is inside one of its time
-  windows, off otherwise and while the schedule is disabled. Like the schedule helpers of Home Assistant it has the
-  attribute `next_event` (when the state changes next, looking up to a week ahead), plus `kind`, `enabled`, `devices`,
-  `entities` and `windows`. Shutter schedules respect workdays and free days (Workday sensor). New schedules get their
-  sensor automatically, a renamed schedule renames it, and a deleted schedule removes it.
 
 ## [0.21.0] - 2026-11-29
 
