@@ -42,6 +42,8 @@ from .const import (
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
+    COVER_OUTDOOR_MIN,
+    COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
     COVER_OPEN_DELAY,
     COVER_RANGE,
@@ -345,6 +347,18 @@ class CoverController:
         elevation, azimuth = sun
         return elevation >= float(cfg[COVER_MIN_ELEVATION]) and angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) <= float(cfg[COVER_RANGE])
 
+    def outdoor_temperature(self) -> float | None:
+        """Outdoor temperature from the configured temperature sensor or weather entity; None if unknown or not configured."""
+        entity = self.settings().get(COVER_OUTDOOR_SENSOR)
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state in _UNKNOWN:
+            return None
+        value = state.attributes.get("temperature") if entity.startswith("weather.") else state.state
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
     def shade_conditions(self, entity_id: str) -> bool:
         """Brightness and room temperature: they decide whether to start shading, not whether to keep it."""
         cfg = self.cfg(entity_id)
@@ -356,6 +370,9 @@ class CoverController:
                     return False
             except ValueError:
                 pass  # no usable reading: ignore the brightness
+        outdoor = self.outdoor_temperature()
+        if outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]):
+            return False  # too cold outside: the sun is welcome (free heat)
         threshold = cfg.get(COVER_SHADE_TEMP)
         if threshold not in (None, ""):
             area = self.area(entity_id)

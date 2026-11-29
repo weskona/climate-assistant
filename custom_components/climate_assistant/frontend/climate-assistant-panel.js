@@ -39,6 +39,10 @@ const I18N = {
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     saved: "Gespeichert",
+    cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
+    cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
+    filterList: "Liste filtern…",
+    dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -147,6 +151,10 @@ const I18N = {
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     saved: "Saved",
+    cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
+    cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
+    filterList: "Filter the list…",
+    dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -408,12 +416,17 @@ const CSS = `
         .modepill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600;
                     letter-spacing:0; text-transform:none; white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .modepill svg { flex:none; }
+        .daypill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
+                   white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
+        .daypill svg { flex:none; }
+        .daypill.free { color:var(--green); border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.09); }
+        .daypill[hidden] { display:none; }
         .modepill.winter { color:#7dd3fc; border-color:rgba(125,211,252,.4); background:rgba(125,211,252,.1); }
         .modepill.summer { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.1); }
         .modepill.vacation { color:#a78bfa; border-color:rgba(167,139,250,.4); background:rgba(167,139,250,.1); }
         header h1 { min-width:0; white-space:nowrap; }
         header h1 span { overflow:hidden; text-overflow:ellipsis; }
-        @media (max-width:640px) { .modepill span { display:none; } .modepill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
+        @media (max-width:640px) { .modepill span, .daypill span { display:none; } .modepill, .daypill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
         .bar.summerdim .bulkwrap { opacity:.4; pointer-events:none; }
@@ -467,6 +480,8 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
+        .sfilter { margin:8px 0 4px; width:100%; padding:6px 10px; font-size:13px; }
+        .sfilter + select { margin-top:0; }
         .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
@@ -512,6 +527,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
+        <span class="daypill" hidden></span>
         <span class="modepill winter"></span>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10.19 4.72 L10.45 2.22 L13.55 2.22 L13.81 4.72 A7.5 7.5 0 0 1 15.86 5.57 L15.86 5.57 L17.82 3.99 L20.01 6.18 L18.43 8.14 A7.5 7.5 0 0 1 19.28 10.19 L19.28 10.19 L21.78 10.45 L21.78 13.55 L19.28 13.81 A7.5 7.5 0 0 1 18.43 15.86 L18.43 15.86 L20.01 17.82 L17.82 20.01 L15.86 18.43 A7.5 7.5 0 0 1 13.81 19.28 L13.81 19.28 L13.55 21.78 L10.45 21.78 L10.19 19.28 A7.5 7.5 0 0 1 8.14 18.43 L8.14 18.43 L6.18 20.01 L3.99 17.82 L5.57 15.86 A7.5 7.5 0 0 1 4.72 13.81 L4.72 13.81 L2.22 13.55 L2.22 10.45 L4.72 10.19 A7.5 7.5 0 0 1 5.57 8.14 L5.57 8.14 L3.99 6.18 L6.18 3.99 L8.14 5.57 A7.5 7.5 0 0 1 10.19 4.72 Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
@@ -596,7 +612,25 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** The current operating mode in the header: normal operation, vacation mode or summer mode. */
+  /** Today is a workday or a free day (Workday sensor, else Monday to Friday): shown next to the mode. */
+  _updateDay() {
+    const el = this._root.querySelector(".daypill");
+    if (this._workday === undefined || this._workday === null) { el.hidden = true; return; }
+    const sig = `${this._workday}|${this._workdayEntity}|${this._lang}`;
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    const free = !this._workday;
+    const icon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${free ? '<circle cx="12" cy="15.2" r="1.5" fill="currentColor"/>' : '<path d="m9.3 15.2 2 2 3.6-3.8"/>'}</svg>`;
+    const label = this.t(free ? "dayFreeShort" : "dayWorkShort");
+    const source = this._workdayEntity ? ` · ${this._name(this._workdayEntity)}` : ` · ${this.t("workdayMonFri")}`;
+    el.hidden = false;
+    el.className = `daypill ${free ? "free" : ""}`;
+    el.innerHTML = `${icon}<span>${esc(label)}</span>`;
+    el.title = `${this.t(free ? "freeToday" : "workdayToday")}${source}`;
+  }
+
   _updateMode() {
+    this._updateDay();
     const el = this._root.querySelector(".modepill");
     // Summer and winter exclude each other; vacation mode can be on top of either.
     const kind = this._summer ? "summer" : "winter";
@@ -646,6 +680,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summerControllable = snap.summer_controllable !== false;
         this._covers = snap.covers || [];
         this._workday = snap.workday;
+        this._workdayEntity = snap.workday_entity || "";
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
@@ -1140,6 +1175,40 @@ class ClimateAssistantPanel extends HTMLElement {
     const list = R.querySelector(".list");
     if (list) list.scrollTop = listTop;
     window.scrollTo(0, scroll);
+    this._enhanceSelects();
+  }
+
+  /** Long lists of entities get a filter field above them (type to narrow the list down). */
+  _enhanceSelects() {
+    this._root.querySelectorAll(".sbody select").forEach((sel) => {
+      if (sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
+      // remember the structure: the options at the top level and the options inside the groups
+      sel._snap = [...sel.children].map((ch) => (ch.tagName === "OPTGROUP" ? { group: ch, opts: [...ch.children] } : { opt: ch }));
+      const input = document.createElement("input");
+      input.type = "text"; input.className = "sfilter"; input.placeholder = this.t("filterList"); input.setAttribute("aria-label", this.t("filterList"));
+      sel.parentNode.insertBefore(input, sel);
+    });
+  }
+
+  /** Narrow a select down to the options that contain every word typed (name or entity id); the chosen option always stays. */
+  _filterSelect(input) {
+    const sel = input.nextElementSibling;
+    if (!sel || !sel._snap) return;
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const chosen = sel.value;
+    // decide first, then rebuild: moving options around changes which one the select considers chosen
+    const fits = (o) => o.value === chosen || o.value === "" || words.every((w) => o.textContent.toLowerCase().includes(w));
+    const verdict = new Map();
+    for (const item of sel._snap) for (const o of item.opt ? [item.opt] : item.opts) verdict.set(o, fits(o));
+    const frag = document.createDocumentFragment();
+    for (const item of sel._snap) {
+      if (item.opt) { if (verdict.get(item.opt)) frag.appendChild(item.opt); continue; }
+      const keep = item.opts.filter((o) => verdict.get(o));
+      item.group.replaceChildren(...keep);
+      if (keep.length) frag.appendChild(item.group);
+    }
+    sel.replaceChildren(frag);
+    sel.value = chosen;
   }
 
   /** Number input with a small label above and the unit next to it. */
@@ -1414,6 +1483,12 @@ class ClimateAssistantPanel extends HTMLElement {
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
       .sort((a, b) => this._name(a).localeCompare(this._name(b)));
     if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
+    const ent = this._hass.entities || {};
+    const ownDevices = new Set([...(this._draft.entities || []), ...Object.keys(this._draft.covers || {})].map((id) => (ent[id] || {}).device_id).filter(Boolean));
+    const outdoor = Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")
+      || (x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "temperature" && !ownDevices.has((ent[x] || {}).device_id)))
+      .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
+    if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
     const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
     return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvScale")}</h4>
@@ -1429,7 +1504,12 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub">${this.t("cvSunsetHint")}</div>
       <div class="sub">${this.t("cvTimesHint")}</div></div>
       <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
-      <span class="lbl">${this.t("cvLux")}</span>
+      <span class="lbl">${this.t("cvOutdoor")}</span>
+      <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
+        ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: "18" })}</div>
+      <div class="sub">${this.t("cvOutdoorHint")}</div>
+      <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
         ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
@@ -1640,7 +1720,7 @@ class ClimateAssistantPanel extends HTMLElement {
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
           shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
-        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
+        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
           open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
@@ -1686,6 +1766,7 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list .lgroup").forEach((g) => (g.hidden = !g.querySelector(".mrow:not([hidden])")));
       return;
     }
+    if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
       this._updateDirty();

@@ -126,6 +126,11 @@
       "closed_covers": {
         "name": "Closed shutters"
       }
+    },
+    "binary_sensor": {
+      "schedule": {
+        "name": "Schedule {name}"
+      }
     }
   }
 }

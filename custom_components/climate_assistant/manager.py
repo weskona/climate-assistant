@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time as monotonic_time
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, time as dtime, timedelta
 from typing import Any
 
 from homeassistant.components.climate import (
@@ -1202,6 +1202,39 @@ class ClimateManager:
             for schedule in self._schedules_for(entity_id)
             if any(self._entry_active(entry, now, preheat) for entry in schedule.get("entries", []))
         ]
+
+    def schedule_state(self, schedule: dict[str, Any], now: datetime | None = None) -> tuple[bool, datetime | None]:
+        """Is a schedule (heating or shutters) inside one of its time windows, and when does that change next?
+
+        Looks at the windows of yesterday (they may run past midnight) up to a week ahead. A disabled schedule is never
+        active and has no next change.
+        """
+        now = now or dt_util.now()
+        if not schedule.get("enabled", True):
+            return False, None
+        cover = schedule.get("kind") == "cover"
+        workday = self.covers.is_workday(now)
+        active, change = False, None
+        for offset in range(-1, 8):
+            day = (now + timedelta(days=offset)).date()
+            for entry in schedule.get("entries", []):
+                start, end = self._minutes(entry.get(ENTRY_START, "")), self._minutes(entry.get(ENTRY_END, ""))
+                if start is None or end is None:
+                    continue
+                if cover:
+                    applies = self.covers._applies(entry, day, workday if offset == 0 else None)
+                else:
+                    applies = day.weekday() in entry.get(ENTRY_DAYS, [])
+                if not applies:
+                    continue
+                begin = datetime.combine(day, dtime(start // 60, start % 60), tzinfo=now.tzinfo)
+                finish = begin + timedelta(minutes=(end - start) % (24 * 60) or 24 * 60)  # end <= start runs past midnight
+                if begin <= now < finish:
+                    active = True
+                for moment in (begin, finish):
+                    if moment > now and (change is None or moment < change):
+                        change = moment
+        return active, change
 
     def plan_active(self, entity_id: str, now: datetime | None = None) -> bool | None:
         """True/False if a heating schedule applies to the device, None if it has none."""

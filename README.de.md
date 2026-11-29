@@ -47,7 +47,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 - **Beschattung:** Ausrichtung des Fensters (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; trage ein, was dein
   Handy-Kompass anzeigt, z. B. „225° SW“, oder wähle eine Himmelsrichtung), wie weit die Sonne seitlich
   abweichen darf, die minimale Sonnenhöhe, die Position beim Beschatten und optional eine Mindest-Raumtemperatur. Ein
-  Helligkeitssensor ist optional und gilt für alle Rollläden. Beschattet wird einmal pro Tag: Wolken öffnen den Rollladen nicht wieder, er öffnet erst, wenn die Sonne weitergezogen ist. Der Sonnenstand kommt von der Integration `sun`.
+  Helligkeitssensor ist optional und gilt für alle Rollläden. Eine Außentemperatur (Sensor oder Wetter-Entität) verhindert die Beschattung, solange es draußen kalt ist. Beschattet wird einmal pro Tag: Wolken öffnen den Rollladen nicht wieder, er öffnet erst, wenn die Sonne weitergezogen ist. Der Sonnenstand kommt von der Integration `sun`.
 - **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
   fährt er zurück.
 
@@ -73,6 +73,8 @@ Rollläden auf ihre Lüftungsposition.
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.
 
+Jeder Zeitplan hat einen **Binärsensor** (an, solange er in einem Zeitfenster liegt; Attribut `next_event` wie bei den
+Schedule-Helfern).
 Zwei Sensoren zählen die **geöffneten** und **geschlossenen Rollläden** (die in den Rollladen-Einstellungen gewählten;
 teilweise offen zählt als geöffnet).
 Zwei weitere Sensoren zählen die **geöffneten** und die **gekippten Fenster** (jedes Fenstergerät einmal; die Attribute

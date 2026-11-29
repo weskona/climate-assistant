@@ -126,6 +126,26 @@ MONDAY = (2026, 11, 30)
 SATURDAY = (2026, 11, 28)
 
 
+class _FixedClock:
+    """The manager's clock: like Home Assistant's dt module, but "now" is a Monday at noon (plans are active)."""
+
+    def __getattr__(self, name):
+        from homeassistant.util import dt as real
+
+        return getattr(real, name)
+
+    def now(self, *args, **kwargs):
+        return _at(*MONDAY, 12)
+
+
+@pytest.fixture(autouse=True)
+def _monday_noon(monkeypatch):
+    """Tests must not depend on the time of day or the weekday they run on."""
+    from custom_components.climate_assistant import manager as manager_module
+
+    monkeypatch.setattr(manager_module, "dt_util", _FixedClock())
+
+
 async def _run(manager, when):
     with patch("custom_components.climate_assistant.manager.dt_util.now", return_value=when):
         manager._started = True

@@ -690,3 +690,54 @@ async def test_counters_are_refreshed_when_a_shutter_moves(hass, make_manager):
     cover_state(hass, 0)
     await hass.async_block_till_done()
     assert calls and manager.covers.status()["closed"] == [COVER]
+
+
+# --------------------------------------------------------- outdoor temperature
+async def test_no_shading_while_it_is_cold_outside(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.aussen", "6.5")
+    manager = await manager_with(hass, make_manager, outdoor_sensor="sensor.aussen", outdoor_min=15)
+    t0 = at(MON, 11, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
+    assert cover_calls == []  # winter sun: welcome
+    hass.states.async_set("sensor.aussen", "21.0")
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=7))
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=13))
+    assert len(cover_calls) == 1
+
+
+async def test_outdoor_temperature_can_come_from_a_weather_entity_and_defaults_to_18(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("weather.home", "sunny", {"temperature": 17.0})
+    manager = await manager_with(hass, make_manager, outdoor_sensor="weather.home")  # no minimum set: 18
+    assert manager.covers.outdoor_temperature() == 17.0 and manager.covers.shade_conditions(COVER) is False
+    hass.states.async_set("weather.home", "sunny", {"temperature": 19.0})
+    assert manager.covers.shade_conditions(COVER) is True
+
+
+async def test_an_unknown_outdoor_temperature_is_ignored(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.aussen", "unavailable")
+    manager = await manager_with(hass, make_manager, outdoor_sensor="sensor.aussen", outdoor_min=15)
+    assert manager.covers.outdoor_temperature() is None and manager.covers.shade_conditions(COVER) is True
+    hass.states.async_set("sensor.aussen", "abc")
+    assert manager.covers.shade_conditions(COVER) is True
+
+
+async def test_a_shaded_shutter_stays_shaded_when_it_gets_colder_outside(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.aussen", "25")
+    manager = await manager_with(hass, make_manager, outdoor_sensor="sensor.aussen", outdoor_min=15)
+    t0 = at(MON, 11, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
+    assert len(cover_calls) == 1
+    hass.states.async_set("sensor.aussen", "10")  # a cold gust must not make it fly up and down
+    for minutes in (20, 40, 60):
+        await manager.covers.async_evaluate(t0 + timedelta(minutes=minutes))
+    assert len(cover_calls) == 1
