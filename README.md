@@ -44,7 +44,7 @@ what that requires:
   temperature; with preheating the window starts earlier. The switch is made once per change, so manual
   changes stay until the next change. A device without an enabled schedule is never switched automatically.
   Saving the settings re-applies the current state.
-- **Temperatures:** target, setback and window-open temperature are set globally (Profiles tab) and can be
+- **Temperatures:** target, setback and window-open temperature are set globally (Settings → General) and can be
   overridden per device.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
@@ -54,7 +54,7 @@ Summer mode pauses all control and keeps every thermostat switched off: heating 
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous
 target and mode back and the plans apply again.
 
-- **With an entity you already have:** Settings → Devices → *Summer mode* → pick an `input_boolean`, `switch`,
+- **With an entity you already have:** Settings → General → *Summer mode* → pick an `input_boolean`, `switch`,
   `binary_sensor` or `schedule`. "on" = summer mode, "off" = control resumes (an unavailable state keeps the last mode).
   For `input_boolean` and `switch` the button in the panel switches that entity; read-only entities are followed only.
 - **Without one:** use the **Summer** button in the panel or the service `climate_assistant.set_summer_mode`.
@@ -69,7 +69,7 @@ data:
 Put your thermostats and your window/door sensors in the same Home Assistant area (Settings → Areas, labels &
 zones). Climate Assistant then uses every `window`, `door`, `opening` and `garage_door` binary sensor of that area for
 every thermostat in it: if one of the three windows in the living room opens, both radiator thermostats of the living
-room switch off, and they switch back on only when all three are closed again. Under Settings → Devices you can turn this
+room switch off, and they switch back on only when all three are closed again. Under Settings → General (all devices) or Settings → Devices (one device) you can turn this
 off globally or per device, and you can still add contacts to a single thermostat. The panel groups devices by floor and
 area and shows each room's contacts and their state.
 

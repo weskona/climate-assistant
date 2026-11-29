@@ -7,14 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.10.1] - 2026-11-29
+## [0.11.0] - 2026-11-29
 
 ### Changed
+- Completely redesigned settings page: more compact and easier to operate.
+  - A short navigation on the left (General, Devices, Heating plans; tabs on a phone) and a bar at the bottom with
+    Save/Cancel that shows "Unsaved changes" and asks before discarding them.
+  - **General** collects everything that applies to all devices on one screen: heating plan temperatures, quick
+    profiles, the summer mode entity and the area window contacts.
+  - **Devices**: the device list (grouped by floor, with a search and select all/none) sits next to the settings of the
+    selected device, which are arranged in four small sections (heating plan, temperatures, window contacts, sensors).
+    A device that is not controlled shows a button to add it.
+  - **Heating plans**: the list of plans next to an editor with the devices (with a quick-select per floor) and the
+    time windows, each window with its days and times on one line.
 - An open window is no longer shown twice: when the room header already shows it ("1 open"), the card of a paused
   thermostat just says "paused". Without a room header the card still says "Window open".
-- The device selection list in the settings is split into two or three columns (one on a phone): the floor heading
-  spans the full width and the devices flow beneath it; the filter also hides floors without a match. The settings
-  page is a little wider.
 
 ## [0.10.0] - 2026-11-29
 
@@ -232,8 +239,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.10.1...HEAD
-[0.10.1]: https://github.com/weskona/climate-assistant/compare/v0.10.0...v0.10.1
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/weskona/climate-assistant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/weskona/climate-assistant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/weskona/climate-assistant/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/weskona/climate-assistant/compare/v0.8.0...v0.8.1
