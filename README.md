@@ -7,11 +7,15 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 ## Features
 - Panel with all devices at a glance: target temperature via +/-, HVAC mode, presets
 - Bulk actions: **Comfort / Eco / Away** profiles, all off, all heat
-- **Heating schedules:** weekly time slots with a temperature, a profile or "off", per device
+- **Heating schedules:** weekly time windows; target temperature inside, setback temperature outside,
+  optional preheating
+- **Vacation mode:** hold every device at its setback temperature
 - **Window contacts:** one or more contacts per thermostat; an open window switches it off,
   closing restores the previous state (with configurable delays)
 - **Restart-safe:** window contacts are checked after every Home Assistant restart
 - **External temperature sensor:** regulate on a room sensor instead of the thermostat's own thermometer
+- **Valve position:** shown per device (from the thermostat's attributes or an optional sensor)
+- **Activity log:** see everything that happens, filterable by device, category and text
 - Configurable directly in the panel (gear icon, administrators only)
 - Services `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations
 
@@ -19,8 +23,8 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 Heat Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
 what that requires:
 
-- **Window open:** after the open delay the device is switched off (or set to its minimum
-  temperature if it has no off mode). When all contacts are closed again (after the close delay),
+- **Window open:** after the open delay the device is set to the window-open temperature, or switched off
+  if none is configured (or to its minimum temperature if it has no off mode). When all contacts are closed again (after the close delay),
   the desired state is restored. Changes made while paused are kept for later.
 - **After a restart:** once Home Assistant has started, every contact is checked. An open window
   pauses the device immediately; a window that was closed while Home Assistant was down resumes it.
@@ -28,9 +32,28 @@ what that requires:
 - **External sensor:** the setpoint sent to the thermostat is
   `target + (thermostat reading - sensor reading)`, rounded to the device's step and limited to its
   min/max. The panel shows the sensor value as the current temperature.
-- **Schedules:** every minute the latest time slot that has started is applied once. Manual changes
-  stay until the next slot. Several schedules can cover one device; the most recent slot wins.
+- **Schedules:** a schedule is a set of time windows (days, start, end; an end before the start continues
+  past midnight). Inside a window a device gets its *target* temperature, outside it its *setback*
+  temperature; with preheating the window starts earlier. The switch is made once per change, so manual
+  changes stay until the next change. A device without an enabled schedule is never switched automatically.
+  Saving the settings re-applies the current state.
+- **Temperatures:** target, setback and window-open temperature are set globally (Profiles tab) and can be
+  overridden per device.
+- **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
+
+## Seeing what happens
+- **Panel → list icon (top right):** every decision with time, device, category and a plain-language
+  text. Filter by device, category (window, valve, plan, changes, commands, system, errors) or free text.
+  The last 300 entries are kept across restarts.
+- **Home Assistant log:** all entries are written at `info` level (errors as warnings). For more detail:
+  ```yaml
+  logger:
+    logs:
+      custom_components.heat_assistant: debug
+  ```
+- **Event bus:** each entry is also fired as `heat_assistant_event` (`entity_id`, `kind`, `category`,
+  `message`, ...), usable in automations or the logbook.
 
 ## Installation (HACS)
 1. HACS → Custom repositories → add this repository as *Integration*

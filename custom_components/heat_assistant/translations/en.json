@@ -81,6 +81,16 @@
           "description": "Profile."
         }
       }
+    },
+    "set_vacation": {
+      "name": "Set vacation mode",
+      "description": "Vacation mode holds every managed device at its setback temperature and pauses the heating schedules.",
+      "fields": {
+        "enabled": {
+          "name": "Enabled",
+          "description": "Turn vacation mode on or off."
+        }
+      }
     }
   }
 }

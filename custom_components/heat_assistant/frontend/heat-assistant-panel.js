@@ -18,7 +18,29 @@ const I18N = {
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
     profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Heizplan", name: "Name", enabled: "Aktiv",
     addEntry: "Zeitpunkt hinzufügen", remove: "Entfernen", scheduleDevices: "Geräte", temperature: "Temperatur",
-    profile: "Profil", kindOff: "Aus", scheduleHint: "Jeder Zeitpunkt gilt, bis der nächste erreicht wird. Manuelle Änderungen bleiben bis zum nächsten Zeitpunkt bestehen.",
+    profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht.",
+    planTemps: "Temperaturen des Heizplans", targetTemp: "Zieltemperatur (Heizplan aktiv)",
+    setbackTemp: "Absenktemperatur (Heizplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
+    windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
+    quickProfiles: "Schnellprofile", overrideHint: "Leer = Standardwert aus dem Tab „Profile“ verwenden.",
+    vacation: "Urlaub", vacationOn: "Urlaubsmodus aktiv", planActive: "Plan aktiv", planInactive: "Plan inaktiv",
+    from: "von", to: "bis", addWindow: "Zeitfenster hinzufügen",
+    valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
+    log: "Protokoll", back: "Zurück", allDevices: "Alle Geräte", globalLog: "Allgemein", allCategories: "Alle Kategorien",
+    searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
+    cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
+    logt: {
+      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
+      device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
+      window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
+      resume_scheduled: "Läuft in {delay} s weiter, wenn das Fenster zu bleibt", paused: "Pausiert wegen offenem Fenster ({action})",
+      resumed: "Fortgesetzt, Fenster wieder zu", plan_active: "Heizplan aktiv, Ziel {value}", plan_inactive: "Heizplan inaktiv, Absenkung {value}",
+      vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
+      mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
+      valve: "Ventilposition {value} %",
+      offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
+    },
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
   },
   en: {
@@ -37,7 +59,18 @@ const I18N = {
     devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
     profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
     addEntry: "Add time slot", remove: "Remove", scheduleDevices: "Devices", temperature: "Temperature",
-    profile: "Profile", kindOff: "Off", scheduleHint: "Each time slot stays in effect until the next one. Manual changes are kept until the next slot.",
+    profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight.",
+    planTemps: "Heating plan temperatures", targetTemp: "Target temperature (plan active)",
+    setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
+    windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
+    quickProfiles: "Quick profiles", overrideHint: "Empty = use the default from the Profiles tab.",
+    vacation: "Vacation", vacationOn: "Vacation mode on", planActive: "Plan active", planInactive: "Plan inactive",
+    from: "from", to: "to", addWindow: "Add time window",
+    valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
+    log: "Log", back: "Back", allDevices: "All devices", globalLog: "General", allCategories: "All categories",
+    searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
+    cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
+    logt: {},
     days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], noSchedules: "No schedules yet.",
   },
 };
@@ -151,6 +184,24 @@ const CSS = `
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
         .settings { max-width:820px; }
+        .valve { margin-top:12px; }
+        .valve .vl { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
+        .valve .bar2 { height:6px; border-radius:3px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; }
+        .valve .bar2 > div { height:100%; background:var(--heat); border-radius:3px; transition:width .4s; }
+        .logrow.valve .c { color:var(--heat); }
+        .logwrap { grid-column:1/-1; }
+        .logfilters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
+        .logfilters select, .logfilters input { margin:0; width:auto; min-width:160px; }
+        .logfilters input { flex:1; min-width:180px; }
+        .logrows { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:24px; padding:6px 16px; }
+        .logrow { display:grid; grid-template-columns:150px 170px 90px 1fr; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; align-items:baseline; }
+        .logrow:first-child { border-top:0; }
+        .logrow .t { color:var(--dim); font-variant-numeric:tabular-nums; }
+        .logrow .d { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .logrow .c { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+        .logrow.window .c { color:var(--cool); } .logrow.plan .c { color:var(--green); } .logrow.user .c { color:var(--heat); }
+        .logrow.error .c, .logrow.error .m { color:var(--red); }
+        @media (max-width:700px) { .logrow { grid-template-columns:1fr; gap:2px; } }
 `;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -169,12 +220,14 @@ class HeatAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1></h1>
+        <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden>⚙</button>
       </header>
       <main><div class="bar"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
+    this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -190,7 +243,9 @@ class HeatAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
-  disconnectedCallback() { if (this._unsub) { this._unsub(); this._unsub = null; } }
+  disconnectedCallback() {
+    for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
+  }
 
   t(k) { const v = (I18N[this._lang] || {})[k]; return v !== undefined ? v : (I18N.en[k] ?? k); }
 
@@ -198,10 +253,17 @@ class HeatAssistantPanel extends HTMLElement {
     await this._loadConfig();
     try {
       this._unsub = await this._hass.connection.subscribeMessage((snap) => {
-        this._managed = Object.fromEntries(snap.map((s) => [s.entity_id, s]));
+        this._managed = Object.fromEntries(snap.devices.map((s) => [s.entity_id, s]));
+        this._vacation = !!snap.vacation;
         this._render();
       }, { type: "heat_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
+    try {
+      this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
+        this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
+        if (this._view === "log") this._renderLogRows();
+      }, { type: "heat_assistant/subscribe_log" });
+    } catch (e) { /* log view stays empty */ }
   }
 
   async _loadConfig() {
@@ -230,8 +292,9 @@ class HeatAssistantPanel extends HTMLElement {
     const R = this._root;
     R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
     R.querySelector(".gear").title = this.t("settings");
+    R.querySelector(".logbtn").title = this.t("log");
     R.querySelector("h1").textContent = this.t("title");
-    if (this._view === "settings") return; // settings re-render themselves on demand
+    if (this._view !== "main") return; // settings and log re-render themselves on demand
     // Don't clobber an open <select> while the user is interacting with it.
     if (R.activeElement && R.activeElement.tagName === "SELECT") return;
     const list = this._entities();
@@ -247,6 +310,7 @@ class HeatAssistantPanel extends HTMLElement {
         `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
       <button class="chip" data-allmode="off">${this.t("off")}</button>
       <button class="chip" data-allmode="heat">${this.t("heat")}</button>
+      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
       <span class="summary">${this.t("avgNote")}: ${avg}${unit} · ${heating} ${this.t("active")}</span>` : "";
     const grid = R.querySelector(".grid");
     grid.innerHTML = list.length ? list.map((s) => this._card(s, unit)).join("")
@@ -291,8 +355,75 @@ class HeatAssistantPanel extends HTMLElement {
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
           ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
         </select>` : ""}
-        ${m.ext_temp != null ? `<div class="info"><span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span></div>` : ""}
+        ${m.valve != null ? `<div class="valve"><div class="vl"><span>${this.t("valve")}</span><span>${Math.round(m.valve)} %</span></div>
+          <div class="bar2"><div style="width:${Math.round(m.valve)}%"></div></div></div>` : ""}
+        ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
+          ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
+          ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}</span>` : ""}
+        </div>` : ""}
       </div>`;
+  }
+
+  // --------------------------------------------------------------------- log
+  _openLog() {
+    this._view = "log";
+    this._logFilter = this._logFilter || { device: "", category: "", text: "" };
+    const R = this._root;
+    const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button>`;
+    R.querySelector(".grid").innerHTML = `<div class="logwrap">
+      <div class="logfilters">
+        <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
+          <option value="__global" ${this._logFilter.device === "__global" ? "selected" : ""}>${this.t("globalLog")}</option>
+          ${ids.map((id) => `<option value="${esc(id)}" ${this._logFilter.device === id ? "selected" : ""}>${esc(this._name(id))}</option>`).join("")}</select>
+        <select data-logfilter="category"><option value="">${this.t("allCategories")}</option>
+          ${Object.entries(this.t("cat")).map(([k, v]) => `<option value="${k}" ${this._logFilter.category === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <input type="text" data-logfilter="text" placeholder="${this.t("searchLog")}" value="${esc(this._logFilter.text)}">
+        <span class="sub" style="margin:0"><span class="logcount"></span></span>
+      </div><div class="logrows"></div></div>`;
+    this._renderLogRows();
+  }
+
+  _logText(e) {
+    const tpl = (this.t("logt") || {})[e.kind];
+    if (!tpl) return e.msg;
+    const d = e.data || {};
+    return tpl.replace(/\{(\w+)\}/g, (_, k) => {
+      let v = d[k];
+      if (v === undefined || v === null) return "–";
+      if (k === "sensor") return this._name(v);
+      if (typeof v === "number" && !Number.isInteger(v)) return v.toFixed(1);
+      if (k === "window") return { open: this._lang === "de" ? "offen" : "open", closed: this._lang === "de" ? "geschlossen" : "closed", unknown: this._lang === "de" ? "unbekannt" : "unknown" }[v] || v;
+      if (typeof v === "boolean") return v ? (this._lang === "de" ? "ja" : "yes") : (this._lang === "de" ? "nein" : "no");
+      if (["mode_set"].includes(e.kind) && k === "value") return this.t(v);
+      return String(v);
+    });
+  }
+
+  _renderLogRows() {
+    const R = this._root;
+    const box = R.querySelector(".logrows");
+    if (!box) return;
+    const f = this._logFilter;
+    const q = f.text.trim().toLowerCase();
+    const rows = (this._log || []).filter((e) => {
+      if (f.device === "__global" ? e.entity_id : f.device && e.entity_id !== f.device) return false;
+      if (f.category && e.category !== f.category) return false;
+      if (q && !(`${this._logText(e)} ${e.msg} ${e.entity_id ? this._name(e.entity_id) : ""}`).toLowerCase().includes(q)) return false;
+      return true;
+    }).reverse();
+    const today = new Date().toDateString();
+    const fmt = (iso) => {
+      const d = new Date(iso);
+      const time = d.toLocaleTimeString(this._hass.language, { hour12: false });
+      return d.toDateString() === today ? time : `${d.toLocaleDateString(this._hass.language, { day: "2-digit", month: "2-digit" })} ${time}`;
+    };
+    R.querySelector(".logcount").textContent = `${rows.length} ${this.t("entriesCount")}`;
+    box.innerHTML = rows.length ? rows.map((e) => `<div class="logrow ${esc(e.category)}">
+      <span class="t">${fmt(e.ts)}</span>
+      <span class="d" title="${esc(e.entity_id || "")}">${e.entity_id ? esc(this._name(e.entity_id)) : this.t("globalLog")}</span>
+      <span class="c">${esc((this.t("cat") || {})[e.category] || e.category)}</span>
+      <span class="m">${esc(this._logText(e))}</span></div>`).join("") : `<div class="sub" style="padding:14px 0">${this.t("noEntries")}</div>`;
   }
 
   // ---------------------------------------------------------------- settings
@@ -300,8 +431,10 @@ class HeatAssistantPanel extends HTMLElement {
     this._view = "settings";
     this._draft = clone(this._config);
     this._draft.devices = this._draft.devices || {};
+    this._draft.plan = { target: 21, setback: 17, ...(this._draft.plan || {}) };
+    // entries from the older slot-based format (single "time") become time windows
     this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
-      ...sc, entries: (sc.entries || []).map((e) => ({ ...e, kind: e.mode === "off" ? "off" : e.profile ? "profile" : "temperature" })),
+      ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
     }));
     this._error = "";
     this._renderSettings();
@@ -337,6 +470,7 @@ class HeatAssistantPanel extends HTMLElement {
     const isContact = (id) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[id].attributes.device_class);
     const temps = Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.")
       && this._hass.states[id].attributes.device_class === "temperature");
+    const valves = Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.") || id.startsWith("number."));
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (id) => `<option value="${esc(id)}">${esc(this._name(id))} (${esc(id)})</option>`;
     const blocks = d.entities.filter((id) => ids.includes(id)).map((id) => {
@@ -353,6 +487,17 @@ class HeatAssistantPanel extends HTMLElement {
         <div class="fld"><span class="lbl">${this.t("tempSensor")}</span>
           <select data-bind="devices/${esc(id)}/temp_sensor"><option value="">${this.t("none")}</option>
             ${temps.sort(sortName).map((t) => `<option value="${esc(t)}" ${cfg.temp_sensor === t ? "selected" : ""}>${esc(this._name(t))} (${esc(t)})</option>`).join("")}</select></div>
+        <div class="fld"><span class="lbl">${this.t("valveSensor")}</span>
+          <select data-bind="devices/${esc(id)}/valve_sensor"><option value="">${this.t("none")}</option>
+            ${valves.sort(sortName).map((v) => `<option value="${esc(v)}" ${cfg.valve_sensor === v ? "selected" : ""}>${esc(this._name(v))} (${esc(v)})</option>`).join("")}</select></div>
+        <div class="row2 fld">
+          ${[["target_temp", "targetTemp"], ["setback_temp", "setbackTemp"], ["window_temp", "windowTemp"]].map(([k, l]) => `
+            <div><span class="lbl">${this.t(l)}</span>
+              <input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="devices/${esc(id)}/${k}" value="${cfg[k] ?? ""}"
+                placeholder="${d.plan[{ target_temp: "target", setback_temp: "setback", window_temp: "window" }[k]] ?? ""}"></div>`).join("")}
+          <div><span class="lbl">${this.t("preheat")}</span>
+            <input type="number" min="0" max="480" data-type="int" data-bind="devices/${esc(id)}/preheat_minutes" value="${cfg.preheat_minutes ?? ""}" placeholder="0"></div>
+        </div>
         <div class="row2 fld">
           <div><span class="lbl">${this.t("openDelay")}</span>
             <input type="number" min="0" max="3600" data-type="int" data-bind="devices/${esc(id)}/window_open_delay" value="${cfg.window_open_delay ?? 30}"></div>
@@ -368,15 +513,22 @@ class HeatAssistantPanel extends HTMLElement {
       <div class="list">${ids.map((id) => `<label class="row" data-name="${esc((this._name(id) + " " + id).toLowerCase())}">
         <input type="checkbox" data-arr="entities" data-val="${esc(id)}" ${d.entities.includes(id) ? "checked" : ""}>
         <span>${esc(this._name(id))} <small style="color:var(--secondary-text-color,var(--muted))">${esc(id)}</small></span></label>`).join("")}</div>
-      <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")}</div>${blocks}`;
+      <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")} ${this.t("overrideHint")}</div>${blocks}`;
   }
 
   _profilesTab() {
     const p = this._draft.profiles || {};
+    const plan = this._draft.plan || {};
     const unit = this._hass.config.unit_system.temperature;
-    return `<h2>${this.t("profileTemps")}</h2>` + ["comfort", "eco", "away"].map((k) =>
-      `<div class="profrow"><span>${this.t(k)}</span>
-        <input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="profiles/${k}" value="${p[k] ?? ""}"> ${unit}</div>`).join("");
+    const row = (label, bind, value, hint = "") => `<div class="profrow"><span style="width:260px">${label}</span>
+      <input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="${bind}" value="${value ?? ""}"> ${unit}
+      ${hint ? `<small style="color:var(--dim)">${hint}</small>` : ""}</div>`;
+    return `<h2>${this.t("planTemps")}</h2>
+      ${row(this.t("targetTemp"), "plan/target", plan.target)}
+      ${row(this.t("setbackTemp"), "plan/setback", plan.setback)}
+      ${row(this.t("windowTemp"), "plan/window", plan.window, this.t("windowTempHint"))}
+      <h2>${this.t("quickProfiles")}</h2>` + ["comfort", "eco", "away"].map((k) =>
+      row(this.t(k), `profiles/${k}`, p[k])).join("");
   }
 
   _schedulesTab() {
@@ -392,15 +544,12 @@ class HeatAssistantPanel extends HTMLElement {
           <div class="chips">${ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._name(id))}</button>`).join("")}</div></div>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days">${this.t("days").map((n, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${n.slice(0, 2)}</button>`).join("")}</div>
-          <input type="time" data-bind="schedules/${i}/entries/${j}/time" value="${esc(e.time || "06:00")}">
-          <select data-kind="${i}.${j}">
-            <option value="temperature" ${e.kind === "temperature" ? "selected" : ""}>${this.t("temperature")}</option>
-            <option value="profile" ${e.kind === "profile" ? "selected" : ""}>${this.t("profile")}</option>
-            <option value="off" ${e.kind === "off" ? "selected" : ""}>${this.t("kindOff")}</option></select>
-          ${e.kind === "temperature" ? `<input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="schedules/${i}/entries/${j}/temperature" value="${e.temperature ?? 21}">`
-            : e.kind === "profile" ? `<select data-bind="schedules/${i}/entries/${j}/profile">${["comfort", "eco", "away"].map((p) => `<option value="${p}" ${e.profile === p ? "selected" : ""}>${this.t(p)}</option>`).join("")}</select>` : ""}
+          <span class="lbl" style="font-size:12px;color:var(--dim)">${this.t("from")}</span>
+          <input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:00")}">
+          <span class="lbl" style="font-size:12px;color:var(--dim)">${this.t("to")}</span>
+          <input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}">
           <button class="chip x" data-rm-entry="${i}.${j}">×</button></div>`).join("")}
-        <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addEntry")}</button></div>`).join("");
+        <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button></div>`).join("");
     return `<h2>${this.t("schedules")}</h2><div class="sub">${this.t("scheduleHint")}</div>
       ${scs || `<div class="sub">${this.t("noSchedules")}</div>`}
       <button class="chip" data-add-schedule="1">+ ${this.t("newSchedule")}</button>`;
@@ -435,24 +584,20 @@ class HeatAssistantPanel extends HTMLElement {
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false,
       entities: sc.entities || [],
-      entries: sc.entries.map((e) => {
-        const out = { days: (e.days || []).slice().sort(), time: e.time || "06:00" };
-        if (e.kind === "off") out.mode = "off";
-        else if (e.kind === "profile") out.profile = e.profile || "comfort";
-        else out.temperature = e.temperature ?? 21;
-        return out;
-      }),
+      entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), start: e.start || "06:00", end: e.end || "22:00" })),
     }));
     const devices = {};
     for (const id of d.entities) {
       const c = d.devices[id] || {};
-      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "" };
+      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
+      for (const k of ["target_temp", "setback_temp", "window_temp", "preheat_minutes"]) devices[id][k] = c[k] ?? "";
     }
     try {
       this._config = await this._hass.callWS({
-        type: "heat_assistant/set_config", entities: d.entities, profiles: d.profiles, devices, schedules,
+        type: "heat_assistant/set_config", entities: d.entities, profiles: d.profiles,
+        plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";
       this._render();
@@ -464,6 +609,9 @@ class HeatAssistantPanel extends HTMLElement {
 
   // ------------------------------------------------------------------ events
   _onInput(e) {
+    if (this._view === "log" && e.target.dataset.logfilter === "text") {
+      this._logFilter.text = e.target.value; this._renderLogRows(); return;
+    }
     if (this._view !== "settings") return;
     const el = e.target;
     if (el.classList.contains("flt")) {
@@ -486,13 +634,13 @@ class HeatAssistantPanel extends HTMLElement {
 
   _onChange(e) {
     const el = e.target;
+    if (this._view === "log") {
+      if (el.dataset.logfilter) { this._logFilter[el.dataset.logfilter] = el.value; this._renderLogRows(); }
+      return;
+    }
     if (this._view === "settings") {
       if (el.dataset.addContact !== undefined) {
         if (el.value) { this._toggle(`devices/${el.dataset.addContact}/window_sensors`, el.value); this._renderSettings(); }
-      } else if (el.dataset.kind !== undefined) {
-        const [i, j] = el.dataset.kind.split(".").map(Number);
-        this._draft.schedules[i].entries[j].kind = el.value;
-        this._renderSettings();
       } else if (el.dataset.arr && el.type === "checkbox") {
         this._toggle(el.dataset.arr, el.dataset.val);
         this._renderSettings();
@@ -509,11 +657,14 @@ class HeatAssistantPanel extends HTMLElement {
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
+    if (this._view === "log") { if (el.dataset.act === "back") { this._view = "main"; this._render(); } return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     const card = el.closest(".card");
     const id = card && card.dataset.id;
     if (el.dataset.profile) {
       this._hass.callService("heat_assistant", "apply_profile", { profile: el.dataset.profile });
+    } else if (el.dataset.vacation !== undefined) {
+      this._hass.callService("heat_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
     } else if (el.dataset.allmode) {
       this._hass.callService("heat_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode });
     } else if (el.dataset.mode && id) {
@@ -557,13 +708,13 @@ class HeatAssistantPanel extends HTMLElement {
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
     if (ds.addSchedule) {
       d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, entities: [...d.entities],
-        entries: [{ days: [0, 1, 2, 3, 4], time: "06:00", kind: "temperature", temperature: 21 },
-                  { days: [0, 1, 2, 3, 4], time: "22:00", kind: "profile", profile: "eco" }] });
+        entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" },
+                  { days: [5, 6], start: "08:00", end: "23:00" }] });
       return this._renderSettings();
     }
     if (ds.rmSchedule !== undefined) { d.schedules.splice(Number(ds.rmSchedule), 1); return this._renderSettings(); }
     if (ds.addEntry !== undefined) {
-      d.schedules[Number(ds.addEntry)].entries.push({ days: [0, 1, 2, 3, 4, 5, 6], time: "12:00", kind: "temperature", temperature: 21 });
+      d.schedules[Number(ds.addEntry)].entries.push({ days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "22:00" });
       return this._renderSettings();
     }
     if (ds.rmEntry !== undefined) {

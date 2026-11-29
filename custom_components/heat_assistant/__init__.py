@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    ATTR_ENABLED,
     ATTR_PROFILE,
     DOMAIN,
     PANEL_COMPONENT,
@@ -29,6 +30,7 @@ from .const import (
     SERVICE_APPLY_PROFILE,
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_TEMPERATURE,
+    SERVICE_SET_VACATION,
     STATIC_URL,
     VERSION,
 )
@@ -57,6 +59,8 @@ PROFILE_SCHEMA = vol.Schema(
         vol.Required(ATTR_PROFILE): vol.In(PROFILES),
     }
 )
+
+VACATION_SCHEMA = vol.Schema({vol.Required(ATTR_ENABLED): cv.boolean})
 
 
 def _targets(manager: HeatManager, call: ServiceCall) -> list[str]:
@@ -95,6 +99,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         DOMAIN, SERVICE_APPLY_PROFILE, _apply_profile, PROFILE_SCHEMA
     )
 
+    async def _set_vacation(call: ServiceCall) -> None:
+        await manager.async_set_vacation(call.data[ATTR_ENABLED])
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_VACATION, _set_vacation, VACATION_SCHEMA
+    )
+
     async_register_websocket(hass)
     await _async_register_panel(hass)
     await manager.async_start()
@@ -112,6 +123,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
         SERVICE_APPLY_PROFILE,
+        SERVICE_SET_VACATION,
     ):
         hass.services.async_remove(DOMAIN, service)
     from homeassistant.components import frontend

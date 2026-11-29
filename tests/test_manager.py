@@ -14,8 +14,8 @@ async def test_restart_with_open_window_pauses_trv(hass, make_manager):
     hass.states.async_set(WINDOW, "on")
     manager = await make_manager({"devices": DEV})
     assert hass.states.get(TRV).state == "off"
-    assert manager.snapshot()[0]["paused"] is True
-    assert manager.snapshot()[0]["window_open"] is True
+    assert manager.snapshot()["devices"][0]["paused"] is True
+    assert manager.snapshot()["devices"][0]["window_open"] is True
 
 
 async def test_restart_window_closed_while_paused_resumes(hass, make_manager):
@@ -46,7 +46,7 @@ async def test_restart_window_unknown_waits_then_reacts(hass, make_manager):
     hass.states.async_set(WINDOW, "on")
     await hass.async_block_till_done()
     assert hass.states.get(TRV).state == "off"
-    assert manager.snapshot()[0]["paused"] is True
+    assert manager.snapshot()["devices"][0]["paused"] is True
 
 
 async def test_window_open_close_cycle(hass, make_manager):
@@ -87,7 +87,7 @@ async def test_external_sensor_shifts_setpoint(hass, make_manager):
     await manager.async_set_target(TRV, 21)
     # room is 20.0, TRV thinks 24.0 -> TRV must be told 21 + 4 = 25
     assert hass.states.get(TRV).attributes["temperature"] == 25.0
-    snap = manager.snapshot()[0]
+    snap = manager.snapshot()["devices"][0]
     assert snap["current"] == 20.0 and snap["target"] == 21.0
 
 
@@ -99,46 +99,227 @@ async def test_manual_change_on_trv_is_adopted(hass, make_manager):
     cur = hass.states.get(TRV)
     hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 24.0})
     await hass.async_block_till_done()
-    assert manager.snapshot()[0]["target"] == 24.0
+    assert manager.snapshot()["devices"][0]["target"] == 24.0
 
 
-async def test_schedule_applies_latest_block_once(hass, make_manager):
-    trv_state(hass, "heat", target=17)
+def _plan(**extra):
     schedule = {
         "id": "s1",
         "name": "Week",
         "enabled": True,
         "entities": [TRV],
         "entries": [
-            {"days": [0, 1, 2, 3, 4], "time": "06:00", "temperature": 21},
-            {"days": [0, 1, 2, 3, 4], "time": "22:00", "profile": "eco"},
+            {"days": [0, 1, 2, 3, 4], "start": "06:00", "end": "22:00"},
+            {"days": [5, 6], "start": "08:00", "end": "23:00"},
         ],
     }
-    manager = await make_manager({"schedules": [schedule]}, start=False)
-    monday_7 = datetime(2026, 11, 30, 7, 0, tzinfo=timezone.utc)  # a Monday
-    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=monday_7):
+    return {"schedules": [schedule], "plan": {"target": 21, "setback": 17}, **extra}
+
+
+def _at(year, month, day, hour, minute=0):
+    return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
+
+
+MONDAY = (2026, 11, 30)
+SATURDAY = (2026, 11, 28)
+
+
+async def _run(manager, when):
+    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=when):
         manager._started = True
         await manager._async_run_schedules()
+
+
+async def test_plan_active_uses_target_inactive_uses_setback(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager(_plan(), start=False)
+    await _run(manager, _at(*MONDAY, 7))
     assert hass.states.get(TRV).attributes["temperature"] == 21.0
-    # a manual change afterwards is not overridden within the same block
+    await _run(manager, _at(*MONDAY, 23))
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+    await _run(manager, _at(*SATURDAY, 7))  # weekend window starts at 08:00
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+    await _run(manager, _at(*SATURDAY, 9))
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+
+
+async def test_manual_change_is_kept_until_next_plan_change(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager(_plan(), start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    await manager.async_set_target(TRV, 23)
     hass.calls.clear()
-    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=monday_7):
-        await manager._async_run_schedules()
+    await _run(manager, _at(*MONDAY, 12))  # still inside the same window
     assert hass.calls == []
-    # night block uses the eco profile
-    monday_23 = datetime(2026, 11, 30, 23, 0, tzinfo=timezone.utc)
-    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=monday_23):
-        await manager._async_run_schedules()
-    assert hass.states.get(TRV).attributes["temperature"] == 18.0
+    assert hass.states.get(TRV).attributes["temperature"] == 23.0
+    await _run(manager, _at(*MONDAY, 22, 30))  # window ended
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
 
 
-async def test_schedule_on_weekend_uses_friday_night_block(hass, make_manager):
+async def test_window_over_midnight(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    options = _plan()
+    options["schedules"][0]["entries"] = [{"days": [4], "start": "22:00", "end": "06:00"}]  # Friday night
+    manager = await make_manager(options, start=False)
+    await _run(manager, _at(2026, 11, 27, 23))  # Friday 23:00
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+    await _run(manager, _at(2026, 11, 28, 5))  # Saturday 05:00 - still Friday's window
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+    await _run(manager, _at(2026, 11, 28, 7))
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+
+
+async def test_preheat_starts_before_window(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    options = _plan(devices={TRV: {"preheat_minutes": 30}})
+    manager = await make_manager(options, start=False)
+    await _run(manager, _at(*MONDAY, 5, 29))
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+    await _run(manager, _at(*MONDAY, 5, 30))
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+
+
+async def test_device_overrides_global_plan_temperatures(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    options = _plan(devices={TRV: {"target_temp": 22.5, "setback_temp": 15}})
+    manager = await make_manager(options, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.states.get(TRV).attributes["temperature"] == 22.5
+    await _run(manager, _at(*MONDAY, 23))
+    assert hass.states.get(TRV).attributes["temperature"] == 15.0
+
+
+async def test_device_without_schedule_is_not_touched(hass, make_manager):
+    trv_state(hass, "heat", target=19)
+    manager = await make_manager({"schedules": []}, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.calls == []
+
+
+async def test_disabled_schedule_is_ignored(hass, make_manager):
+    trv_state(hass, "heat", target=19)
+    options = _plan()
+    options["schedules"][0]["enabled"] = False
+    manager = await make_manager(options, start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.calls == []
+
+
+async def test_window_temperature_instead_of_off(hass, make_manager):
     trv_state(hass, "heat", target=21)
-    schedule = {"id": "s1", "name": "W", "entities": [TRV],
-                "entries": [{"days": [4], "time": "22:00", "temperature": 16}]}
-    manager = await make_manager({"schedules": [schedule]}, start=False)
-    sunday = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
-    with patch("custom_components.heat_assistant.manager.dt_util.now", return_value=sunday):
-        manager._started = True
-        await manager._async_run_schedules()
-    assert hass.states.get(TRV).attributes["temperature"] == 16.0
+    hass.states.async_set(WINDOW, "off")
+    options = {"devices": DEV, "plan": {"target": 21, "setback": 17, "window": 6}}
+    await make_manager(options)
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    state = hass.states.get(TRV)
+    assert state.state == "heat" and state.attributes["temperature"] == 6.0
+    hass.states.async_set(WINDOW, "off")
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+
+
+async def test_device_window_temperature_override(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "on")
+    dev = {TRV: {**DEV[TRV], "window_temp": 7}}
+    await make_manager({"devices": dev, "plan": {"target": 21, "setback": 17}})
+    assert hass.states.get(TRV).attributes["temperature"] == 7.0
+
+
+async def test_vacation_mode_holds_setback_and_restores(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager(_plan(), start=False)
+    await manager.async_set_target(TRV, 22)
+    await manager.async_set_vacation(True)
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+    assert manager.snapshot()["vacation"] is True
+    await _run(manager, _at(*MONDAY, 7))  # schedules are paused during vacation
+    assert hass.states.get(TRV).attributes["temperature"] == 17.0
+    await manager.async_set_vacation(False)
+    assert manager.vacation is False
+
+
+async def test_vacation_survives_restart(hass, make_manager):
+    trv_state(hass, "heat", target=17)
+    manager = await make_manager(
+        {}, stored={"devices": {TRV: {"target": 17.0, "mode": "heat"}}, "applied": {}, "vacation": True}
+    )
+    assert manager.vacation is True
+
+
+def _kinds(manager, entity_id=TRV):
+    return [e["kind"] for e in manager.log if e["entity_id"] == entity_id]
+
+
+async def test_activity_log_records_window_cycle(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "off")
+    manager = await make_manager({"devices": DEV})
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(WINDOW, "off")
+    await hass.async_block_till_done()
+    kinds = _kinds(manager)
+    for expected in ("check", "window_open", "paused", "send", "window_closed", "resumed"):
+        assert expected in kinds, (expected, kinds)
+    assert kinds.index("window_open") < kinds.index("paused") < kinds.index("window_closed") < kinds.index("resumed")
+    paused = next(e for e in manager.log if e["kind"] == "paused")
+    assert paused["category"] == "window" and "open window" in paused["msg"]
+
+
+async def test_log_entries_have_readable_message_and_are_published(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    seen = []
+    hass.bus.async_listen("heat_assistant_event", lambda e: seen.append(e.data))
+    await manager.async_set_target(TRV, 22.5)
+    await hass.async_block_till_done()
+    entry = next(e for e in manager.log if e["kind"] == "target_set")
+    assert entry["msg"] == "Target set to 22.5" and entry["category"] == "user"
+    assert any(d["kind"] == "target_set" and d["entity_id"] == TRV for d in seen)
+
+
+async def test_plan_changes_and_commands_are_logged(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager(_plan(), start=False)
+    await _run(manager, _at(*MONDAY, 7))
+    await _run(manager, _at(*MONDAY, 23))
+    kinds = _kinds(manager)
+    assert kinds.count("plan_active") == 1 and kinds.count("plan_inactive") == 1
+    assert "send" in kinds
+
+
+async def test_log_is_capped_and_persisted(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    for i in range(350):
+        manager._event(TRV, "target_set", value=i)
+    assert len(manager.log) == 300
+    await manager._store.async_save(manager._data)
+    again = await make_manager(start=False)
+    await again._store.async_load()  # no crash loading what we saved
+
+
+async def test_valve_position_from_attribute_and_logged(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "pi_heating_demand": 0})
+    manager = await make_manager()
+    assert manager.snapshot()["devices"][0]["valve"] == 0.0
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "pi_heating_demand": 3})  # tiny change: no log
+    hass.states.async_set(TRV, "heat", {**hass.states.get(TRV).attributes, "pi_heating_demand": 55})
+    await hass.async_block_till_done()
+    valves = [e for e in manager.log if e["kind"] == "valve"]
+    assert [e["data"]["value"] for e in valves] == [0, 55]
+    assert manager.snapshot()["devices"][0]["valve"] == 55.0
+
+
+async def test_valve_position_from_configured_sensor(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("sensor.valve", "40")
+    manager = await make_manager({"devices": {TRV: {"valve_sensor": "sensor.valve"}}})
+    assert manager.snapshot()["devices"][0]["valve"] == 40.0
+    hass.states.async_set("sensor.valve", "unavailable")
+    assert manager.snapshot()["devices"][0]["valve"] is None
