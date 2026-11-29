@@ -14,10 +14,17 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
 - **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft
 - **Externer Temperatursensor:** Regelung nach einem Raumsensor statt dem Thermometer des Thermostats
+- **Etagen und Filter:** Geräte nach Etage gruppiert (aus den Etagen und Bereichen von Home Assistant); Filter nach
+  Etage, Raum, Status oder Text, Sammelaktionen nur für die gefilterten Geräte
 - **Ventilposition:** je Gerät angezeigt (aus den Attributen des Thermostats oder einem optionalen Sensor)
 - **Protokoll:** alles, was passiert, filterbar nach Gerät, Kategorie und Text
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
+
+## Etagen
+Die Zuordnung kommt aus Home Assistant: Einstellungen → Bereiche, Zonen & Beschriftungen. Lege dort Etagen an und
+ordne die Bereiche (Räume) zu; Geräte nehmen den Bereich der Entität oder ihres Geräts. Geräte ohne Etage erscheinen
+unter „Ohne Etage“.
 
 ## Protokoll
 - **Panel → Listen-Symbol (oben rechts):** jede Entscheidung mit Zeit, Gerät, Kategorie und Klartext, filterbar nach

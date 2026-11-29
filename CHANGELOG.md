@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
+### Added
+- Devices are grouped by floor in the panel, using Home Assistant's floors and areas (the device's own
+  area, otherwise the area of its device). Floors are sorted by level, devices without a floor come last,
+  rooms are sorted within a floor. Each floor header shows the number of devices, the average temperature
+  and how many are heating; each card shows its room.
+- Filters in the panel: floor chips (multi-select), area, status (heating, window open, paused, plan
+  active/inactive, unavailable) and a text search. The floor, area and status filter is remembered in the browser.
+- Bulk actions (profiles, all off, all heat) apply to the filtered devices while a filter is active; the label
+  shows how many. Vacation mode stays global.
+- The settings group the device list by floor and show the room; schedules get a quick-select chip per floor;
+  the log's device filter is grouped by floor.
+
 ## [0.5.0] - 2026-11-29
 
 ### Changed
@@ -125,7 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/weskona/climate-assistant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/weskona/climate-assistant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/weskona/climate-assistant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/weskona/climate-assistant/compare/v0.2.0...v0.3.0

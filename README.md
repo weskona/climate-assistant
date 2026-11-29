@@ -14,6 +14,8 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
   closing restores the previous state (with configurable delays)
 - **Restart-safe:** window contacts are checked after every Home Assistant restart
 - **External temperature sensor:** regulate on a room sensor instead of the thermostat's own thermometer
+- **Floors and filters:** devices are grouped by floor (from Home Assistant's floors and areas); filter by
+  floor, room, status or text, and apply bulk actions to just the filtered devices
 - **Valve position:** shown per device (from the thermostat's attributes or an optional sensor)
 - **Activity log:** see everything that happens, filterable by device, category and text
 - Configurable directly in the panel (gear icon, administrators only)
@@ -41,6 +43,11 @@ what that requires:
   overridden per device.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
+
+## Floors
+Floors come from Home Assistant: Settings → Areas, labels & zones. Create floors there and assign your areas
+(rooms) to them; a device uses the area of its entity or of its device. Devices without a floor are listed under
+"No floor".
 
 ## Seeing what happens
 - **Panel → list icon (top right):** every decision with time, device, category and a plain-language
