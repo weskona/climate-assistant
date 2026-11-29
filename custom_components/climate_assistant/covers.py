@@ -88,6 +88,8 @@ class CoverController:
         self.hass = manager.hass
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._want: dict[str, tuple[bool, float]] = {}  # entity -> (wanted shading, since)
+        self._now = None  # the time of the evaluation that is running (commands are stamped with it)
+        self._last_eval = None  # the time of the last evaluation
 
     # ------------------------------------------------------------ daily times
     def is_workday(self, local) -> bool:
@@ -370,7 +372,7 @@ class CoverController:
             return
         position = max(0, min(100, round(position)))
         st = self._st(entity_id)
-        st["cmd"], st["cmd_ts"] = float(position), dt_util.utcnow().timestamp()
+        st["cmd"], st["cmd_ts"] = float(position), (self._now or dt_util.utcnow()).timestamp()
         self.m._save()
         self.m._event(entity_id, kind, position=position, **data)
         features = state.attributes.get("supported_features") or 0
@@ -451,8 +453,12 @@ class CoverController:
     async def async_evaluate(self, now=None) -> None:
         """Called every minute: manual moves, shading and un-shading."""
         now = now or dt_util.utcnow()
-        for entity_id in self.ids():
-            await self._async_evaluate_one(entity_id, now)
+        self._now = self._last_eval = now
+        try:
+            for entity_id in self.ids():
+                await self._async_evaluate_one(entity_id, now)
+        finally:
+            self._now = None
 
     async def _async_evaluate_one(self, entity_id: str, now) -> None:
         now_ts = now.timestamp()
@@ -510,7 +516,7 @@ class CoverController:
 
     # --------------------------------------------------------------- snapshot
     def snapshot(self) -> list[dict[str, Any]]:
-        now_ts = dt_util.utcnow().timestamp()
+        now_ts = (self._last_eval or dt_util.utcnow()).timestamp()
         workday = self.is_workday(dt_util.now())
         out = []
         for entity_id in self.ids():

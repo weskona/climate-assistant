@@ -70,7 +70,7 @@ async def test_shades_after_the_delay_when_the_sun_hits_the_window(hass, make_ma
     cover_state(hass, 100)
     sun(hass, 40, 175)
     manager = await manager_with(hass, make_manager)
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     assert cover_calls == []  # the conditions have to hold for a few minutes first
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
@@ -87,7 +87,7 @@ async def test_no_shading_if_the_sun_does_not_hit_the_window(hass, make_manager,
     cover_state(hass, 100)
     sun(hass, elevation, azimuth)
     manager = await manager_with(hass, make_manager)
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=30))
     assert cover_calls == []
@@ -97,7 +97,7 @@ async def test_orientation_is_configurable_per_window(hass, make_manager, cover_
     cover_state(hass, 100)
     sun(hass, 40, 90)  # morning sun in the east
     manager = await manager_with(hass, make_manager, cover={"azimuth": 100, "azimuth_range": 45})
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
     assert len(cover_calls) == 1
@@ -108,7 +108,7 @@ async def test_brightness_sensor_must_be_bright_enough(hass, make_manager, cover
     sun(hass, 40, 180)
     hass.states.async_set("sensor.lux", "5000")
     manager = await manager_with(hass, make_manager, lux_sensor="sensor.lux", lux_threshold=20000)
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
     assert cover_calls == []  # overcast
@@ -122,7 +122,7 @@ async def test_cool_rooms_are_not_shaded(hass, make_manager, cover_calls):
     cover_state(hass, 100)
     sun(hass, 40, 180)
     manager = await manager_with(hass, make_manager, cover={"shade_temp": 24})
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     with patch.object(manager.covers, "area", return_value="room"), patch.object(manager, "area_temperature", return_value=21.0):
         await manager.covers.async_evaluate(t0)
         await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
@@ -137,7 +137,7 @@ async def test_shutter_goes_back_when_the_sun_has_moved_on(hass, make_manager, c
     cover_state(hass, 80)
     sun(hass, 40, 180)
     manager = await manager_with(hass, make_manager)
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
     assert hass.states.get(COVER).attributes["current_position"] == 30
@@ -153,7 +153,7 @@ async def test_manual_move_pauses_the_automation(hass, make_manager, cover_calls
     cover_state(hass, 100)
     sun(hass, 40, 180)
     manager = await manager_with(hass, make_manager)
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
     cover_state(hass, 90)  # somebody opens it again
@@ -175,7 +175,7 @@ async def test_nothing_moves_while_a_window_is_open(hass, make_manager, cover_ca
     sun(hass, 40, 180)
     hass.states.async_set(WINDOW, "on")
     manager = await manager_with(hass, make_manager, cover={"contacts": [WINDOW]})
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=30))
     assert cover_calls == []
@@ -185,7 +185,7 @@ async def test_shutter_without_position_support_is_closed_and_opened(hass, make_
     cover_state(hass, 100, features=3)  # open/close only
     sun(hass, 40, 180)
     manager = await manager_with(hass, make_manager, cover={"shade_position": 0})
-    t0 = dt_util.utcnow()
+    t0 = at(MON, 11, 0)
     await manager.covers.async_evaluate(t0)
     await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
     assert cover_calls == [("close_cover", {"entity_id": COVER})]
