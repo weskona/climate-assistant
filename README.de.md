@@ -21,6 +21,14 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 
+## Bereiche und Fensterkontakte
+Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle
+Binärsensoren der Klassen `window`, `door`, `opening` und `garage_door` dieses Bereichs für jedes Thermostat darin:
+Öffnet eines von drei Fenstern im Wohnzimmer, gehen beide Heizkörperthermostate im Wohnzimmer aus, und sie gehen erst wieder
+an, wenn alle drei geschlossen sind. Unter Einstellungen → Geräte lässt sich das global oder pro Gerät abschalten, und
+einzelne Kontakte können weiterhin je Gerät ergänzt werden. Das Panel gruppiert nach Etage und Bereich und zeigt die
+Kontakte jedes Raums mit ihrem Zustand.
+
 ## Etagen
 Die Zuordnung kommt aus Home Assistant: Einstellungen → Bereiche, Zonen & Beschriftungen. Lege dort Etagen an und
 ordne die Bereiche (Räume) zu; Geräte nehmen den Bereich der Entität oder ihres Geräts. Geräte ohne Etage erscheinen

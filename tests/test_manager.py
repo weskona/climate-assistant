@@ -348,3 +348,97 @@ async def test_own_storage_wins_over_legacy_storage(hass, make_manager):
     manager = await make_manager({}, stored={"devices": {TRV: {"target": 20.0, "mode": "heat"}}, "applied": {}})
     assert manager.snapshot()["devices"][0]["target"] == 20.0
     assert "migrated" not in [e["kind"] for e in manager.log]
+
+
+# ---------------------------------------------------------------- areas
+def _living_room(hass):
+    """Living room with two TRVs and three windows, plus a window in another room."""
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+
+    ent_reg, areas = er.async_get(hass), ar.async_get(hass)
+    living, bath = areas.async_create("Wohnzimmer"), areas.async_create("Bad")
+
+    def register(domain, uid, name, area, device_class=None):
+        entry = ent_reg.async_get_or_create(domain, "test", uid, suggested_object_id=name, original_device_class=device_class)
+        ent_reg.async_update_entity(entry.entity_id, area_id=area.id)
+        return entry.entity_id
+
+    trvs = [register("climate", f"t{i}", f"trv{i}", living) for i in (1, 2)]
+    windows = [register("binary_sensor", f"w{i}", f"fenster{i}", living, "window") for i in (1, 2, 3)]
+    other = register("binary_sensor", "wb", "bad_fenster", bath, "window")
+    for trv in trvs:
+        trv_state(hass, "heat", target=21, entity_id=trv)
+    for window in [*windows, other]:
+        hass.states.async_set(window, "off")
+    return trvs, windows, other, living
+
+
+def _no_delay(*trvs, **extra):
+    return {"entities": list(trvs), "devices": {t: {"window_open_delay": 0, "window_close_delay": 0, **extra} for t in trvs}}
+
+
+async def test_any_window_in_area_switches_all_trvs_in_area_off_and_back_on(hass, make_manager):
+    trvs, windows, _other, _area = _living_room(hass)
+    await make_manager(_no_delay(*trvs))
+    hass.states.async_set(windows[0], "on")
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["off", "off"]
+    hass.states.async_set(windows[1], "on")  # a second window opens
+    await hass.async_block_till_done()
+    hass.states.async_set(windows[0], "off")  # first one closes, second still open
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["off", "off"]
+    hass.states.async_set(windows[1], "off")  # all closed
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["heat", "heat"]
+    assert [hass.states.get(t).attributes["temperature"] for t in trvs] == [21.0, 21.0]
+
+
+async def test_window_in_other_area_has_no_effect(hass, make_manager):
+    trvs, _windows, other, _area = _living_room(hass)
+    await make_manager(_no_delay(*trvs))
+    hass.states.async_set(other, "on")
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["heat", "heat"]
+
+
+async def test_device_can_opt_out_of_area_contacts(hass, make_manager):
+    trvs, windows, _other, _area = _living_room(hass)
+    options = _no_delay(*trvs)
+    options["devices"][trvs[1]]["use_area_windows"] = False
+    await make_manager(options)
+    hass.states.async_set(windows[0], "on")
+    await hass.async_block_till_done()
+    assert hass.states.get(trvs[0]).state == "off"
+    assert hass.states.get(trvs[1]).state == "heat"
+
+
+async def test_area_contacts_can_be_switched_off_globally(hass, make_manager):
+    trvs, windows, _other, _area = _living_room(hass)
+    await make_manager({**_no_delay(*trvs), "area_windows": False})
+    hass.states.async_set(windows[0], "on")
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["heat", "heat"]
+
+
+async def test_open_window_at_startup_pauses_every_trv_in_the_area(hass, make_manager):
+    trvs, windows, _other, _area = _living_room(hass)
+    hass.states.async_set(windows[2], "on")
+    manager = await make_manager(_no_delay(*trvs))
+    assert [hass.states.get(t).state for t in trvs] == ["off", "off"]
+    assert all(d["paused"] for d in manager.snapshot()["devices"])
+    assert set(manager.snapshot()["devices"][0]["area_contacts"]) == set(windows)
+
+
+async def test_moving_a_window_into_the_area_is_picked_up(hass, make_manager):
+    from homeassistant.helpers import entity_registry as er
+
+    trvs, _windows, other, area = _living_room(hass)
+    await make_manager(_no_delay(*trvs))
+    hass.states.async_set(other, "on")  # open, but in the bathroom
+    await hass.async_block_till_done()
+    assert hass.states.get(trvs[0]).state == "heat"
+    er.async_get(hass).async_update_entity(other, area_id=area.id)  # now it belongs to the living room
+    await hass.async_block_till_done()
+    assert [hass.states.get(t).state for t in trvs] == ["off", "off"]

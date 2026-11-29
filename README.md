@@ -10,8 +10,9 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 - **Heating schedules:** weekly time windows; target temperature inside, setback temperature outside,
   optional preheating
 - **Vacation mode:** hold every device at its setback temperature
-- **Window contacts:** one or more contacts per thermostat; an open window switches it off,
-  closing restores the previous state (with configurable delays)
+- **Window contacts:** one or more contacts per thermostat, plus the window and door sensors of its Home Assistant
+  area: if any window in a room opens, all thermostats in that room switch off and come back when every window is
+  closed (with configurable delays)
 - **Restart-safe:** window contacts are checked after every Home Assistant restart
 - **External temperature sensor:** regulate on a room sensor instead of the thermostat's own thermometer
 - **Floors and filters:** devices are grouped by floor (from Home Assistant's floors and areas); filter by
@@ -43,6 +44,14 @@ what that requires:
   overridden per device.
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
+
+## Areas and window contacts
+Put your thermostats and your window/door sensors in the same Home Assistant area (Settings → Areas, labels &
+zones). Climate Assistant then uses every `window`, `door`, `opening` and `garage_door` binary sensor of that area for
+every thermostat in it: if one of the three windows in the living room opens, both radiator thermostats of the living
+room switch off, and they switch back on only when all three are closed again. Under Settings → Devices you can turn this
+off globally or per device, and you can still add contacts to a single thermostat. The panel groups devices by floor and
+area and shows each room's contacts and their state.
 
 ## Floors
 Floors come from Home Assistant: Settings → Areas, labels & zones. Create floors there and assign your areas

@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_AREA_WINDOWS,
     CONF_DEVICES,
     CONF_ENTITIES,
     CONF_PLAN,
@@ -18,6 +19,7 @@ from .const import (
     CONF_SCHEDULES,
     DEFAULT_PLAN,
     DEFAULT_PROFILES,
+    DEV_AREA_WINDOWS,
     DEV_CLOSE_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
@@ -64,6 +66,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "entities": options.get(CONF_ENTITIES, []),
         "profiles": manager.profiles(),
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
+        "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
     }
@@ -81,6 +84,7 @@ def ws_get_config(hass: HomeAssistant, connection, msg) -> None:
                 "entities": [],
                 "profiles": DEFAULT_PROFILES,
                 "plan": DEFAULT_PLAN,
+                "area_windows": True,
                 "devices": {},
                 "schedules": [],
             },
@@ -125,6 +129,7 @@ _DEVICE = vol.Schema(
     {
         vol.Optional(DEV_WINDOW_SENSORS, default=list): [_domain_id("binary_sensor")],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_AREA_WINDOWS): cv.boolean,
         vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional(DEV_CLOSE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
@@ -174,6 +179,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Required("entities"): [_climate_id],
         vol.Required("profiles"): vol.Schema({vol.In(PROFILES): _TEMP}),
         vol.Optional("plan"): _PLAN,
+        vol.Optional("area_windows"): cv.boolean,
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
     }
@@ -190,6 +196,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
     entities = list(dict.fromkeys(msg["entities"]))
     options[CONF_ENTITIES] = entities
     options[CONF_PROFILES] = {**DEFAULT_PROFILES, **msg["profiles"]}
+    if "area_windows" in msg:
+        options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "plan" in msg:
         options[CONF_PLAN] = _clean(msg["plan"])
     if "devices" in msg:

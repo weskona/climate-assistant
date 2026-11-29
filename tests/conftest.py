@@ -33,9 +33,9 @@ WINDOW = "binary_sensor.window"
 EXT = "sensor.room_temp"
 
 
-def trv_state(hass, state="heat", cur=20.0, target=21.0, modes=("off", "heat", "auto")):
+def trv_state(hass, state="heat", cur=20.0, target=21.0, modes=("off", "heat", "auto"), entity_id=TRV):
     hass.states.async_set(
-        TRV,
+        entity_id,
         state,
         {
             "hvac_modes": list(modes),
@@ -50,19 +50,28 @@ def trv_state(hass, state="heat", cur=20.0, target=21.0, modes=("off", "heat", "
 
 @pytest.fixture
 async def hass(tmp_path):
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
     hass = HomeAssistant(str(tmp_path))
     hass.set_state(CoreState.running)
+    await er.async_load(hass)
+    await dr.async_load(hass)
+    await ar.async_load(hass)
     calls: list[tuple[str, dict]] = []
 
     async def set_temperature(call):
         calls.append(("set_temperature", dict(call.data)))
-        cur = hass.states.get(TRV)
-        hass.states.async_set(TRV, cur.state, {**cur.attributes, "temperature": call.data["temperature"]})
+        entity_id = call.data["entity_id"]
+        cur = hass.states.get(entity_id)
+        hass.states.async_set(entity_id, cur.state, {**cur.attributes, "temperature": call.data["temperature"]})
 
     async def set_hvac_mode(call):
         calls.append(("set_hvac_mode", dict(call.data)))
-        cur = hass.states.get(TRV)
-        hass.states.async_set(TRV, call.data["hvac_mode"], dict(cur.attributes))
+        entity_id = call.data["entity_id"]
+        cur = hass.states.get(entity_id)
+        hass.states.async_set(entity_id, call.data["hvac_mode"], dict(cur.attributes))
 
     hass.services.async_register("climate", "set_temperature", set_temperature)
     hass.services.async_register("climate", "set_hvac_mode", set_hvac_mode)

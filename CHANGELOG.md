@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   active/inactive, unavailable) and a text search. The floor, area and status filter is remembered in the browser.
 - Bulk actions (profiles, all off, all heat) apply to the filtered devices while a filter is active; the label
   shows how many. Vacation mode stays global.
+- Window and door contacts per area: the `window`, `door`, `opening` and `garage_door` binary sensors that
+  are in the same Home Assistant area as a thermostat (their own area, otherwise the area of their device)
+  are used automatically. If any of them opens, **all** thermostats in that area are paused; they resume
+  only when every contact in the area is closed again. The same delays, window-open temperature and
+  restart check as for explicit contacts apply. It can be switched off globally and per device, contacts
+  can still be added per device, and moving a contact into or out of an area takes effect immediately.
+- Within a floor the panel groups the devices by area (room) and shows the area's contacts with their state
+  (open/closed) in the room header.
 - The settings group the device list by floor and show the room; schedules get a quick-select chip per floor;
   the log's device filter is grouped by floor.
 
