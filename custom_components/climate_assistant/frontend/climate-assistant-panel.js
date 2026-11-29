@@ -1490,11 +1490,18 @@ class ClimateAssistantPanel extends HTMLElement {
       if (span >= 360) top += `<circle class="sun" cx="${cx}" cy="${cy}" r="${r}"/>`;
       else if (span > 0) top += `<path class="sun" d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${x1} ${y1}Z"/>`;
       const [wx0, wy0] = pt(azimuth - 9, r + 1), [wx1, wy1] = pt(azimuth + 9, r + 1), [tx, ty] = pt(azimuth, r - 4);
-      // the compass values of the two edges of the fan, just outside it
+      // the compass values of the two edges of the fan: beside each edge, the text running away from the fan
       if (span < 360) {
         const norm = (a) => Math.round(((a % 360) + 360) % 360);
-        const [lx, ly] = pt(a0 - 11, r - 11), [rx, ry] = pt(a1 + 11, r - 11);
-        top += `<text class="edge" x="${lx}" y="${(Number(ly) + 3).toFixed(1)}" text-anchor="middle">L ${norm(a0)}°</text><text class="edge" x="${rx}" y="${(Number(ry) + 3).toFixed(1)}" text-anchor="middle">R ${norm(a1)}°</text>`;
+        const label = (angle, away, text) => {
+          // away = the direction along the rim that leads out of the fan (counterclockwise for the left edge, clockwise for the right one)
+          const dx = away * Math.cos(rad(angle)), dy = away * Math.sin(rad(angle));
+          const [px, py] = pt(angle, r - 14);
+          // the text runs away from the fan; if it would run mostly up or down, it runs towards the middle of the compass instead
+          const anchor = Math.abs(dx) > 0.5 ? (dx > 0 ? "start" : "end") : (Number(px) < cx ? "start" : "end");
+          return `<text class="edge" x="${(Number(px) + dx * 7).toFixed(1)}" y="${(Number(py) + dy * 7 + 3).toFixed(1)}" text-anchor="${anchor}">${text}</text>`;
+        };
+        top += label(a0, -1, `L ${norm(a0)}°`) + label(a1, 1, `R ${norm(a1)}°`);
       }
       top += `<line class="dir" x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}"/><path class="win" d="M${wx0} ${wy0}A${r + 1} ${r + 1} 0 0 1 ${wx1} ${wy1}"/>
         <circle class="house" cx="${cx}" cy="${cy}" r="5"/>`;
