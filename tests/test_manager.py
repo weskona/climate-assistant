@@ -921,3 +921,16 @@ async def test_sensor_platform_adds_rooms_that_appear_later(hass, make_manager):
     manager._notify()  # a second change does not add the room twice
     assert len(added) == 2
     assert len(unloads) == 1
+
+
+async def test_snapshot_reports_the_window_temperature_while_paused(hass, make_manager):
+    trv_state(hass, "heat", target=22)
+    hass.states.async_set(WINDOW, "off")
+    options = {**_plan(), "entities": [TRV], "devices": {TRV: {"window_sensors": [WINDOW], "window_open_delay": 0, "window_close_delay": 0}}}
+    options["plan"]["window"] = 7
+    manager = await make_manager(options)
+    assert manager.snapshot()["devices"][0]["window_target"] is None  # window closed
+    hass.states.async_set(WINDOW, "on")
+    await hass.async_block_till_done()
+    device = manager.snapshot()["devices"][0]
+    assert device["paused"] is True and device["window_target"] == 7.0 and device["target"] == 21.0  # the wish stays
