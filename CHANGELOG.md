@@ -39,9 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Sunset position:** at sunset a shutter moves to its own position (e.g. 80 % closed at sunset, fully closed at the
     daily closing time), globally or per shutter. It only ever closes further, never opens, is skipped if the closing
     time has passed already, and follows the same window rules as the daily closing.
-  - **Percentages as you think of them:** positions can be entered and shown as "percent closed" (default, 100 % =
-    fully closed) or as "percent open" like Home Assistant (setting "Percentages" in the shutter settings). Stored
-    values and the shutters themselves always use Home Assistant's scale.
+  - Positions use Home Assistant's scale by default (0 % = closed, 100 % = fully open). If you prefer "percent
+    closed", switch the setting "Percentages" in the shutter settings: entering and display change, the stored values
+    and the shutters themselves always use Home Assistant's scale.
 
 ## [0.13.1] - 2026-11-29
 

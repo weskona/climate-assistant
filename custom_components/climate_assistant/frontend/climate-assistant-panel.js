@@ -1251,10 +1251,10 @@ class ClimateAssistantPanel extends HTMLElement {
     </div>`;
   }
 
-  /** Percentages are shown as "percent closed" (default) or "percent open" (Home Assistant); stored values are always HA's (100 = open). */
+  /** Percentages are shown as "percent open" like Home Assistant (default, 0 = closed) or as "percent closed"; stored values are always HA's (100 = open). */
   _scale() {
     const cs = ((this._view === "settings" && this._draft ? this._draft : this._config) || {}).cover_settings || {};
-    return cs.position_scale === "open" ? "open" : "closed";
+    return cs.position_scale === "closed" ? "closed" : "open";
   }
 
   _posDisplay(v) { return typeof v === "number" ? (this._scale() === "closed" ? 100 - v : v) : v; }
@@ -1322,8 +1322,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
     return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvScale")}</h4>
       <select data-bind="cover_settings/position_scale" data-rerender="1">
-        <option value="closed" ${this._scale() === "closed" ? "selected" : ""}>${this.t("cvScaleClosed")}</option>
-        <option value="open" ${this._scale() === "open" ? "selected" : ""}>${this.t("cvScaleOpen")}</option></select></div>
+        <option value="open" ${this._scale() === "open" ? "selected" : ""}>${this.t("cvScaleOpen")}</option>
+        <option value="closed" ${this._scale() === "closed" ? "selected" : ""}>${this.t("cvScaleClosed")}</option></select></div>
       <div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
       <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
       <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
@@ -1442,7 +1442,7 @@ class ClimateAssistantPanel extends HTMLElement {
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
           open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
           open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
-          sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale || "" },
+          sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale === "closed" ? "closed" : "" },
       });
       this._view = "main";
       this._render();
