@@ -1,23 +1,44 @@
 /* Heat Assistant panel – vanilla web component, no build step. */
+
 // English is the default and fallback; German is used when Home Assistant is set to German.
 const I18N = {
   de: {
-    settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profil-Temperaturen", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     title: "Heat Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
-    empty: "Keine Geräte ausgewählt. Wähle sie unter Einstellungen → Geräte & Dienste → Heat Assistant → Konfigurieren.",
+    empty: "Keine Geräte ausgewählt. Öffne die Einstellungen (Zahnrad), um Geräte hinzuzufügen.",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
+    schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
+    windowOpen: "Fenster offen – pausiert", windowPaused: "pausiert", extSensor: "Sensor",
+    deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
+    tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
+    closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
+    devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
+    profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Heizplan", name: "Name", enabled: "Aktiv",
+    addEntry: "Zeitpunkt hinzufügen", remove: "Entfernen", scheduleDevices: "Geräte", temperature: "Temperatur",
+    profile: "Profil", kindOff: "Aus", scheduleHint: "Jeder Zeitpunkt gilt, bis der nächste erreicht wird. Manuelle Änderungen bleiben bis zum nächsten Zeitpunkt bestehen.",
+    days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
   },
   en: {
-    settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profile temperatures", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     title: "Heat Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",
-    empty: "No devices selected. Choose them under Settings → Devices & services → Heat Assistant → Configure.",
+    empty: "No devices selected. Open the settings (gear) to add devices.",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
+    settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
+    schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
+    windowOpen: "Window open – paused", windowPaused: "paused", extSensor: "Sensor",
+    deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
+    tempSensor: "External temperature sensor", none: "None", openDelay: "Delay window open (s)",
+    closeDelay: "Delay window closed (s)", selectDevices: "Controlled devices",
+    devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
+    profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
+    addEntry: "Add time slot", remove: "Remove", scheduleDevices: "Devices", temperature: "Temperature",
+    profile: "Profile", kindOff: "Off", scheduleHint: "Each time slot stays in effect until the next one. Manual changes are kept until the next slot.",
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], noSchedules: "No schedules yet.",
   },
 };
 
@@ -37,19 +58,11 @@ const I18N = {
   document.head.appendChild(st);
 })();
 
-class HeatAssistantPanel extends HTMLElement {
-  constructor() {
-    super();
-    this._hass = null;
-    this._config = null;
-    this._loading = false;
-    this._root = this.attachShadow({ mode: "open" });
-    this._root.innerHTML = `
-      <style>
+const CSS = `
         :host { --bg:#0b0d12; --panel:#14171e; --text:#f3f5f9; --muted:#8b91a1; --dim:#5d6373;
                 --line:rgba(255,255,255,.065); --tile:rgba(255,255,255,.032); --tileb:rgba(255,255,255,.07);
                 --heat:#fb923c; --cool:#38bdf8; --green:#34d399; --red:#f87171;
-                display:block; min-height:100vh; background:var(--bg); color:var(--text);
+                display:block; min-height:100vh; color-scheme:dark; background:var(--bg); color:var(--text);
                 font-family:'Outfit','Plus Jakarta Sans','Segoe UI',system-ui,sans-serif; }
         * { box-sizing:border-box; }
         header { display:flex; align-items:center; gap:12px; padding:14px 22px; position:sticky; top:0; z-index:2;
@@ -113,11 +126,50 @@ class HeatAssistantPanel extends HTMLElement {
         .settings .err { color:var(--red); margin-top:10px; }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
         @media (max-width:600px) { main { padding:14px; } .card { border-radius:24px; padding:16px; } .cur { font-size:46px; } }
-      </style>
+
+        .tabs { display:flex; gap:6px; margin-bottom:16px; }
+        .settings .sub { color:var(--muted); font-size:13px; margin:-4px 0 10px; }
+        .dev, .sch { border:1px solid var(--tileb); border-radius:18px; padding:14px; margin-bottom:12px; background:var(--tile); }
+        .dev h3, .sch h3 { margin:0 0 10px; font-size:15px; font-weight:600; }
+        .dev .fld { margin:10px 0; }
+        .dev .lbl, .sch .lbl { display:block; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+        .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+        .tag { display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 12px; border-radius:12px; font-size:13px;
+               background:rgba(52,211,153,.1); border:1px solid rgba(52,211,153,.3); }
+        .tag button { background:none; border:0; color:inherit; cursor:pointer; font-size:16px; padding:0 4px; }
+        .settings select { margin:0; width:100%; }
+        .row2 { display:flex; gap:12px; flex-wrap:wrap; }
+        .row2 > div { flex:1; min-width:120px; }
+        .row2 input { width:100%; }
+        .entry { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line); }
+        .entry .days { display:flex; gap:4px; }
+        .entry .days button { width:34px; padding:6px 0; justify-content:center; }
+        .entry input[type=time] { width:120px; color-scheme:dark; }
+        .entry input[type=number] { width:90px; }
+        .entry select { width:auto; min-width:130px; }
+        .entry .x { margin-left:auto; }
+        .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
+        .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
+        .settings { max-width:820px; }
+`;
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+class HeatAssistantPanel extends HTMLElement {
+  constructor() {
+    super();
+    this._hass = null;
+    this._config = null;
+    this._managed = {};
+    this._view = "main"; // "main" | "settings"
+    this._tab = "devices";
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `
+      <style>${CSS}</style>
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1></h1>
-        <button class="menu gear" title="" hidden>⚙</button>
+        <button class="gear" hidden>⚙</button>
       </header>
       <main><div class="bar"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
@@ -125,143 +177,40 @@ class HeatAssistantPanel extends HTMLElement {
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
+    this._root.addEventListener("input", (e) => this._onInput(e));
   }
 
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
     this._lang = (hass.language || "en").startsWith("de") ? "de" : "en";
-    if (first) this._loadConfig();
+    if (first) this._init();
     this._render();
   }
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
+  disconnectedCallback() { if (this._unsub) { this._unsub(); this._unsub = null; } }
 
-  t(k) { return (I18N[this._lang] || {})[k] || I18N.en[k] || k; }
+  t(k) { const v = (I18N[this._lang] || {})[k]; return v !== undefined ? v : (I18N.en[k] ?? k); }
+
+  async _init() {
+    await this._loadConfig();
+    try {
+      this._unsub = await this._hass.connection.subscribeMessage((snap) => {
+        this._managed = Object.fromEntries(snap.map((s) => [s.entity_id, s]));
+        this._render();
+      }, { type: "heat_assistant/subscribe_state" });
+    } catch (e) { /* panel still works from plain states */ }
+  }
 
   async _loadConfig() {
     try {
       this._config = await this._hass.callWS({ type: "heat_assistant/get_config" });
     } catch (e) {
-      this._config = { entities: [], profiles: {} };
+      this._config = { entities: [], profiles: {}, devices: {}, schedules: [] };
     }
     this._render();
-  }
-
-  _entities() {
-    if (!this._config) return [];
-    return this._config.entities
-      .map((id) => this._hass.states[id])
-      .filter(Boolean)
-      .sort((a, b) => (a.attributes.friendly_name || a.entity_id)
-        .localeCompare(b.attributes.friendly_name || b.entity_id));
-  }
-
-  _render() {
-    if (!this._hass || !this._config) return;
-    if (this._editing) return;
-    this._root.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
-    this._root.querySelector(".gear").title = this.t("settings");
-    // Don't clobber an open <select> while the user is interacting with it.
-    if (this._root.activeElement && this._root.activeElement.tagName === "SELECT") return;
-    const R = this._root;
-    R.querySelector("h1").textContent = this.t("title");
-    const list = this._entities();
-    const profiles = this._config.profiles || {};
-
-    const temps = list.map((s) => s.attributes.current_temperature).filter((v) => typeof v === "number");
-    const avg = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : "–";
-    const heating = list.filter((s) => s.attributes.hvac_action === "heating").length;
-    const unit = this._hass.config.unit_system.temperature;
-
-    R.querySelector(".bar").innerHTML = list.length ? `
-      <span class="label">${this.t("all")}:</span>
-      ${["comfort", "eco", "away"].map((p) =>
-        `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
-      <button class="chip" data-allmode="off">${this.t("off")}</button>
-      <button class="chip" data-allmode="heat">${this.t("heat")}</button>
-      <span class="summary">${this.t("avgNote")}: ${avg}${unit} · ${heating} ${this.t("active")}</span>` : "";
-
-    const grid = R.querySelector(".grid");
-    if (!list.length) {
-      grid.innerHTML = `<div class="empty">${this.t("empty")}</div>`;
-      return;
-    }
-    grid.innerHTML = list.map((s) => this._card(s, unit)).join("");
-  }
-
-  _card(s, unit) {
-    const a = s.attributes;
-    const unavailable = s.state === "unavailable" || s.state === "unknown";
-    const step = a.target_temp_step || (unit === "°F" ? 1 : 0.5);
-    const target = a.temperature;
-    const modes = a.hvac_modes || [];
-    const action = a.hvac_action;
-    const presets = a.preset_modes || [];
-    const id = s.entity_id;
-    const name = a.friendly_name || id;
-    const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
-    const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
-    const cardCls = unavailable ? "unavailable" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
-    return `
-      <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <h2 data-more="${id}" title="${name}">${name}</h2>
-        <div class="top">
-          <div>
-            <div class="curl">${this.t("current")}</div>
-            <div class="cur">${num(a.current_temperature)}<small>${unit}</small></div>
-          </div>
-          ${unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
-            : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : ""}
-        </div>
-        <div class="setpoint">
-          <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
-          <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
-          <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
-        </div>
-        <div class="modes">
-          ${modes.map((m) => `<button class="chip ${m === "cool" ? "cool" : ""} ${s.state === m ? "on" : ""}" data-mode="${m}"
-            ${unavailable ? "disabled" : ""}>${this.t(m)}</button>`).join("")}
-        </div>
-        ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
-          ${presets.map((p) => `<option value="${p}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${p}</option>`).join("")}
-        </select>` : ""}
-      </div>`;
-  }
-
-  _openSettings() {
-    this._editing = true;
-    const R = this._root;
-    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("climate."))
-      .sort((a, b) => this._name(a).localeCompare(this._name(b)));
-    // keep configured entities that currently have no state, too
-    for (const id of this._config.entities) if (!all.includes(id)) all.push(id);
-    const sel = new Set(this._config.entities);
-    const p = this._config.profiles || {};
-    R.querySelector(".bar").innerHTML = "";
-    R.querySelector(".grid").innerHTML = `
-      <div class="settings" style="grid-column:1/-1;width:100%">
-        <h2>${this.t("devices")}</h2>
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <input type="text" class="flt" placeholder="${this.t("filter")}" style="flex:1">
-          <button class="chip" data-selall="1">${this.t("selAll")}</button>
-          <button class="chip" data-selall="0">${this.t("selNone")}</button>
-        </div>
-        <div class="list">${all.map((id) => `<label class="row" data-name="${(this._name(id) + " " + id).toLowerCase()}">
-          <input type="checkbox" value="${id}" ${sel.has(id) ? "checked" : ""}>
-          <span>${this._name(id)} <small style="color:var(--secondary-text-color)">${id}</small></span></label>`).join("")}</div>
-        <h2>${this.t("profiles")}</h2>
-        ${["comfort", "eco", "away"].map((k) => `<div class="profrow"><span>${this.t(k)}</span>
-          <input type="number" min="5" max="35" step="0.5" data-prof="${k}" value="${p[k] ?? ""}"> ${this._hass.config.unit_system.temperature}</div>`).join("")}
-        <div class="err" hidden>${this.t("saveError")}</div>
-        <div class="actions"><button class="chip" data-act="cancel">${this.t("cancel")}</button>
-          <button class="chip save" data-act="save">${this.t("save")}</button></div>
-      </div>`;
-    R.querySelector(".flt").addEventListener("input", (ev) => {
-      const q = ev.target.value.toLowerCase();
-      R.querySelectorAll(".list label").forEach((l) => (l.hidden = !l.dataset.name.includes(q)));
-    });
   }
 
   _name(id) {
@@ -269,31 +218,298 @@ class HeatAssistantPanel extends HTMLElement {
     return (s && s.attributes.friendly_name) || id;
   }
 
-  async _saveSettings() {
+  _entities() {
+    if (!this._config) return [];
+    return this._config.entities.map((id) => this._hass.states[id]).filter(Boolean)
+      .sort((a, b) => this._name(a.entity_id).localeCompare(this._name(b.entity_id)));
+  }
+
+  // ------------------------------------------------------------------ main view
+  _render() {
+    if (!this._hass || !this._config) return;
     const R = this._root;
-    const entities = [...R.querySelectorAll(".list input:checked")].map((i) => i.value);
-    const profiles = {};
-    R.querySelectorAll("input[data-prof]").forEach((i) => { if (i.value !== "") profiles[i.dataset.prof] = parseFloat(i.value); });
+    R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
+    R.querySelector(".gear").title = this.t("settings");
+    R.querySelector("h1").textContent = this.t("title");
+    if (this._view === "settings") return; // settings re-render themselves on demand
+    // Don't clobber an open <select> while the user is interacting with it.
+    if (R.activeElement && R.activeElement.tagName === "SELECT") return;
+    const list = this._entities();
+    const profiles = this._config.profiles || {};
+    const unit = this._hass.config.unit_system.temperature;
+    const cur = list.map((s) => (this._managed[s.entity_id] || {}).current ?? s.attributes.current_temperature)
+      .filter((v) => typeof v === "number");
+    const avg = cur.length ? (cur.reduce((a, b) => a + b, 0) / cur.length).toFixed(1) : "–";
+    const heating = list.filter((s) => s.attributes.hvac_action === "heating").length;
+    R.querySelector(".bar").innerHTML = list.length ? `
+      <span class="label">${this.t("all")}:</span>
+      ${["comfort", "eco", "away"].map((p) =>
+        `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
+      <button class="chip" data-allmode="off">${this.t("off")}</button>
+      <button class="chip" data-allmode="heat">${this.t("heat")}</button>
+      <span class="summary">${this.t("avgNote")}: ${avg}${unit} · ${heating} ${this.t("active")}</span>` : "";
+    const grid = R.querySelector(".grid");
+    grid.innerHTML = list.length ? list.map((s) => this._card(s, unit)).join("")
+      : `<div class="empty">${this.t("empty")}</div>`;
+  }
+
+  _card(s, unit) {
+    const a = s.attributes;
+    const m = this._managed[s.entity_id] || {};
+    const unavailable = s.state === "unavailable" || s.state === "unknown";
+    const step = a.target_temp_step || (unit === "°F" ? 1 : 0.5);
+    const target = m.target ?? a.temperature;
+    const mode = m.mode ?? s.state;
+    const modes = a.hvac_modes || [];
+    const action = a.hvac_action;
+    const presets = a.preset_modes || [];
+    const id = s.entity_id;
+    const current = m.current ?? a.current_temperature;
+    const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
+    const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
+    const cardCls = unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
+    const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
+      : m.paused ? `<span class="badge warn">${this.t(m.window_open ? "windowOpen" : "windowPaused")}</span>`
+      : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
+    return `
+      <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
+        <h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+        <div class="top">
+          <div><div class="curl">${this.t("current")}</div>
+            <div class="cur">${num(current)}<small>${unit}</small></div></div>
+          ${badge}
+        </div>
+        <div class="setpoint">
+          <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
+          <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
+          <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
+        </div>
+        <div class="modes">
+          ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
+            ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
+        </div>
+        ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
+          ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
+        </select>` : ""}
+        ${m.ext_temp != null ? `<div class="info"><span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span></div>` : ""}
+      </div>`;
+  }
+
+  // ---------------------------------------------------------------- settings
+  _openSettings() {
+    this._view = "settings";
+    this._draft = clone(this._config);
+    this._draft.devices = this._draft.devices || {};
+    this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
+      ...sc, entries: (sc.entries || []).map((e) => ({ ...e, kind: e.mode === "off" ? "off" : e.profile ? "profile" : "temperature" })),
+    }));
+    this._error = "";
+    this._renderSettings();
+  }
+
+  _climateIds() {
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("climate."));
+    for (const id of this._draft.entities) if (!all.includes(id)) all.push(id);
+    return all.sort((a, b) => this._name(a).localeCompare(this._name(b)));
+  }
+
+  _renderSettings() {
+    const R = this._root;
+    const scroll = window.scrollY;
+    const tabs = ["devices", "schedules", "profiles"];
+    R.querySelector(".bar").innerHTML = `<div class="tabs">${tabs.map((k) =>
+      `<button class="chip ${this._tab === k ? "on" : ""}" data-tab="${k}">${this.t(k)}</button>`).join("")}</div>`;
+    const body = { devices: () => this._devicesTab(), schedules: () => this._schedulesTab(), profiles: () => this._profilesTab() }[this._tab]();
+    R.querySelector(".grid").innerHTML = `
+      <div class="settings" style="grid-column:1/-1;width:100%">
+        ${body}
+        <div class="err" ${this._error ? "" : "hidden"}>${esc(this._error)}</div>
+        <div class="actions"><button class="chip" data-act="cancel">${this.t("cancel")}</button>
+          <button class="chip save" data-act="save">${this.t("save")}</button></div>
+      </div>`;
+    window.scrollTo(0, scroll);
+  }
+
+  _devicesTab() {
+    const d = this._draft;
+    const ids = this._climateIds();
+    const binary = Object.keys(this._hass.states).filter((id) => id.startsWith("binary_sensor."));
+    const isContact = (id) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[id].attributes.device_class);
+    const temps = Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.")
+      && this._hass.states[id].attributes.device_class === "temperature");
+    const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
+    const opt = (id) => `<option value="${esc(id)}">${esc(this._name(id))} (${esc(id)})</option>`;
+    const blocks = d.entities.filter((id) => ids.includes(id)).map((id) => {
+      const cfg = d.devices[id] || {};
+      const sensors = cfg.window_sensors || [];
+      const contacts = binary.filter((b) => !sensors.includes(b));
+      return `<div class="dev"><h3>${esc(this._name(id))} <small style="color:var(--dim)">${esc(id)}</small></h3>
+        <div class="fld"><span class="lbl">${this.t("windowContacts")}</span>
+          <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}
+            <button data-rm-contact="${esc(id)}" data-val="${esc(s)}">×</button></span>`).join("")}</div>
+          <select data-add-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
+            ${contacts.filter(isContact).sort(sortName).map(opt).join("")}
+            <optgroup label="…">${contacts.filter((b) => !isContact(b)).sort(sortName).map(opt).join("")}</optgroup></select></div>
+        <div class="fld"><span class="lbl">${this.t("tempSensor")}</span>
+          <select data-bind="devices/${esc(id)}/temp_sensor"><option value="">${this.t("none")}</option>
+            ${temps.sort(sortName).map((t) => `<option value="${esc(t)}" ${cfg.temp_sensor === t ? "selected" : ""}>${esc(this._name(t))} (${esc(t)})</option>`).join("")}</select></div>
+        <div class="row2 fld">
+          <div><span class="lbl">${this.t("openDelay")}</span>
+            <input type="number" min="0" max="3600" data-type="int" data-bind="devices/${esc(id)}/window_open_delay" value="${cfg.window_open_delay ?? 30}"></div>
+          <div><span class="lbl">${this.t("closeDelay")}</span>
+            <input type="number" min="0" max="3600" data-type="int" data-bind="devices/${esc(id)}/window_close_delay" value="${cfg.window_close_delay ?? 60}"></div>
+        </div></div>`;
+    }).join("");
+    return `<h2>${this.t("selectDevices")}</h2>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input type="text" class="flt" placeholder="${this.t("filter")}" style="flex:1">
+        <button class="chip" data-selall="1">${this.t("selAll")}</button>
+        <button class="chip" data-selall="0">${this.t("selNone")}</button></div>
+      <div class="list">${ids.map((id) => `<label class="row" data-name="${esc((this._name(id) + " " + id).toLowerCase())}">
+        <input type="checkbox" data-arr="entities" data-val="${esc(id)}" ${d.entities.includes(id) ? "checked" : ""}>
+        <span>${esc(this._name(id))} <small style="color:var(--secondary-text-color,var(--muted))">${esc(id)}</small></span></label>`).join("")}</div>
+      <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")}</div>${blocks}`;
+  }
+
+  _profilesTab() {
+    const p = this._draft.profiles || {};
+    const unit = this._hass.config.unit_system.temperature;
+    return `<h2>${this.t("profileTemps")}</h2>` + ["comfort", "eco", "away"].map((k) =>
+      `<div class="profrow"><span>${this.t(k)}</span>
+        <input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="profiles/${k}" value="${p[k] ?? ""}"> ${unit}</div>`).join("");
+  }
+
+  _schedulesTab() {
+    const d = this._draft;
+    const ids = d.entities.filter((id) => this._hass.states[id]);
+    const scs = d.schedules.map((sc, i) => `
+      <div class="sch"><div class="row2">
+          <div><span class="lbl" style="font-size:11px;color:var(--dim)">${this.t("name")}</span>
+            <input type="text" data-bind="schedules/${i}/name" value="${esc(sc.name)}"></div>
+          <label class="row" style="align-self:end"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
+          <button class="chip" style="align-self:end" data-rm-schedule="${i}">${this.t("remove")}</button></div>
+        <div class="fld" style="margin-top:10px"><span class="lbl">${this.t("scheduleDevices")}</span>
+          <div class="chips">${ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._name(id))}</button>`).join("")}</div></div>
+        ${sc.entries.map((e, j) => `<div class="entry">
+          <div class="days">${this.t("days").map((n, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${n.slice(0, 2)}</button>`).join("")}</div>
+          <input type="time" data-bind="schedules/${i}/entries/${j}/time" value="${esc(e.time || "06:00")}">
+          <select data-kind="${i}.${j}">
+            <option value="temperature" ${e.kind === "temperature" ? "selected" : ""}>${this.t("temperature")}</option>
+            <option value="profile" ${e.kind === "profile" ? "selected" : ""}>${this.t("profile")}</option>
+            <option value="off" ${e.kind === "off" ? "selected" : ""}>${this.t("kindOff")}</option></select>
+          ${e.kind === "temperature" ? `<input type="number" min="5" max="35" step="0.5" data-type="float" data-bind="schedules/${i}/entries/${j}/temperature" value="${e.temperature ?? 21}">`
+            : e.kind === "profile" ? `<select data-bind="schedules/${i}/entries/${j}/profile">${["comfort", "eco", "away"].map((p) => `<option value="${p}" ${e.profile === p ? "selected" : ""}>${this.t(p)}</option>`).join("")}</select>` : ""}
+          <button class="chip x" data-rm-entry="${i}.${j}">×</button></div>`).join("")}
+        <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addEntry")}</button></div>`).join("");
+    return `<h2>${this.t("schedules")}</h2><div class="sub">${this.t("scheduleHint")}</div>
+      ${scs || `<div class="sub">${this.t("noSchedules")}</div>`}
+      <button class="chip" data-add-schedule="1">+ ${this.t("newSchedule")}</button>`;
+  }
+
+  // draft helpers -----------------------------------------------------------
+  _path(path) {
+    const keys = path.split("/");
+    let o = this._draft;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (o[keys[i]] === undefined) o[keys[i]] = {};
+      o = o[keys[i]];
+    }
+    return [o, keys[keys.length - 1]];
+  }
+
+  _set(path, value) {
+    const [o, k] = this._path(path);
+    if (value === "" || value === null || (typeof value === "number" && Number.isNaN(value))) delete o[k];
+    else o[k] = value;
+  }
+
+  _toggle(path, val) {
+    const [o, k] = this._path(path);
+    const arr = o[k] || (o[k] = []);
+    const i = arr.indexOf(val);
+    if (i >= 0) arr.splice(i, 1); else arr.push(val);
+  }
+
+  async _saveSettings() {
+    const d = this._draft;
+    const schedules = d.schedules.map((sc) => ({
+      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false,
+      entities: sc.entities || [],
+      entries: sc.entries.map((e) => {
+        const out = { days: (e.days || []).slice().sort(), time: e.time || "06:00" };
+        if (e.kind === "off") out.mode = "off";
+        else if (e.kind === "profile") out.profile = e.profile || "comfort";
+        else out.temperature = e.temperature ?? 21;
+        return out;
+      }),
+    }));
+    const devices = {};
+    for (const id of d.entities) {
+      const c = d.devices[id] || {};
+      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "" };
+      if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
+      if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
+    }
     try {
-      this._config = await this._hass.callWS({ type: "heat_assistant/set_config", entities, profiles });
-      this._editing = false;
+      this._config = await this._hass.callWS({
+        type: "heat_assistant/set_config", entities: d.entities, profiles: d.profiles, devices, schedules,
+      });
+      this._view = "main";
       this._render();
     } catch (e) {
-      const err = R.querySelector(".err");
-      err.hidden = false;
-      err.textContent = `${this.t("saveError")}: ${e.message || ""}`;
+      this._error = `${this.t("saveError")}: ${e.message || ""}`;
+      this._renderSettings();
     }
+  }
+
+  // ------------------------------------------------------------------ events
+  _onInput(e) {
+    if (this._view !== "settings") return;
+    const el = e.target;
+    if (el.classList.contains("flt")) {
+      const q = el.value.toLowerCase();
+      this._root.querySelectorAll(".list label").forEach((l) => (l.hidden = !l.dataset.name.includes(q)));
+      return;
+    }
+    if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
+      this._bind(el);
+    }
+  }
+
+  _bind(el) {
+    let v = el.value;
+    if (el.dataset.type === "int") v = v === "" ? "" : parseInt(v, 10);
+    else if (el.dataset.type === "float") v = v === "" ? "" : parseFloat(v);
+    else if (el.dataset.type === "bool") v = el.checked;
+    this._set(el.dataset.bind, v);
+  }
+
+  _onChange(e) {
+    const el = e.target;
+    if (this._view === "settings") {
+      if (el.dataset.addContact !== undefined) {
+        if (el.value) { this._toggle(`devices/${el.dataset.addContact}/window_sensors`, el.value); this._renderSettings(); }
+      } else if (el.dataset.kind !== undefined) {
+        const [i, j] = el.dataset.kind.split(".").map(Number);
+        this._draft.schedules[i].entries[j].kind = el.value;
+        this._renderSettings();
+      } else if (el.dataset.arr && el.type === "checkbox") {
+        this._toggle(el.dataset.arr, el.dataset.val);
+        this._renderSettings();
+      } else if (el.dataset.bind && (el.tagName === "SELECT" || el.type === "checkbox")) {
+        this._bind(el);
+      }
+      return;
+    }
+    const sel = el.closest("select[data-preset]");
+    if (!sel) return;
+    this._hass.callService("climate", "set_preset_mode", { entity_id: sel.closest(".card").dataset.id, preset_mode: sel.value });
   }
 
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
-    if (el.dataset.selall !== undefined) {
-      this._root.querySelectorAll(".list label:not([hidden]) input").forEach((i) => (i.checked = el.dataset.selall === "1"));
-      return;
-    }
-    if (el.dataset.act === "save") return this._saveSettings();
-    if (el.dataset.act === "cancel") { this._editing = false; return this._render(); }
+    if (this._view === "settings") return this._onSettingsClick(el);
     const card = el.closest(".card");
     const id = card && card.dataset.id;
     if (el.dataset.profile) {
@@ -301,35 +517,60 @@ class HeatAssistantPanel extends HTMLElement {
     } else if (el.dataset.allmode) {
       this._hass.callService("heat_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode });
     } else if (el.dataset.mode && id) {
-      this._hass.callService("climate", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
+      this._hass.callService("heat_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
       const s = this._hass.states[id];
+      const m = this._managed[id] || {};
       const step = parseFloat(card.dataset.step);
       const a = s.attributes;
-      const base = card.dataset.pending ? parseFloat(card.dataset.pending) : (a.temperature || 0);
+      const base = card.dataset.pending ? parseFloat(card.dataset.pending) : (m.target ?? a.temperature ?? 0);
       let v = base + step * parseInt(el.dataset.stepDir, 10);
-      if (a.min_temp != null) v = Math.max(a.min_temp, v);
-      if (a.max_temp != null) v = Math.min(a.max_temp, v);
+      v = Math.min(a.max_temp ?? 35, Math.max(a.min_temp ?? 5, v));
       v = Math.round(v / step) * step;
-      // Debounce so rapid clicks result in one service call.
       this._debounce = this._debounce || {};
       clearTimeout(this._debounce[id]);
       card.querySelector(".val").textContent = `${v.toFixed(1)}${this._hass.config.unit_system.temperature}`;
       card.dataset.pending = v;
       this._debounce[id] = setTimeout(() => {
         delete card.dataset.pending;
-        this._hass.callService("climate", "set_temperature", { entity_id: id, temperature: v });
+        this._hass.callService("heat_assistant", "set_temperature", { entity_id: id, temperature: v });
       }, 600);
     } else if (el.dataset.more) {
       this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: el.dataset.more } }));
     }
   }
 
-  _onChange(e) {
-    const sel = e.target.closest("select[data-preset]");
-    if (!sel) return;
-    const id = sel.closest(".card").dataset.id;
-    this._hass.callService("climate", "set_preset_mode", { entity_id: id, preset_mode: sel.value });
+  _onSettingsClick(el) {
+    const d = this._draft;
+    const ds = el.dataset;
+    if (ds.act === "save") return this._saveSettings();
+    if (ds.act === "cancel") { this._view = "main"; return this._render(); }
+    if (ds.tab) { this._tab = ds.tab; return this._renderSettings(); }
+    if (ds.selall !== undefined) {
+      const on = ds.selall === "1";
+      this._root.querySelectorAll(".list label:not([hidden]) input").forEach((i) => {
+        if (i.checked !== on) this._toggle("entities", i.dataset.val);
+      });
+      return this._renderSettings();
+    }
+    if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
+    if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
+    if (ds.addSchedule) {
+      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, entities: [...d.entities],
+        entries: [{ days: [0, 1, 2, 3, 4], time: "06:00", kind: "temperature", temperature: 21 },
+                  { days: [0, 1, 2, 3, 4], time: "22:00", kind: "profile", profile: "eco" }] });
+      return this._renderSettings();
+    }
+    if (ds.rmSchedule !== undefined) { d.schedules.splice(Number(ds.rmSchedule), 1); return this._renderSettings(); }
+    if (ds.addEntry !== undefined) {
+      d.schedules[Number(ds.addEntry)].entries.push({ days: [0, 1, 2, 3, 4, 5, 6], time: "12:00", kind: "temperature", temperature: 21 });
+      return this._renderSettings();
+    }
+    if (ds.rmEntry !== undefined) {
+      const [i, j] = ds.rmEntry.split(".").map(Number);
+      d.schedules[i].entries.splice(j, 1);
+      return this._renderSettings();
+    }
   }
 }
 

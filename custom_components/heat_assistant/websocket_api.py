@@ -2,12 +2,33 @@
 
 from __future__ import annotations
 
+import uuid
+from typing import Any
+
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
-from .const import CONF_ENTITIES, CONF_PROFILES, DEFAULT_PROFILES, DOMAIN, PROFILES
+from .const import (
+    CONF_DEVICES,
+    CONF_ENTITIES,
+    CONF_PROFILES,
+    CONF_SCHEDULES,
+    DEFAULT_PROFILES,
+    DEV_CLOSE_DELAY,
+    DEV_OPEN_DELAY,
+    DEV_TEMP_SENSOR,
+    DEV_WINDOW_SENSORS,
+    DOMAIN,
+    ENTRY_DAYS,
+    ENTRY_MODE,
+    ENTRY_PROFILE,
+    ENTRY_TEMPERATURE,
+    ENTRY_TIME,
+    PROFILES,
+)
+from .manager import HeatManager
 
 
 @callback
@@ -17,27 +38,39 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         return
     websocket_api.async_register_command(hass, ws_get_config)
     websocket_api.async_register_command(hass, ws_set_config)
+    websocket_api.async_register_command(hass, ws_subscribe_state)
     hass.data[DOMAIN]["ws_registered"] = True
+
+
+def _manager(hass: HomeAssistant) -> HeatManager | None:
+    for value in hass.data.get(DOMAIN, {}).values():
+        if isinstance(value, HeatManager):
+            return value
+    return None
+
+
+def _config(manager: HeatManager) -> dict[str, Any]:
+    options = manager.options
+    return {
+        "entities": options.get(CONF_ENTITIES, []),
+        "profiles": manager.profiles(),
+        "devices": options.get(CONF_DEVICES, {}),
+        "schedules": options.get(CONF_SCHEDULES, []),
+    }
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_config"})
 @callback
 def ws_get_config(hass: HomeAssistant, connection, msg) -> None:
-    """Return managed entities and temperature profiles."""
-    entries = [
-        e for e in hass.config_entries.async_entries(DOMAIN) if e.options is not None
-    ]
-    if not entries:
-        connection.send_result(msg["id"], {"entities": [], "profiles": DEFAULT_PROFILES})
+    """Return the full configuration."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_result(
+            msg["id"],
+            {"entities": [], "profiles": DEFAULT_PROFILES, "devices": {}, "schedules": []},
+        )
         return
-    options = entries[0].options
-    connection.send_result(
-        msg["id"],
-        {
-            "entities": options.get(CONF_ENTITIES, []),
-            "profiles": {**DEFAULT_PROFILES, **options.get(CONF_PROFILES, {})},
-        },
-    )
+    connection.send_result(msg["id"], _config(manager))
 
 
 def _climate_id(value):
@@ -47,7 +80,62 @@ def _climate_id(value):
     return value
 
 
+def _domain_id(domain: str):
+    def _check(value):
+        value = cv.entity_id(value)
+        if not value.startswith(f"{domain}."):
+            raise vol.Invalid(f"not a {domain} entity")
+        return value
+
+    return _check
+
+
+def _time(value):
+    value = str(value)
+    parts = value.split(":")
+    if len(parts) < 2:
+        raise vol.Invalid("time must be HH:MM")
+    hour, minute = int(parts[0]), int(parts[1])
+    if not (0 <= hour < 24 and 0 <= minute < 60):
+        raise vol.Invalid("time out of range")
+    return f"{hour:02d}:{minute:02d}"
+
+
 _TEMP = vol.All(vol.Coerce(float), vol.Range(min=5, max=35))
+
+_DEVICE = vol.Schema(
+    {
+        vol.Optional(DEV_WINDOW_SENSORS, default=list): [_domain_id("binary_sensor")],
+        vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
+        vol.Optional(DEV_CLOSE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
+    }
+)
+
+_ENTRY = vol.Schema(
+    {
+        vol.Required(ENTRY_DAYS): [vol.All(int, vol.Range(min=0, max=6))],
+        vol.Required(ENTRY_TIME): _time,
+        vol.Optional(ENTRY_TEMPERATURE): vol.Any(None, _TEMP),
+        vol.Optional(ENTRY_PROFILE): vol.Any(None, "", vol.In(PROFILES)),
+        vol.Optional(ENTRY_MODE): vol.Any(None, "", cv.string),
+    }
+)
+
+_SCHEDULE = vol.Schema(
+    {
+        vol.Optional("id"): cv.string,
+        vol.Required("name"): vol.All(cv.string, vol.Length(max=64)),
+        vol.Optional("enabled", default=True): cv.boolean,
+        vol.Required("entities"): [_climate_id],
+        vol.Required("entries"): [_ENTRY],
+    }
+)
+
+
+def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
+    """Drop empty values so options stay small."""
+    return {k: v for k, v in mapping.items() if v not in (None, "")}
 
 
 @websocket_api.require_admin
@@ -56,18 +144,52 @@ _TEMP = vol.All(vol.Coerce(float), vol.Range(min=5, max=35))
         vol.Required("type"): f"{DOMAIN}/set_config",
         vol.Required("entities"): [_climate_id],
         vol.Required("profiles"): vol.Schema({vol.In(PROFILES): _TEMP}),
+        vol.Optional("devices"): {_climate_id: _DEVICE},
+        vol.Optional("schedules"): [_SCHEDULE],
     }
 )
-@callback
-def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
-    """Save managed entities and profiles (admin only)."""
+@websocket_api.async_response
+async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
+    """Save the configuration (admin only). Omitted keys are left unchanged."""
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
         connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
         return
+    entry = entries[0]
+    options = dict(entry.options)
     entities = list(dict.fromkeys(msg["entities"]))
-    profiles = {**DEFAULT_PROFILES, **msg["profiles"]}
-    hass.config_entries.async_update_entry(
-        entries[0], options={CONF_ENTITIES: entities, CONF_PROFILES: profiles}
-    )
-    connection.send_result(msg["id"], {"entities": entities, "profiles": profiles})
+    options[CONF_ENTITIES] = entities
+    options[CONF_PROFILES] = {**DEFAULT_PROFILES, **msg["profiles"]}
+    if "devices" in msg:
+        options[CONF_DEVICES] = {
+            eid: _clean(cfg) for eid, cfg in msg["devices"].items() if eid in entities
+        }
+    if "schedules" in msg:
+        schedules = []
+        for schedule in msg["schedules"]:
+            schedule = dict(schedule)
+            schedule["id"] = schedule.get("id") or uuid.uuid4().hex[:8]
+            schedule["entities"] = [e for e in schedule["entities"] if e in entities]
+            schedule["entries"] = [_clean(e) for e in schedule["entries"]]
+            schedules.append(schedule)
+        options[CONF_SCHEDULES] = schedules
+    hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], _config(_manager(hass)))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})
+@callback
+def ws_subscribe_state(hass: HomeAssistant, connection, msg) -> None:
+    """Push the managed state (desired target, window, external sensor) on every change."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Heat Assistant is not set up")
+        return
+
+    @callback
+    def _send() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], manager.snapshot()))
+
+    connection.subscriptions[msg["id"]] = manager.async_add_listener(_send)
+    connection.send_result(msg["id"])
+    _send()

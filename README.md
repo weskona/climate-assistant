@@ -7,8 +7,30 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 ## Features
 - Panel with all devices at a glance: target temperature via +/-, HVAC mode, presets
 - Bulk actions: **Comfort / Eco / Away** profiles, all off, all heat
-- Configurable directly in the panel (gear icon, administrators only) or via the integration dialog
+- **Heating schedules:** weekly time slots with a temperature, a profile or "off", per device
+- **Window contacts:** one or more contacts per thermostat; an open window switches it off,
+  closing restores the previous state (with configurable delays)
+- **Restart-safe:** window contacts are checked after every Home Assistant restart
+- **External temperature sensor:** regulate on a room sensor instead of the thermostat's own thermometer
+- Configurable directly in the panel (gear icon, administrators only)
 - Services `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations
+
+## How it works
+Heat Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
+what that requires:
+
+- **Window open:** after the open delay the device is switched off (or set to its minimum
+  temperature if it has no off mode). When all contacts are closed again (after the close delay),
+  the desired state is restored. Changes made while paused are kept for later.
+- **After a restart:** once Home Assistant has started, every contact is checked. An open window
+  pauses the device immediately; a window that was closed while Home Assistant was down resumes it.
+  If a contact is still unavailable, nothing is decided until it reports a state.
+- **External sensor:** the setpoint sent to the thermostat is
+  `target + (thermostat reading - sensor reading)`, rounded to the device's step and limited to its
+  min/max. The panel shows the sensor value as the current temperature.
+- **Schedules:** every minute the latest time slot that has started is applied once. Manual changes
+  stay until the next slot. Several schedules can cover one device; the most recent slot wins.
+- **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
 
 ## Installation (HACS)
 1. HACS → Custom repositories → add this repository as *Integration*

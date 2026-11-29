@@ -18,7 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install pytest
+      - name: Install test dependencies
+        env:
+          # Some Home Assistant dependencies still build with a legacy setup.py
+          PIP_CONSTRAINT: constraints.txt
+        run: |
+          echo "setuptools<80" > constraints.txt
+          pip install -r requirements_test.txt
       - run: python -m compileall custom_components
       - run: python -m pytest -q tests
 
