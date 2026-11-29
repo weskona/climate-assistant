@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shading block and for all positions: "40 % auf" (or "% zu"), "23.5 °C".
 - Clearer names with the technical terms: "Azimuth ± from the window direction" and "Elevation at least", with a
   short explanation below the diagram (azimuth = compass direction, elevation = height above the horizon).
+  The two long hints are one short hint now, and the elevation value in the side view sits next to the tip of the ray
+  instead of on the dashed line.
 
 ## [0.23.0] - 2026-11-29
 
