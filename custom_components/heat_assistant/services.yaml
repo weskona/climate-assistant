@@ -24,7 +24,7 @@ set_hvac_mode:
       required: true
       selector:
         select:
-          options: [off, heat, cool, heat_cool, auto, dry, fan_only]
+          options: ["off", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"]
 apply_profile:
   fields:
     entity_id:
@@ -37,4 +37,4 @@ apply_profile:
       selector:
         select:
           translation_key: profile
-          options: [comfort, eco, away]
+          options: ["comfort", "eco", "away"]
