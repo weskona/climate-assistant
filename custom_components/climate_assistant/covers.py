@@ -46,10 +46,11 @@ from .const import (
     COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
     COVER_OPEN_DELAY,
+    COVER_LEFT,
     COVER_RANGE,
+    COVER_RIGHT,
     COVER_SHADE_DELAY,
     COVER_SHADE_POSITION,
-    COVER_SHADE_TEMP,
     COVER_VENT_POSITION,
     DEFAULT_COVER,
     DEFAULT_COVER_SETTINGS,
@@ -345,7 +346,22 @@ class CoverController:
         if sun is None:
             return False
         elevation, azimuth = sun
-        return elevation >= float(cfg[COVER_MIN_ELEVATION]) and angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) <= float(cfg[COVER_RANGE])
+        if elevation < float(cfg[COVER_MIN_ELEVATION]):
+            return False
+        left, right = self.sides(entity_id)
+        # where the sun is relative to the window direction: negative = to the left (counterclockwise), positive = to the right
+        offset = (azimuth - float(cfg[COVER_AZIMUTH]) + 540) % 360 - 180
+        return -left <= offset <= right
+
+    def sides(self, entity_id: str) -> tuple[float, float]:
+        """Degrees the sun may be left and right of the window direction (a single old value counts for both)."""
+        cfg = self.cfg(entity_id)
+
+        def side(key: str) -> float:
+            value = cfg.get(key)
+            return float(cfg[COVER_RANGE] if value in (None, "") else value)
+
+        return side(COVER_LEFT), side(COVER_RIGHT)
 
     def outdoor_temperature(self) -> float | None:
         """Outdoor temperature from the configured temperature sensor or weather entity; None if unknown or not configured."""
@@ -360,7 +376,7 @@ class CoverController:
             return None
 
     def shade_conditions(self, entity_id: str) -> bool:
-        """Brightness and room temperature: they decide whether to start shading, not whether to keep it."""
+        """Brightness and outdoor temperature: they decide whether to start shading, not whether to keep it."""
         cfg = self.cfg(entity_id)
         lux_sensor = self.settings().get(COVER_LUX_SENSOR)
         if lux_sensor:
@@ -373,12 +389,6 @@ class CoverController:
         outdoor = self.outdoor_temperature()
         if outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]):
             return False  # too cold outside: the sun is welcome (free heat)
-        threshold = cfg.get(COVER_SHADE_TEMP)
-        if threshold not in (None, ""):
-            area = self.area(entity_id)
-            temp = self.m.area_temperature(area) if area else None
-            if temp is not None and temp < float(threshold):
-                return False
         return True
 
     # ------------------------------------------------------------- commands

@@ -7,9 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
+### Added
+- **Diagram for the shading angles** in the shutter settings: a top view (compass with the window direction and the
+  range from which the sun shades it; the compass values of the two edges of the range are written next to it) and a side view (minimum sun height) that follow the values while you type.
+
+### Fixed
+- The CI syntax check of the panel now checks the file as an ES module, like the browser loads it. As a plain `.js` file
+  it let a duplicate variable name pass that stopped the whole panel from loading.
+
+### Removed
+- The room temperature condition for shading ("Only from room temperature") is gone: the shading is regulated by the
+  outdoor temperature only (general settings). Values saved earlier are ignored.
+- The setting "Percentages" (percent closed instead of percent open) is gone: positions always use Home Assistant's
+  scale, 0 % = closed and 100 % = fully open. Values stay as they were stored.
+
+### Changed
+- Azimuth to the left and to the right of the window direction can be set separately (e.g. when a tree shades the sun
+  on one side); the diagram shows both edges, marked L and R (looking out of the window: left = counterclockwise,
+  towards smaller compass values). A single value saved earlier counts for both sides until it is changed.
+- The pick list for compass points next to the window direction is gone: the field already understands degrees and
+  compass points ("225° SW", "Südwest"), and the diagram shows the direction.
+- Input fields in a row of the settings line up even when one label wraps to two lines, and the redundant "°" behind
+  the direction, range and minimum height fields is gone. Instead the fields show their unit in the value: the
+  direction as "225° SW", the sun range as "45°" and the minimum sun height as "10°" (input with or without the sign
+  and with comma or point is understood; out-of-range values are limited). The same goes for the other fields of the
+  shading block and for all positions: "40 % auf" (or "% zu"), "23.5 °C".
+- Clearer names with the technical terms: "Azimuth ± from the window direction" and "Elevation at least", with a
+  short explanation below the diagram (azimuth = compass direction, elevation = height above the horizon).
+  The two long hints are one short hint now, and the elevation value in the side view sits next to the tip of the ray
+  instead of on the dashed line.
+
 ## [0.23.0] - 2026-11-29
 
 ### Added
+- A **binary sensor for every schedule** (heating and shutters): on while the schedule is inside one of its time
+  windows, off otherwise and while the schedule is disabled. Like the schedule helpers of Home Assistant it has the
+  attribute `next_event` (when the state changes next, looking up to a week ahead), plus `kind`, `enabled`, `devices`,
+  `entities` and `windows`. Shutter schedules respect workdays and free days (Workday sensor). New schedules get their
+  sensor automatically, a renamed schedule renames it, and a deleted schedule removes it.
 - **Outdoor temperature for the sun protection:** in the general settings (shutters, "Shading and manual use") you
   can choose an outdoor temperature sensor or a weather entity and a minimum temperature (default 18 °). A shutter is
   only shaded when it is at least that warm outside, so the winter sun is not shaded away even if the room is already
@@ -22,15 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a field above them; type words to narrow the list down (name or entity id), the chosen entry stays. The outdoor
   temperature list only offers weather entities and temperature sensors that do not belong to one of your thermostats
   or shutters.
-
-## [0.22.0] - 2026-11-29
-
-### Added
-- A **binary sensor for every schedule** (heating and shutters): on while the schedule is inside one of its time
-  windows, off otherwise and while the schedule is disabled. Like the schedule helpers of Home Assistant it has the
-  attribute `next_event` (when the state changes next, looking up to a week ahead), plus `kind`, `enabled`, `devices`,
-  `entities` and `windows`. Shutter schedules respect workdays and free days (Workday sensor). New schedules get their
-  sensor automatically, a renamed schedule renames it, and a deleted schedule removes it.
 
 ## [0.21.0] - 2026-11-29
 

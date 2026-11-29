@@ -45,15 +45,14 @@ Sonnenuntergang). Ein Rollladen ohne Zeitplan nutzt die Standardzeiten aus den R
 ## Rollläden
 Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
 - **Beschattung:** Ausrichtung des Fensters (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; trage ein, was dein
-  Handy-Kompass anzeigt, z. B. „225° SW“, oder wähle eine Himmelsrichtung), wie weit die Sonne seitlich
-  abweichen darf, die minimale Sonnenhöhe, die Position beim Beschatten und optional eine Mindest-Raumtemperatur. Ein
-  Helligkeitssensor ist optional und gilt für alle Rollläden. Eine Außentemperatur (Sensor oder Wetter-Entität) verhindert die Beschattung, solange es draußen kalt ist. Beschattet wird einmal pro Tag: Wolken öffnen den Rollladen nicht wieder, er öffnet erst, wenn die Sonne weitergezogen ist. Der Sonnenstand kommt von der Integration `sun`.
+  Handy-Kompass anzeigt, z. B. „225° SW“ oder „Südwest“; eine Grafik erklärt die Winkel), wie weit die Sonne seitlich
+  abweichen darf, die minimale Sonnenhöhe, die Position beim Beschatten. Ein
+  Helligkeitssensor ist optional und gilt für alle Rollläden. Nach der Temperatur wird nur über die Außentemperatur (Sensor oder Wetter-Entität) geregelt: Solange es draußen kalt ist, wird nicht beschattet. Beschattet wird einmal pro Tag: Wolken öffnen den Rollladen nicht wieder, er öffnet erst, wenn die Sonne weitergezogen ist. Der Sonnenstand kommt von der Integration `sun`.
 - **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
   fährt er zurück.
 
 - **Sonnenuntergang:** Zum Sonnenuntergang fährt ein Rollladen auf eine eingestellte Position (nie weiter auf). Die
-  Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf) und ist in den Rollladen-Einstellungen auf „Prozent
-  geschlossen“ umschaltbar.
+  Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf).
 - **Tageszeiten:** Standardzeiten zum Öffnen und Schließen an Werktagen und an freien Tagen (pro Rollladen
   überschreibbar). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
   Ist zur Schließzeit ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach

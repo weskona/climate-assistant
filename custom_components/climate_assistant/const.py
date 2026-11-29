@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.23.0"
+VERSION = "0.24.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -43,10 +43,11 @@ CONF_SCHEDULES = "schedules"
 CONF_COVERS = "covers"  # {cover entity: settings}
 CONF_COVER_SETTINGS = "cover_settings"  # global shading settings
 COVER_AZIMUTH = "azimuth"  # direction the window faces in degrees (0 = north, 180 = south); unset = no shading
-COVER_RANGE = "azimuth_range"  # shade while the sun is within this many degrees left/right of the azimuth
+COVER_RANGE = "azimuth_range"  # legacy: the same number of degrees to both sides (used if left/right are not set)
+COVER_LEFT = "azimuth_left"  # degrees the sun may be left (counterclockwise) of the window direction
+COVER_RIGHT = "azimuth_right"  # degrees the sun may be right (clockwise) of the window direction
 COVER_MIN_ELEVATION = "min_elevation"  # sun must be at least this high (degrees)
 COVER_SHADE_POSITION = "shade_position"  # position (0 closed .. 100 open) while shading
-COVER_SHADE_TEMP = "shade_temp"  # shade only if the room is at least this warm (unset = ignore)
 COVER_VENT_POSITION = "vent_position"  # position while a window is open (unset = no ventilation position)
 COVER_CONTACTS = "contacts"  # contacts of this cover's window; unset = all contacts of its area
 COVER_OUTDOOR_SENSOR = "outdoor_sensor"  # outdoor temperature (a temperature sensor or a weather entity): shade only when it is warm outside
@@ -66,10 +67,9 @@ COVER_CLOSE_FREE = "close_free"
 COVER_OPEN_POSITION = "open_position"  # position the daily opening moves to (default 100)
 COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (default 0)
 COVER_SUNSET_POSITION = "sunset_position"  # position (HA scale) at sunset, global default and per shutter override
-COVER_POSITION_SCALE = "position_scale"  # display only: "closed" = percent closed (default), "open" = percent open
 COVER_TIME_KEYS = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE)
 DEFAULT_COVER = {
-    COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30, COVER_SHADE_TEMP: 24,
+    COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30,
 }
 DEFAULT_COVER_SETTINGS = {
     COVER_LUX_THRESHOLD: 20000, COVER_OUTDOOR_MIN: 18, COVER_SHADE_DELAY: 5, COVER_OPEN_DELAY: 15, COVER_MANUAL_PAUSE: 60,
