@@ -196,7 +196,7 @@ const CSS = `
                     padding:22px; max-width:680px; margin:0 auto; }
         .settings h2 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:18px 0 10px; }
         .settings h2:first-child { margin-top:0; }
-        .settings .list { max-height:340px; overflow:auto; border:1px solid var(--tileb); border-radius:16px; padding:6px 14px; background:var(--tile); }
+        .settings .list { max-height:460px; overflow:auto; border:1px solid var(--tileb); border-radius:16px; padding:6px 14px; background:var(--tile); }
         .settings label.row { display:flex; align-items:center; gap:10px; padding:6px 0; }
         .settings input[type=checkbox] { accent-color:var(--heat); width:18px; height:18px; }
         .settings .profrow { display:flex; align-items:center; gap:12px; margin:8px 0; }
@@ -229,7 +229,7 @@ const CSS = `
         .entry .x { margin-left:auto; }
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .info { font-size:12px; color:var(--muted); margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; }
-        .settings { max-width:820px; }
+        .settings { max-width:980px; }
         .floorwrap { grid-column:1/-1; }
         .floor { margin-bottom:20px; }
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
@@ -246,6 +246,10 @@ const CSS = `
         .frow [hidden] { display:none; }
         .chip small { opacity:.65; margin-left:2px; }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
+        .lgroup[hidden] { display:none; }
+        .litems { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:0 18px; }
+        .settings .list label.row { min-width:0; }
+        .settings .list label.row small { display:block; color:var(--dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
         .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:4px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
@@ -833,12 +837,12 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="list">${(() => {
         const groups = this._floorGroups(ids);
         const showFloors = groups.some((g) => g.key !== "__none");
-        return groups.map((g) => `${showFloors ? `<div class="listhd">${esc(g.name)}</div>` : ""}${g.ids.map((id) => {
+        return groups.map((g) => `<div class="lgroup">${showFloors ? `<div class="listhd">${esc(g.name)}</div>` : ""}<div class="litems">${g.ids.map((id) => {
           const l = this._loc(id);
           return `<label class="row" data-name="${esc(`${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase())}">
             <input type="checkbox" data-arr="entities" data-val="${esc(id)}" ${d.entities.includes(id) ? "checked" : ""}>
-            <span>${esc(this._name(id))} <small style="color:var(--dim)">${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></span></label>`;
-        }).join("")}`).join("");
+            <span>${esc(this._name(id))}<small>${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></span></label>`;
+        }).join("")}</div></div>`).join("");
       })()}</div>
       <h2>${this.t("summerEntity")}</h2>
       <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>
@@ -964,6 +968,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (el.classList.contains("flt")) {
       const q = el.value.toLowerCase();
       this._root.querySelectorAll(".list label").forEach((l) => (l.hidden = !l.dataset.name.includes(q)));
+      this._root.querySelectorAll(".list .lgroup").forEach((g) => (g.hidden = !g.querySelector("label:not([hidden])")));
       return;
     }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {

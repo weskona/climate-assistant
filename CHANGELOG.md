@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - An open window is no longer shown twice: when the room header already shows it ("1 open"), the card of a paused
   thermostat just says "paused". Without a room header the card still says "Window open".
+- The device selection list in the settings is split into two or three columns (one on a phone): the floor heading
+  spans the full width and the devices flow beneath it; the filter also hides floors without a match. The settings
+  page is a little wider.
 
 ## [0.10.0] - 2026-11-29
 
