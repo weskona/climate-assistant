@@ -10,7 +10,7 @@ const I18N = {
     empty: "Keine Geräte ausgewählt. Öffne die Einstellungen (Zahnrad), um Geräte hinzuzufügen.",
     coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
     cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
-    cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "Wert des Handy-Kompasses eintragen, z. B. „225“, „225° SW“ oder „Südwest“: Handy flach an die Scheibe halten, die Oberkante zeigt nach draußen. (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; Leer = keine Beschattung.) Der Kompass zeigt oft Magnetisch-Nord, ein Unterschied von wenigen Grad spielt hier keine Rolle.", cvPickDirection: "Himmelsrichtung wählen…", cvDirectionBad: "Ungültige Richtung",
+    cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "Wert des Handy-Kompasses eintragen, z. B. „225“, „225° SW“ oder „Südwest“: Handy flach an die Scheibe halten, die Oberkante zeigt nach draußen. (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; Leer = keine Beschattung.) Der Kompass zeigt oft Magnetisch-Nord, ein Unterschied von wenigen Grad spielt hier keine Rolle.", cvDirectionBad: "Ungültige Richtung",
     cvRange: "Sonne bis ± (°)", cvElevation: "Sonne mindestens (°)", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
     cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
     cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
@@ -124,7 +124,7 @@ const I18N = {
     empty: "No devices selected. Open the settings (gear) to add devices.",
     coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
     cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
-    cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "Enter the value of your phone compass, e.g. “225”, “225° SW” or “southwest”: hold the phone flat against the glass with its top edge pointing outside. (0 = north, 90 = east, 180 = south, 270 = west; empty = no shading.) The compass often shows magnetic north; a few degrees of difference do not matter here.", cvPickDirection: "Pick a direction…", cvDirectionBad: "Invalid direction",
+    cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "Enter the value of your phone compass, e.g. “225”, “225° SW” or “southwest”: hold the phone flat against the glass with its top edge pointing outside. (0 = north, 90 = east, 180 = south, 270 = west; empty = no shading.) The compass often shows magnetic north; a few degrees of difference do not matter here.", cvDirectionBad: "Invalid direction",
     cvRange: "Sun within ± (°)", cvElevation: "Sun at least (°)", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
     cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
     cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
@@ -500,9 +500,6 @@ const CSS = `
         .wrow .wn small { display:block; color:var(--dim); font-size:12px; margin-top:1px; }
         .wrow .ws { flex:none; font-size:13px; color:var(--muted); }
         .wrow .ws.open { color:var(--cool); }
-        .azrow { display:flex; align-items:center; gap:10px; margin:6px 0 2px; }
-        .azrow select { flex:1; min-width:0; }
-        .azrow b { font-weight:600; min-width:34px; text-align:right; }
         .azdiag { margin:6px 0 4px; }
         .azdiag svg { display:block; width:100%; max-width:380px; height:auto; }
         .azdiag .rose { fill:none; stroke:var(--tileb); stroke-width:1.2; }
@@ -1382,7 +1379,6 @@ class ClimateAssistantPanel extends HTMLElement {
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
         <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
-        ${this._azimuthPick(bind("azimuth"), cfg.azimuth)}
         <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
         <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "°", placeholder: "10" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
@@ -1521,13 +1517,6 @@ class ClimateAssistantPanel extends HTMLElement {
     const has = typeof value === "number";
     return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="decimal" data-type="azimuth" data-bind="${bind}"
       value="${has ? esc(String(value)) : ""}" placeholder="180 / S"><i>°</i></div></label>`;
-  }
-
-  _azimuthPick(bind, value) {
-    const has = typeof value === "number";
-    return `<div class="azrow"><select data-azimuth-pick="${bind}" data-nofilter><option value="">${this.t("cvPickDirection")}</option>
-      ${this._compassPoints().map((n, i) => `<option value="${i * 22.5}" ${has && Math.abs(value - i * 22.5) < 11.25 ? "selected" : ""}>${n} · ${i * 22.5}°</option>`).join("")}</select>
-      <b>${has ? esc(this._compassName(value)) : ""}</b></div>`;
   }
 
   /** Time input with a small label; the label shows the default time if there is one. */
@@ -1861,12 +1850,9 @@ class ClimateAssistantPanel extends HTMLElement {
         if (el.checked && k >= 0) list.splice(k, 1);
         else if (!el.checked && k < 0) list.push(el.dataset.contactUse);
         this._renderSettings();
-      } else if (el.dataset.azimuthPick !== undefined) {
-        this._set(el.dataset.azimuthPick, el.value === "" ? "" : parseFloat(el.value));
-        this._renderSettings();
       } else if (el.dataset.type === "azimuth" && el.dataset.bind) {
         this._bind(el);
-        if (!el.classList.contains("bad")) this._renderSettings(); // normalises the text and updates the pick list
+        if (!el.classList.contains("bad")) this._renderSettings(); // normalises the text ("225° SW" becomes 225)
       } else if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
         this._toggleCover(el.dataset.coverToggle);
         this._renderSettings();
