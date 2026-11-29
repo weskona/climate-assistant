@@ -63,7 +63,7 @@ recorded by the integration itself every 5 minutes, so no recorder history is ne
 
 ## Sensors
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
-that contains managed devices (e.g. "Living room temperature"). Use them in automations, dashboards and statistics.
+that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
 
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and

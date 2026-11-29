@@ -30,6 +30,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -355,7 +356,10 @@ class ClimateManager:
         if migrated:
             self._event(None, "migrated")
         self._rebuild_areas()
-        for registry_event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED, ar.EVENT_AREA_REGISTRY_UPDATED):
+        for registry_event in (
+            er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED,
+            ar.EVENT_AREA_REGISTRY_UPDATED, fr.EVENT_FLOOR_REGISTRY_UPDATED,
+        ):
             self._unsubs.append(self.hass.bus.async_listen(registry_event, self._async_registry_event))
         self._subscribe()
         self._unsubs.append(
@@ -587,8 +591,10 @@ class ClimateManager:
         self._device_entities, self._device_meta = device_entities, meta
         return changed
 
-    async def _async_registry_event(self, _event: Event) -> None:
+    async def _async_registry_event(self, event: Event) -> None:
         if not self._rebuild_areas():
+            if event.event_type in (ar.EVENT_AREA_REGISTRY_UPDATED, fr.EVENT_FLOOR_REGISTRY_UPDATED):
+                self._notify()  # an area moved to another floor or a name changed: the sensors follow
             return
         self._resubscribe_state()
         if self._started:
@@ -1021,13 +1027,28 @@ class ClimateManager:
         """Areas that contain at least one managed device."""
         return sorted({area for entity_id, area in self._entity_area.items() if entity_id in self.entities})
 
-    def area_temperature(self, area_id: str) -> float | None:
-        """Average current temperature of the managed devices in an area."""
+    def _average(self, in_group) -> float | None:
         values = [
             v for e, a in self._entity_area.items()
-            if a == area_id and e in self.entities and (v := self._current_temperature(e)) is not None
+            if e in self.entities and in_group(a) and (v := self._current_temperature(e)) is not None
         ]
         return round(sum(values) / len(values), 2) if values else None
+
+    def area_temperature(self, area_id: str) -> float | None:
+        """Average current temperature of the managed devices in an area."""
+        return self._average(lambda area: area == area_id)
+
+    def _floor_of(self, area_id: str) -> str | None:
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return area.floor_id if area else None
+
+    def floors(self) -> list[str]:
+        """Floors that contain at least one area with managed devices."""
+        return sorted({floor for area in self.areas() if (floor := self._floor_of(area))})
+
+    def floor_temperature(self, floor_id: str) -> float | None:
+        """Average current temperature of the managed devices on a floor."""
+        return self._average(lambda area: self._floor_of(area) == floor_id)
 
     def _sample_history(self, force: bool = False) -> None:
         """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""

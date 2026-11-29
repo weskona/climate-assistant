@@ -38,7 +38,7 @@ die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht ben�
 
 ## Sensoren
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
-Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“). Nutze sie in Automationen, Dashboards und Statistiken.
+Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.
 
 ## Modi
 Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpläne, Fensterlogik und

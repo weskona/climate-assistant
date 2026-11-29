@@ -1,4 +1,4 @@
-"""Temperature sensors: the whole house and every room (area) with managed devices."""
+"""Temperature sensors: the whole house, every floor and every room (area) with managed devices."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -16,20 +17,27 @@ from .manager import ClimateManager
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    """Add the house sensor and one sensor per room; rooms that appear later are added on the fly."""
+    """Add the house sensor and one sensor per floor and room; those that appear later are added on the fly."""
     manager: ClimateManager = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([HouseTemperatureSensor(manager, entry)])
     known: set[str] = set()
 
     @callback
-    def _add_rooms() -> None:
-        new = [a for a in manager.areas() if a not in known]
+    def _add_groups() -> None:
+        new: list[SensorEntity] = []
+        for area in manager.areas():
+            if f"area:{area}" not in known:
+                known.add(f"area:{area}")
+                new.append(RoomTemperatureSensor(manager, entry, area))
+        for floor in manager.floors():
+            if f"floor:{floor}" not in known:
+                known.add(f"floor:{floor}")
+                new.append(FloorTemperatureSensor(manager, entry, floor))
         if new:
-            known.update(new)
-            async_add_entities([RoomTemperatureSensor(manager, entry, area) for area in new])
+            async_add_entities(new)
 
-    _add_rooms()
-    entry.async_on_unload(manager.async_add_listener(_add_rooms))
+    _add_groups()
+    entry.async_on_unload(manager.async_add_listener(_add_groups))
 
 
 class _TemperatureSensor(SensorEntity):
@@ -103,4 +111,33 @@ class RoomTemperatureSensor(_TemperatureSensor):
     @callback
     def _changed(self) -> None:
         self._attr_translation_placeholders = {"area": self._area_name()}  # follows a renamed area
+        super()._changed()
+
+
+class FloorTemperatureSensor(_TemperatureSensor):
+    """Average temperature of the managed devices on one floor."""
+
+    _attr_translation_key = "floor_temperature"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, floor_id: str) -> None:
+        super().__init__(manager, entry)
+        self._floor_id = floor_id
+        self._attr_unique_id = f"{entry.entry_id}_floor_{floor_id}"
+        self._attr_translation_placeholders = {"floor": self._floor_name()}
+
+    def _floor_name(self) -> str:
+        floor = fr.async_get(self._manager.hass).async_get_floor(self._floor_id)
+        return floor.name if floor else self._floor_id
+
+    @property
+    def native_value(self) -> float | None:
+        return self._manager.floor_temperature(self._floor_id)
+
+    @property
+    def available(self) -> bool:
+        return self.native_value is not None
+
+    @callback
+    def _changed(self) -> None:
+        self._attr_translation_placeholders = {"floor": self._floor_name()}  # follows a renamed floor
         super()._changed()

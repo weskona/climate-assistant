@@ -110,6 +110,9 @@
       },
       "room_temperature": {
         "name": "{area} temperature"
+      },
+      "floor_temperature": {
+        "name": "{floor} temperature"
       }
     }
   }
