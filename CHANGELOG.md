@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.15.0] - 2026-11-29
 
 ### Added
+- A **<Floor> temperature** sensor for every floor that has areas with managed devices (average of all its devices).
+  Floors are taken from the area settings of Home Assistant: moving an area to another floor or renaming a floor
+  updates the sensors, and floors that appear later get their sensor automatically. Areas without a floor only have
+  their room sensor.
 - **Shutters** (`cover` entities) in the integration, in one place together with the heating:
   - **Shading by sun position and window orientation:** per shutter you enter the direction its window faces
     (azimuth), how far the sun may be to either side, the minimum sun elevation and the shading position. While the
@@ -24,14 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Settings tab "Shutters" (list by floor and room, per-shutter settings, global settings), a "Shutters" section in
     the overview with position, status (shading, ventilation, manual) and open/close buttons, and log entries.
   - Shutters without position support are closed/opened instead of moved to a position.
-
-## [0.14.0] - 2026-11-29
-
-### Added
-- A **<Floor> temperature** sensor for every floor that has areas with managed devices (average of all its devices).
-  Floors are taken from the area settings of Home Assistant: moving an area to another floor or renaming a floor
-  updates the sensors, and floors that appear later get their sensor automatically. Areas without a floor only have
-  their room sensor.
 
 ## [0.13.1] - 2026-11-29
 
