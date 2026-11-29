@@ -10,11 +10,6 @@ from homeassistant.components import panel_custom
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
     ATTR_TEMPERATURE,
-    ATTR_MAX_TEMP,
-    ATTR_MIN_TEMP,
-    DOMAIN as CLIMATE_DOMAIN,
-    SERVICE_SET_HVAC_MODE as CLIMATE_SET_HVAC_MODE,
-    SERVICE_SET_TEMPERATURE as CLIMATE_SET_TEMPERATURE,
     HVACMode,
 )
 from homeassistant.components.http import StaticPathConfig
@@ -25,9 +20,6 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     ATTR_PROFILE,
-    CONF_ENTITIES,
-    CONF_PROFILES,
-    DEFAULT_PROFILES,
     DOMAIN,
     PANEL_COMPONENT,
     PANEL_ICON,
@@ -40,6 +32,7 @@ from .const import (
     STATIC_URL,
     VERSION,
 )
+from .manager import HeatManager
 from .websocket_api import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,13 +59,9 @@ PROFILE_SCHEMA = vol.Schema(
 )
 
 
-def _managed(entry: ConfigEntry) -> list[str]:
-    return list(entry.options.get(CONF_ENTITIES, []))
-
-
-def _targets(entry: ConfigEntry, call: ServiceCall) -> list[str]:
+def _targets(manager: HeatManager, call: ServiceCall) -> list[str]:
     """Return requested entities, restricted to the managed ones."""
-    managed = _managed(entry)
+    managed = manager.entities
     requested = call.data.get(ATTR_ENTITY_ID)
     if not requested:
         return managed
@@ -81,21 +70,20 @@ def _targets(entry: ConfigEntry, call: ServiceCall) -> list[str]:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Heat Assistant."""
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = entry
+    manager = HeatManager(hass, entry)
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = manager
 
     async def _set_temperature(call: ServiceCall) -> None:
-        for entity_id in _targets(entry, call):
-            await _set_temp(hass, entity_id, call.data[ATTR_TEMPERATURE])
+        for entity_id in _targets(manager, call):
+            await manager.async_set_target(entity_id, call.data[ATTR_TEMPERATURE])
 
     async def _set_hvac_mode(call: ServiceCall) -> None:
-        for entity_id in _targets(entry, call):
-            await _set_mode(hass, entity_id, call.data[ATTR_HVAC_MODE])
+        for entity_id in _targets(manager, call):
+            await manager.async_set_mode(entity_id, call.data[ATTR_HVAC_MODE])
 
     async def _apply_profile(call: ServiceCall) -> None:
-        profiles = {**DEFAULT_PROFILES, **entry.options.get(CONF_PROFILES, {})}
-        temperature = float(profiles[call.data[ATTR_PROFILE]])
-        for entity_id in _targets(entry, call):
-            await _set_temp(hass, entity_id, temperature)
+        for entity_id in _targets(manager, call):
+            await manager.async_apply_profile(entity_id, call.data[ATTR_PROFILE])
 
     hass.services.async_register(
         DOMAIN, SERVICE_SET_TEMPERATURE, _set_temperature, TEMPERATURE_SCHEMA
@@ -109,7 +97,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async_register_websocket(hass)
     await _async_register_panel(hass)
+    await manager.async_start()
 
+    async def _options_updated(hass: HomeAssistant, updated: ConfigEntry) -> None:
+        await manager.async_reconfigure()
+
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
     return True
 
 
@@ -124,7 +117,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.components import frontend
 
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
-    hass.data[DOMAIN].pop(entry.entry_id, None)
+    manager: HeatManager = hass.data[DOMAIN].pop(entry.entry_id)
+    await manager.async_stop()
     return True
 
 
@@ -151,32 +145,4 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         sidebar_icon=PANEL_ICON,
         require_admin=False,
         config={},
-    )
-
-
-async def _set_temp(hass: HomeAssistant, entity_id: str, temperature: float) -> None:
-    state = hass.states.get(entity_id)
-    if state is None:
-        _LOGGER.warning("%s not found, skipping", entity_id)
-        return
-    low = state.attributes.get(ATTR_MIN_TEMP)
-    high = state.attributes.get(ATTR_MAX_TEMP)
-    if low is not None:
-        temperature = max(float(low), temperature)
-    if high is not None:
-        temperature = min(float(high), temperature)
-    await hass.services.async_call(
-        CLIMATE_DOMAIN,
-        CLIMATE_SET_TEMPERATURE,
-        {ATTR_ENTITY_ID: entity_id, ATTR_TEMPERATURE: temperature},
-        blocking=True,
-    )
-
-
-async def _set_mode(hass: HomeAssistant, entity_id: str, mode: str) -> None:
-    await hass.services.async_call(
-        CLIMATE_DOMAIN,
-        CLIMATE_SET_HVAC_MODE,
-        {ATTR_ENTITY_ID: entity_id, ATTR_HVAC_MODE: mode},
-        blocking=True,
     )

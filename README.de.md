@@ -7,7 +7,12 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 ## Funktionen
 - Panel mit allen Geräten: Solltemperatur per +/-, Betriebsart, Presets
 - Sammelaktionen: Profile **Komfort / Eco / Abwesend**, alle aus, alle heizen
-- Konfiguration direkt im Panel (Zahnrad, nur Administratoren) oder über den Integrationsdialog
+- **Heizpläne:** Wochenzeitpunkte mit Temperatur, Profil oder „Aus“, pro Gerät
+- **Fensterkontakte:** ein oder mehrere Kontakte je Thermostat; Fenster auf → Thermostat aus,
+  Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
+- **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft
+- **Externer Temperatursensor:** Regelung nach einem Raumsensor statt dem Thermometer des Thermostats
+- Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 
 ## Installation (HACS)

@@ -7,9 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 - GitHub Actions: CI (tests, hassfest, HACS validation) on every pull request, and an
   automatic tag and GitHub release on `main` once CI is green and the version is new.
+- Heating schedules: weekly time slots per schedule, each setting a temperature, a profile
+  (Comfort/Eco/Away) or "off", assigned to any number of devices. A slot stays in effect until the
+  next one; manual changes are kept until the next slot.
+- Window contacts per device (any number of `binary_sensor`s) with configurable open/close delays.
+  An open window switches the device off (or to its minimum temperature if it has no off mode);
+  closing it restores the previous target and mode.
+- Window state is checked after every Home Assistant restart, and again when a device or contact
+  becomes available: a window opened or closed while Home Assistant was down is handled correctly.
+  The paused state is persisted across restarts.
+- External temperature sensor per device: the thermostat's setpoint is shifted by the difference
+  between its own reading and the external sensor, so the room is regulated on the external value.
+- The panel shows the window/paused state and the external sensor value, and lets administrators
+  configure devices, window contacts, sensors, schedules and profiles (new Devices / Schedules /
+  Profiles tabs in the settings).
+- Manager keeps the desired target and mode per device in persistent storage; changes made directly
+  on a thermostat are adopted as the new desired state.
+- WebSocket commands `heat_assistant/subscribe_state` and an extended `heat_assistant/set_config`.
+- Behaviour tests (window handling, restart, external sensor, schedules) running against a real
+  Home Assistant core.
 
 ### Changed
 - New panel design inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard):
@@ -18,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `frontend/fonts/` together with its license; no external font requests are made.
 - All code, documentation and the changelog are in English; German is provided as a
   translation and is selected automatically according to the Home Assistant language.
+- `set_temperature`, `set_hvac_mode` and `apply_profile` now update the desired state, so they also
+  work while a window is open (applied when it closes).
+- The options flow keeps devices and schedules when entities or profiles are edited.
+- CI installs Home Assistant to run the behaviour tests.
 
 ## [0.2.0] - 2026-11-29
 
@@ -45,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/weskona/heat-assistant/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/weskona/heat-assistant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/weskona/heat-assistant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/weskona/heat-assistant/releases/tag/v0.1.0

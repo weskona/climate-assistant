@@ -44,8 +44,11 @@ def _schema(entities: list[str], profiles: dict[str, float]) -> vol.Schema:
     )
 
 
-def _to_options(user_input: dict[str, Any]) -> dict[str, Any]:
+def _to_options(
+    user_input: dict[str, Any], existing: dict[str, Any] | None = None
+) -> dict[str, Any]:
     return {
+        **(existing or {}),
         CONF_ENTITIES: user_input[CONF_ENTITIES],
         CONF_PROFILES: {
             p: float(user_input[p])
@@ -84,7 +87,9 @@ class HeatAssistantOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=_to_options(user_input))
+            return self.async_create_entry(
+                data=_to_options(user_input, dict(self.config_entry.options))
+            )
         opts = self.config_entry.options
         profiles = {**DEFAULT_PROFILES, **opts.get(CONF_PROFILES, {})}
         return self.async_show_form(
