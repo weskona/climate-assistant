@@ -39,6 +39,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .covers import CoverController
 from .const import (
     CONF_AREA_WINDOWS,
     CONF_DEVICES,
@@ -100,6 +101,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -131,6 +133,11 @@ _MESSAGES = {
     "send": "Sent {service} {value}",
     "offset": "External sensor {ext} vs thermostat {trv}: setpoint {value}",
     "valve": "Valve position {value} %",
+    "cover_shade": "Shading: shutter moves to {position} % (was {previous} %)",
+    "cover_unshade": "Shading over: shutter moves back to {position} %",
+    "cover_vent": "Window open: shutter moves to the ventilation position {position} % (was {previous} %)",
+    "cover_vent_end": "Window closed: shutter moves back to {position} %",
+    "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "error": "Command {service} failed: {error}",
 }
 
@@ -142,7 +149,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": [], "covers": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -156,6 +163,7 @@ class ClimateManager:
         self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._started = False
+        self.covers = CoverController(self)
 
     # ------------------------------------------------------------------ config
     @property
@@ -352,6 +360,7 @@ class ClimateManager:
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
+                "covers": dict(stored.get("covers", {})),
             }
         if migrated:
             self._event(None, "migrated")
@@ -389,6 +398,7 @@ class ClimateManager:
             self._log_battery(entity_id)
         await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
         await self._async_run_schedules()
+        await self.covers.async_contacts_changed()  # a window may have been opened while we were away
         self._sample_history(force=True)
         self._notify()
 
@@ -399,6 +409,7 @@ class ClimateManager:
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
+        self.covers.stop()
 
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
@@ -413,11 +424,13 @@ class ClimateManager:
                 self._init_desired(entity_id)
                 await self._async_reconcile(entity_id, immediate=True)
             await self._async_run_schedules()
+            await self.covers.async_contacts_changed()
         self._notify()
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
+        watched.extend(self.covers.watched())
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -902,6 +915,9 @@ class ClimateManager:
         if changed == self.vacation_entity():
             await self._async_sync_vacation()
             self._notify()
+        if changed in self.covers.watched():
+            await self.covers.async_contacts_changed()
+            self._notify()
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
@@ -999,6 +1015,7 @@ class ClimateManager:
         if not self._started:
             return
         await self._async_run_schedules()
+        await self.covers.async_evaluate(_now)
         self._sample_history()
         self._notify()
 
@@ -1186,4 +1203,5 @@ class ClimateManager:
             "summer_controllable": self.summer_controllable(),
             "vacation_entity": self.vacation_entity(),
             "vacation_controllable": self.vacation_controllable(),
+            "covers": self.covers.snapshot(),
         }

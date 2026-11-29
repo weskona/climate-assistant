@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.14.0"
+VERSION = "0.15.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -39,6 +39,25 @@ ATTR_PROFILE = "profile"
 
 CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
+# Shutters / covers: shading by sun position and window orientation, and a ventilation position
+CONF_COVERS = "covers"  # {cover entity: settings}
+CONF_COVER_SETTINGS = "cover_settings"  # global shading settings
+COVER_AZIMUTH = "azimuth"  # direction the window faces in degrees (0 = north, 180 = south); unset = no shading
+COVER_RANGE = "azimuth_range"  # shade while the sun is within this many degrees left/right of the azimuth
+COVER_MIN_ELEVATION = "min_elevation"  # sun must be at least this high (degrees)
+COVER_SHADE_POSITION = "shade_position"  # position (0 closed .. 100 open) while shading
+COVER_SHADE_TEMP = "shade_temp"  # shade only if the room is at least this warm (unset = ignore)
+COVER_VENT_POSITION = "vent_position"  # position while a window is open (unset = no ventilation position)
+COVER_CONTACTS = "contacts"  # contacts of this cover's window; unset = all contacts of its area
+COVER_LUX_SENSOR = "lux_sensor"
+COVER_LUX_THRESHOLD = "lux_threshold"
+COVER_SHADE_DELAY = "shade_delay"  # minutes the sun conditions must hold before shading
+COVER_OPEN_DELAY = "open_delay"  # minutes the conditions must be gone before the shutter opens again
+COVER_MANUAL_PAUSE = "manual_pause"  # minutes the automation pauses after a manual move
+DEFAULT_COVER = {
+    COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30, COVER_SHADE_TEMP: 24,
+}
+DEFAULT_COVER_SETTINGS = {COVER_LUX_THRESHOLD: 20000, COVER_SHADE_DELAY: 5, COVER_OPEN_DELAY: 15, COVER_MANUAL_PAUSE: 60}
 PLATFORMS = ["sensor"]  # temperature sensors for the house and for every room
 CONF_VACATION_ENTITY = "vacation_entity"  # existing on/off entity that switches vacation mode on and off
 CONF_SUMMER_ENTITY = "summer_entity"  # existing on/off entity that switches summer mode on and off

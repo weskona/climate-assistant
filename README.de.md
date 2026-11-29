@@ -36,6 +36,16 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 Die Übersicht zeigt die Durchschnittstemperatur aller Geräte mit einem Graphen der letzten 24 Stunden. Die Werte zeichnet
 die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht benötigt.
 
+## Rollläden
+Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
+- **Beschattung:** Ausrichtung des Fensters (0 = Nord, 90 = Ost, 180 = Süd, 270 = West), wie weit die Sonne seitlich
+  abweichen darf, die minimale Sonnenhöhe, die Position beim Beschatten und optional eine Mindest-Raumtemperatur. Ein
+  Helligkeitssensor ist optional und gilt für alle Rollläden. Der Sonnenstand kommt von der Integration `sun`.
+- **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
+  fährt er zurück.
+
+Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von Hand pausiert die Automatik.
+
 ## Sensoren
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-29
+
+### Added
+- **Shutters** (`cover` entities) in the integration, in one place together with the heating:
+  - **Shading by sun position and window orientation:** per shutter you enter the direction its window faces
+    (azimuth), how far the sun may be to either side, the minimum sun elevation and the shading position. While the
+    sun shines onto the window the shutter moves to that position and goes back to where it was once the conditions
+    are gone. Optional: a brightness sensor (global) and a minimum room temperature (so free solar heat is not shaded
+    away); delays prevent flapping.
+  - **Ventilation position:** if a shutter is lower than its ventilation position and its window is opened, it moves to
+    that position and returns to where it was after the window is closed again. The shutter's own window contacts can
+    be chosen, otherwise all contacts of its room count.
+  - Safety: nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses its
+    automation for a while (60 minutes by default).
+  - Settings tab "Shutters" (list by floor and room, per-shutter settings, global settings), a "Shutters" section in
+    the overview with position, status (shading, ventilation, manual) and open/close buttons, and log entries.
+  - Shutters without position support are closed/opened instead of moved to a position.
+
 ## [0.14.0] - 2026-11-29
 
 ### Added

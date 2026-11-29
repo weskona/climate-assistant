@@ -8,6 +8,16 @@ const I18N = {
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
     empty: "Keine Geräte ausgewählt. Öffne die Einstellungen (Zahnrad), um Geräte hinzuzufügen.",
+    coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
+    cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
+    cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "0 = Nord, 90 = Ost, 180 = Süd, 270 = West. Leer = keine Beschattung.",
+    cvRange: "Sonne bis ± (°)", cvElevation: "Sonne mindestens (°)", cvShadePos: "Position beim Beschatten (%)", cvShadeTemp: "Nur ab Raumtemperatur",
+    cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
+    cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition (%)", cvVentHint: "Ist der Rollladen tiefer als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
+    cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
+    cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
+    cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
+    cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -30,7 +40,7 @@ const I18N = {
     valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
     log: "Protokoll", back: "Zurück", allDevices: "Alle Geräte", globalLog: "Allgemein", allCategories: "Alle Kategorien",
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
-    cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
+    cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
       start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
       summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
@@ -42,6 +52,9 @@ const I18N = {
       vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
       valve: "Ventilposition {value} %",
+      cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
+      cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
+      cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
     general: "Allgemein", lblTarget: "Ziel", lblSetback: "Absenkung", lblWindow: "Fenster offen", lblPreheat: "Vorheizen (min)",
@@ -78,6 +91,16 @@ const I18N = {
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",
     empty: "No devices selected. Open the settings (gear) to add devices.",
+    coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
+    cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
+    cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "0 = north, 90 = east, 180 = south, 270 = west. Empty = no shading.",
+    cvRange: "Sun within ± (°)", cvElevation: "Sun at least (°)", cvShadePos: "Position while shading (%)", cvShadeTemp: "Only from room temperature",
+    cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
+    cvVentTitle: "Ventilation", cvVentPos: "Ventilation position (%)", cvVentHint: "If the shutter is lower than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
+    cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
+    cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
+    cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
+    cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -100,7 +123,7 @@ const I18N = {
     valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
     log: "Log", back: "Back", allDevices: "All devices", globalLog: "General", allCategories: "All categories",
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
-    cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
+    cat: { cover: "Shutter", window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
     general: "General", lblTarget: "Target", lblSetback: "Setback", lblWindow: "Window open", lblPreheat: "Preheat (min)",
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", temperatures: "Temperatures", windowsSection: "Windows",
@@ -378,6 +401,16 @@ const CSS = `
         .logrow .c { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .logrow.window .c { color:var(--cool); } .logrow.plan .c { color:var(--green); } .logrow.user .c { color:var(--heat); }
         .logrow.error .c, .logrow.error .m { color:var(--red); }
+        .logrow.cover .c { color:var(--gold, #f7b733); }
+        .ccard { width:316px; max-width:100%; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:12px 14px; }
+        .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 8px; }
+        .ccard .cbar { position:relative; height:8px; border-radius:6px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; margin:8px 0 10px; }
+        .ccard .cbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#f7b733,#fb923c); border-radius:6px; }
+        .ccard .crow { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .ccard .cpos { font-size:21px; font-weight:600; }
+        .ccard .badge.shaded, .ccard .badge.vent { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         @media (max-width:700px) { .logrow { grid-template-columns:1fr; gap:2px; } }
 `;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -525,6 +558,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summer = !!snap.summer;
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
+        this._covers = snap.covers || [];
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
@@ -607,7 +641,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
-      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
+      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`;
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
@@ -621,7 +655,27 @@ class ClimateAssistantPanel extends HTMLElement {
           return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
             <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
-    }).join("")}</div>`;
+    }).join("")}</div>${this._coversSection()}`;
+  }
+
+  /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
+  _coversSection() {
+    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id]);
+    if (!covers.length) return "";
+    const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
+    const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
+    const badge = { shaded: "cvShaded", vent: "cvVent", manual: "cvManual" };
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small></h3>
+      <div class="cards">${order.map((id) => {
+        const c = byId[id], pos = c.position, l = this._loc(id);
+        return `<div class="ccard" data-id="${esc(id)}"><div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+          ${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
+          ${l.areaName ? `<div class="area">${esc(l.areaName)}</div>` : ""}
+          <div class="cbar"><i style="width:${typeof pos === "number" ? pos : 0}%"></i></div>
+          <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}</span>
+            <span><button class="chip" data-cover="open_cover" data-id="${esc(id)}">${this.t("cvOpen")}</button>
+            <button class="chip" data-cover="close_cover" data-id="${esc(id)}">${this.t("cvClose")}</button></span></div></div>`;
+      }).join("")}</div></section></div>`;
   }
 
   // ---------------------------------------------------------- floors and filter
@@ -929,7 +983,10 @@ class ClimateAssistantPanel extends HTMLElement {
       if (sc.setback === undefined) sc.setback = gp.setback;
       if (sc.window === undefined && gp.window !== undefined) sc.window = gp.window;
     }
-    if (!["general", "devices", "schedules"].includes(this._tab)) this._tab = "devices";
+    this._draft.covers = this._draft.covers || {};
+    this._draft.cover_settings = this._draft.cover_settings || {};
+    this._selCover = null;
+    if (!["general", "devices", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._orig = JSON.stringify(this._draft);
@@ -956,8 +1013,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans() }[this._tab]();
+    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1083,6 +1140,84 @@ class ClimateAssistantPanel extends HTMLElement {
     </div>`;
   }
 
+  // -------- shutters: list on the left, settings of the selected shutter on the right
+  _coverIds() {
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("cover."));
+    for (const id of Object.keys(this._draft.covers || {})) if (!all.includes(id)) all.push(id);
+    return all.sort((a, b) => this._name(a).localeCompare(this._name(b)));
+  }
+
+  _setCovers() {
+    const d = this._draft;
+    const ids = this._coverIds();
+    const general = this._coverGeneral();
+    if (!ids.length) return `<div class="scard"><div class="sub">${this.t("cvNone")}</div></div>${general}`;
+    if (!this._selCover || !ids.includes(this._selCover)) this._selCover = Object.keys(d.covers).find((id) => ids.includes(id)) || ids[0];
+    const groups = this._floorGroups(ids);
+    const showFloors = groups.some((g) => g.key !== "__none");
+    const list = groups.map((g) => `<div class="lgroup">${showFloors ? `<div class="listhd">${esc(g.name)}</div>` : ""}${g.ids.map((id) => {
+      const l = this._loc(id);
+      const on = id in d.covers;
+      return `<div class="mrow ${id === this._selCover ? "sel" : ""} ${on ? "" : "off"}" data-name="${esc(`${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase())}">
+        <label class="ck"><input type="checkbox" data-cover-toggle="${esc(id)}" ${on ? "checked" : ""}></label>
+        <button class="mname" data-sel-cover="${esc(id)}"><span>${esc(this._name(id))}</span><small>${esc(l.areaName || id)}</small></button></div>`;
+    }).join("")}</div>`).join("");
+    return `<div class="md">
+      <div class="mlist"><div class="msearch"><input type="text" class="flt" placeholder="${this.t("filter")}"></div><div class="list">${list}</div></div>
+      <div class="mdetail">${this._coverDetail(this._selCover)}${general}</div></div>`;
+  }
+
+  _coverDetail(id) {
+    const d = this._draft;
+    const on = id in d.covers;
+    const l = this._loc(id);
+    const head = `<div class="dhead"><h3>${esc(this._name(id))}<small>${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></h3>
+      ${on ? "" : `<button class="chip save" data-cover-toggle="${esc(id)}" data-on="1">+ ${this.t("cvOn")}</button>`}</div>`;
+    if (!on) return `${head}<div class="sub">${this.t("cvOff")}</div>`;
+    const cfg = d.covers[id] || {};
+    const bind = (k) => `covers/${esc(id)}/${k}`;
+    const contacts = cfg.contacts || [];
+    const binary = Object.keys(this._hass.states).filter((x) => x.startsWith("binary_sensor.") && !contacts.includes(x));
+    const isContact = (x) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[x].attributes.device_class);
+    const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
+    const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
+    const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
+    return `${head}<div class="dgrid">
+      <div class="sec"><h4>${this.t("cvShading")}</h4>
+        <div class="in2">${n(this.t("cvAzimuth"), "azimuth", { min: 0, max: 360, step: 5, unit: "°", placeholder: "180" })}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
+        <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
+        <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "°", placeholder: "10" })}${n(this.t("cvShadePos"), "shade_position", { type: "int", min: 0, max: 100, step: 5, unit: "%", placeholder: "30" })}</div>
+        <div class="in2" style="margin-top:8px">${n(this.t("cvShadeTemp"), "shade_temp", { min: 5, max: 45, step: 0.5, placeholder: "24" })}</div>
+        <div class="sub">${this.t("cvShadeTempHint")}</div></div>
+      <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
+        <div class="in2">${n(this.t("cvVentPos"), "vent_position", { type: "int", min: 1, max: 100, step: 5, unit: "%", placeholder: "–" })}</div>
+        <div class="sub">${this.t("cvVentHint")}</div>
+        <span class="lbl" style="margin-top:8px">${this.t("cvContacts")}</span>
+        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <select data-add-cover-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
+          ${binary.filter(isContact).sort(sortName).map(opt).join("")}
+          <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
+        <div class="sub">${this.t("cvContactsHint")}</div></div>
+    </div>`;
+  }
+
+  _coverGeneral() {
+    const cs = this._draft.cover_settings || {};
+    const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
+      .sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
+    const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+      <span class="lbl">${this.t("cvLux")}</span>
+      <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
+        ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
+        ${n(this.t("cvShadeDelay"), "shade_delay", { type: "int", min: 0, max: 120, step: 1, unit: "", placeholder: "5" })}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOpenDelay"), "open_delay", { type: "int", min: 0, max: 240, step: 1, unit: "", placeholder: "15" })}
+        ${n(this.t("cvManualPause"), "manual_pause", { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: "60" })}</div>
+      <div class="sub">${this.t("cvGeneralHint")}</div></div>`;
+  }
+
   // -------- heating plans: list on the left, editor on the right
   _setPlans() {
     const d = this._draft;
@@ -1139,6 +1274,12 @@ class ClimateAssistantPanel extends HTMLElement {
     else o[k] = value;
   }
 
+  _toggleCover(id) {
+    if (id in this._draft.covers) delete this._draft.covers[id];
+    else this._draft.covers[id] = {};
+    this._selCover = id;
+  }
+
   _toggle(path, val) {
     const [o, k] = this._path(path);
     const arr = o[k] || (o[k] = []);
@@ -1167,6 +1308,11 @@ class ClimateAssistantPanel extends HTMLElement {
       this._config = await this._hass.callWS({
         type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
+        covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
+          azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
+          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [] }])),
+        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
+          shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "" },
       });
       this._view = "main";
       this._render();
@@ -1217,7 +1363,12 @@ class ClimateAssistantPanel extends HTMLElement {
       return;
     }
     if (this._view === "settings") {
-      if (el.dataset.addContact !== undefined) {
+      if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
+        this._toggleCover(el.dataset.coverToggle);
+        this._renderSettings();
+      } else if (el.dataset.addCoverContact !== undefined) {
+        if (el.value) { this._toggle(`covers/${el.dataset.addCoverContact}/contacts`, el.value); this._renderSettings(); }
+      } else if (el.dataset.addContact !== undefined) {
         if (el.value) { this._toggle(`devices/${el.dataset.addContact}/window_sensors`, el.value); this._renderSettings(); }
       } else if (el.dataset.arr && el.type === "checkbox") {
         this._toggle(el.dataset.arr, el.dataset.val);
@@ -1273,6 +1424,7 @@ class ClimateAssistantPanel extends HTMLElement {
       try { localStorage.setItem("climate_assistant_expanded", JSON.stringify([...this._expanded])); } catch (e) { /* ignore */ }
       this._render(); return;
     }
+    if (el.dataset.cover) { this._hass.callService("cover", el.dataset.cover, { entity_id: el.dataset.id }); return; }
     if (el.dataset.ftoggle !== undefined) { this._filterOpen = !this._filterOpen; this._filterSig = ""; this._render(); return; }
     if (el.dataset.freset !== undefined) {
       this._filter = { floors: [], area: "", status: "", text: "" };
@@ -1314,6 +1466,9 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.act === "save") return this._saveSettings();
     if (ds.act === "cancel" || ds.act === "back") { this._goMain(); return; }
     if (ds.selDev !== undefined) { this._selDev = ds.selDev; return this._renderSettings(); }
+    if (ds.selCover !== undefined) { this._selCover = ds.selCover; return this._renderSettings(); }
+    if (ds.coverToggle !== undefined) { this._toggleCover(ds.coverToggle); return this._renderSettings(); }
+    if (ds.rmCoverContact) { this._toggle(`covers/${ds.rmCoverContact}/contacts`, ds.val); return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }
     if (ds.addDev !== undefined) { if (!d.entities.includes(ds.addDev)) d.entities.push(ds.addDev); return this._renderSettings(); }
     if (ds.tab) { this._tab = ds.tab; return this._renderSettings(); }

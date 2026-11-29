@@ -12,6 +12,20 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_COVER_SETTINGS,
+    CONF_COVERS,
+    COVER_AZIMUTH,
+    COVER_CONTACTS,
+    COVER_LUX_SENSOR,
+    COVER_LUX_THRESHOLD,
+    COVER_MANUAL_PAUSE,
+    COVER_MIN_ELEVATION,
+    COVER_OPEN_DELAY,
+    COVER_RANGE,
+    COVER_SHADE_DELAY,
+    COVER_SHADE_POSITION,
+    COVER_SHADE_TEMP,
+    COVER_VENT_POSITION,
     CONF_DEVICES,
     CONF_ENTITIES,
     CONF_PLAN,
@@ -74,6 +88,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
+        "covers": options.get(CONF_COVERS, {}),
+        "cover_settings": options.get(CONF_COVER_SETTINGS, {}),
     }
 
 
@@ -92,6 +108,8 @@ def ws_get_config(hass: HomeAssistant, connection, msg) -> None:
                 "area_windows": True,
                 "devices": {},
                 "schedules": [],
+                "covers": {},
+                "cover_settings": {},
             },
         )
         return
@@ -145,6 +163,32 @@ _DEVICE = vol.Schema(
     }
 )
 
+def _opt(coerce, low, high):
+    return vol.Any(None, "", vol.All(vol.Coerce(coerce), vol.Range(min=low, max=high)))
+
+
+_COVER = vol.Schema(
+    {
+        vol.Optional(COVER_AZIMUTH): _opt(float, 0, 360),
+        vol.Optional(COVER_RANGE): _opt(int, 10, 180),
+        vol.Optional(COVER_MIN_ELEVATION): _opt(float, 0, 60),
+        vol.Optional(COVER_SHADE_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_SHADE_TEMP): _opt(float, 5, 45),
+        vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
+        vol.Optional(COVER_CONTACTS, default=list): [_domain_id("binary_sensor")],
+    }
+)
+
+_COVER_SETTINGS = vol.Schema(
+    {
+        vol.Optional(COVER_LUX_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(COVER_LUX_THRESHOLD): _opt(float, 0, 200000),
+        vol.Optional(COVER_SHADE_DELAY): _opt(int, 0, 120),
+        vol.Optional(COVER_OPEN_DELAY): _opt(int, 0, 240),
+        vol.Optional(COVER_MANUAL_PAUSE): _opt(int, 0, 1440),
+    }
+)
+
 _ENTRY = vol.Schema(
     {
         vol.Required(ENTRY_DAYS): [vol.All(int, vol.Range(min=0, max=6))],
@@ -192,6 +236,8 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
+        vol.Optional("covers"): {_domain_id("cover"): _COVER},
+        vol.Optional("cover_settings"): _COVER_SETTINGS,
     }
 )
 @websocket_api.async_response
@@ -236,6 +282,10 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                     schedule.pop(key, None)
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
+    if "covers" in msg:
+        options[CONF_COVERS] = {eid: _clean(cfg) for eid, cfg in msg["covers"].items()}
+    if "cover_settings" in msg:
+        options[CONF_COVER_SETTINGS] = _clean(msg["cover_settings"])
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], _config(_manager(hass)))
 

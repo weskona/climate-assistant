@@ -61,6 +61,15 @@ what that requires:
 The overview shows the average temperature of all devices together with a graph of the last 24 hours. The values are
 recorded by the integration itself every 5 minutes, so no recorder history is needed.
 
+## Shutters
+Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
+- **Shading:** the direction the window faces (0 = north, 90 = east, 180 = south, 270 = west), how far the sun may be
+  off to either side, the minimum sun elevation, the shading position and optionally a minimum room temperature. A
+  brightness sensor is optional and shared by all shutters. The sun position comes from the `sun` integration.
+- **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
+
+Nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses the automation.
+
 ## Sensors
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
 that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
