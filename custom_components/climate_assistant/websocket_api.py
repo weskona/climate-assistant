@@ -34,6 +34,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
@@ -99,6 +100,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
         "tilt_threshold": options.get(CONF_TILT_THRESHOLD) or "",
+        "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
         "covers": options.get(CONF_COVERS, {}),
@@ -286,6 +288,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("workday_entity"): vol.Any(None, "", _domain_id("binary_sensor")),
+        vol.Optional("ignored_contacts"): [_contact_id],
         vol.Optional("tilt_threshold"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=90))),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
@@ -320,6 +323,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_WORKDAY_ENTITY] = msg["workday_entity"]
         else:
             options.pop(CONF_WORKDAY_ENTITY, None)
+    if "ignored_contacts" in msg:
+        if msg["ignored_contacts"]:
+            options[CONF_IGNORED_CONTACTS] = sorted(set(msg["ignored_contacts"]))
+        else:
+            options.pop(CONF_IGNORED_CONTACTS, None)
     if "tilt_threshold" in msg:
         if msg["tilt_threshold"] not in (None, "", 0):
             options[CONF_TILT_THRESHOLD] = msg["tilt_threshold"]

@@ -49,6 +49,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
@@ -567,31 +568,50 @@ class ClimateManager:
     def _rebuild_areas(self) -> bool:
         """Work out which contacts/devices sit in which area and which entities belong to each device."""
         managed = set(self.entities)
+        ignored = set(self.options.get(CONF_IGNORED_CONTACTS, []))
         entity_area: dict[str, str] = {}
         contacts: dict[str, list[str]] = {}
         by_device: dict[str, list] = {}
         managed_device: dict[str, str] = {}
-        for entry in er.async_get(self.hass).entities.values():
-            if entry.disabled:
-                continue
+        entries = [e for e in er.async_get(self.hass).entities.values() if not e.disabled]
+        # 1. the contacts: binary sensors of the window/door classes, and the devices they belong to
+        contact_devices: dict[str, list[str]] = {}  # device -> its contact entities
+        device_area: dict[str, str] = {}  # device -> area of its contact
+        for entry in entries:
+            if entry.domain == "binary_sensor" and (entry.device_class or entry.original_device_class) in CONTACT_CLASSES and entry.device_id:
+                contact_devices.setdefault(entry.device_id, []).append(entry.entity_id)
+                if (found := self._area_of(entry)) and entry.device_id not in device_area:
+                    device_area[entry.device_id] = found
+        for entry in entries:
             if entry.device_id:
                 by_device.setdefault(entry.device_id, []).append(entry)
                 if entry.entity_id in managed:
                     managed_device[entry.entity_id] = entry.device_id
-            is_contact = (
-                entry.domain == "binary_sensor" and (entry.device_class or entry.original_device_class) in CONTACT_CLASSES
-            ) or is_tilt_sensor(
-                entry.domain,
-                " ".join(filter(None, [entry.entity_id, entry.translation_key, entry.original_name, entry.name])),
-                entry.unit_of_measurement,
+            is_contact = entry.domain == "binary_sensor" and (entry.device_class or entry.original_device_class) in CONTACT_CLASSES
+            # 2. a tilt angle only counts as part of such a device (it is no window contact on its own)
+            is_tilt = (
+                not is_contact
+                and entry.device_id in contact_devices
+                and is_tilt_sensor(
+                    entry.domain,
+                    " ".join(filter(None, [entry.entity_id, entry.translation_key, entry.original_name, entry.name])),
+                    entry.unit_of_measurement,
+                )
             )
+            is_contact = is_contact or is_tilt
             if entry.entity_id not in managed and not is_contact:
                 continue
-            if (area := self._area_of(entry)) is None:
+            # 3. the area is only looked at for what passed the filters above (a tilt sensor uses its device's contact area)
+            area = self._area_of(entry) or (device_area.get(entry.device_id) if is_tilt else None)
+            if area is None:
                 continue
             if entry.entity_id in managed:
                 entity_area[entry.entity_id] = area
-            if is_contact:
+            if is_tilt:
+                off = entry.entity_id in ignored or any(c in ignored for c in contact_devices[entry.device_id])
+            else:
+                off = entry.entity_id in ignored
+            if is_contact and not off:  # ignored contacts only count where chosen by hand
                 contacts.setdefault(area, []).append(entry.entity_id)
         for sensors in contacts.values():
             sensors.sort()

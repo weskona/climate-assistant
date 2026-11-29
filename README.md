@@ -84,9 +84,10 @@ Nothing is moved while a window or door of the shutter is open, and moving a shu
 
 ## Window contacts
 The settings page "Windows" lists all contacts with their state and shows which devices and shutters react to them.
-Besides binary sensors, sensors that report a tilt angle work as window contacts (0 = closed, e.g. 10 = tilted): they
-are detected in the room if they are named like "tilt", "Neigung", "Kipp", "Winkel" (or "angle" in degrees) and can be
-chosen in the device and shutter settings. A tilted window pauses the heating and lets shutters go to their
+Contacts found automatically can be switched off there (e.g. the front door).
+Contacts are found by device class (binary sensors of the class window, door, opening or garage door) in the rooms
+of your devices. If the device of a contact also reports a tilt angle (in degrees, 0 = closed, e.g. 10 = tilted), it
+belongs to that contact; a tilt sensor without such a device is not a contact. A tilted window pauses the heating and lets shutters go to their
 ventilation position.
 
 ## Sensors
