@@ -54,6 +54,7 @@ from .const import (
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
+    WINDOW_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
     DEFAULT_PLAN,
@@ -171,6 +172,7 @@ class ClimateManager:
         self._device_meta: dict[str, dict[str, str]] = {}  # those entities -> domain, device class, name text
         self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
+        self._windows: list[dict[str, list[str]]] = []  # one entry per window device: its contacts and tilt angles
         self._started = False
         self.covers = CoverController(self)
 
@@ -440,6 +442,7 @@ class ClimateManager:
     def _watched(self) -> list[str]:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
         watched.extend(self.covers.watched())
+        watched.extend(self._window_entities())
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -582,6 +585,16 @@ class ClimateManager:
                 contact_devices.setdefault(entry.device_id, []).append(entry.entity_id)
                 if (found := self._area_of(entry)) and entry.device_id not in device_area:
                     device_area[entry.device_id] = found
+        # the windows (one per device) for the open/tilted counters: contacts of the window classes with an area, not ignored
+        windows: dict[str, dict[str, list[str]]] = {}
+        for entry in entries:
+            if (
+                entry.domain == "binary_sensor"
+                and (entry.device_class or entry.original_device_class) in WINDOW_CLASSES
+                and entry.entity_id not in ignored
+                and self._area_of(entry) is not None
+            ):
+                windows.setdefault(entry.device_id or entry.entity_id, {"contacts": [], "tilt": []})["contacts"].append(entry.entity_id)
         for entry in entries:
             if entry.device_id:
                 by_device.setdefault(entry.device_id, []).append(entry)
@@ -611,6 +624,8 @@ class ClimateManager:
                 off = entry.entity_id in ignored or any(c in ignored for c in contact_devices[entry.device_id])
             else:
                 off = entry.entity_id in ignored
+            if is_tilt and not off and entry.device_id in windows:
+                windows[entry.device_id]["tilt"].append(entry.entity_id)
             if is_contact and not off:  # ignored contacts only count where chosen by hand
                 contacts.setdefault(area, []).append(entry.entity_id)
         for sensors in contacts.values():
@@ -629,9 +644,12 @@ class ClimateManager:
                     "device_class": e.device_class or e.original_device_class or "",
                     "text": " ".join(filter(None, [e.entity_id, e.translation_key, e.original_name])).lower(),
                 }
-        changed = (entity_area, contacts, device_entities, meta) != (
-            self._entity_area, self._area_contacts, self._device_entities, self._device_meta,
+        window_list = [{"contacts": sorted(w["contacts"]), "tilt": sorted(w["tilt"])} for w in windows.values()]
+        window_list.sort(key=lambda w: w["contacts"])
+        changed = (entity_area, contacts, device_entities, meta, window_list) != (
+            self._entity_area, self._area_contacts, self._device_entities, self._device_meta, self._windows,
         )
+        self._windows = window_list
         self._entity_area, self._area_contacts = entity_area, contacts
         self._device_entities, self._device_meta = device_entities, meta
         return changed
@@ -729,6 +747,21 @@ class ClimateManager:
             if is_open:
                 return True
         return False if known else None
+
+    def window_status(self) -> dict[str, list[str]]:
+        """Open and tilted windows, each window device counted once: tilted if its angle is above the threshold,
+        else open if one of its contacts is open. Lists the contact entity of every window."""
+        threshold = self.tilt_threshold()
+        status: dict[str, list[str]] = {"open": [], "tilted": []}
+        for window in self._windows:
+            if any(contact_open(self.hass.states.get(t), threshold) is True for t in window["tilt"]):
+                status["tilted"].append(window["contacts"][0])
+            elif any(contact_open(self.hass.states.get(c), threshold) is True for c in window["contacts"]):
+                status["open"].append(window["contacts"][0])
+        return status
+
+    def _window_entities(self) -> list[str]:
+        return [e for w in self._windows for e in (*w["contacts"], *w["tilt"])]
 
     def tilt_threshold(self) -> float:
         """Angle sensors report 0 for a closed window; a value above this threshold counts as open or tilted."""
@@ -957,6 +990,8 @@ class ClimateManager:
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
+        if changed in self._window_entities():
+            self._notify()  # the open/tilted window counters
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):

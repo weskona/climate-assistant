@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.18.1] - 2026-11-29
+## [0.19.0] - 2026-11-29
+
+### Added
+- Two sensors: **Open windows** and **Tilted windows**, the number of windows in that state. Every window device is
+  counted once: tilted if its tilt angle is above the threshold (even if its contact reports closed), otherwise open
+  if its contact is open, otherwise closed, so a device never shows up in both counters. Counted are contacts of the
+  class window or opening that have an area and are not deselected on the Windows page (doors and garage doors are
+  not counted). The attributes list the devices (name and area, plus the contact entities).
 
 ### Fixed
 - The Windows page no longer lists contacts that have no area (neither of their own nor of their device): the

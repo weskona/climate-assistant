@@ -913,13 +913,13 @@ async def test_sensor_platform_adds_rooms_that_appear_later(hass, make_manager):
     entry = SimpleNamespace(entry_id="abc", async_on_unload=unloads.append)
     hass.data[DOMAIN] = {"abc": manager}
     await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
-    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor"]  # no room yet
+    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "OpenWindowsSensor", "TiltedWindowsSensor"]  # no room yet
     area = ar.async_get(hass).async_create("Küche")
     registry.async_update_entity(trv, area_id=area.id)
     await hass.async_block_till_done()
-    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "RoomTemperatureSensor"]
+    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "OpenWindowsSensor", "TiltedWindowsSensor", "RoomTemperatureSensor"]
     manager._notify()  # a second change does not add the room twice
-    assert len(added) == 2
+    assert len(added) == 4
     assert len(unloads) == 1
 
 

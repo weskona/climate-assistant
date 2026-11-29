@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.18.1"
+VERSION = "0.19.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -84,6 +84,7 @@ CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this coun
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts
 CONTACT_CLASSES = ("window", "door", "opening", "garage_door")
+WINDOW_CLASSES = ("window", "opening")  # contacts that count as windows for the open/tilted window sensors
 
 # Per-device settings (CONF_DEVICES[entity_id])
 DEV_WINDOW_SENSORS = "window_sensors"

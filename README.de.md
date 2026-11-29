@@ -73,6 +73,9 @@ Rollläden auf ihre Lüftungsposition.
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.
 
+Zwei weitere Sensoren zählen die **geöffneten** und die **gekippten Fenster** (jedes Fenstergerät einmal; die Attribute
+listen die Geräte auf). Türen werden nicht gezählt.
+
 ## Modi
 Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Zeitpläne, Fensterlogik und
 Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der
