@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from unittest.mock import patch
 
+import pytest
+
 from .conftest import EXT, TRV, WINDOW, trv_state
 
 DEV = {TRV: {"window_sensors": [WINDOW], "window_open_delay": 0, "window_close_delay": 0}}
@@ -520,3 +522,147 @@ async def test_low_battery_is_logged_once_until_it_recovers(hass, make_manager):
     await hass.async_block_till_done()
     assert [e["kind"] for e in manager.log].count("battery_low") == 2
     assert manager.snapshot()["devices"][0]["battery_low"] is True
+
+
+# ---------------------------------------------------------------- summer mode
+SUMMER = "input_boolean.sommer"
+
+
+def _register_switchable(hass, entity_id=SUMMER, domain="input_boolean"):
+    async def turn_on(call):
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    async def turn_off(call):
+        hass.states.async_set(call.data["entity_id"], "off")
+
+    hass.services.async_register(domain, "turn_on", turn_on)
+    hass.services.async_register(domain, "turn_off", turn_off)
+
+
+async def test_summer_mode_without_entity_switches_off_and_restores(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_summer(True)
+    assert hass.states.get(TRV).state == "off"
+    snap = manager.snapshot()
+    assert snap["summer"] is True and snap["summer_entity"] is None and snap["summer_controllable"] is True
+    await manager.async_set_summer(False)
+    state = hass.states.get(TRV)
+    assert state.state == "heat" and state.attributes["temperature"] == 21.0  # desired state restored
+    assert [e["kind"] for e in manager.log].count("summer_on") == 1
+
+
+async def test_summer_mode_follows_the_configured_entity(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(SUMMER, "off")
+    manager = await make_manager({"summer_entity": SUMMER})
+    assert hass.states.get(TRV).state == "heat"
+    hass.states.async_set(SUMMER, "on")
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off" and manager.summer is True
+    hass.states.async_set(SUMMER, "unavailable")  # unknown: keep the last mode
+    await hass.async_block_till_done()
+    assert manager.summer is True and hass.states.get(TRV).state == "off"
+    hass.states.async_set(SUMMER, "off")
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "heat" and manager.summer is False
+
+
+async def test_summer_entity_on_at_startup_switches_everything_off(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(SUMMER, "on")
+    manager = await make_manager({"summer_entity": SUMMER})
+    assert hass.states.get(TRV).state == "off" and manager.summer is True
+    assert "summer_on" in [e["kind"] for e in manager.log]
+
+
+async def test_summer_mode_is_kept_across_a_restart_when_the_entity_is_unknown(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(SUMMER, "unavailable")
+    manager = await make_manager(
+        {"summer_entity": SUMMER}, stored={"devices": {TRV: {"target": 21.0, "mode": "heat"}}, "applied": {}, "summer": True}
+    )
+    assert manager.summer is True and hass.states.get(TRV).state == "off"
+
+
+async def test_window_temperature_is_not_used_in_summer_mode(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "off")
+    options = {"devices": DEV, "plan": {"target": 21, "setback": 17, "window": 6}}
+    manager = await make_manager(options)
+    await manager.async_set_summer(True)
+    hass.states.async_set(WINDOW, "on")  # would normally set 6 degrees
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off"
+    await manager.async_set_summer(False)  # window still open: stays paused, not heating
+    assert manager.snapshot()["devices"][0]["paused"] is True
+
+
+async def test_schedules_are_paused_in_summer_mode_and_resume_after(hass, make_manager):
+    trv_state(hass, "heat", target=10)
+    manager = await make_manager(_plan(), start=False)
+    manager._init_desired(TRV)  # what the startup does: learn the device's current mode and target
+    await manager.async_set_summer(True)
+    await _run(manager, _at(*MONDAY, 7))
+    assert hass.states.get(TRV).state == "off"
+    with patch("custom_components.climate_assistant.manager.dt_util.now", return_value=_at(*MONDAY, 7)):
+        await manager.async_set_summer(False)
+    state = hass.states.get(TRV)
+    assert state.state == "heat" and state.attributes["temperature"] == 21.0  # the plan applies again
+
+
+async def test_device_coming_back_in_summer_mode_is_switched_off_again(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_summer(True)
+    hass.states.async_set(TRV, "unavailable")
+    await hass.async_block_till_done()
+    trv_state(hass, "heat", target=21)  # e.g. a valve that rebooted into heat mode
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off" and manager.summer is True
+
+
+async def test_manual_changes_during_summer_mode_are_not_adopted(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_summer(True)
+    manager._ignore_until.clear()
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 28.0})
+    await hass.async_block_till_done()
+    await manager.async_set_summer(False)
+    assert manager.snapshot()["devices"][0]["target"] == 21.0  # the pre-summer state, not the manual 28
+
+
+async def test_thermostat_without_off_mode_goes_to_minimum_temperature_in_summer(hass, make_manager):
+    trv_state(hass, "heat", target=21, modes=("heat",))
+    manager = await make_manager()
+    await manager.async_set_summer(True)
+    assert hass.states.get(TRV).attributes["temperature"] == 5
+
+
+async def test_switching_summer_mode_switches_the_configured_entity(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    _register_switchable(hass)
+    hass.states.async_set(SUMMER, "off")
+    manager = await make_manager({"summer_entity": SUMMER})
+    await manager.async_set_summer(True)
+    await hass.async_block_till_done()
+    assert hass.states.get(SUMMER).state == "on" and hass.states.get(TRV).state == "off"
+    await manager.async_set_summer(False)
+    await hass.async_block_till_done()
+    assert hass.states.get(SUMMER).state == "off" and hass.states.get(TRV).state == "heat"
+
+
+async def test_read_only_summer_entity_cannot_be_switched_from_here(hass, make_manager):
+    from homeassistant.exceptions import ServiceValidationError
+
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("binary_sensor.sommer", "off")
+    manager = await make_manager({"summer_entity": "binary_sensor.sommer"})
+    assert manager.snapshot()["summer_controllable"] is False
+    with pytest.raises(ServiceValidationError):
+        await manager.async_set_summer(True)
+    hass.states.async_set("binary_sensor.sommer", "on")  # but it still drives the mode
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off"

@@ -91,6 +91,16 @@
           "description": "Urlaubsmodus ein- oder ausschalten."
         }
       }
+    },
+    "set_summer_mode": {
+      "name": "Sommermodus setzen",
+      "description": "Der Sommermodus pausiert die gesamte Steuerung (Heizpläne, Fensterlogik, Urlaubsmodus) und hält die Thermostate ausgeschaltet. Ist eine Sommermodus-Entität eingestellt, wird diese geschaltet.",
+      "fields": {
+        "enabled": {
+          "name": "Aktiv",
+          "description": "Sommermodus ein- oder ausschalten."
+        }
+      }
     }
   }
 }

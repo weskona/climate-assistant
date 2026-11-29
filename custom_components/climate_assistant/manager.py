@@ -26,6 +26,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -44,6 +45,7 @@ from .const import (
     CONF_PLAN,
     CONF_PROFILES,
     CONF_SCHEDULES,
+    CONF_SUMMER_ENTITY,
     CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
@@ -68,6 +70,7 @@ from .const import (
     LEGACY_STORAGE_KEY,
     STORAGE_KEY,
     STORAGE_VERSION,
+    SUMMER_CONTROLLABLE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,7 +91,7 @@ EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -100,6 +103,8 @@ LOG_CATEGORIES = {
 _MESSAGES = {
     "start": "Home Assistant started, checking {count} device(s)",
     "battery_low": "Battery low ({value})",
+    "summer_on": "Summer mode on ({source}): control paused, thermostats switched off",
+    "summer_off": "Summer mode off ({source}): control resumed",
     "areas_changed": "Areas or devices changed, window contacts re-evaluated",
     "migrated": "Imported state and log from the previous Heat Assistant installation",
     "check": "Startup check: window {window}, paused={paused}",
@@ -133,7 +138,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "log": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": []}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -208,6 +213,81 @@ class ClimateManager:
             await self._async_run_schedules()  # schedule devices go back to their plan
         self._notify()
 
+    # ------------------------------------------------------------- summer mode
+    @property
+    def summer(self) -> bool:
+        """Summer mode pauses all control and keeps the thermostats switched off."""
+        return bool(self._data.get("summer"))
+
+    def summer_entity(self) -> str | None:
+        return self.options.get(CONF_SUMMER_ENTITY) or None
+
+    def summer_controllable(self) -> bool:
+        entity = self.summer_entity()
+        return entity is None or entity.split(".")[0] in SUMMER_CONTROLLABLE
+
+    def _summer_from_entity(self) -> bool | None:
+        """State of the configured switch entity: True/False, None if none configured or unknown."""
+        entity = self.summer_entity()
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state not in ("on", "off"):
+            return None
+        return state.state == "on"
+
+    async def async_set_summer(self, enabled: bool) -> None:
+        """Switch summer mode. With a configured entity that entity is the source of truth and gets switched."""
+        entity = self.summer_entity()
+        if not entity:
+            await self._async_apply_summer(enabled, "manual")
+            return
+        domain = entity.split(".")[0]
+        if domain not in SUMMER_CONTROLLABLE:
+            raise ServiceValidationError(f"Summer mode follows {entity}, which cannot be switched from here")
+        await self.hass.services.async_call(
+            domain, "turn_on" if enabled else "turn_off", {ATTR_ENTITY_ID: entity}, blocking=True
+        )  # its state change switches the mode
+
+    async def _async_sync_summer(self, startup: bool = False) -> None:
+        """Follow the configured entity (unknown/unavailable keeps the last known mode)."""
+        value = self._summer_from_entity()
+        if value is None:
+            return
+        if startup:  # before the devices are reconciled: just adopt the state
+            if value != self.summer:
+                self._data["summer"] = value
+                self._save()
+                self._event(None, "summer_on" if value else "summer_off", source=self.summer_entity())
+            return
+        await self._async_apply_summer(value, self.summer_entity())
+
+    async def _async_apply_summer(self, enabled: bool, source: str | None) -> None:
+        if enabled == self.summer:
+            return
+        self._data["summer"] = enabled
+        self._save()
+        self._event(None, "summer_on" if enabled else "summer_off", source=source)
+        for entity_id in self.entities:
+            await self._async_apply(entity_id)  # on: everything off; off: the desired state is restored
+        if not enabled:
+            self._data["applied"].clear()
+            for entity_id in self.entities:
+                await self._async_reconcile(entity_id, immediate=True)  # window state first
+            await self._async_run_schedules()
+        self._notify()
+
+    async def _async_switch_off(self, entity_id: str) -> None:
+        """Switch the device off (or to its minimum temperature if it has no off mode)."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN:
+            return  # enforced once the device is back
+        if HVACMode.OFF in (state.attributes.get("hvac_modes") or []):
+            if state.state != HVACMode.OFF:
+                await self._call(entity_id, SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: HVACMode.OFF})
+        else:
+            low = state.attributes.get(ATTR_MIN_TEMP)
+            if low is not None and state.attributes.get(ATTR_TEMPERATURE) != low:
+                await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: low})
+
     # --------------------------------------------------------------- lifecycle
     async def async_start(self) -> None:
         stored = await self._store.async_load()
@@ -220,6 +300,7 @@ class ClimateManager:
                 "devices": stored.get("devices", {}),
                 "applied": stored.get("applied", {}),
                 "vacation": bool(stored.get("vacation", False)),
+                "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
             }
         if migrated:
@@ -247,6 +328,7 @@ class ClimateManager:
         """After (re)start: check every window contact and reconcile."""
         self._started = True
         self._event(None, "start", count=len(self.entities))
+        await self._async_sync_summer(startup=True)
         for entity_id in self.entities:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
@@ -267,6 +349,8 @@ class ClimateManager:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
         self._rebuild_areas()
         self._resubscribe_state()
+        if self._started:
+            await self._async_sync_summer()
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
         if self._started:
             self._event(None, "config")
@@ -278,7 +362,7 @@ class ClimateManager:
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
-        watched: list[str] = []
+        watched: list[str] = [e for e in (self.summer_entity(),) if e]
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -615,6 +699,9 @@ class ClimateManager:
                 entity_id, "paused",
                 action=f"{window_temp} °" if window_temp is not None and dev.get("mode") != HVACMode.OFF else "off",
             )
+        if self.summer:  # summer mode wins: no window temperature, the device stays off
+            await self._async_switch_off(entity_id)
+            return
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _UNKNOWN:
             return  # enforced once the device is back (see _async_state_event)
@@ -626,13 +713,8 @@ class ClimateManager:
             window_temp = self._clamp(window_temp, state)
             if state.attributes.get(ATTR_TEMPERATURE) != window_temp:
                 await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: window_temp})
-        elif HVACMode.OFF in modes:
-            if state.state != HVACMode.OFF:
-                await self._call(entity_id, SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: HVACMode.OFF})
         else:
-            low = state.attributes.get(ATTR_MIN_TEMP)
-            if low is not None and state.attributes.get(ATTR_TEMPERATURE) != low:
-                await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: low})
+            await self._async_switch_off(entity_id)
 
     async def _async_resume(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
@@ -712,6 +794,9 @@ class ClimateManager:
 
     async def _async_apply(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
+        if self.summer:
+            await self._async_switch_off(entity_id)
+            return
         if dev.get("paused"):
             await self._async_pause(entity_id)
             return
@@ -754,6 +839,9 @@ class ClimateManager:
         old = event.data.get("old_state")
         if not self._started:
             return
+        if changed == self.summer_entity():
+            await self._async_sync_summer()
+            self._notify()
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
@@ -792,7 +880,7 @@ class ClimateManager:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
             return
-        if dev.get("paused"):
+        if dev.get("paused") or self.summer:
             return
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
@@ -825,7 +913,7 @@ class ClimateManager:
     async def _async_update_offset(self, entity_id: str) -> None:
         """Re-shift the TRV setpoint when the external sensor / TRV reading moved."""
         dev = self._dev(entity_id)
-        if dev.get("paused") or dev.get("mode") == HVACMode.OFF or dev.get("target") is None:
+        if self.summer or dev.get("paused") or dev.get("mode") == HVACMode.OFF or dev.get("target") is None:
             return
         if self.ext_temp(entity_id) is None:
             return
@@ -899,7 +987,7 @@ class ClimateManager:
 
     async def _async_run_schedules(self) -> None:
         """Switch devices between target and setback temperature when the plan changes."""
-        if self.vacation:
+        if self.vacation or self.summer:
             return
         now = dt_util.now()
         for entity_id in self.entities:
@@ -948,4 +1036,10 @@ class ClimateManager:
                     else [],
                 }
             )
-        return {"devices": devices, "vacation": self.vacation}
+        return {
+            "devices": devices,
+            "vacation": self.vacation,
+            "summer": self.summer,
+            "summer_entity": self.summer_entity(),
+            "summer_controllable": self.summer_controllable(),
+        }

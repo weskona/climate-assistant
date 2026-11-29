@@ -44,3 +44,9 @@ set_vacation:
       required: true
       selector:
         boolean:
+set_summer_mode:
+  fields:
+    enabled:
+      required: true
+      selector:
+        boolean:

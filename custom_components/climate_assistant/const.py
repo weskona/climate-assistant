@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.8.1"
+VERSION = "0.9.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -32,12 +32,17 @@ SERVICE_SET_TEMPERATURE = "set_temperature"
 SERVICE_SET_HVAC_MODE = "set_hvac_mode"
 SERVICE_APPLY_PROFILE = "apply_profile"
 SERVICE_SET_VACATION = "set_vacation"
+SERVICE_SET_SUMMER = "set_summer_mode"
 ATTR_ENABLED = "enabled"
 
 ATTR_PROFILE = "profile"
 
 CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
+CONF_SUMMER_ENTITY = "summer_entity"  # existing on/off entity that switches summer mode on and off
+# entities that can serve as the summer mode switch (state "on" = summer); only the first two can be switched from here
+SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
+SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts
 CONTACT_CLASSES = ("window", "door", "opening", "garage_door")
