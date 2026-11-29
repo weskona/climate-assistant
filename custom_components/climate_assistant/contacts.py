@@ -8,9 +8,8 @@ from typing import Any
 _OPEN = ("on", "open", "opened", "tilted", "tilt", "true", "kipp", "gekippt", "offen")
 _CLOSED = ("off", "closed", "close", "false", "zu", "geschlossen")
 _UNKNOWN = ("unknown", "unavailable", "", None)
-# names of angle sensors (a bare "angle" only counts together with the unit degrees)
+# names of angle sensors
 _TILT_NAME = re.compile(r"tilt|neigung|kipp|winkel", re.IGNORECASE)
-_ANGLE_NAME = re.compile(r"angle", re.IGNORECASE)
 
 
 def contact_open(state: Any, threshold: float = 0.0) -> bool | None:
@@ -33,9 +32,11 @@ def contact_open(state: Any, threshold: float = 0.0) -> bool | None:
 
 
 def is_tilt_sensor(domain: str, text: str, unit: str | None) -> bool:
-    """Does a (non-binary) sensor look like the tilt angle of a window?"""
+    """Does a (non-binary) entity look like the tilt angle of a window: in degrees, or named like a tilt sensor?
+
+    Only meaningful for entities of a device that has a window/door contact (see ClimateManager._rebuild_areas): a tilt
+    sensor without such a device is not a window contact.
+    """
     if domain not in ("sensor", "number"):
         return False
-    if _TILT_NAME.search(text):
-        return True
-    return bool(_ANGLE_NAME.search(text)) and unit == "°"
+    return unit == "°" or bool(_TILT_NAME.search(text))

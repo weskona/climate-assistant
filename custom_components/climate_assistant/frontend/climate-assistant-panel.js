@@ -28,10 +28,10 @@ const I18N = {
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
     cvScale: "Prozentangabe", cvScaleClosed: "Prozent geschlossen (100 % = ganz zu)", cvScaleOpen: "Prozent geöffnet (100 % = ganz auf, wie in Home Assistant)",
     cvUnitClosed: "% zu", cvUnitOpen: "% auf", cvStateClosed: "geschlossen", cvStateOpen: "geöffnet",
-    tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Sensoren, die einen Neigungswinkel melden (0 = zu, z. B. 10 = gekippt), werden im Raum automatisch erkannt und lassen sich zusätzlich auswählen. Ein Wert über dieser Schwelle gilt als offen oder gekippt.",
+    tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
-    winContactsHint: "Fenster- und Türkontakte sowie Neigungssensoren. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
+    winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
     kindHeating: "Heizung", kindCover: "Rollläden", newCoverSchedule: "Neuer Rollladen-Zeitplan", newHeatingSchedule: "Neuer Heizungs-Zeitplan",
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
@@ -136,10 +136,10 @@ const I18N = {
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
     cvScale: "Percentages", cvScaleClosed: "Percent closed (100 % = fully closed)", cvScaleOpen: "Percent open (100 % = fully open, like Home Assistant)",
     cvUnitClosed: "% closed", cvUnitOpen: "% open", cvStateClosed: "closed", cvStateOpen: "open",
-    tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "Sensors that report a tilt angle (0 = closed, e.g. 10 = tilted) are detected in the room automatically and can be picked as well. A value above this threshold counts as open or tilted.",
+    tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
-    winContactsHint: "Window and door contacts and tilt sensors. In the settings of a device or shutter you can choose additional contacts.",
+    winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
     kindHeating: "Heating", kindCover: "Shutters", newCoverSchedule: "New shutter schedule", newHeatingSchedule: "New heating schedule",
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
@@ -1308,14 +1308,31 @@ class ClimateAssistantPanel extends HTMLElement {
       value="${sh(value)}" placeholder="${esc(String(sh(fallback) === "" ? "–" : sh(fallback)))}"><i>${this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen")}</i></div></label>`;
   }
 
-  /** Sensors that report the tilt angle of a window (0 = closed): named like it, or an "angle" in degrees. */
+  /** Contacts the way the integration finds them: binary sensors of the window/door classes, and the tilt angles
+   *  (degrees, or named like a tilt sensor) on the same device. A tilt sensor without such a device is no contact. */
+  _contactModel() {
+    const h = this._hass, ent = h.entities || {};
+    const classes = ["window", "door", "opening", "garage_door"];
+    const primary = Object.keys(h.states).filter((id) => id.startsWith("binary_sensor.") && classes.includes(h.states[id].attributes.device_class));
+    const byDevice = {};
+    for (const id of primary) { const dev = (ent[id] || {}).device_id; if (dev) (byDevice[dev] = byDevice[dev] || []).push(id); }
+    const tiltOf = {}, tiltIds = new Set();
+    for (const id of Object.keys(h.states)) {
+      if (!(id.startsWith("sensor.") || id.startsWith("number."))) continue;
+      const dev = (ent[id] || {}).device_id;
+      if (!dev || !byDevice[dev]) continue;
+      const st = h.states[id];
+      if (st.attributes.unit_of_measurement === "°" || /tilt|neigung|kipp|winkel/i.test(`${id} ${st.attributes.friendly_name || ""}`)) {
+        (tiltOf[byDevice[dev][0]] = tiltOf[byDevice[dev][0]] || []).push(id);
+        tiltIds.add(id);
+      }
+    }
+    return { primary, tiltOf, tiltIds };
+  }
+
+  /** The tilt sensors that belong to window contact devices. */
   _tiltSensors(exclude = []) {
-    return Object.keys(this._hass.states).filter((id) => {
-      if (!(id.startsWith("sensor.") || id.startsWith("number.")) || exclude.includes(id)) return false;
-      const st = this._hass.states[id];
-      const text = `${id} ${st.attributes.friendly_name || ""}`;
-      return /tilt|neigung|kipp|winkel/i.test(text) || (/angle/i.test(text) && st.attributes.unit_of_measurement === "°");
-    });
+    return [...this._contactModel().tiltIds].filter((id) => !exclude.includes(id));
   }
 
   /** Compass points: 16 directions, 22.5 degrees apart (German uses O for east). */
@@ -1400,16 +1417,24 @@ class ClimateAssistantPanel extends HTMLElement {
   /** Window/door contacts and tilt sensors (plus every contact that is configured somewhere). */
   _windowContacts() {
     const h = this._hass, d = this._draft || this._config || {};
-    const ids = new Set(Object.keys(h.states).filter((id) => id.startsWith("binary_sensor.")
-      && ["window", "door", "opening", "garage_door"].includes(h.states[id].attributes.device_class)));
-    for (const id of this._tiltSensors()) ids.add(id);
+    const model = this._contactModel();
+    const ids = new Set(model.primary);
     for (const c of Object.values(d.devices || {})) for (const id of c.window_sensors || []) ids.add(id);
     for (const c of Object.values(d.covers || {})) for (const id of c.contacts || []) ids.add(id);
-    return [...ids].filter((id) => h.states[id]);
+    return [...ids].filter((id) => h.states[id] && !model.tiltIds.has(id)); // tilt angles are shown with their contact
   }
 
-  /** Open/tilted/closed for a contact: binary sensors, angle sensors (a value above the threshold) and text states. */
+  /** Open/tilted/closed for a contact: its own state, or tilted if one of the tilt angles of its device is above the threshold. */
   _contactState(id) {
+    const threshold = Number((this._draft || this._config || {}).tilt_threshold) || 0;
+    for (const t of this._contactModel().tiltOf[id] || []) {
+      const st = this._hass.states[t], n = Number(st && st.state);
+      if (st && st.state !== "" && Number.isFinite(n) && n > threshold) return { open: true, label: `${this.t("winTilted")} · ${st.state}${st.attributes.unit_of_measurement || "°"}` };
+    }
+    return this._ownContactState(id);
+  }
+
+  _ownContactState(id) {
     const st = this._hass.states[id];
     const raw = String(st ? st.state : "").trim().toLowerCase();
     const threshold = Number((this._draft || this._config || {}).tilt_threshold) || 0;
@@ -1445,11 +1470,13 @@ class ClimateAssistantPanel extends HTMLElement {
       const h = heating(id).map((x) => this._name(x)), c = shutters(id).map((x) => this._name(x));
       const affects = [h.length ? `${this.t("winHeating")}: ${h.map(esc).join(", ")}` : "", c.length ? `${this.t("winShutters")}: ${c.map(esc).join(", ")}` : ""].filter(Boolean).join(" · ");
       const off = ignored.includes(id);
+      const dev = (this._hass.devices || {})[((this._hass.entities || {})[id] || {}).device_id] || {};
+      const made = [dev.manufacturer, dev.model].filter(Boolean).join(" ");
       const hay = `${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase();
       return `<div class="wrow ${off ? "ign" : ""}" data-name="${esc(hay)}" ${q && !hay.includes(q) ? "hidden" : ""}>
         <label class="ck" title="${this.t("winUse")}"><input type="checkbox" data-contact-use="${esc(id)}" ${off ? "" : "checked"}></label>
         <i class="wdot ${s.open === null ? "unknown" : s.open ? "open" : ""}"></i>
-        <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
+        <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${made ? esc(made) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
         <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
     }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
     return `<div class="cards2">
@@ -1467,10 +1494,7 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Contacts that count for a whole room automatically (the others only where they are chosen by hand). */
-  _isContactId(id) {
-    const st = this._hass.states[id];
-    return !!st && ((id.startsWith("binary_sensor.") && ["window", "door", "opening", "garage_door"].includes(st.attributes.device_class)) || this._tiltSensors().includes(id));
-  }
+  _isContactId(id) { return this._contactModel().primary.includes(id); }
 
   // -------- schedules (heating and shutters): list on the left, editor on the right
   _setPlans() {

@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contacts are dimmed and no longer count for the devices and shutters of their room; contacts assigned by hand to a
   device or shutter keep working. There is a filter field and "All" / "None" for the visible contacts.
 
+### Changed
+- **Stricter contact detection:** the device class decides first. A contact is a binary sensor of the class window,
+  door, opening or garage door; a **tilt angle** (an entity in degrees, or named like a tilt sensor) only counts as
+  part of the device of such a contact and no longer on its own. The room is only looked at for what passed this
+  filter (a tilt angle uses the room of its contact). A tilt sensor without such a device is not a window contact any
+  more. The Windows page shows one row per contact with the angle of its device merged into the state (e.g. "tilted ·
+  10°") and the manufacturer and model; ignoring a contact also ignores its tilt angle. Tilt sensors can still be
+  picked by hand in the device and shutter settings, but only those of contact devices are offered.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

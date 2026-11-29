@@ -64,9 +64,9 @@ Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von
 ## Fensterkontakte
 Die Einstellungsseite „Fenster“ listet alle Kontakte mit ihrem Zustand und zeigt, welche Geräte und Rollläden darauf reagieren.
 Automatisch gefundene Kontakte lassen sich dort abwählen (z. B. die Haustür).
-Neben Binärsensoren funktionieren auch Sensoren mit einem Neigungswinkel als Fensterkontakt (0 = zu, z. B. 10 =
-gekippt): Sie werden im Raum erkannt, wenn sie „tilt“, „Neigung“, „Kipp“, „Winkel“ (oder „angle“ in Grad) heißen, und
-lassen sich in den Geräte- und Rollladen-Einstellungen wählen. Ein gekipptes Fenster pausiert die Heizung und schickt
+Kontakte werden über die Geräteklasse gefunden (Binärsensoren der Klasse Fenster, Tür, Öffnung oder Garagentor) in den
+Räumen deiner Geräte. Meldet das Gerät eines Kontakts auch einen Neigungswinkel (in Grad, 0 = zu, z. B. 10 = gekippt),
+gehört er zu diesem Kontakt; ein Neigungssensor ohne ein solches Gerät ist kein Kontakt. Ein gekipptes Fenster pausiert die Heizung und schickt
 Rollläden auf ihre Lüftungsposition.
 
 ## Sensoren
