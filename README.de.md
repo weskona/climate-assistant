@@ -17,7 +17,9 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - **Externer Temperatursensor:** Regelung nach einem Raumsensor statt dem Thermometer des Thermostats
 - **Etagen und Filter:** Geräte nach Etage gruppiert (aus den Etagen und Bereichen von Home Assistant); Filter nach
   Etage, Raum, Status oder Text, Sammelaktionen nur für die gefilterten Geräte
-- **Ventilposition:** je Gerät angezeigt (aus den Attributen des Thermostats oder einem optionalen Sensor)
+- **Gerätedaten:** alle Entitäten des Geräts eines Thermostats (Batterie, Ventilstellung, Signal, Kalibrierung, ...) als
+  ausklappbare Liste auf der Karte; schwache Batterien werden hervorgehoben und protokolliert
+- **Ventilposition:** je Gerät angezeigt (aus den Attributen des Thermostats, den Entitäten des Geräts oder einem optionalen Sensor)
 - **Protokoll:** alles, was passiert, filterbar nach Gerät, Kategorie und Text
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen

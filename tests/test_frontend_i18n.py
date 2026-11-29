@@ -1,0 +1,28 @@
+"""The panel's translation table must not contain duplicate keys (a later one silently wins)."""
+import re
+from pathlib import Path
+
+PANEL = Path(__file__).parent.parent / "custom_components" / "climate_assistant" / "frontend" / "climate-assistant-panel.js"
+
+
+def _top_level_keys(lang: str) -> list[str]:
+    src = PANEL.read_text()
+    start = src.index(f"\n  {lang}: {{")
+    end = src.index("\n  },", start)
+    block = src[start:end]
+    block = re.sub(r"cat: \{.*?\},\n", "", block, flags=re.S)  # nested tables
+    block = re.sub(r"logt: \{.*?\n    \},\n", "", block, flags=re.S)
+    block = re.sub(r"\"(?:[^\"\\]|\\.)*\"", '""', block)  # drop string contents so words inside texts are not keys
+    keys = re.findall(r"(?:^|[\s,{])([A-Za-z_]+):", block)
+    return [k for k in keys if k not in (lang, "cat", "logt")]  # the language marker and nested tables
+
+
+def test_no_duplicate_keys():
+    for lang in ("de", "en"):
+        keys = _top_level_keys(lang)
+        assert len(keys) > 100
+        assert [k for k in set(keys) if keys.count(k) > 1] == [], lang
+
+
+def test_german_and_english_have_the_same_keys():
+    assert set(_top_level_keys("de")) == set(_top_level_keys("en"))

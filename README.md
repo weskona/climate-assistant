@@ -18,7 +18,9 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 - **External temperature sensor:** regulate on a room sensor instead of the thermostat's own thermometer
 - **Floors and filters:** devices are grouped by floor (from Home Assistant's floors and areas); filter by
   floor, room, status or text, and apply bulk actions to just the filtered devices
-- **Valve position:** shown per device (from the thermostat's attributes or an optional sensor)
+- **Device data:** all entities of a thermostat's device (battery, valve position, signal, calibration, ...) in a
+  collapsible list on its card; low batteries are highlighted and logged
+- **Valve position:** shown per device (from the thermostat's attributes, the device's entities or an optional sensor)
 - **Activity log:** see everything that happens, filterable by device, category and text
 - Configurable directly in the panel (gear icon, administrators only)
 - Services `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations

@@ -452,3 +452,71 @@ async def test_snapshot_lists_the_schedules_of_a_device(hass, make_manager):
     options["schedules"].append({"id": "s3", "name": "Other", "enabled": True, "entities": ["climate.other"], "entries": []})
     manager = await make_manager(options, start=False)
     assert manager.snapshot()["devices"][0]["schedules"] == ["Week"]  # disabled and foreign plans are not listed
+
+
+# ------------------------------------------------------------ device entities
+def _trv_device(hass, with_valve=True):
+    """A thermostat that shares a device with battery, valve and other entities."""
+    from unittest.mock import patch
+
+    from homeassistant.helpers import entity_registry as er
+
+    ent_reg = er.async_get(hass)
+
+    def register(domain, uid, name, device_class=None, key=None):
+        entry = ent_reg.async_get_or_create(
+            domain, "test", uid, suggested_object_id=name, original_device_class=device_class,
+            translation_key=key, device_id="dev1",
+        )
+        return entry.entity_id
+
+    with patch.object(er, "_validate_item", lambda *a, **k: None):
+        register("climate", "c", "trv")
+        ids = {
+            "battery": register("sensor", "b", "trv_battery", "battery"),
+            **({"valve": register("sensor", "v", "trv_pi_heating_demand")} if with_valve else {}),
+            "offset": register("number", "o", "trv_local_temperature_calibration"),
+            "child": register("switch", "k", "trv_child_lock"),
+            "closing": register("number", "x", "trv_valve_closing_degree"),
+        }
+        other = ent_reg.async_get_or_create("sensor", "test", "foreign", suggested_object_id="other_device_sensor")
+    return "climate.trv", ids, other.entity_id
+
+
+async def test_battery_valve_and_device_entities_are_found(hass, make_manager):
+    trv, ids, other = _trv_device(hass)
+    trv_state(hass, "heat", target=21, entity_id=trv)
+    hass.states.async_set(ids["battery"], "85")
+    hass.states.async_set(ids["valve"], "35")
+    manager = await make_manager({"entities": [trv]})
+    snap = manager.snapshot()["devices"][0]
+    assert snap["battery"] == 85.0 and snap["battery_low"] is False
+    assert snap["valve"] == 35.0 and snap["valve_source"] == ids["valve"]
+    assert set(snap["device_entities"]) == set(ids.values())  # not the thermostat itself, not other devices
+    assert other not in snap["device_entities"]
+
+
+async def test_valve_config_closing_degree_is_not_mistaken_for_valve_position(hass, make_manager):
+    trv, ids, _other = _trv_device(hass, with_valve=False)  # only a *setting* named valve_closing_degree
+    trv_state(hass, "heat", target=21, entity_id=trv)
+    hass.states.async_set(ids["closing"], "100")
+    manager = await make_manager({"entities": [trv]})
+    assert manager.valve_entity(trv) is None
+    assert manager.snapshot()["devices"][0]["valve"] is None
+
+
+async def test_low_battery_is_logged_once_until_it_recovers(hass, make_manager):
+    trv, ids, _other = _trv_device(hass)
+    trv_state(hass, "heat", target=21, entity_id=trv)
+    hass.states.async_set(ids["battery"], "50")
+    manager = await make_manager({"entities": [trv]})
+    for level in ("19", "15", "12"):
+        hass.states.async_set(ids["battery"], level)
+        await hass.async_block_till_done()
+    assert [e["kind"] for e in manager.log].count("battery_low") == 1
+    hass.states.async_set(ids["battery"], "90")  # new battery
+    await hass.async_block_till_done()
+    hass.states.async_set(ids["battery"], "10")
+    await hass.async_block_till_done()
+    assert [e["kind"] for e in manager.log].count("battery_low") == 2
+    assert manager.snapshot()["devices"][0]["battery_low"] is True
