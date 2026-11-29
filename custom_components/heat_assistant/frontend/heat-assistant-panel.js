@@ -1,6 +1,7 @@
 /* Heat Assistant panel – vanilla web component, no build step. */
 const I18N = {
   de: {
+    settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profil-Temperaturen", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     title: "Heat Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
@@ -9,6 +10,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
   },
   en: {
+    settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profile temperatures", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     title: "Heat Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
@@ -58,15 +60,27 @@ class HeatAssistantPanel extends HTMLElement {
         button.chip.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:transparent; }
         button:disabled { opacity:.4; cursor:default; }
         select { margin-top:10px; width:100%; border-radius:8px; }
+        .settings { background:var(--card-background-color,#fff); border-radius:12px; padding:16px; max-width:640px; margin:0 auto; }
+        .settings h2 { font-size:16px; margin:16px 0 8px; font-weight:500; }
+        .settings label.row { display:flex; align-items:center; gap:8px; padding:4px 0; }
+        .settings .list { max-height:340px; overflow:auto; border:1px solid var(--divider-color); border-radius:8px; padding:4px 12px; }
+        .settings input[type=number], .settings input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--divider-color);
+                border-radius:8px; background:none; color:var(--primary-text-color); }
+        .settings .profrow { display:flex; align-items:center; gap:12px; margin:6px 0; }
+        .settings .profrow span { width:100px; }
+        .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+        .settings .err { color:var(--error-color,#db4437); margin-top:8px; }
         .empty { text-align:center; color:var(--secondary-text-color); margin-top:48px; }
       </style>
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1></h1>
+        <button class="menu gear" title="" hidden>⚙</button>
       </header>
       <main><div class="bar"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
+    this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
   }
@@ -104,6 +118,9 @@ class HeatAssistantPanel extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
+    if (this._editing) return;
+    this._root.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
+    this._root.querySelector(".gear").title = this.t("settings");
     // Don't clobber an open <select> while the user is interacting with it.
     if (this._root.activeElement && this._root.activeElement.tagName === "SELECT") return;
     const R = this._root;
@@ -166,9 +183,70 @@ class HeatAssistantPanel extends HTMLElement {
       </div>`;
   }
 
+  _openSettings() {
+    this._editing = true;
+    const R = this._root;
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("climate."))
+      .sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    // keep configured entities that currently have no state, too
+    for (const id of this._config.entities) if (!all.includes(id)) all.push(id);
+    const sel = new Set(this._config.entities);
+    const p = this._config.profiles || {};
+    R.querySelector(".bar").innerHTML = "";
+    R.querySelector(".grid").innerHTML = `
+      <div class="settings" style="grid-column:1/-1;width:100%">
+        <h2>${this.t("devices")}</h2>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="text" class="flt" placeholder="${this.t("filter")}" style="flex:1">
+          <button class="chip" data-selall="1">${this.t("selAll")}</button>
+          <button class="chip" data-selall="0">${this.t("selNone")}</button>
+        </div>
+        <div class="list">${all.map((id) => `<label class="row" data-name="${(this._name(id) + " " + id).toLowerCase()}">
+          <input type="checkbox" value="${id}" ${sel.has(id) ? "checked" : ""}>
+          <span>${this._name(id)} <small style="color:var(--secondary-text-color)">${id}</small></span></label>`).join("")}</div>
+        <h2>${this.t("profiles")}</h2>
+        ${["comfort", "eco", "away"].map((k) => `<div class="profrow"><span>${this.t(k)}</span>
+          <input type="number" min="5" max="35" step="0.5" data-prof="${k}" value="${p[k] ?? ""}"> ${this._hass.config.unit_system.temperature}</div>`).join("")}
+        <div class="err" hidden>${this.t("saveError")}</div>
+        <div class="actions"><button class="chip" data-act="cancel">${this.t("cancel")}</button>
+          <button class="chip on" data-act="save">${this.t("save")}</button></div>
+      </div>`;
+    R.querySelector(".flt").addEventListener("input", (ev) => {
+      const q = ev.target.value.toLowerCase();
+      R.querySelectorAll(".list label").forEach((l) => (l.hidden = !l.dataset.name.includes(q)));
+    });
+  }
+
+  _name(id) {
+    const s = this._hass.states[id];
+    return (s && s.attributes.friendly_name) || id;
+  }
+
+  async _saveSettings() {
+    const R = this._root;
+    const entities = [...R.querySelectorAll(".list input:checked")].map((i) => i.value);
+    const profiles = {};
+    R.querySelectorAll("input[data-prof]").forEach((i) => { if (i.value !== "") profiles[i.dataset.prof] = parseFloat(i.value); });
+    try {
+      this._config = await this._hass.callWS({ type: "heat_assistant/set_config", entities, profiles });
+      this._editing = false;
+      this._render();
+    } catch (e) {
+      const err = R.querySelector(".err");
+      err.hidden = false;
+      err.textContent = `${this.t("saveError")}: ${e.message || ""}`;
+    }
+  }
+
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
+    if (el.dataset.selall !== undefined) {
+      this._root.querySelectorAll(".list label:not([hidden]) input").forEach((i) => (i.checked = el.dataset.selall === "1"));
+      return;
+    }
+    if (el.dataset.act === "save") return this._saveSettings();
+    if (el.dataset.act === "cancel") { this._editing = false; return this._render(); }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
     if (el.dataset.profile) {

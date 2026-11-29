@@ -7,6 +7,14 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unreleased]
 
+### Added
+- Konfiguration direkt im Panel (Zahnrad-Symbol, nur für Administratoren): Geräteauswahl mit Filter
+  und Profil-Temperaturen lassen sich ohne Umweg über die Integrationseinstellungen ändern.
+- WebSocket-Befehl `heat_assistant/set_config` (nur Administratoren).
+
+### Changed
+- Änderungen an den Optionen laden die Integration nicht mehr neu; sie gelten sofort.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

@@ -7,7 +7,7 @@ Heizkörperthermostaten (TRV), Klimaanlagen und beliebigen anderen `climate`-Ent
 - Panel „Heat Assistant“: alle Geräte auf einen Blick, Solltemperatur per +/−, Betriebsart, Presets
 - Sammelaktionen: Profile **Komfort / Eco / Abwesend**, alle aus, alle heizen
 - Dienste `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
-- Konfiguration komplett über die UI (Geräteauswahl und Profil-Temperaturen)
+- Konfiguration komplett über die UI – auch direkt im Panel (Zahnrad, nur Administratoren)
 
 ## Installation (HACS)
 1. HACS → Benutzerdefinierte Repositories → dieses Repository als *Integration* hinzufügen

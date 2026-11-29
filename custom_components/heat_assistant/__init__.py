@@ -110,7 +110,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async_register_websocket(hass)
     await _async_register_panel(hass)
 
-    entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
 
@@ -127,10 +126,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     hass.data[DOMAIN].pop(entry.entry_id, None)
     return True
-
-
-async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def _async_register_panel(hass: HomeAssistant) -> None:
