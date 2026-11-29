@@ -201,7 +201,6 @@ const CSS = `
         .setpoint .mid { min-width:66px; text-align:center; }
         .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
         .setpoint .val { font-size:21px; font-weight:600; line-height:1.15; }
-        .setpoint.holding .val { color:var(--cool); }
         .round { width:34px; height:34px; border-radius:11px; border:1px solid var(--tileb); background:var(--tile);
                  color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
