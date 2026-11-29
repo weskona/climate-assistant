@@ -161,6 +161,8 @@ const CSS = `
                         border-radius:12px; width:38px; height:38px; font-size:18px; }
         header button[hidden] { display:none; }
         header button:hover { border-color:rgba(255,255,255,.18); }
+        header button.on { border-color:rgba(251,146,60,.5); color:var(--heat); }
+        .bartitle { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-left:4px; }
         main { padding:22px; max-width:1400px; margin:0 auto; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
@@ -378,13 +380,19 @@ class ClimateAssistantPanel extends HTMLElement {
         <button class="menu" title="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
-        <button class="gear" hidden>⚙</button>
+        <button class="gear" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 6h8.4v2H3zM16.6 6H21v2h-4.4zM3 11h3.4v2H3zM11.6 11H21v2h-9.4zM3 16h10.4v2H3zM18.6 16H21v2h-2.4z"/><circle cx="14" cy="7" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="17" r="2.6"/></svg></button>
       </header>
       <main><div class="banner" hidden></div><div class="bar"></div><div class="filters"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
-    this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
-    this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
+    this._root.querySelector(".gear").addEventListener("click", () => (this._view === "settings" ? this._goMain() : this._openSettings()));
+    this._root.querySelector(".logbtn").addEventListener("click", () => {
+      if (this._view === "log") this._goMain();
+      else if (this._view === "settings") { if (this._goMain()) this._openLog(); }
+      else this._openLog();
+    });
+    this._root.querySelector("h1").addEventListener("click", () => { if (this._view !== "main") this._goMain(); });
+    this._onKey = (e) => { if (e.key === "Escape" && this._view !== "main") this._goMain(); };
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -400,8 +408,27 @@ class ClimateAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
+  connectedCallback() { document.addEventListener("keydown", this._onKey); }
+
   disconnectedCallback() {
+    document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
+  }
+
+  /** Highlight the header button of the current view; the title leads back from settings and log. */
+  _markHeader() {
+    const R = this._root;
+    R.querySelector(".gear").classList.toggle("on", this._view === "settings");
+    R.querySelector(".logbtn").classList.toggle("on", this._view === "log");
+    R.querySelector("h1").style.cursor = this._view === "main" ? "default" : "pointer";
+  }
+
+  /** Back to the overview; asks first if there are unsaved changes in the settings. Returns false if the user stays. */
+  _goMain() {
+    if (this._view === "settings" && this._isDirty() && !window.confirm(this.t("discard"))) return false;
+    this._view = "main";
+    this._render();
+    return true;
   }
 
   t(k) { const v = (I18N[this._lang] || {})[k]; return v !== undefined ? v : (I18N.en[k] ?? k); }
@@ -460,6 +487,7 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".gear").hidden = !(this._hass.user && this._hass.user.is_admin);
     R.querySelector(".gear").title = this.t("settings");
     R.querySelector(".logbtn").title = this.t("log");
+    this._markHeader();
     R.querySelector("h1 span").textContent = this.t("title");
     const banner = R.querySelector(".banner");
     banner.hidden = !this._summer;
@@ -627,7 +655,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${hasFloors ? `<button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allShort")}</button>
           ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)}</button>`).join("")}` : ""}
         <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
-        <button class="chip ${extra ? "on" : ""}" data-ftoggle>⚙ ${this.t("filterBtn")}</button>
+        <button class="chip ${extra ? "on" : ""}" data-ftoggle><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3 5h18l-7 8.2V19l-4-2v-3.8z"/></svg> ${this.t("filterBtn")}</button>
         <button class="chip" data-freset title="${this.t("resetFilter")}" ${this._filterActive() ? "" : "hidden"}>↺</button>
       </div>
       ${extra ? `<div class="frow">
@@ -736,7 +764,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
     const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
-    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button>`;
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("log")}</span>`;
+    this._markHeader();
     R.querySelector(".grid").innerHTML = `<div class="logwrap">
       <div class="logfilters">
         <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
@@ -830,7 +859,8 @@ class ClimateAssistantPanel extends HTMLElement {
   _renderSettings() {
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
-    R.querySelector(".bar").innerHTML = "";
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
+    this._markHeader();
     const d = this._draft;
     const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length]];
     const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans() }[this._tab]();
@@ -1129,7 +1159,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _onClick(e) {
     const el = e.target.closest("button, h2");
     if (!el) return;
-    if (this._view === "log") { if (el.dataset.act === "back") { this._view = "main"; this._render(); } return; }
+    if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.ffloor !== undefined) {
       const key = el.dataset.ffloor;
@@ -1183,11 +1213,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft;
     const ds = el.dataset;
     if (ds.act === "save") return this._saveSettings();
-    if (ds.act === "cancel") {
-      if (this._isDirty() && !window.confirm(this.t("discard"))) return;
-      this._view = "main";
-      return this._render();
-    }
+    if (ds.act === "cancel" || ds.act === "back") { this._goMain(); return; }
     if (ds.selDev !== undefined) { this._selDev = ds.selDev; return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }
     if (ds.addDev !== undefined) { if (!d.entities.includes(ds.addDev)) d.entities.push(ds.addDev); return this._renderSettings(); }

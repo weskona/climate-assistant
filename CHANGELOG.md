@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   integration folder.
 - A test that checks the brand images (presence, sizes, transparency) and the files the README refers to.
 
+### Changed
+- Leaving the settings and the log is easy: a "← Back" button with the page title at the top, the header button
+  that opened the page now closes it again (and is highlighted while you are there), a click on the title or the
+  Escape key goes back too. With unsaved changes in the settings it asks before discarding them.
+- The settings button in the header is now a sliders icon in the same style as the log icon instead of the gear
+  character, and the Filter button carries a funnel icon.
+
 ## [0.11.0] - 2026-11-29
 
 ### Changed
