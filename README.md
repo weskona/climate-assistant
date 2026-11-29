@@ -94,6 +94,9 @@ ventilation position.
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
 that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
 
+Two more sensors count the **open** and the **tilted windows** (every window device once; the attributes list the
+devices). Doors are not counted.
+
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (schedules, window handling and
 temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, optionally driven by an existing entity (settings), and **summer mode**

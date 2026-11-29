@@ -113,6 +113,12 @@
       },
       "floor_temperature": {
         "name": "{floor} temperature"
+      },
+      "open_windows": {
+        "name": "Open windows"
+      },
+      "tilted_windows": {
+        "name": "Tilted windows"
       }
     }
   }
