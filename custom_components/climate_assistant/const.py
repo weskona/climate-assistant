@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -38,6 +38,9 @@ ATTR_PROFILE = "profile"
 
 CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
+CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
+# device classes of binary sensors that count as window/door contacts
+CONTACT_CLASSES = ("window", "door", "opening", "garage_door")
 
 # Per-device settings (CONF_DEVICES[entity_id])
 DEV_WINDOW_SENSORS = "window_sensors"
@@ -58,6 +61,7 @@ DEV_TARGET_TEMP = "target_temp"
 DEV_SETBACK_TEMP = "setback_temp"
 DEV_WINDOW_TEMP = "window_temp"
 DEV_VALVE_SENSOR = "valve_sensor"  # optional sensor/number with the valve position in %
+DEV_AREA_WINDOWS = "use_area_windows"  # also react to the window/door contacts in the device's area (default on)
 DEV_PREHEAT = "preheat_minutes"  # start heating this long before a schedule window begins
 
 # Schedule entry keys: a time window in which the schedule is active

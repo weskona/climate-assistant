@@ -26,6 +26,9 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -35,15 +38,18 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_AREA_WINDOWS,
     CONF_DEVICES,
     CONF_ENTITIES,
     CONF_PLAN,
     CONF_PROFILES,
     CONF_SCHEDULES,
+    CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
     DEFAULT_PLAN,
     DEFAULT_PROFILES,
+    DEV_AREA_WINDOWS,
     DEV_CLOSE_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
@@ -78,7 +84,7 @@ EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "migrated": "system", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "areas_changed": "system", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -89,6 +95,7 @@ LOG_CATEGORIES = {
 
 _MESSAGES = {
     "start": "Home Assistant started, checking {count} device(s)",
+    "areas_changed": "Areas or devices changed, window contacts re-evaluated",
     "migrated": "Imported state and log from the previous Heat Assistant installation",
     "check": "Startup check: window {window}, paused={paused}",
     "config": "Settings changed, plan state re-applied",
@@ -129,6 +136,8 @@ class ClimateManager:
         self._ignore_until: dict[str, float] = {}
         self._last_sent: dict[str, tuple[float, float]] = {}
         self._last_valve: dict[str, float | None] = {}
+        self._entity_area: dict[str, str] = {}  # managed entity -> area id
+        self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._started = False
 
     # ------------------------------------------------------------------ config
@@ -207,6 +216,9 @@ class ClimateManager:
             }
         if migrated:
             self._event(None, "migrated")
+        self._rebuild_areas()
+        for registry_event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED, ar.EVENT_AREA_REGISTRY_UPDATED):
+            self._unsubs.append(self.hass.bus.async_listen(registry_event, self._async_registry_event))
         self._subscribe()
         self._unsubs.append(
             async_track_time_change(self.hass, self._async_minute, second=0)
@@ -244,6 +256,7 @@ class ClimateManager:
 
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
+        self._rebuild_areas()
         self._resubscribe_state()
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
         if self._started:
@@ -260,7 +273,7 @@ class ClimateManager:
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
-            watched.extend(cfg.get(DEV_WINDOW_SENSORS, []))
+            watched.extend(self.window_sensors(entity_id))
             if cfg.get(DEV_TEMP_SENSOR):
                 watched.append(cfg[DEV_TEMP_SENSOR])
             if cfg.get(DEV_VALVE_SENSOR):
@@ -371,9 +384,67 @@ class ClimateManager:
         await self.async_set_target(entity_id, float(self.profiles()[profile]))
 
     # --------------------------------------------------------------- windows
+    # ------------------------------------------------------------------ areas
+    def _area_of(self, entry) -> str | None:
+        """Area of a registry entry: its own, else the area of its device."""
+        if entry.area_id:
+            return entry.area_id
+        if entry.device_id:
+            device = dr.async_get(self.hass).async_get(entry.device_id)
+            return device.area_id if device else None
+        return None
+
+    def _rebuild_areas(self) -> bool:
+        """Work out which window/door contacts and managed devices sit in which area."""
+        managed = set(self.entities)
+        entity_area: dict[str, str] = {}
+        contacts: dict[str, list[str]] = {}
+        for entry in er.async_get(self.hass).entities.values():
+            if entry.disabled:
+                continue
+            is_contact = entry.domain == "binary_sensor" and (
+                entry.device_class or entry.original_device_class
+            ) in CONTACT_CLASSES
+            if entry.entity_id not in managed and not is_contact:
+                continue
+            if (area := self._area_of(entry)) is None:
+                continue
+            if entry.entity_id in managed:
+                entity_area[entry.entity_id] = area
+            if is_contact:
+                contacts.setdefault(area, []).append(entry.entity_id)
+        for sensors in contacts.values():
+            sensors.sort()
+        changed = (entity_area, contacts) != (self._entity_area, self._area_contacts)
+        self._entity_area, self._area_contacts = entity_area, contacts
+        return changed
+
+    async def _async_registry_event(self, _event: Event) -> None:
+        if not self._rebuild_areas():
+            return
+        self._resubscribe_state()
+        if self._started:
+            self._event(None, "areas_changed")
+            for entity_id in self.entities:
+                await self._async_reconcile(entity_id, immediate=True)
+        self._notify()
+
+    def area_contacts(self, entity_id: str) -> list[str]:
+        """Window/door contacts in the same area as the device."""
+        area = self._entity_area.get(entity_id)
+        return list(self._area_contacts.get(area, [])) if area else []
+
+    def window_sensors(self, entity_id: str) -> list[str]:
+        """Contacts that pause the device: its own plus, by default, those of its area."""
+        cfg = self.device_cfg(entity_id)
+        sensors = list(cfg.get(DEV_WINDOW_SENSORS, []))
+        if self.options.get(CONF_AREA_WINDOWS, True) and cfg.get(DEV_AREA_WINDOWS, True):
+            sensors += [s for s in self.area_contacts(entity_id) if s not in sensors]
+        return sensors
+
     def window_open(self, entity_id: str) -> bool | None:
         """True if any contact is open, False if all closed, None if unknown."""
-        sensors = self.device_cfg(entity_id).get(DEV_WINDOW_SENSORS, [])
+        sensors = self.window_sensors(entity_id)
         known = False
         for sensor in sensors:
             state = self.hass.states.get(sensor)
@@ -389,7 +460,7 @@ class ClimateManager:
         cfg = self.device_cfg(entity_id)
         is_open = self.window_open(entity_id)
         dev = self._dev(entity_id)
-        if immediate and cfg.get(DEV_WINDOW_SENSORS):
+        if immediate and self.window_sensors(entity_id):
             self._event(
                 entity_id, "check",
                 window={True: "open", False: "closed", None: "unknown"}[is_open],
@@ -399,7 +470,7 @@ class ClimateManager:
             # no contact configured or all unknown: keep whatever was stored
             if dev.get("paused"):
                 await self._async_pause(entity_id)
-            elif not cfg.get(DEV_WINDOW_SENSORS):
+            elif not self.window_sensors(entity_id):
                 await self._async_apply(entity_id)
             return
         if immediate:
@@ -593,7 +664,7 @@ class ClimateManager:
             return
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
-            if changed in cfg.get(DEV_WINDOW_SENSORS, []):
+            if changed in self.window_sensors(entity_id):
                 if new is not None and new.state in (STATE_ON, "off") and (old is None or old.state != new.state):
                     self._event(entity_id, "window_open" if new.state == STATE_ON else "window_closed", sensor=changed)
                 await self._async_reconcile(entity_id, immediate=False)
@@ -768,6 +839,10 @@ class ClimateManager:
                     "current": ext if ext is not None else trv,
                     "plan_active": self.plan_active(entity_id),
                     "valve": self.valve_position(entity_id),
+                    "window_sensors": self.window_sensors(entity_id),
+                    "area_contacts": self.area_contacts(entity_id)
+                    if self.options.get(CONF_AREA_WINDOWS, True) and self.device_cfg(entity_id).get(DEV_AREA_WINDOWS, True)
+                    else [],
                 }
             )
         return {"devices": devices, "vacation": self.vacation}

@@ -14,10 +14,25 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
   Fenster zu → vorheriger Zustand (mit einstellbaren Verzögerungen)
 - **Neustartfest:** Nach jedem Neustart von Home Assistant werden die Fensterkontakte geprüft
 - **Externer Temperatursensor:** Regelung nach einem Raumsensor statt dem Thermometer des Thermostats
+- **Etagen und Filter:** Geräte nach Etage gruppiert (aus den Etagen und Bereichen von Home Assistant); Filter nach
+  Etage, Raum, Status oder Text, Sammelaktionen nur für die gefilterten Geräte
 - **Ventilposition:** je Gerät angezeigt (aus den Attributen des Thermostats oder einem optionalen Sensor)
 - **Protokoll:** alles, was passiert, filterbar nach Gerät, Kategorie und Text
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
+
+## Bereiche und Fensterkontakte
+Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle
+Binärsensoren der Klassen `window`, `door`, `opening` und `garage_door` dieses Bereichs für jedes Thermostat darin:
+Öffnet eines von drei Fenstern im Wohnzimmer, gehen beide Heizkörperthermostate im Wohnzimmer aus, und sie gehen erst wieder
+an, wenn alle drei geschlossen sind. Unter Einstellungen → Geräte lässt sich das global oder pro Gerät abschalten, und
+einzelne Kontakte können weiterhin je Gerät ergänzt werden. Das Panel gruppiert nach Etage und Bereich und zeigt die
+Kontakte jedes Raums mit ihrem Zustand.
+
+## Etagen
+Die Zuordnung kommt aus Home Assistant: Einstellungen → Bereiche, Zonen & Beschriftungen. Lege dort Etagen an und
+ordne die Bereiche (Räume) zu; Geräte nehmen den Bereich der Entität oder ihres Geräts. Geräte ohne Etage erscheinen
+unter „Ohne Etage“.
 
 ## Protokoll
 - **Panel → Listen-Symbol (oben rechts):** jede Entscheidung mit Zeit, Gerät, Kategorie und Klartext, filterbar nach

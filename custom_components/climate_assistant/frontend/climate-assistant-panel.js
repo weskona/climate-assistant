@@ -41,6 +41,16 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
+    areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
+    useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
+    areaHint: "Öffnet ein Fenster oder eine Tür im Bereich, gehen alle Thermostate dieses Bereichs aus; sie gehen erst wieder an, wenn alle zu sind.",
+    deviceOne: "Gerät", deviceMany: "Geräte",
+    allFloors: "Alle Etagen", noFloor: "Ohne Etage", allAreas: "Alle Räume", statusAll: "Alle Status",
+    stHeating: "Heizt", stWindow: "Fenster offen", stPaused: "Pausiert", stPlanActive: "Plan aktiv",
+    stPlanInactive: "Plan inaktiv", stUnavailable: "Nicht verfügbar", searchDevices: "Geräte suchen…",
+    resetFilter: "Filter zurücksetzen", filtered: "Gefiltert", noMatch: "Keine Geräte entsprechen dem Filter.",
+    floorSelect: "Alle Geräte dieser Etage",
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
   },
   en: {
@@ -71,6 +81,16 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    noArea: "No area", contactOpen: "open", contactClosed: "closed",
+    areaWindows: "Use the window contacts of a device's area automatically",
+    useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
+    areaHint: "When a window or door in the area opens, all thermostats in that area switch off; they switch back on only when all are closed.",
+    deviceOne: "device", deviceMany: "devices",
+    allFloors: "All floors", noFloor: "No floor", allAreas: "All areas", statusAll: "Any status",
+    stHeating: "Heating", stWindow: "Window open", stPaused: "Paused", stPlanActive: "Plan active",
+    stPlanInactive: "Plan inactive", stUnavailable: "Unavailable", searchDevices: "Search devices…",
+    resetFilter: "Reset filter", filtered: "Filtered", noMatch: "No devices match the filter.",
+    floorSelect: "All devices on this floor",
     days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], noSchedules: "No schedules yet.",
   },
 };
@@ -184,6 +204,26 @@ const CSS = `
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
         .settings { max-width:820px; }
+        .floorwrap { grid-column:1/-1; }
+        .floor { margin-bottom:28px; }
+        .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
+                   text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
+        .floorhd small { font-size:13px; letter-spacing:0; text-transform:none; color:var(--dim); font-weight:400; }
+        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .filters { margin-bottom:20px; }
+        .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+        .frow select { margin:0; width:auto; min-width:150px; }
+        .frow input { flex:1; min-width:160px; margin:0; }
+        .frow [hidden] { display:none; }
+        .chip small { opacity:.65; margin-left:2px; }
+        .card .area { font-size:12px; color:var(--dim); margin:-10px 0 12px; }
+        .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
+        .area-block { margin-bottom:22px; }
+        .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
+        .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
+                   background:var(--tile); color:var(--muted); white-space:nowrap; }
+        .contact.open { color:var(--cool); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.12); }
+        .contact.closed { color:var(--green); }
         .valve { margin-top:12px; }
         .valve .vl { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
         .valve .bar2 { height:6px; border-radius:3px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; }
@@ -223,7 +263,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden>⚙</button>
       </header>
-      <main><div class="bar"></div><div class="grid"></div></main>`;
+      <main><div class="bar"></div><div class="filters"></div><div class="grid"></div></main>`;
     this._root.querySelector(".menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
@@ -297,27 +337,172 @@ class ClimateAssistantPanel extends HTMLElement {
     if (this._view !== "main") return; // settings and log re-render themselves on demand
     // Don't clobber an open <select> while the user is interacting with it.
     if (R.activeElement && R.activeElement.tagName === "SELECT") return;
-    const list = this._entities();
+    const all = this._entities();
+    const f = this._filter || (this._filter = this._loadFilter());
+    this._renderFilters(all);
+    const active = this._filterActive();
+    const list = all.filter((s) => this._matches(s, f));
+    this._visibleIds = active ? list.map((s) => s.entity_id) : null; // bulk actions follow the filter
     const profiles = this._config.profiles || {};
     const unit = this._hass.config.unit_system.temperature;
-    const cur = list.map((s) => (this._managed[s.entity_id] || {}).current ?? s.attributes.current_temperature)
-      .filter((v) => typeof v === "number");
-    const avg = cur.length ? (cur.reduce((a, b) => a + b, 0) / cur.length).toFixed(1) : "–";
-    const heating = list.filter((s) => s.attributes.hvac_action === "heating").length;
+    const avgOf = (items) => {
+      const cur = items.map((s) => (this._managed[s.entity_id] || {}).current ?? s.attributes.current_temperature)
+        .filter((v) => typeof v === "number");
+      return cur.length ? (cur.reduce((a, b) => a + b, 0) / cur.length).toFixed(1) : "–";
+    };
+    const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
     R.querySelector(".bar").innerHTML = list.length ? `
-      <span class="label">${this.t("all")}:</span>
+      <span class="label">${active ? `${this.t("filtered")} (${list.length})` : this.t("all")}:</span>
       ${["comfort", "eco", "away"].map((p) =>
         `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
       <button class="chip" data-allmode="off">${this.t("off")}</button>
       <button class="chip" data-allmode="heat">${this.t("heat")}</button>
       <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
-      <span class="summary">${this.t("avgNote")}: ${avg}${unit} · ${heating} ${this.t("active")}</span>` : "";
+      <span class="summary">${this.t("avgNote")}: ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
     const grid = R.querySelector(".grid");
-    grid.innerHTML = list.length ? list.map((s) => this._card(s, unit)).join("")
-      : `<div class="empty">${this.t("empty")}</div>`;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
+      return;
+    }
+    const groups = this._floorGroups(list.map((s) => s.entity_id));
+    const showHd = groups.some((g) => g.key !== "__none");
+    grid.innerHTML = `<div class="floorwrap">${groups.map((g) => {
+      const items = g.ids.map((id) => this._hass.states[id]);
+      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span>
+        <small>${items.length} ${this.t(items.length === 1 ? "deviceOne" : "deviceMany")} · Ø ${avgOf(items)}${unit}${heatingOf(items) ? ` · ${heatingOf(items)} ${this.t("active")}` : ""}</small></h3>` : ""}
+        ${(() => {
+          const areaGroups = this._areaGroups(g.ids);
+          const showAreas = areaGroups.some((x) => x.id !== "__none");
+          return areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._contactChips(x.ids)}</h4>` : ""}
+            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("");
+        })()}</section>`;
+    }).join("")}</div>`;
   }
 
-  _card(s, unit) {
+  // ---------------------------------------------------------- floors and filter
+  /** Area and floor of an entity from Home Assistant's registries (entity area, else device area). */
+  _loc(id) {
+    const h = this._hass;
+    const ent = (h.entities || {})[id];
+    let areaId = ent && ent.area_id;
+    if (!areaId && ent && ent.device_id) areaId = ((h.devices || {})[ent.device_id] || {}).area_id;
+    const area = areaId ? (h.areas || {})[areaId] : null;
+    const floor = area && area.floor_id ? (h.floors || {})[area.floor_id] : null;
+    return {
+      areaId: areaId || "", areaName: (area && area.name) || "",
+      floorId: floor ? (floor.floor_id || area.floor_id) : "", floorName: (floor && floor.name) || "",
+      level: floor && typeof floor.level === "number" ? floor.level : null,
+    };
+  }
+
+  /** Group entity ids by floor (by level, then name; "no floor" last), rooms sorted inside a floor. */
+  _floorGroups(ids) {
+    const groups = new Map();
+    for (const id of ids) {
+      const l = this._loc(id);
+      const key = l.floorId || "__none";
+      if (!groups.has(key)) groups.set(key, { key, name: l.floorName || this.t("noFloor"), level: l.level, ids: [] });
+      groups.get(key).ids.push(id);
+    }
+    const out = [...groups.values()];
+    out.sort((a, b) => ((a.key === "__none") - (b.key === "__none")) || ((a.level ?? 1e9) - (b.level ?? 1e9)) || a.name.localeCompare(b.name));
+    for (const g of out) {
+      g.ids.sort((a, b) => this._loc(a).areaName.localeCompare(this._loc(b).areaName) || this._name(a).localeCompare(this._name(b)));
+    }
+    return out;
+  }
+
+  /** Group entity ids by area (by name; "no area" last). */
+  _areaGroups(ids) {
+    const groups = new Map();
+    for (const id of ids) {
+      const l = this._loc(id);
+      const key = l.areaId || "__none";
+      if (!groups.has(key)) groups.set(key, { id: key, name: l.areaName || this.t("noArea"), ids: [] });
+      groups.get(key).ids.push(id);
+    }
+    return [...groups.values()].sort((a, b) => ((a.id === "__none") - (b.id === "__none")) || a.name.localeCompare(b.name));
+  }
+
+  /** Window/door contacts that apply to the devices of an area, with their current state. */
+  _contactChips(ids) {
+    const sensors = [...new Set(ids.flatMap((id) => (this._managed[id] || {}).window_sensors || []))];
+    if (!sensors.length) return "";
+    return sensors.map((sid) => {
+      const st = (this._hass.states[sid] || {}).state;
+      const cls = st === "on" ? "open" : st === "off" ? "closed" : "";
+      const label = st === "on" ? this.t("contactOpen") : st === "off" ? this.t("contactClosed") : this.t("unavailable");
+      return `<span class="contact ${cls}" title="${esc(sid)}">${esc(this._name(sid))} · ${label}</span>`;
+    }).join("");
+  }
+
+  _loadFilter() {
+    const base = { floors: [], area: "", status: "", text: "" };
+    try { return { ...base, ...JSON.parse(localStorage.getItem("climate_assistant_filter") || "{}"), text: "" }; } catch (e) { return base; }
+  }
+
+  _saveFilter() {
+    try { localStorage.setItem("climate_assistant_filter", JSON.stringify({ floors: this._filter.floors, area: this._filter.area, status: this._filter.status })); } catch (e) { /* ignore */ }
+  }
+
+  _filterActive() {
+    const f = this._filter || {};
+    return !!((f.floors && f.floors.length) || f.area || f.status || (f.text || "").trim());
+  }
+
+  _matches(s, f) {
+    const id = s.entity_id;
+    const m = this._managed[id] || {};
+    const l = this._loc(id);
+    if (f.floors.length && !f.floors.includes(l.floorId || "__none")) return false;
+    if (f.area && l.areaId !== f.area) return false;
+    const unavailable = s.state === "unavailable" || s.state === "unknown";
+    const statuses = {
+      heating: s.attributes.hvac_action === "heating", window: m.window_open === true, paused: !!m.paused,
+      plan_active: m.plan_active === true, plan_inactive: m.plan_active === false, unavailable,
+    };
+    if (f.status && !statuses[f.status]) return false;
+    const q = (f.text || "").trim().toLowerCase();
+    if (q && !`${this._name(id)} ${l.areaName} ${l.floorName} ${id}`.toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  _renderFilters(all) {
+    const R = this._root;
+    const box = R.querySelector(".filters");
+    if (!all.length) { box.innerHTML = ""; this._filterSig = ""; return; }
+    const f = this._filter;
+    const groups = this._floorGroups(all.map((s) => s.entity_id));
+    const hasFloors = groups.some((g) => g.key !== "__none");
+    f.floors = f.floors.filter((k) => groups.some((g) => g.key === k)); // forget floors that no longer exist
+    const areaMap = new Map();
+    for (const s of all) {
+      const l = this._loc(s.entity_id);
+      if (!l.areaId || (f.floors.length && !f.floors.includes(l.floorId || "__none"))) continue;
+      areaMap.set(l.areaId, l.areaName);
+    }
+    if (f.area && !areaMap.has(f.area)) f.area = "";
+    const areas = [...areaMap].sort((a, b) => a[1].localeCompare(b[1]));
+    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang]);
+    if (sig === this._filterSig) return;
+    if (box.contains(R.activeElement)) return; // keep focus while typing
+    this._filterSig = sig;
+    const statuses = [["heating", "stHeating"], ["window", "stWindow"], ["paused", "stPaused"], ["plan_active", "stPlanActive"],
+      ["plan_inactive", "stPlanInactive"], ["unavailable", "stUnavailable"]];
+    box.innerHTML = `
+      ${hasFloors ? `<div class="frow"><button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allFloors")}</button>
+        ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)} <small>${g.ids.length}</small></button>`).join("")}</div>` : ""}
+      <div class="frow">
+        ${areas.length ? `<select data-fsel="area"><option value="">${this.t("allAreas")}</option>
+          ${areas.map(([id, name]) => `<option value="${esc(id)}" ${f.area === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>` : ""}
+        <select data-fsel="status"><option value="">${this.t("statusAll")}</option>
+          ${statuses.map(([k, l]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
+        <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
+        <button class="chip" data-freset ${this._filterActive() ? "" : "hidden"}>↺ ${this.t("resetFilter")}</button>
+      </div>`;
+  }
+
+  _card(s, unit, showArea = true) {
     const a = s.attributes;
     const m = this._managed[s.entity_id] || {};
     const unavailable = s.state === "unavailable" || s.state === "unknown";
@@ -338,6 +523,7 @@ class ClimateAssistantPanel extends HTMLElement {
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
         <h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+        ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="top">
           <div><div class="curl">${this.t("current")}</div>
             <div class="cur">${num(current)}<small>${unit}</small></div></div>
@@ -369,13 +555,17 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "log";
     this._logFilter = this._logFilter || { device: "", category: "", text: "" };
     const R = this._root;
+    R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
     const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button>`;
     R.querySelector(".grid").innerHTML = `<div class="logwrap">
       <div class="logfilters">
         <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
           <option value="__global" ${this._logFilter.device === "__global" ? "selected" : ""}>${this.t("globalLog")}</option>
-          ${ids.map((id) => `<option value="${esc(id)}" ${this._logFilter.device === id ? "selected" : ""}>${esc(this._name(id))}</option>`).join("")}</select>
+          ${this._floorGroups(ids).map((g, _i, all) => {
+            const opts = g.ids.map((id) => `<option value="${esc(id)}" ${this._logFilter.device === id ? "selected" : ""}>${esc(this._name(id))}</option>`).join("");
+            return all.length > 1 || g.key !== "__none" ? `<optgroup label="${esc(g.name)}">${opts}</optgroup>` : opts;
+          }).join("")}</select>
         <select data-logfilter="category"><option value="">${this.t("allCategories")}</option>
           ${Object.entries(this.t("cat")).map(([k, v]) => `<option value="${k}" ${this._logFilter.category === k ? "selected" : ""}>${v}</option>`).join("")}</select>
         <input type="text" data-logfilter="text" placeholder="${this.t("searchLog")}" value="${esc(this._logFilter.text)}">
@@ -448,6 +638,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _renderSettings() {
     const R = this._root;
+    R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
     const scroll = window.scrollY;
     const tabs = ["devices", "schedules", "profiles"];
     R.querySelector(".bar").innerHTML = `<div class="tabs">${tabs.map((k) =>
@@ -479,6 +670,9 @@ class ClimateAssistantPanel extends HTMLElement {
       const contacts = binary.filter((b) => !sensors.includes(b));
       return `<div class="dev"><h3>${esc(this._name(id))} <small style="color:var(--dim)">${esc(id)}</small></h3>
         <div class="fld"><span class="lbl">${this.t("windowContacts")}</span>
+          ${((this._managed[id] || {}).area_contacts || []).length ? `<div class="chips">
+            <label class="row" style="padding:0"><input type="checkbox" data-type="bool" data-bind="devices/${esc(id)}/use_area_windows" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label></div>
+            <div class="sub" style="margin:0 0 8px">${this.t("fromArea")}: ${((this._managed[id] || {}).area_contacts || []).map((c) => esc(this._name(c))).join(", ")}</div>` : ""}
           <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}
             <button data-rm-contact="${esc(id)}" data-val="${esc(s)}">×</button></span>`).join("")}</div>
           <select data-add-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
@@ -510,10 +704,19 @@ class ClimateAssistantPanel extends HTMLElement {
         <input type="text" class="flt" placeholder="${this.t("filter")}" style="flex:1">
         <button class="chip" data-selall="1">${this.t("selAll")}</button>
         <button class="chip" data-selall="0">${this.t("selNone")}</button></div>
-      <div class="list">${ids.map((id) => `<label class="row" data-name="${esc((this._name(id) + " " + id).toLowerCase())}">
-        <input type="checkbox" data-arr="entities" data-val="${esc(id)}" ${d.entities.includes(id) ? "checked" : ""}>
-        <span>${esc(this._name(id))} <small style="color:var(--secondary-text-color,var(--muted))">${esc(id)}</small></span></label>`).join("")}</div>
-      <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")} ${this.t("overrideHint")}</div>${blocks}`;
+      <div class="list">${(() => {
+        const groups = this._floorGroups(ids);
+        const showFloors = groups.some((g) => g.key !== "__none");
+        return groups.map((g) => `${showFloors ? `<div class="listhd">${esc(g.name)}</div>` : ""}${g.ids.map((id) => {
+          const l = this._loc(id);
+          return `<label class="row" data-name="${esc(`${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase())}">
+            <input type="checkbox" data-arr="entities" data-val="${esc(id)}" ${d.entities.includes(id) ? "checked" : ""}>
+            <span>${esc(this._name(id))} <small style="color:var(--dim)">${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></span></label>`;
+        }).join("")}`).join("");
+      })()}</div>
+      <h2>${this.t("deviceSettings")}</h2><div class="sub">${this.t("devicesHint")} ${this.t("overrideHint")}</div>
+      <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
+      <div class="sub">${this.t("areaHint")}</div>${blocks}`;
   }
 
   _profilesTab() {
@@ -541,7 +744,11 @@ class ClimateAssistantPanel extends HTMLElement {
           <label class="row" style="align-self:end"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
           <button class="chip" style="align-self:end" data-rm-schedule="${i}">${this.t("remove")}</button></div>
         <div class="fld" style="margin-top:10px"><span class="lbl">${this.t("scheduleDevices")}</span>
-          <div class="chips">${ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._name(id))}</button>`).join("")}</div></div>
+          ${(() => {
+            const groups = this._floorGroups(ids);
+            const showFloors = groups.some((g) => g.key !== "__none");
+            return groups.map((g) => `<div class="chips">${showFloors ? `<button class="chip ${g.ids.every((id) => sc.entities.includes(id)) ? "on" : ""}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">▦ ${esc(g.name)}</button>` : ""}${g.ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._name(id))}</button>`).join("")}</div>`).join("");
+          })()}</div>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days">${this.t("days").map((n, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${n.slice(0, 2)}</button>`).join("")}</div>
           <span class="lbl" style="font-size:12px;color:var(--dim)">${this.t("from")}</span>
@@ -589,14 +796,14 @@ class ClimateAssistantPanel extends HTMLElement {
     const devices = {};
     for (const id of d.entities) {
       const c = d.devices[id] || {};
-      devices[id] = { window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
+      devices[id] = { use_area_windows: c.use_area_windows !== false, window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
       for (const k of ["target_temp", "setback_temp", "window_temp", "preheat_minutes"]) devices[id][k] = c[k] ?? "";
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles,
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false,
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";
@@ -609,6 +816,13 @@ class ClimateAssistantPanel extends HTMLElement {
 
   // ------------------------------------------------------------------ events
   _onInput(e) {
+    if (this._view === "main" && e.target.dataset.ftext !== undefined) {
+      this._filter.text = e.target.value;
+      const reset = this._root.querySelector("[data-freset]");
+      if (reset) reset.hidden = !this._filterActive();
+      this._render();
+      return;
+    }
     if (this._view === "log" && e.target.dataset.logfilter === "text") {
       this._logFilter.text = e.target.value; this._renderLogRows(); return;
     }
@@ -649,9 +863,20 @@ class ClimateAssistantPanel extends HTMLElement {
       }
       return;
     }
+    if (el.dataset.fsel) {
+      this._filter[el.dataset.fsel] = el.value;
+      this._saveFilter(); this._filterSig = "";
+      el.blur(); this._render();
+      return;
+    }
     const sel = el.closest("select[data-preset]");
     if (!sel) return;
     this._hass.callService("climate", "set_preset_mode", { entity_id: sel.closest(".card").dataset.id, preset_mode: sel.value });
+  }
+
+  /** Bulk actions only touch the filtered devices; without a filter they apply to all managed ones. */
+  _targetIds() {
+    return this._visibleIds && this._visibleIds.length ? { entity_id: this._visibleIds } : {};
   }
 
   _onClick(e) {
@@ -659,14 +884,24 @@ class ClimateAssistantPanel extends HTMLElement {
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") { this._view = "main"; this._render(); } return; }
     if (this._view === "settings") return this._onSettingsClick(el);
+    if (el.dataset.ffloor !== undefined) {
+      const key = el.dataset.ffloor;
+      const fl = this._filter.floors;
+      this._filter.floors = key === "" ? [] : fl.includes(key) ? fl.filter((k) => k !== key) : [...fl, key];
+      this._saveFilter(); this._filterSig = ""; this._render(); return;
+    }
+    if (el.dataset.freset !== undefined) {
+      this._filter = { floors: [], area: "", status: "", text: "" };
+      this._saveFilter(); this._filterSig = ""; this._render(); return;
+    }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
     if (el.dataset.profile) {
-      this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile });
+      this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile, ...this._targetIds() });
     } else if (el.dataset.vacation !== undefined) {
       this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
     } else if (el.dataset.allmode) {
-      this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode });
+      this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode, ...this._targetIds() });
     } else if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
@@ -702,6 +937,15 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list label:not([hidden]) input").forEach((i) => {
         if (i.checked !== on) this._toggle("entities", i.dataset.val);
       });
+      return this._renderSettings();
+    }
+    if (ds.floorSched !== undefined) {
+      const sc = d.schedules[Number(ds.floorSched)];
+      const group = this._floorGroups(d.entities.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
+      if (sc && group) {
+        const all = group.ids.every((id) => sc.entities.includes(id));
+        sc.entities = all ? sc.entities.filter((id) => !group.ids.includes(id)) : [...new Set([...sc.entities, ...group.ids])];
+      }
       return this._renderSettings();
     }
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
