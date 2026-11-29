@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heat Assistant",
+        "description": "Choose the devices to control and the profile temperatures.",
+        "data": {
+          "entities": "Climate devices / thermostats",
+          "comfort": "Comfort (°C)",
+          "eco": "Eco (°C)",
+          "away": "Away (°C)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Only one instance allowed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Heat Assistant",
+        "description": "Choose the devices to control and the profile temperatures.",
+        "data": {
+          "entities": "Climate devices / thermostats",
+          "comfort": "Comfort (°C)",
+          "eco": "Eco (°C)",
+          "away": "Away (°C)"
+        }
+      }
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "comfort": "Comfort (°C)",
+        "eco": "Eco (°C)",
+        "away": "Away (°C)"
+      }
+    }
+  },
+  "services": {
+    "set_temperature": {
+      "name": "Set temperature",
+      "description": "Sets the target temperature of managed devices.",
+      "fields": {
+        "entity_id": {
+          "name": "Devices",
+          "description": "Empty = all managed devices."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Set HVAC mode",
+      "description": "Sets the HVAC mode of managed devices.",
+      "fields": {
+        "entity_id": {
+          "name": "Devices",
+          "description": "Empty = all managed devices."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Mode."
+        }
+      }
+    },
+    "apply_profile": {
+      "name": "Apply profile",
+      "description": "Applies a temperature profile.",
+      "fields": {
+        "entity_id": {
+          "name": "Devices",
+          "description": "Empty = all managed devices."
+        },
+        "profile": {
+          "name": "Profile",
+          "description": "Profile."
+        }
+      }
+    }
+  }
+}

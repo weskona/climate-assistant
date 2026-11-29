@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heat Assistant",
+        "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
+        "data": {
+          "entities": "Klimageräte / Thermostate",
+          "comfort": "Komfort (°C)",
+          "eco": "Eco (°C)",
+          "away": "Abwesend (°C)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Nur eine Instanz erlaubt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Heat Assistant",
+        "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
+        "data": {
+          "entities": "Klimageräte / Thermostate",
+          "comfort": "Komfort (°C)",
+          "eco": "Eco (°C)",
+          "away": "Abwesend (°C)"
+        }
+      }
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "comfort": "Komfort (°C)",
+        "eco": "Eco (°C)",
+        "away": "Abwesend (°C)"
+      }
+    }
+  },
+  "services": {
+    "set_temperature": {
+      "name": "Temperatur setzen",
+      "description": "Setzt die Solltemperatur der verwalteten Geräte.",
+      "fields": {
+        "entity_id": {
+          "name": "Geräte",
+          "description": "Leer = alle verwalteten Geräte."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Solltemperatur."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Betriebsart setzen",
+      "description": "Setzt die Betriebsart der verwalteten Geräte.",
+      "fields": {
+        "entity_id": {
+          "name": "Geräte",
+          "description": "Leer = alle verwalteten Geräte."
+        },
+        "hvac_mode": {
+          "name": "Betriebsart",
+          "description": "Betriebsart."
+        }
+      }
+    },
+    "apply_profile": {
+      "name": "Profil anwenden",
+      "description": "Wendet ein Temperaturprofil an.",
+      "fields": {
+        "entity_id": {
+          "name": "Geräte",
+          "description": "Leer = alle verwalteten Geräte."
+        },
+        "profile": {
+          "name": "Profil",
+          "description": "Profil."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+set_temperature:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+    temperature:
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"
+set_hvac_mode:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+    hvac_mode:
+      required: true
+      selector:
+        select:
+          options: [off, heat, cool, heat_cool, auto, dry, fan_only]
+apply_profile:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+    profile:
+      required: true
+      selector:
+        select:
+          translation_key: profile
+          options: [comfort, eco, away]
