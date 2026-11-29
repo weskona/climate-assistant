@@ -8,6 +8,7 @@ const I18N = {
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
     empty: "Keine Geräte ausgewählt. Öffne die Einstellungen (Zahnrad), um Geräte hinzuzufügen.",
+    historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
@@ -52,6 +53,7 @@ const I18N = {
     summer: "Sommer", modeLabel: "Modus", modeWinter: "Wintermodus", modeVacation: "Urlaubsmodus", modeSummer: "Sommermodus",
     summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
     summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
+    vacationEntity: "Urlaubsmodus", vacationHint: "Optional: eine vorhandene Entität (an = Urlaubsmodus, aus = normaler Betrieb). Ohne Auswahl schaltest du den Urlaubsmodus mit dem Knopf im Panel.",
     summerFollows: "Folgt", summerReadOnly: "wird von der Entität gesteuert und lässt sich hier nicht schalten",
     deviceData: "Gerätedaten", battery: "Batterie", batteryLow: "Batterie schwach", detected: "Erkannt", stateOn: "an", stateOff: "aus", ok: "OK",
     devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
@@ -75,6 +77,7 @@ const I18N = {
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",
     empty: "No devices selected. Open the settings (gear) to add devices.",
+    historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
@@ -107,6 +110,7 @@ const I18N = {
     summer: "Summer", modeLabel: "Mode", modeWinter: "Winter mode", modeVacation: "Vacation mode", modeSummer: "Summer mode",
     summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
     summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
+    vacationEntity: "Vacation mode", vacationHint: "Optional: an existing entity (on = vacation mode, off = normal operation). Without one you switch vacation mode with the button in the panel.",
     summerFollows: "Follows", summerReadOnly: "is controlled by the entity and cannot be switched here",
     deviceData: "Device data", battery: "Battery", batteryLow: "Battery low", detected: "Detected", stateOn: "on", stateOff: "off", ok: "OK",
     devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
@@ -166,7 +170,13 @@ const CSS = `
         main { padding:22px; max-width:1400px; margin:0 auto; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
-        .summary { margin-left:auto; color:var(--muted); font-size:14px; }
+        .summary { margin-left:auto; color:var(--muted); font-size:14px; display:flex; align-items:center; gap:12px; }
+        .spark { display:block; width:132px; height:34px; overflow:visible; }
+        .spark .area { fill:url(#sparkfill); }
+        .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+        .spark .now { fill:var(--heat); }
+        .spark .lbl { fill:var(--muted); font-size:9px; }
+        @media (max-width:640px) { .spark { width:92px; } }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
                 border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
@@ -420,6 +430,48 @@ class ClimateAssistantPanel extends HTMLElement {
   disconnectedCallback() {
     document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
+    clearInterval(this._historyTimer);
+    this._historyTimer = null;
+  }
+
+  /** The house temperature of the last 24 hours (recorded by the backend), refreshed every few minutes. */
+  async _loadHistory() {
+    try {
+      const res = await this._hass.callWS({ type: "climate_assistant/get_history", hours: 24 });
+      this._history = res.history || [];
+    } catch (e) {
+      this._history = [];
+    }
+    if (this._view === "main") this._render();
+  }
+
+  /** Small line chart of the house temperature; hover shows min, max and the span. */
+  _spark() {
+    const rows = this._history || [];
+    if (rows.length < 2) return "";
+    const W = 132, H = 34, pad = 3;
+    const end = rows[rows.length - 1][0], start = end - 24 * 3600;
+    const temps = rows.map((r) => r[1]);
+    let lo = Math.min(...temps), hi = Math.max(...temps);
+    if (hi - lo < 1.5) { const mid = (hi + lo) / 2; lo = mid - 0.75; hi = mid + 0.75; }
+    const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
+    const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
+    let d = "", prev = null, first = null;
+    for (const [t, v] of rows) {
+      if (t < start) continue;
+      d += prev === null || t - prev > 20 * 60 ? `M${x(t)} ${y(v)}` : `L${x(t)} ${y(v)}`; // gaps break the line
+      if (first === null) first = t;
+      prev = t;
+    }
+    const last = rows[rows.length - 1];
+    const unit = this._hass.config.unit_system.temperature;
+    const min = Math.min(...temps).toFixed(1), max = Math.max(...temps).toFixed(1);
+    const hours = Math.max(1, Math.round((end - first) / 3600));
+    const title = `${this.t("historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
+      <defs><linearGradient id="sparkfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".28"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
+      <path class="area" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
+      <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[1])}" r="2.4"/></svg>`;
   }
 
   /** The current operating mode in the header: normal operation, vacation mode or summer mode. */
@@ -462,6 +514,8 @@ class ClimateAssistantPanel extends HTMLElement {
 
   async _init() {
     await this._loadConfig();
+    this._loadHistory();
+    this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);
     try {
       this._unsub = await this._hass.connection.subscribeMessage((snap) => {
         this._managed = Object.fromEntries(snap.devices.map((s) => [s.entity_id, s]));
@@ -469,6 +523,8 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summer = !!snap.summer;
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
+        this._vacationEntity = snap.vacation_entity || "";
+        this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
@@ -542,10 +598,11 @@ class ClimateAssistantPanel extends HTMLElement {
           `<option value="profile:${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</option>`).join("")}</optgroup>
         <optgroup label="${this.t("bulkModes")}"><option value="mode:off">${this.t("off")}</option><option value="mode:heat">${this.t("heat")}</option></optgroup>
       </select>
-      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
+      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}" ${this._vacationControllable === false ? "disabled" : ""}
+        title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
-      <span class="summary">Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
+      <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
       grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
@@ -927,16 +984,20 @@ class ClimateAssistantPanel extends HTMLElement {
     const p = d.profiles || {};
     const plan = d.plan || {};
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
-    const summer = ["input_boolean", "switch", "binary_sensor", "schedule"].map((dom) => {
+    const modeOptions = (current) => ["input_boolean", "switch", "binary_sensor", "schedule"].map((dom) => {
       const opts = Object.keys(this._hass.states).filter((id) => id.startsWith(dom + ".")).sort(sortName);
-      return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${d.summer_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
+      return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${current === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
+    const summer = modeOptions(d.summer_entity), vacation = modeOptions(d.vacation_entity);
     return `<div class="cards2">
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div></div>
+      <div class="scard"><h3>${this.t("vacationEntity")}</h3>
+        <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
+        <div class="sub">${this.t("vacationHint")}</div></div>
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
         <div class="sub">${this.t("areaHint")}</div></div>
@@ -1099,7 +1160,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";

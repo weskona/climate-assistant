@@ -18,6 +18,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_VACATION_ENTITY,
     DEFAULT_PLAN,
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
@@ -51,6 +52,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_config)
     websocket_api.async_register_command(hass, ws_subscribe_state)
     websocket_api.async_register_command(hass, ws_subscribe_log)
+    websocket_api.async_register_command(hass, ws_get_history)
     hass.data[DOMAIN]["ws_registered"] = True
 
 
@@ -69,6 +71,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
+        "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
     }
@@ -186,6 +189,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
+        vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
     }
@@ -207,6 +211,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_SUMMER_ENTITY] = msg["summer_entity"]
         else:
             options.pop(CONF_SUMMER_ENTITY, None)
+    if "vacation_entity" in msg:
+        if msg["vacation_entity"]:
+            options[CONF_VACATION_ENTITY] = msg["vacation_entity"]
+        else:
+            options.pop(CONF_VACATION_ENTITY, None)
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "plan" in msg:
@@ -229,6 +238,19 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_SCHEDULES] = schedules
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], _config(_manager(hass)))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/get_history", vol.Optional("hours", default=24): vol.All(vol.Coerce(float), vol.Range(min=1, max=168))}
+)
+@callback
+def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
+    """Return the recorded house temperature as [timestamp, average, heating devices] rows."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], {"history": manager.history(msg["hours"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})

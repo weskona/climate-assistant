@@ -32,9 +32,17 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
 - Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 
+## Temperaturverlauf
+Die Übersicht zeigt die Durchschnittstemperatur aller Geräte mit einem Graphen der letzten 24 Stunden. Die Werte zeichnet
+die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht benötigt.
+
+## Sensoren
+Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
+Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“). Nutze sie in Automationen, Dashboards und Statistiken.
+
 ## Modi
 Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpläne, Fensterlogik und
-Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, und der
+Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der
 **Sommermodus** (siehe unten) pausiert alles und hält die Thermostate aus.
 
 ## Sommermodus

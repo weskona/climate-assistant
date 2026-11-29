@@ -46,6 +46,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_VACATION_ENTITY,
     CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
@@ -87,6 +88,8 @@ _BATTERY_LOW = 20  # percent; at or below this a battery counts as low
 _VALVE_KEYS = ("valve_position", "valve_opening", "pi_heating_demand", "heating_demand", "valve")
 _VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", "alarm", "stuck", "fault", "motor", "offset", "calibrat")
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
+_HISTORY_STEP = 5  # minutes between two samples of the house temperature
+_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
 EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
@@ -138,7 +141,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": []}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -199,7 +202,41 @@ class ClimateManager:
     def vacation(self) -> bool:
         return bool(self._data.get("vacation"))
 
+    def vacation_entity(self) -> str | None:
+        return self.options.get(CONF_VACATION_ENTITY) or None
+
+    def vacation_controllable(self) -> bool:
+        entity = self.vacation_entity()
+        return entity is None or entity.split(".")[0] in SUMMER_CONTROLLABLE
+
+    def _vacation_from_entity(self) -> bool | None:
+        """State of the configured switch entity: True/False, None if none configured or unknown."""
+        entity = self.vacation_entity()
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state not in ("on", "off"):
+            return None
+        return state.state == "on"
+
     async def async_set_vacation(self, enabled: bool) -> None:
+        """Switch vacation mode. With a configured entity that entity is the source of truth and gets switched."""
+        entity = self.vacation_entity()
+        if not entity:
+            await self._async_apply_vacation(enabled)
+            return
+        domain = entity.split(".")[0]
+        if domain not in SUMMER_CONTROLLABLE:
+            raise ServiceValidationError(f"Vacation mode follows {entity}, which cannot be switched from here")
+        await self.hass.services.async_call(
+            domain, "turn_on" if enabled else "turn_off", {ATTR_ENTITY_ID: entity}, blocking=True
+        )  # its state change switches the mode
+
+    async def _async_sync_vacation(self) -> None:
+        """Follow the configured entity (unknown/unavailable keeps the last known mode)."""
+        value = self._vacation_from_entity()
+        if value is not None:
+            await self._async_apply_vacation(value)
+
+    async def _async_apply_vacation(self, enabled: bool) -> None:
         """Vacation mode: every device holds its setback temperature, schedules are paused."""
         if enabled == self.vacation:
             return
@@ -313,6 +350,7 @@ class ClimateManager:
                 "vacation": bool(stored.get("vacation", False)),
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
+                "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
             }
         if migrated:
             self._event(None, "migrated")
@@ -345,7 +383,9 @@ class ClimateManager:
             await self._async_reconcile(entity_id, immediate=True)
             self._log_valve(entity_id)
             self._log_battery(entity_id)
+        await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
         await self._async_run_schedules()
+        self._sample_history(force=True)
         self._notify()
 
     async def async_stop(self) -> None:
@@ -373,7 +413,7 @@ class ClimateManager:
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
-        watched: list[str] = [e for e in (self.summer_entity(),) if e]
+        watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -853,6 +893,9 @@ class ClimateManager:
         if changed == self.summer_entity():
             await self._async_sync_summer()
             self._notify()
+        if changed == self.vacation_entity():
+            await self._async_sync_vacation()
+            self._notify()
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
@@ -950,7 +993,61 @@ class ClimateManager:
         if not self._started:
             return
         await self._async_run_schedules()
+        self._sample_history()
         self._notify()
+
+    # --------------------------------------------------------------- history
+    def _current_temperature(self, entity_id: str) -> float | None:
+        """Measured temperature of a device: the external sensor if there is one, else the thermostat's own."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        ext = self.ext_temp(entity_id)
+        current = ext if ext is not None else state.attributes.get("current_temperature")
+        if isinstance(current, (int, float)) and not isinstance(current, bool):
+            return float(current)
+        return None
+
+    def house_temperature(self) -> tuple[float, int] | None:
+        """Average current temperature of all managed devices and how many of them are heating."""
+        values = [v for v in (self._current_temperature(e) for e in self.entities) if v is not None]
+        heating = sum(
+            1 for e in self.entities
+            if (state := self.hass.states.get(e)) is not None and state.attributes.get("hvac_action") == "heating"
+        )
+        return (round(sum(values) / len(values), 2), heating) if values else None
+
+    def areas(self) -> list[str]:
+        """Areas that contain at least one managed device."""
+        return sorted({area for entity_id, area in self._entity_area.items() if entity_id in self.entities})
+
+    def area_temperature(self, area_id: str) -> float | None:
+        """Average current temperature of the managed devices in an area."""
+        values = [
+            v for e, a in self._entity_area.items()
+            if a == area_id and e in self.entities and (v := self._current_temperature(e)) is not None
+        ]
+        return round(sum(values) / len(values), 2) if values else None
+
+    def _sample_history(self, force: bool = False) -> None:
+        """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
+        now = dt_util.utcnow()
+        if not force and now.minute % _HISTORY_STEP:
+            return
+        sample = self.house_temperature()
+        if sample is None:
+            return
+        history = self._data.setdefault("history", [])
+        stamp = int(now.timestamp())
+        if history and stamp - history[-1][0] < 60:  # already sampled this minute
+            return
+        history.append([stamp, sample[0], sample[1]])
+        del history[:-_HISTORY_LIMIT]
+        self._save()
+
+    def history(self, hours: float = 24) -> list[list[float]]:
+        cutoff = dt_util.utcnow().timestamp() - hours * 3600
+        return [row for row in self._data.get("history", []) if row[0] >= cutoff]
 
     @staticmethod
     def _minutes(value: str) -> int | None:
@@ -1063,4 +1160,6 @@ class ClimateManager:
             "summer": self.summer,
             "summer_entity": self.summer_entity(),
             "summer_controllable": self.summer_controllable(),
+            "vacation_entity": self.vacation_entity(),
+            "vacation_controllable": self.vacation_controllable(),
         }

@@ -102,5 +102,15 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "house_temperature": {
+        "name": "House temperature"
+      },
+      "room_temperature": {
+        "name": "{area} temperature"
+      }
+    }
   }
 }

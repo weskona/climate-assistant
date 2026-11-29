@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.12.1"
+VERSION = "0.13.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -39,6 +39,8 @@ ATTR_PROFILE = "profile"
 
 CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
+PLATFORMS = ["sensor"]  # temperature sensors for the house and for every room
+CONF_VACATION_ENTITY = "vacation_entity"  # existing on/off entity that switches vacation mode on and off
 CONF_SUMMER_ENTITY = "summer_entity"  # existing on/off entity that switches summer mode on and off
 # entities that can serve as the summer mode switch (state "on" = summer); only the first two can be switched from here
 SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
