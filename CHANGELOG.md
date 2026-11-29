@@ -10,10 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.8.1] - 2026-11-29
 
 ### Changed
-- Valve position and battery are now shown as an icon with the percentage in the top right corner of the card,
-  next to the device name, instead of as two tiles. The battery icon shows the level and turns red at 20 % or below,
-  the valve is orange while it is open and grey at 0 %. A battery-low sensor without a level shows OK/low. Long
-  device names are shortened so the indicators always fit, also on a phone.
+- Valve position and battery are now shown as an icon with the percentage right next to the large temperature,
+  stacked above the unit (°C), instead of as two tiles. The battery icon shows the level and turns red at 20 % or
+  below, the valve is orange while it is open and grey at 0 %. A battery-low sensor without a level shows OK/low.
+  The device name now has the full width of the card.
 
 ## [0.8.0] - 2026-11-29
 

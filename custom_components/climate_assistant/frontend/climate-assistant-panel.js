@@ -148,7 +148,6 @@ const CSS = `
                    color:var(--muted); margin:0 0 14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
         .cur { font-size:56px; font-weight:600; line-height:1; letter-spacing:-.02em; }
-        .cur small { font-size:20px; font-weight:400; color:var(--muted); margin-left:2px; }
         .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
         .badge { padding:4px 12px; border-radius:12px; font-size:13px; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
@@ -228,8 +227,10 @@ const CSS = `
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
         .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
-        .badges { display:flex; align-items:center; gap:12px; flex:none; margin-top:-3px; }
-        .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .currow { display:flex; align-items:stretch; gap:8px; }
+        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:3px 0 2px; min-width:0; }
+        .side .unit { font-size:20px; line-height:1; color:var(--muted); }
+        .mini { display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.2; }
         .mini svg { flex:none; }
         .mini.vt.on { color:var(--heat); }
         .mini.bat { color:var(--green); }
@@ -547,9 +548,9 @@ class ClimateAssistantPanel extends HTMLElement {
     const current = m.current ?? a.current_temperature;
     const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
     const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
-    // icon + percentage in the card's top right corner
-    const valveIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3h2v18H6zm5 0h2v18h-2zm5 0h2v18h-2z"/><path d="M2 8h3v8H2zm17 0h3v8h-3z"/></svg>`;
-    const batteryIcon = (pct) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="20.5" y="10" width="1.6" height="4" rx=".6" fill="currentColor"/><rect x="4.2" y="8.7" width="${Math.max(0, Math.min(100, pct)) * 0.136}" height="6.6" rx="1" fill="currentColor"/></svg>`;
+    // icon + percentage right next to the temperature, above the unit
+    const valveIcon = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 3h2v18H6zm5 0h2v18h-2zm5 0h2v18h-2z"/><path d="M2 8h3v8H2zm17 0h3v8h-3z"/></svg>`;
+    const batteryIcon = (pct) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="20.5" y="10" width="1.6" height="4" rx=".6" fill="currentColor"/><rect x="4.2" y="8.7" width="${Math.max(0, Math.min(100, pct)) * 0.136}" height="6.6" rx="1" fill="currentColor"/></svg>`;
     const badges = [
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
@@ -561,12 +562,12 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
-          ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
+        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="top">
           <div><div class="curl">${this.t("current")}</div>
-            <div class="cur">${num(current)}<small>${unit}</small></div></div>
+            <div class="currow"><span class="cur">${num(current)}</span>
+              <span class="side">${badges}<span class="unit">${unit}</span></span></div></div>
           ${badge}
         </div>
         <div class="setpoint">
