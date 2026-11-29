@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with their current state (closed, open, tilted with the angle), grouped by floor and room, and which heating
   devices and shutters react to each one (following your current, even unsaved, settings). The window options moved
   here from the general settings: use the contacts of a room automatically, and the tilt sensor threshold.
+- **Shutter schedules:** the schedules page can now hold schedules for shutters. A shutter is open between "Open" and
+  "Close" on the chosen weekdays or on **workdays / free days** (Workday sensor), with its own open, close and sunset
+  positions (empty = the values of the shutter settings). Overnight windows (close after midnight) work; a shutter can
+  be in several schedules. A shutter without a schedule keeps using the default times of the shutter settings. Shutters
+  are assigned in the schedule or in the shutter's own settings. The window rules still apply (a tilted window stops
+  closing at the ventilation position and the rest follows once it is shut).
+
+### Changed
+- "Heating plans" are now called **Schedules** (the page, the labels and the log category). Existing plans keep working
+  unchanged as heating schedules.
 
 ## [0.16.0] - 2026-11-29
 

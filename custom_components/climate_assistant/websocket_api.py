@@ -129,6 +129,14 @@ def ws_get_config(hass: HomeAssistant, connection, msg) -> None:
     connection.send_result(msg["id"], _config(manager))
 
 
+def _schedule_entity(value):
+    """Schedules control climate entities (heating) or covers (shutters)."""
+    value = cv.entity_id(value)
+    if value.split(".")[0] not in ("climate", "cover"):
+        raise vol.Invalid("not a climate or cover entity")
+    return value
+
+
 def _climate_id(value):
     value = cv.entity_id(value)
     if not value.startswith("climate."):
@@ -229,7 +237,8 @@ _COVER_SETTINGS = vol.Schema(
 
 _ENTRY = vol.Schema(
     {
-        vol.Required(ENTRY_DAYS): [vol.All(int, vol.Range(min=0, max=6))],
+        vol.Optional(ENTRY_DAYS, default=list): [vol.All(int, vol.Range(min=0, max=6))],
+        vol.Optional("daytype"): vol.Any(None, "", vol.In(["workday", "free"])),  # shutter schedules: workdays / free days instead of weekdays
         vol.Required(ENTRY_START): _time,
         vol.Required(ENTRY_END): _time,
     }
@@ -240,8 +249,12 @@ _SCHEDULE = vol.Schema(
         vol.Optional("id"): cv.string,
         vol.Required("name"): vol.All(cv.string, vol.Length(max=64)),
         vol.Optional("enabled", default=True): cv.boolean,
-        vol.Required("entities"): [_climate_id],
+        vol.Optional("kind", default="heating"): vol.In(["heating", "cover"]),
+        vol.Required("entities"): [_schedule_entity],
         vol.Required("entries"): [_ENTRY],
+        vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),  # shutter schedules: positions
+        vol.Optional(COVER_CLOSE_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
         vol.Optional(PLAN_TARGET): _OPT_TEMP,  # temperatures of the plan
         vol.Optional(PLAN_SETBACK): _OPT_TEMP,
         vol.Optional(PLAN_WINDOW): _OPT_TEMP,
@@ -321,15 +334,20 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             eid: _clean(cfg) for eid, cfg in msg["devices"].items() if eid in entities
         }
     if "schedules" in msg:
+        cover_ids = set(msg["covers"]) if "covers" in msg else set(options.get(CONF_COVERS, {}))
         schedules = []
         for schedule in msg["schedules"]:
             schedule = dict(schedule)
             schedule["id"] = schedule.get("id") or uuid.uuid4().hex[:8]
-            schedule["entities"] = [e for e in schedule["entities"] if e in entities]
+            allowed = cover_ids if schedule["kind"] == "cover" else set(entities)
+            domain = "cover" if schedule["kind"] == "cover" else "climate"
+            schedule["entities"] = [e for e in schedule["entities"] if e in allowed and e.startswith(f"{domain}.")]
             schedule["entries"] = [_clean(e) for e in schedule["entries"]]
-            for key in (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW):  # an empty value means "not set"
-                if schedule.get(key) in (None, ""):
+            for key in (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW, COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION):
+                if schedule.get(key) in (None, ""):  # an empty value means "not set"
                     schedule.pop(key, None)
+            for key in ((PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW) if schedule["kind"] == "cover" else (COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION)):
+                schedule.pop(key, None)  # each kind only keeps its own settings
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:

@@ -1135,7 +1135,7 @@ class ClimateManager:
         return [
             sc
             for sc in self.options.get(CONF_SCHEDULES, [])
-            if sc.get("enabled", True) and entity_id in sc.get("entities", [])
+            if sc.get("enabled", True) and sc.get("kind", "heating") != "cover" and entity_id in sc.get("entities", [])
         ]
 
     def _active_schedules(self, entity_id: str, now: datetime) -> list[dict[str, Any]]:

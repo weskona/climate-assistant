@@ -18,10 +18,10 @@ const I18N = {
     cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
-    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Leere Felder übernehmen die Standardzeiten (alle Rollläden).",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Eigene Zeiten und Standardzeiten gelten nur für Rollläden ohne Zeitplan. Leere Felder übernehmen die Standardzeiten.",
     cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
     cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
-    cvTimesHint: "Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
+    cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
     workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     cvSunset: "Sonnenuntergang", cvSunsetPos: "Position bei Sonnenuntergang",
@@ -32,21 +32,26 @@ const I18N = {
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte sowie Neigungssensoren. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
+    kindHeating: "Heizung", kindCover: "Rollläden", newCoverSchedule: "Neuer Rollladen-Zeitplan", newHeatingSchedule: "Neuer Heizungs-Zeitplan",
+    scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
+    dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
+    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
+    cvSchedules: "Zeitpläne", cvNoSchedule: "Kein Zeitplan: es gelten die Standardzeiten aus den Rollladen-Einstellungen.", cvCreateSchedule: "Zeitplan anlegen",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
-    schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
+    schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
     tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
     closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
-    profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Heizplan", name: "Name", enabled: "Aktiv",
+    profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Zeitplan", name: "Name", enabled: "Aktiv",
     addEntry: "Zeitpunkt hinzufügen", remove: "Entfernen", scheduleDevices: "Geräte", temperature: "Temperatur",
     profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht.",
-    planTemps: "Temperaturen des Heizplans", targetTemp: "Zieltemperatur (Heizplan aktiv)",
-    setbackTemp: "Absenktemperatur (Heizplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
+    planTemps: "Temperaturen des Zeitplans", targetTemp: "Zieltemperatur (Zeitplan aktiv)",
+    setbackTemp: "Absenktemperatur (Zeitplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
     windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
     quickProfiles: "Schnellprofile",
     vacation: "Urlaub", vacationOn: "Urlaubsmodus aktiv", planActive: "Plan aktiv", planInactive: "Plan inaktiv",
@@ -54,7 +59,7 @@ const I18N = {
     valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
     log: "Protokoll", back: "Zurück", allDevices: "Alle Geräte", globalLog: "Allgemein", allCategories: "Alle Kategorien",
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
-    cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
+    cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Zeitplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
       start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
       summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
@@ -62,7 +67,7 @@ const I18N = {
       device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
       window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
       resume_scheduled: "Läuft in {delay} s weiter, wenn das Fenster zu bleibt", paused: "Pausiert wegen offenem Fenster ({action})",
-      resumed: "Fortgesetzt, Fenster wieder zu", plan_active: "Heizplan aktiv, Ziel {value}", plan_inactive: "Heizplan inaktiv, Absenkung {value}",
+      resumed: "Fortgesetzt, Fenster wieder zu", plan_active: "Zeitplan aktiv, Ziel {value}", plan_inactive: "Zeitplan inaktiv, Absenkung {value}",
       vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
       valve: "Ventilposition {value} %",
@@ -88,9 +93,9 @@ const I18N = {
     vacationEntity: "Urlaubsmodus", vacationHint: "Optional: eine vorhandene Entität (an = Urlaubsmodus, aus = normaler Betrieb). Ohne Auswahl schaltest du den Urlaubsmodus mit dem Knopf im Panel.",
     summerFollows: "Folgt", summerReadOnly: "wird von der Entität gesteuert und lässt sich hier nicht schalten",
     deviceData: "Gerätedaten", battery: "Batterie", batteryLow: "Batterie schwach", detected: "Erkannt", stateOn: "an", stateOff: "aus", ok: "OK",
-    devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
+    devicePlan: "Zeitplan", noPlan: "Kein Zeitplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
     planMulti: "Bei mehreren Plänen gilt das Gerät als aktiv, sobald einer davon aktiv ist.",
-    createPlanFirst: "Es gibt noch keinen Heizplan.", planOff: "deaktiviert",
+    createPlanFirst: "Es gibt noch keinen Zeitplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
@@ -101,7 +106,7 @@ const I18N = {
     stPlanInactive: "Plan inaktiv", stUnavailable: "Nicht verfügbar", searchDevices: "Geräte suchen…",
     resetFilter: "Filter zurücksetzen", filtered: "Gefiltert", noMatch: "Keine Geräte entsprechen dem Filter.",
     floorSelect: "Alle Geräte dieser Etage",
-    days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
+    days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Zeitpläne.",
   },
   en: {
     title: "Climate Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
@@ -119,7 +124,7 @@ const I18N = {
     cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
-    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Empty fields use the default times (all shutters).",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Own times and default times only apply to shutters without a schedule. Empty fields use the default times.",
     cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
     cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
     cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
@@ -133,6 +138,11 @@ const I18N = {
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts and tilt sensors. In the settings of a device or shutter you can choose additional contacts.",
+    kindHeating: "Heating", kindCover: "Shutters", newCoverSchedule: "New shutter schedule", newHeatingSchedule: "New heating schedule",
+    scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
+    dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
+    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
+    cvSchedules: "Schedules", cvNoSchedule: "No schedule: the default times of the shutter settings apply.", cvCreateSchedule: "Create schedule",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -146,7 +156,7 @@ const I18N = {
     profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
     addEntry: "Add time slot", remove: "Remove", scheduleDevices: "Devices", temperature: "Temperature",
     profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight.",
-    planTemps: "Heating plan temperatures", targetTemp: "Target temperature (plan active)",
+    planTemps: "Schedule temperatures", targetTemp: "Target temperature (plan active)",
     setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
     windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
     quickProfiles: "Quick profiles",
@@ -170,9 +180,9 @@ const I18N = {
     vacationEntity: "Vacation mode", vacationHint: "Optional: an existing entity (on = vacation mode, off = normal operation). Without one you switch vacation mode with the button in the panel.",
     summerFollows: "Follows", summerReadOnly: "is controlled by the entity and cannot be switched here",
     deviceData: "Device data", battery: "Battery", batteryLow: "Battery low", detected: "Detected", stateOn: "on", stateOff: "off", ok: "OK",
-    devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
+    devicePlan: "Schedule", noPlan: "No schedule assigned – the device is not switched automatically.",
     planMulti: "With several plans the device counts as active as soon as one of them is active.",
-    createPlanFirst: "There is no heating plan yet.", planOff: "disabled",
+    createPlanFirst: "There is no schedule yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
@@ -359,6 +369,8 @@ const CSS = `
         .entry .days { display:flex; gap:4px; }
         .entry .days button { width:30px; padding:5px 0; justify-content:center; }
         .entry .tms { display:flex; align-items:center; gap:8px; margin-left:auto; }
+        .entry .days { flex-wrap:wrap; }
+        .entry .days button.wide { width:auto; padding:5px 10px; }
         .entry .tm { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--dim); }
         .entry input[type=time] { width:124px; color-scheme:dark; padding:5px 8px; font-size:13px; }
         .entry .x { margin-left:auto; }
@@ -1161,7 +1173,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const valves = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") || x.startsWith("number."));
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
-    const plans = d.schedules || [];
+    const plans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => sc.kind !== "cover");
     const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
     const unit = this._hass.config.unit_system.temperature;
     const deg = (v) => (v === undefined || v === null || v === "" ? "–" : `${v}${unit}`);
@@ -1171,7 +1183,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const bind = (k) => `devices/${esc(id)}/${k}`;
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
-        ${plans.length ? `<div class="chips">${plans.map((sc, i) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
+        ${plans.length ? `<div class="chips">${plans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
         : `<div class="sub">${this.t("createPlanFirst")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
         ${planLines}
@@ -1240,6 +1252,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
     const gs = d.cover_settings || {};
+    const coverPlans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => sc.kind === "cover");
     const tm = (label, key) => this._timeIn(this.t(label), bind(key), cfg[key], gs[key]);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
@@ -1261,6 +1274,10 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvContactsHint")}</div></div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
+        <span class="lbl">${this.t("cvSchedules")}</span>
+        ${coverPlans.length ? `<div class="chips">${coverPlans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}</button>`).join("")}</div>
+          ${coverPlans.some((sc) => (sc.entities || []).includes(id)) ? "" : `<div class="sub">${this.t("cvNoSchedule")}</div>`}`
+          : `<div class="sub">${this.t("cvNoSchedule")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
         <div class="in2">${tm("cvOpenWork", "open_workday")}${tm("cvCloseWork", "close_workday")}</div>
         <div class="in2" style="margin-top:8px">${tm("cvOpenFree", "open_free")}${tm("cvCloseFree", "close_free")}</div>
         <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position, gs.sunset_position)}</div>
@@ -1437,21 +1454,22 @@ class ClimateAssistantPanel extends HTMLElement {
     return !!st && ((id.startsWith("binary_sensor.") && ["window", "door", "opening", "garage_door"].includes(st.attributes.device_class)) || this._tiltSensors().includes(id));
   }
 
-  // -------- heating plans: list on the left, editor on the right
+  // -------- schedules (heating and shutters): list on the left, editor on the right
   _setPlans() {
     const d = this._draft;
     const ids = d.entities.filter((id) => this._hass.states[id]);
     const n = d.schedules.length;
     if (this._selPlan >= n) this._selPlan = Math.max(0, n - 1);
     const i = this._selPlan;
+    const isCover = (sc) => sc && sc.kind === "cover";
     const list = d.schedules.map((sc, k) => `<button class="mname plan ${k === i ? "sel" : ""}" data-sel-plan="${k}">
       <span><b class="dot ${sc.enabled !== false ? "on" : ""}"></b>${esc(sc.name || "–")}</span>
-      <small>${(sc.entities || []).length} ${this.t((sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.entries || []).length} ${this.t("planWindows")}</small></button>`).join("");
+      <small>${this.t(isCover(sc) ? "kindCover" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.entries || []).length} ${this.t("planWindows")}</small></button>`).join("");
     const sc = d.schedules[i];
-    const editor = !sc ? `<div class="sub">${this.t("noSchedules")}</div>` : `
-      <div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
+    const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
-        <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>
+        <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>`;
+    const heatingEditor = () => `${head}
       <div class="sec"><h4>${this.t("planTemps")}</h4>
         <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
         <div class="sub">${this.t("planTempsHint")}</div></div>
@@ -1470,9 +1488,32 @@ class ClimateAssistantPanel extends HTMLElement {
             <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
         <div class="sub">${this.t("scheduleHint")}</div></div>`;
+    const coverEditor = () => {
+      const covers = Object.keys(d.covers || {}).filter((id) => this._hass.states[id]);
+      const gs = d.cover_settings || {};
+      return `${head}
+      <div class="sec"><h4>${this.t("scheduleCovers")}</h4>
+        ${covers.length ? this._floorGroups(covers).map((g) => `<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div>`).join("")
+          : `<div class="sub">${this.t("noCoverToAdd")} <button class="chip" data-tab="covers">${this.t("coversTab")}</button></div>`}</div>
+      <div class="sec"><h4>${this.t("planWindows")}</h4>
+        ${sc.entries.map((e, j) => `<div class="entry">
+          <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
+            <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
+            ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
+          <div class="tms">
+            <span class="tm"><span>${this.t("openAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:30")}"></span>
+            <span class="tm"><span>${this.t("closeAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "21:00")}"></span>
+            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
+        <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button></div>
+      <div class="sec"><h4>${this.t("coverPositions")}</h4>
+        <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}${this._posIn(this.t("cvSunsetPos"), `schedules/${i}/sunset_position`, sc.sunset_position, gs.sunset_position)}</div>
+        <div class="sub">${this.t("coverScheduleHint")}</div></div>`;
+    };
+    const editor = !sc ? `<div class="sub">${this.t("noSchedules")}</div>` : isCover(sc) ? coverEditor() : heatingEditor();
     return `<div class="md">
       <div class="mlist"><div class="list">${list || `<div class="sub" style="padding:6px">${this.t("noSchedules")}</div>`}</div>
-        <button class="chip save" style="margin-top:8px;width:100%;justify-content:center" data-add-schedule="1">+ ${this.t("newSchedule")}</button></div>
+        <button class="chip save" style="margin-top:8px;width:100%;justify-content:center" data-add-schedule="heating">+ ${this.t("newHeatingSchedule")}</button>
+        <button class="chip save" style="margin-top:6px;width:100%;justify-content:center" data-add-schedule="cover">+ ${this.t("newCoverSchedule")}</button></div>
       <div class="mdetail">${editor}</div></div>`;
   }
 
@@ -1509,10 +1550,11 @@ class ClimateAssistantPanel extends HTMLElement {
   async _saveSettings() {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
-      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false,
+      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: sc.kind === "cover" ? "cover" : "heating",
       target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "",
+      open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: sc.sunset_position ?? "",
       entities: sc.entities || [],
-      entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), start: e.start || "06:00", end: e.end || "22:00" })),
+      entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
     }));
     const devices = {};
     for (const id of d.entities) {
@@ -1740,10 +1782,30 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
     if (ds.addSchedule) {
-      d.schedules.push({ name: `${this.t("schedules")} ${d.schedules.length + 1}`, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: [...d.entities],
-        entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" },
-                  { days: [5, 6], start: "08:00", end: "23:00" }] });
+      const name = `${this.t("schedules")} ${d.schedules.length + 1}`;
+      if (ds.addSchedule === "cover") {
+        d.schedules.push({ kind: "cover", name, enabled: true, entities: Object.keys(d.covers || {}),
+          entries: [{ daytype: "workday", start: "06:30", end: "21:00" }, { daytype: "free", start: "08:30", end: "22:30" }] });
+      } else {
+        d.schedules.push({ kind: "heating", name, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: [...d.entities],
+          entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" }, { days: [5, 6], start: "08:00", end: "23:00" }] });
+      }
       this._selPlan = d.schedules.length - 1;
+      return this._renderSettings();
+    }
+    if (ds.entryDaytype !== undefined) { // shutter schedules: workdays / free days instead of weekdays
+      const [i, j, type] = ds.entryDaytype.split(".");
+      const e = d.schedules[Number(i)].entries[Number(j)];
+      if (e.daytype === type) delete e.daytype; else { e.daytype = type; e.days = []; }
+      return this._renderSettings();
+    }
+    if (ds.entryDay !== undefined) {
+      const [i, j, k] = ds.entryDay.split(".").map(Number);
+      const e = d.schedules[i].entries[j];
+      delete e.daytype;
+      e.days = e.days || [];
+      const at = e.days.indexOf(k);
+      if (at >= 0) e.days.splice(at, 1); else e.days.push(k);
       return this._renderSettings();
     }
     if (ds.rmSchedule !== undefined) {
@@ -1752,7 +1814,8 @@ class ClimateAssistantPanel extends HTMLElement {
       return this._renderSettings();
     }
     if (ds.addEntry !== undefined) {
-      d.schedules[Number(ds.addEntry)].entries.push({ days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "22:00" });
+      const sc = d.schedules[Number(ds.addEntry)];
+      sc.entries.push(sc.kind === "cover" ? { daytype: "workday", start: "06:30", end: "21:00" } : { days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "22:00" });
       return this._renderSettings();
     }
     if (ds.rmEntry !== undefined) {
