@@ -30,7 +30,7 @@ Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausges
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
 seine vorherige Solltemperatur und Betriebsart zurück, und die Heizpläne gelten wieder.
 
-- **Mit einer vorhandenen Entität:** Einstellungen → Geräte → *Sommermodus* → eine `input_boolean`, `switch`, `binary_sensor`
+- **Mit einer vorhandenen Entität:** Einstellungen → Allgemein → *Sommermodus* → eine `input_boolean`, `switch`, `binary_sensor`
   oder `schedule` wählen. „an“ = Sommermodus, „aus“ = die Steuerung läuft wieder (bei „nicht verfügbar“ bleibt der letzte Zustand).
   Bei `input_boolean` und `switch` schaltet der Knopf im Panel diese Entität, schreibgeschützte Entitäten werden nur verfolgt.
 - **Ohne:** den Knopf **Sommer** im Panel oder den Dienst `climate_assistant.set_summer_mode` benutzen.
@@ -39,7 +39,7 @@ seine vorherige Solltemperatur und Betriebsart zurück, und die Heizpläne gelte
 Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle
 Binärsensoren der Klassen `window`, `door`, `opening` und `garage_door` dieses Bereichs für jedes Thermostat darin:
 Öffnet eines von drei Fenstern im Wohnzimmer, gehen beide Heizkörperthermostate im Wohnzimmer aus, und sie gehen erst wieder
-an, wenn alle drei geschlossen sind. Unter Einstellungen → Geräte lässt sich das global oder pro Gerät abschalten, und
+an, wenn alle drei geschlossen sind. Unter Einstellungen → Allgemein (alle Geräte) oder Einstellungen → Geräte (ein Gerät) lässt sich das abschalten, und
 einzelne Kontakte können weiterhin je Gerät ergänzt werden. Das Panel gruppiert nach Etage und Bereich und zeigt die
 Kontakte jedes Raums mit ihrem Zustand.
 
