@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The pick list for compass points next to the window direction is gone: the field already understands degrees and
   compass points ("225° SW", "Südwest"), and the diagram shows the direction.
+- Input fields in a row of the settings line up even when one label wraps to two lines, and the redundant "°" behind
+  the direction, range and minimum height fields is gone (the labels already say it).
 
 ## [0.23.0] - 2026-11-29
 

@@ -349,7 +349,7 @@ const CSS = `
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .cards2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
-        .inrow, .in2 { display:grid; gap:10px; }
+        .inrow, .in2 { display:grid; gap:10px; align-items:end; } /* inputs line up even if one label wraps */
         .inrow { grid-template-columns:repeat(3,minmax(0,1fr)); }
         .in2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .in > span, .set .lbl { display:block; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; }
@@ -1378,10 +1378,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
-        <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
+        <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "", placeholder: "80" })}</div>
         <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
-        <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "°", placeholder: "10" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
+        <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "", placeholder: "10" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
         <div class="in2" style="margin-top:8px">${n(this.t("cvShadeTemp"), "shade_temp", { min: 5, max: 45, step: 0.5, placeholder: "24" })}</div>
         <div class="sub">${this.t("cvShadeTempHint")}</div></div>
       <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
@@ -1516,7 +1516,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _azimuthIn(label, bind, value) {
     const has = typeof value === "number";
     return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="decimal" data-type="azimuth" data-bind="${bind}"
-      value="${has ? esc(String(value)) : ""}" placeholder="180 / S"><i>°</i></div></label>`;
+      value="${has ? esc(String(value)) : ""}" placeholder="180 / S"></div></label>`;
   }
 
   /** Time input with a small label; the label shows the default time if there is one. */
