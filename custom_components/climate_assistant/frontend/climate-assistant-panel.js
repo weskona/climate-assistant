@@ -43,6 +43,8 @@ const I18N = {
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
     filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
+    diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagSun: "Sonne",
+    diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -155,6 +157,8 @@ const I18N = {
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
     filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
+    diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagSun: "Sun",
+    diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -499,6 +503,16 @@ const CSS = `
         .azrow { display:flex; align-items:center; gap:10px; margin:6px 0 2px; }
         .azrow select { flex:1; min-width:0; }
         .azrow b { font-weight:600; min-width:34px; text-align:right; }
+        .azdiag { margin:6px 0 4px; }
+        .azdiag svg { display:block; width:100%; max-width:380px; height:auto; }
+        .azdiag .rose { fill:none; stroke:var(--tileb); stroke-width:1.2; }
+        .azdiag .sun { fill:rgba(247,183,51,.18); stroke:#f7b733; stroke-width:1; stroke-opacity:.7; }
+        .azdiag .dir { stroke:var(--heat); stroke-width:1.6; fill:none; }
+        .azdiag .win { stroke:var(--heat); stroke-width:4.5; fill:none; stroke-linecap:round; }
+        .azdiag .house { fill:var(--tile); stroke:var(--tileb); stroke-width:1.2; }
+        .azdiag text { fill:var(--muted); font-size:10px; font-family:inherit; }
+        .azdiag text.cap { fill:var(--dim); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
+        .azdiag .cap2 { margin-top:2px; font-size:12px; color:var(--muted); }
         .ccard { width:316px; max-width:100%; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:12px 14px; }
         .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
         .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1181,7 +1195,7 @@ class ClimateAssistantPanel extends HTMLElement {
   /** Long lists of entities get a filter field above them (type to narrow the list down). */
   _enhanceSelects() {
     this._root.querySelectorAll(".sbody select").forEach((sel) => {
-      if (sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
+      if (sel.hasAttribute("data-nofilter") || sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
       // remember the structure: the options at the top level and the options inside the groups
       sel._snap = [...sel.children].map((ch) => (ch.tagName === "OPTGROUP" ? { group: ch, opts: [...ch.children] } : { opt: ch }));
       const input = document.createElement("input");
@@ -1369,6 +1383,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sec"><h4>${this.t("cvShading")}</h4>
         <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
         ${this._azimuthPick(bind("azimuth"), cfg.azimuth)}
+        <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
         <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "°", placeholder: "10" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
         <div class="in2" style="margin-top:8px">${n(this.t("cvShadeTemp"), "shade_temp", { min: 5, max: 45, step: 0.5, placeholder: "24" })}</div>
@@ -1459,6 +1474,48 @@ class ClimateAssistantPanel extends HTMLElement {
     return null;
   }
 
+  /** Explains the shading angles: top view (window direction and the sun range left/right) and side view (minimum sun height). */
+  _azimuthDiagram(azimuth, range, elevation) {
+    const has = typeof azimuth === "number";
+    const rg = Math.max(10, Math.min(180, Number(range) || 80));
+    const el = Math.max(0, Math.min(60, Number(elevation ?? 10)));
+    const rad = (deg) => (deg * Math.PI) / 180;
+    // top view: 0 degrees = north = up, clockwise
+    const cx = 86, cy = 88, r = 56;
+    const pt = (deg, len) => [(cx + len * Math.sin(rad(deg))).toFixed(1), (cy - len * Math.cos(rad(deg))).toFixed(1)];
+    const dirs = this._lang === "de" ? ["N", "O", "S", "W"] : ["N", "E", "S", "W"];
+    let top = `<circle class="rose" cx="${cx}" cy="${cy}" r="${r}"/><path class="rose" d="M${cx} ${cy - r - 4}V${cy + r + 4}M${cx - r - 4} ${cy}H${cx + r + 4}"/>
+      <text x="${cx}" y="${cy - r - 9}" text-anchor="middle">${dirs[0]}</text><text x="${cx + r + 10}" y="${cy + 3}" text-anchor="middle">${dirs[1]}</text>
+      <text x="${cx}" y="${cy + r + 17}" text-anchor="middle">${dirs[2]}</text><text x="${cx - r - 10}" y="${cy + 3}" text-anchor="middle">${dirs[3]}</text>`;
+    if (has) {
+      const a0 = azimuth - rg, a1 = azimuth + rg;
+      const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+      top += rg >= 180 ? `<circle class="sun" cx="${cx}" cy="${cy}" r="${r}"/>`
+        : `<path class="sun" d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${rg > 90 ? 1 : 0} 1 ${x1} ${y1}Z"/>`;
+      const [wx0, wy0] = pt(azimuth - 9, r + 1), [wx1, wy1] = pt(azimuth + 9, r + 1), [tx, ty] = pt(azimuth, r - 4);
+      top += `<line class="dir" x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}"/><path class="win" d="M${wx0} ${wy0}A${r + 1} ${r + 1} 0 0 1 ${wx1} ${wy1}"/>
+        <circle class="house" cx="${cx}" cy="${cy}" r="5"/>`;
+    }
+    // side view: wall on the left, the sun comes from the right; the shaded wedge is "high enough"
+    const ox = 214, oy = 132, len = 74;
+    const [ex, ey] = [(ox + len * Math.cos(rad(el))).toFixed(1), (oy - len * Math.sin(rad(el))).toFixed(1)];
+    const side = `<line class="rose" x1="${ox - 18}" y1="${oy}" x2="${ox + len + 10}" y2="${oy}"/>
+      <path class="sun" d="M${ox} ${oy}L${ex} ${ey}A${len} ${len} 0 0 0 ${ox} ${oy - len}Z"/>
+      <line class="dir" x1="${ox}" y1="${oy}" x2="${ex}" y2="${ey}" stroke-dasharray="4 3"/>
+      <rect class="house" x="${ox - 14}" y="${oy - 74}" width="14" height="74"/><line class="win" x1="${ox}" y1="${oy - 62}" x2="${ox}" y2="${oy - 22}"/>
+      <text x="${ox + 22}" y="${oy - 4}">${el}°</text><text x="${ox + len - 8}" y="${oy + 16}" text-anchor="middle">${this.t("diagSun")}</text>`;
+    const caption = has ? `${this.t("diagWindow")} ${azimuth}° (${this._compassName(azimuth)}) · ${this.t("diagSun")} ± ${rg}° · ≥ ${el}°` : this.t("diagNone");
+    return `<svg viewBox="0 0 330 168" role="img" aria-label="${esc(caption)}"><title>${esc(caption)}</title>
+      <text x="4" y="12" class="cap">${this.t("diagTop")}</text><text x="${ox - 18}" y="12" class="cap">${this.t("diagSide")}</text>${top}${side}</svg>
+      <div class="cap2">${esc(caption)}</div>`;
+  }
+
+  _updateAzDiagram() {
+    const box = this._root.querySelector(".azdiag");
+    const cfg = (this._draft && this._draft.covers && this._draft.covers[this._selCover]) || null;
+    if (box && cfg) box.innerHTML = this._azimuthDiagram(cfg.azimuth, cfg.azimuth_range, cfg.min_elevation);
+  }
+
   /** The window's direction: free text (what the phone compass shows) plus a pick list of compass points. */
   _azimuthIn(label, bind, value) {
     const has = typeof value === "number";
@@ -1468,7 +1525,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _azimuthPick(bind, value) {
     const has = typeof value === "number";
-    return `<div class="azrow"><select data-azimuth-pick="${bind}"><option value="">${this.t("cvPickDirection")}</option>
+    return `<div class="azrow"><select data-azimuth-pick="${bind}" data-nofilter><option value="">${this.t("cvPickDirection")}</option>
       ${this._compassPoints().map((n, i) => `<option value="${i * 22.5}" ${has && Math.abs(value - i * 22.5) < 11.25 ? "selected" : ""}>${n} · ${i * 22.5}°</option>`).join("")}</select>
       <b>${has ? esc(this._compassName(value)) : ""}</b></div>`;
   }
@@ -1769,6 +1826,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
+      if (/\/(azimuth|azimuth_range|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
       this._updateDirty();
     }
   }

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
+### Added
+- **Diagram for the shading angles** in the shutter settings: a top view (compass with the window direction and the
+  range from which the sun shades it) and a side view (minimum sun height) that follow the values while you type.
+
+### Fixed
+- The compass-point pick list for the window direction no longer gets a filter field (it came with the list filter and
+  squeezed the field).
+
 ## [0.23.0] - 2026-11-29
 
 ### Added
