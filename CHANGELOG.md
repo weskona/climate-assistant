@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it let a duplicate variable name pass that stopped the whole panel from loading.
 
 ### Removed
+- The room temperature condition for shading ("Only from room temperature") is gone: the shading is regulated by the
+  outdoor temperature only (general settings). Values saved earlier are ignored.
 - The setting "Percentages" (percent closed instead of percent open) is gone: positions always use Home Assistant's
   scale, 0 % = closed and 100 % = fully open. Values stay as they were stored.
 

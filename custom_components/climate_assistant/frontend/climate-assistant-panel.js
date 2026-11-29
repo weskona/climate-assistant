@@ -11,8 +11,7 @@ const I18N = {
     coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
     cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
     cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvDirectionBad: "Ungültige Richtung",
-    cvLeft: "Azimut links", cvRight: "Azimut rechts", cvElevation: "Elevation mindestens", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
-    cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
+    cvLeft: "Azimut links", cvRight: "Azimut rechts", cvElevation: "Elevation mindestens", cvShadePos: "Position beim Beschatten",
     cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
     cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
     cvGeneral: "Beschattung und Handbedienung", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
@@ -39,7 +38,7 @@ const I18N = {
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     saved: "Gespeichert",
     cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
-    cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
+    cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Das ist die einzige Temperatur, nach der beschattet wird (die Raumtemperatur spielt keine Rolle mehr). Ohne Messwert wird die Außentemperatur ignoriert.",
     filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
     diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagLeft: "links", diagRight: "rechts", diagEl: "Elevation",
@@ -125,8 +124,7 @@ const I18N = {
     coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
     cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
     cvShading: "Shading", cvAzimuth: "Direction the window faces", cvDirectionBad: "Invalid direction",
-    cvLeft: "Azimuth left", cvRight: "Azimuth right", cvElevation: "Elevation at least", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
-    cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
+    cvLeft: "Azimuth left", cvRight: "Azimuth right", cvElevation: "Elevation at least", cvShadePos: "Position while shading",
     cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
     cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
     cvGeneral: "Shading and manual use", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
@@ -153,7 +151,7 @@ const I18N = {
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     saved: "Saved",
     cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
-    cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
+    cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. This is the only temperature that regulates the shading (the room temperature no longer matters). Without a reading the outdoor temperature is ignored.",
     filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
     diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagLeft: "left", diagRight: "right", diagEl: "Elevation",
@@ -1388,9 +1386,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="inrow">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${this._degIn(this.t("cvLeft"), bind("azimuth_left"), cfg.azimuth_left, { min: 0, max: 180, int: true, placeholder: "80°" })}${this._degIn(this.t("cvRight"), bind("azimuth_right"), cfg.azimuth_right, { min: 0, max: 180, int: true, placeholder: "80°" })}</div>
         <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_left, cfg.azimuth_right, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAngleHint")}</div>
-        <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
-        <div class="in2" style="margin-top:8px">${this._degIn(this.t("cvShadeTemp"), bind("shade_temp"), cfg.shade_temp, { min: 5, max: 45, unit: this._hass.config.unit_system.temperature, sep: " ", placeholder: `24 ${this._hass.config.unit_system.temperature}` })}</div>
-        <div class="sub">${this.t("cvShadeTempHint")}</div></div>
+        <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div></div>
       <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
         <div class="in2">${this._posIn(this.t("cvVentPos"), bind("vent_position"), cfg.vent_position)}</div>
         <div class="sub">${this.t("cvVentHint")}</div>
@@ -1782,7 +1778,7 @@ class ClimateAssistantPanel extends HTMLElement {
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
-          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
+          vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",

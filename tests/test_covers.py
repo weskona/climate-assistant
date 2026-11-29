@@ -118,19 +118,15 @@ async def test_brightness_sensor_must_be_bright_enough(hass, make_manager, cover
     assert len(cover_calls) == 1
 
 
-async def test_cool_rooms_are_not_shaded(hass, make_manager, cover_calls):
+async def test_the_room_temperature_does_not_matter_for_shading(hass, make_manager, cover_calls):
     cover_state(hass, 100)
     sun(hass, 40, 180)
-    manager = await manager_with(hass, make_manager, cover={"shade_temp": 24})
+    manager = await manager_with(hass, make_manager, cover={"shade_temp": 24})  # an old setting is ignored
     t0 = at(MON, 11, 0)
-    with patch.object(manager.covers, "area", return_value="room"), patch.object(manager, "area_temperature", return_value=21.0):
+    with patch.object(manager.covers, "area", return_value="room"), patch.object(manager, "area_temperature", return_value=15.0):
         await manager.covers.async_evaluate(t0)
         await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
-        assert cover_calls == []  # free solar heat in a room that is not warm yet
-    with patch.object(manager.covers, "area", return_value="room"), patch.object(manager, "area_temperature", return_value=25.5):
-        await manager.covers.async_evaluate(t0 + timedelta(minutes=7))
-        await manager.covers.async_evaluate(t0 + timedelta(minutes=13))
-    assert len(cover_calls) == 1
+    assert len(cover_calls) == 1  # only the sun (and the outdoor temperature) decide
 
 
 async def test_shutter_goes_back_when_the_sun_has_moved_on(hass, make_manager, cover_calls):

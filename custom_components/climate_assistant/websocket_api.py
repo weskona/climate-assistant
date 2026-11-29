@@ -28,7 +28,6 @@ from .const import (
     COVER_RIGHT,
     COVER_SHADE_DELAY,
     COVER_SHADE_POSITION,
-    COVER_SHADE_TEMP,
     COVER_SUNSET_POSITION,
     COVER_VENT_POSITION,
     CONF_DEVICES,
@@ -212,7 +211,7 @@ _COVER = vol.Schema(
         vol.Optional(COVER_RIGHT): _opt(int, 0, 180),
         vol.Optional(COVER_MIN_ELEVATION): _opt(float, 0, 60),
         vol.Optional(COVER_SHADE_POSITION): _opt(int, 0, 100),
-        vol.Optional(COVER_SHADE_TEMP): _opt(float, 5, 45),
+        vol.Optional("shade_temp"): _opt(float, 5, 45),  # gone: only the outdoor temperature regulates the shading
         vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
         vol.Optional(COVER_CONTACTS, default=list): [_contact_id],
         vol.Optional(COVER_DAILY): cv.boolean,
@@ -367,7 +366,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:
         # times and the sunset position live in the schedules and the default times, no longer per shutter
-        gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_SUNSET_POSITION)
+        gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_SUNSET_POSITION, "shade_temp")
         options[CONF_COVERS] = {eid: {k: v for k, v in _clean(cfg).items() if k not in gone} for eid, cfg in msg["covers"].items()}
     if "cover_settings" in msg:
         options[CONF_COVER_SETTINGS] = {k: v for k, v in _clean(msg["cover_settings"]).items() if k != "position_scale"}
