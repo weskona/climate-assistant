@@ -4,7 +4,7 @@ Home-Assistant-Integration mit eigenem Seitenleisten-Panel zur zentralen Steueru
 Heizkörperthermostaten (TRV), Klimaanlagen und beliebigen anderen `climate`-Entitäten.
 
 ## Funktionen
-- Panel „Heizung“: alle Geräte auf einen Blick, Solltemperatur per +/−, Betriebsart, Presets
+- Panel „Heat Assistant“: alle Geräte auf einen Blick, Solltemperatur per +/−, Betriebsart, Presets
 - Sammelaktionen: Profile **Komfort / Eco / Abwesend**, alle aus, alle heizen
 - Dienste `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 - Konfiguration komplett über die UI (Geräteauswahl und Profil-Temperaturen)

@@ -21,7 +21,7 @@ DEFAULT_PROFILES: dict[str, float] = {
 
 PANEL_URL_PATH = "heat-assistant"
 PANEL_COMPONENT = "heat-assistant-panel"
-PANEL_TITLE = "Heizung"
+PANEL_TITLE = "Heat Assistant"
 PANEL_ICON = "mdi:radiator"
 STATIC_URL = f"/{DOMAIN}_static"
 

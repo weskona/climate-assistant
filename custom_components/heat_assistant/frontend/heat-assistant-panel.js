@@ -1,7 +1,7 @@
 /* Heat Assistant panel – vanilla web component, no build step. */
 const I18N = {
   de: {
-    title: "Heizung", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
+    title: "Heat Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
@@ -9,7 +9,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
   },
   en: {
-    title: "Heating", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
+    title: "Heat Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",

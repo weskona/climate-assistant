@@ -13,7 +13,7 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 - Erste Version der Home-Assistant-Integration `heat_assistant` (HACS-kompatibel).
 - Config Flow und Options Flow zur Auswahl der zu steuernden `climate`-Entitäten
   (Thermostate/TRV, Klimaanlagen u. a.) sowie der Profil-Temperaturen.
-- Seitenleisten-Panel „Heizung“ ohne Build-Schritt: Ist-/Solltemperatur je Gerät,
+- Seitenleisten-Panel „Heat Assistant“ ohne Build-Schritt: Ist-/Solltemperatur je Gerät,
   Temperatur per +/−, Betriebsart, Voreinstellungen (Presets), Heizaktivität und More-Info-Dialog.
 - Sammelaktionen im Panel: Profile Komfort/Eco/Abwesend sowie „Alle aus“ / „Alle heizen“.
 - Dienste `heat_assistant.set_temperature`, `heat_assistant.set_hvac_mode`
