@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests for summer mode with and without an entity (restart, window, heating plan, reconnecting device, manual
   changes, read-only entity).
 
+### Changed
+- Much more compact device cards (about a third of the height): the target temperature control now sits next to the
+  current temperature, mode buttons and the status share one row, and paddings, fonts and the grid are smaller (cards
+  from 270 px width, one column on a phone). The status text for an open window is now just "Window open".
+
 ## [0.8.1] - 2026-11-29
 
 ### Changed

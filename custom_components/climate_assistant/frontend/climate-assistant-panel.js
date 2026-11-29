@@ -11,7 +11,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Heizpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
-    windowOpen: "Fenster offen – pausiert", windowPaused: "pausiert", extSensor: "Sensor",
+    windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
     tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
     closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
@@ -71,7 +71,7 @@ const I18N = {
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
-    windowOpen: "Window open – paused", windowPaused: "paused", extSensor: "Sensor",
+    windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
     tempSensor: "External temperature sensor", none: "None", openDelay: "Delay window open (s)",
     closeDelay: "Delay window closed (s)", selectDevices: "Controlled devices",
@@ -147,34 +147,36 @@ const CSS = `
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
         .summary { margin-left:auto; color:var(--muted); font-size:14px; }
-        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
-                border-radius:30px; padding:20px 22px; position:relative; overflow:hidden; }
+                border-radius:22px; padding:14px 16px; position:relative; overflow:hidden; }
         .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
         .card.cooling { border-color:rgba(56,189,248,.35); box-shadow:0 0 40px -20px var(--cool) inset; }
         .card.unavailable { opacity:.45; }
-        .card h2 { font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
-                   color:var(--muted); margin:0 0 14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .card h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+                   color:var(--muted); margin:0 0 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
-        .cur { font-size:56px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+        .cur { font-size:38px; font-weight:600; line-height:1; letter-spacing:-.02em; }
         .currow { display:flex; align-items:stretch; gap:6px; }
-        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:5px 0 4px; }
-        .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
-        .unit { font-size:20px; font-weight:400; line-height:1; color:var(--muted); }
-        .badge { padding:4px 12px; border-radius:12px; font-size:13px; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
+        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:3px 0 2px; }
+        .curl { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
+        .unit { font-size:15px; font-weight:400; line-height:1; color:var(--muted); }
+        .badge { padding:3px 9px; border-radius:10px; font-size:12px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
         .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
-        .setpoint { display:flex; align-items:center; gap:10px; margin:18px 0 14px; padding:10px; border-radius:18px;
+        .setpoint { display:flex; align-items:center; gap:6px; margin:0; padding:5px 6px; border-radius:14px; flex:none;
                     background:var(--tile); border:1px solid var(--tileb); }
-        .setpoint .mid { flex:1; text-align:center; }
-        .setpoint .lbl { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-        .setpoint .val { font-size:28px; font-weight:600; }
-        .round { width:44px; height:44px; border-radius:14px; border:1px solid var(--tileb); background:var(--tile);
-                 color:var(--text); font:inherit; font-size:24px; cursor:pointer; transition:border-color .2s; }
+        .setpoint .mid { min-width:62px; text-align:center; }
+        .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+        .setpoint .val { font-size:19px; font-weight:600; line-height:1.15; }
+        .round { width:32px; height:32px; border-radius:10px; border:1px solid var(--tileb); background:var(--tile);
+                 color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
-        .modes { display:flex; flex-wrap:wrap; gap:6px; }
-        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13.5px; font-weight:600;
-                padding:7px 12px; border-radius:12px; background:var(--tile); border:1px solid var(--tileb);
+        .modes { display:flex; flex-wrap:wrap; gap:5px; }
+        .main { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 10px; }
+        .row3 { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 8px; }
+        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
+                padding:5px 11px; border-radius:11px; background:var(--tile); border:1px solid var(--tileb);
                 color:inherit; cursor:pointer; white-space:nowrap; transition:border-color .2s; }
         button.chip:hover:not(:disabled) { border-color:rgba(255,255,255,.2); }
         button.chip.on { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.45); }
@@ -184,6 +186,7 @@ const CSS = `
         select, input[type=number], input[type=text] { font:inherit; font-size:14px; color:var(--text); background:var(--tile);
                 border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
         select { margin-top:10px; width:100%; }
+        .card select { margin-top:8px; padding:5px 10px; font-size:13px; border-radius:10px; }
         select option { background:#14171e; }
         .settings { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:30px;
                     padding:22px; max-width:680px; margin:0 auto; }
@@ -197,7 +200,7 @@ const CSS = `
         .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
         .settings .err { color:var(--red); margin-top:10px; }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
-        @media (max-width:600px) { main { padding:14px; } .card { border-radius:24px; padding:16px; } .cur { font-size:46px; } }
+        @media (max-width:600px) { main { padding:12px; } .cards, .grid { grid-template-columns:1fr; } }
 
         .tabs { display:flex; gap:6px; margin-bottom:16px; }
         .settings .sub { color:var(--muted); font-size:13px; margin:-4px 0 10px; }
@@ -221,25 +224,25 @@ const CSS = `
         .entry select { width:auto; min-width:130px; }
         .entry .x { margin-left:auto; }
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
-        .info { font-size:12.5px; color:var(--muted); margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
+        .info { font-size:12px; color:var(--muted); margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; }
         .settings { max-width:820px; }
         .floorwrap { grid-column:1/-1; }
-        .floor { margin-bottom:28px; }
+        .floor { margin-bottom:20px; }
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
                    text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
         .floorhd small { font-size:13px; letter-spacing:0; text-transform:none; color:var(--dim); font-weight:400; }
-        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start; }
+        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
         .frow input { flex:1; min-width:160px; margin:0; }
         .frow [hidden] { display:none; }
         .chip small { opacity:.65; margin-left:2px; }
-        .card .area { font-size:12px; color:var(--dim); margin:-10px 0 12px; }
+        .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
-        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
-        .badges { display:flex; align-items:center; gap:12px; flex:none; margin-top:-3px; }
+        .badges { display:flex; align-items:center; gap:10px; flex:none; margin-top:-2px; }
         .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
         .mini svg { flex:none; }
         .mini.vt.on { color:var(--heat); }
@@ -253,7 +256,7 @@ const CSS = `
         .bar.summerdim [data-profile], .bar.summerdim [data-allmode] { opacity:.4; pointer-events:none; }
         button.chip.summer.on { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.45); }
         .lowbat { color:var(--red); font-weight:600; }
-        details.dd { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+        details.dd { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
         details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
         details.dd summary::-webkit-details-marker { display:none; }
         details.dd summary::before { content:"▸ "; } details.dd[open] summary::before { content:"▾ "; }
@@ -264,7 +267,7 @@ const CSS = `
         .ddrow .k { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .ddrow.low .v { color:var(--red); font-weight:600; }
-        .area-block { margin-bottom:22px; }
+        .area-block { margin-bottom:16px; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
@@ -592,19 +595,21 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
           ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
-        <div class="top">
+        <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
             <span class="side"><span class="curl">${this.t("current")}</span><span class="unit">${unit}</span></span></div>
+          <div class="setpoint">
+            <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
+            <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
+            <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="modes">
+            ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
+              ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
+          </div>
           ${badge}
-        </div>
-        <div class="setpoint">
-          <button class="round" data-step-dir="-1" ${unavailable || target == null ? "disabled" : ""}>−</button>
-          <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
-          <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
-        </div>
-        <div class="modes">
-          ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
-            ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
         </div>
         ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
           ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
