@@ -163,6 +163,10 @@ async def test_manual_move_pauses_the_automation(hass, make_manager, cover_calls
     assert len(cover_calls) == 1 and hass.states.get(COVER).attributes["current_position"] == 90
     await manager.covers.async_evaluate(t0 + timedelta(minutes=75))  # the pause is over
     await manager.covers.async_evaluate(t0 + timedelta(minutes=81))
+    assert len(cover_calls) == 1  # shaded once today, so not again until tomorrow
+    next_day = t0 + timedelta(days=1)
+    await manager.covers.async_evaluate(next_day)
+    await manager.covers.async_evaluate(next_day + timedelta(minutes=6))
     assert len(cover_calls) == 2
 
 
@@ -399,3 +403,48 @@ async def test_open_window_before_the_closing_time_then_closing_stays_at_ventila
     assert cover_calls == []  # the shutter is above the ventilation position: nothing to do
     await manager.covers.async_evaluate(at(MON, 21, 0))
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 30})]
+
+
+# --------------------------------------------------------- once per day
+async def shaded_manager(hass, make_manager):
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.lux", "60000")
+    manager = await manager_with(hass, make_manager, lux_sensor="sensor.lux", lux_threshold=20000)
+    t0 = at(MON, 11, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
+    assert hass.states.get(COVER).attributes["current_position"] == 30
+    return manager, t0
+
+
+async def test_clouds_do_not_open_a_shaded_shutter(hass, make_manager, cover_calls):
+    manager, t0 = await shaded_manager(hass, make_manager)
+    hass.states.async_set("sensor.lux", "3000")  # a cloud
+    for minutes in (10, 20, 40, 60):
+        await manager.covers.async_evaluate(t0 + timedelta(minutes=minutes))
+    assert len(cover_calls) == 1 and manager.snapshot()["covers"][0]["mode"] == "shaded"
+
+
+async def test_cooling_room_does_not_open_a_shaded_shutter(hass, make_manager, cover_calls):
+    manager, t0 = await shaded_manager(hass, make_manager)
+    with patch.object(manager.covers, "area", return_value="room"), patch.object(manager, "area_temperature", return_value=18.0):
+        for minutes in (10, 30, 60):
+            await manager.covers.async_evaluate(t0 + timedelta(minutes=minutes))
+    assert len(cover_calls) == 1
+
+
+async def test_shading_happens_only_once_per_day(hass, make_manager, cover_calls):
+    manager, t0 = await shaded_manager(hass, make_manager)
+    sun(hass, 40, 280)  # the sun has moved on: the shutter opens again
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=30))
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=50))
+    assert hass.states.get(COVER).attributes["current_position"] == 100 and len(cover_calls) == 2
+    sun(hass, 40, 180)  # in front of the window again (e.g. the elevation limit was crossed twice)
+    for minutes in (60, 70, 90, 120):
+        await manager.covers.async_evaluate(t0 + timedelta(minutes=minutes))
+    assert len(cover_calls) == 2  # not today any more
+    next_day = t0 + timedelta(days=1)
+    await manager.covers.async_evaluate(next_day)
+    await manager.covers.async_evaluate(next_day + timedelta(minutes=6))
+    assert len(cover_calls) == 3  # tomorrow it shades again

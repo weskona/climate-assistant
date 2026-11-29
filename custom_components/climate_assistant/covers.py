@@ -234,8 +234,8 @@ class CoverController:
         except (KeyError, TypeError, ValueError):
             return None
 
-    def want_shade(self, entity_id: str) -> bool:
-        """Do the sun, the brightness and the room temperature call for shading right now?"""
+    def sun_hits(self, entity_id: str) -> bool:
+        """Is the sun high enough and in front of the window (by position only)?"""
         cfg = self.cfg(entity_id)
         if cfg.get(COVER_AZIMUTH) in (None, ""):
             return False
@@ -243,10 +243,11 @@ class CoverController:
         if sun is None:
             return False
         elevation, azimuth = sun
-        if elevation < float(cfg[COVER_MIN_ELEVATION]):
-            return False
-        if angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) > float(cfg[COVER_RANGE]):
-            return False
+        return elevation >= float(cfg[COVER_MIN_ELEVATION]) and angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) <= float(cfg[COVER_RANGE])
+
+    def shade_conditions(self, entity_id: str) -> bool:
+        """Brightness and room temperature: they decide whether to start shading, not whether to keep it."""
+        cfg = self.cfg(entity_id)
         lux_sensor = self.settings().get(COVER_LUX_SENSOR)
         if lux_sensor:
             lux = self.hass.states.get(lux_sensor)
@@ -376,7 +377,13 @@ class CoverController:
             return
         if self.contacts_open(entity_id) is True:
             return  # never move a shutter in front of an open window or door
-        wanted = self.want_shade(entity_id)
+        # Once per day: shading starts when the sun hits the window (and it is bright and warm enough) and ends when the
+        # sun has moved on. Clouds or a cooling room do not matter in between, and it does not start again that day.
+        today = dt_util.as_local(now).date().isoformat()
+        if st.get("mode") == "shaded":
+            wanted = self.sun_hits(entity_id)
+        else:
+            wanted = self.sun_hits(entity_id) and self.shade_conditions(entity_id) and st.get("shaded_on") != today
         last, since = self._want.get(entity_id, (wanted, now_ts))  # the conditions have to hold for a while first
         if wanted != last:
             since = now_ts
@@ -385,7 +392,7 @@ class CoverController:
         if st.get("mode") != "shaded":
             shade = float(self.cfg(entity_id)[COVER_SHADE_POSITION])
             if wanted and now_ts - since >= int(settings[COVER_SHADE_DELAY]) * 60 and position > shade + 1:
-                st["shade_prev"], st["mode"] = position, "shaded"
+                st["shade_prev"], st["mode"], st["shaded_on"] = position, "shaded", today
                 await self._move(entity_id, shade, "cover_shade", previous=round(position))
         elif not wanted and now_ts - since >= int(settings[COVER_OPEN_DELAY]) * 60:
             previous = st.pop("shade_prev", 100.0)
