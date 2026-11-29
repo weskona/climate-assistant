@@ -42,6 +42,7 @@ const I18N = {
     cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Ohne Messwert wird die Außentemperatur ignoriert.",
     filterList: "Liste filtern…",
+    dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -153,6 +154,7 @@ const I18N = {
     cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. Without a reading the outdoor temperature is ignored.",
     filterList: "Filter the list…",
+    dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -414,12 +416,17 @@ const CSS = `
         .modepill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600;
                     letter-spacing:0; text-transform:none; white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .modepill svg { flex:none; }
+        .daypill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
+                   white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
+        .daypill svg { flex:none; }
+        .daypill.free { color:var(--green); border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.09); }
+        .daypill[hidden] { display:none; }
         .modepill.winter { color:#7dd3fc; border-color:rgba(125,211,252,.4); background:rgba(125,211,252,.1); }
         .modepill.summer { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.1); }
         .modepill.vacation { color:#a78bfa; border-color:rgba(167,139,250,.4); background:rgba(167,139,250,.1); }
         header h1 { min-width:0; white-space:nowrap; }
         header h1 span { overflow:hidden; text-overflow:ellipsis; }
-        @media (max-width:640px) { .modepill span { display:none; } .modepill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
+        @media (max-width:640px) { .modepill span, .daypill span { display:none; } .modepill, .daypill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
         .bar.summerdim .bulkwrap { opacity:.4; pointer-events:none; }
@@ -520,6 +527,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
+        <span class="daypill" hidden></span>
         <span class="modepill winter"></span>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10.19 4.72 L10.45 2.22 L13.55 2.22 L13.81 4.72 A7.5 7.5 0 0 1 15.86 5.57 L15.86 5.57 L17.82 3.99 L20.01 6.18 L18.43 8.14 A7.5 7.5 0 0 1 19.28 10.19 L19.28 10.19 L21.78 10.45 L21.78 13.55 L19.28 13.81 A7.5 7.5 0 0 1 18.43 15.86 L18.43 15.86 L20.01 17.82 L17.82 20.01 L15.86 18.43 A7.5 7.5 0 0 1 13.81 19.28 L13.81 19.28 L13.55 21.78 L10.45 21.78 L10.19 19.28 A7.5 7.5 0 0 1 8.14 18.43 L8.14 18.43 L6.18 20.01 L3.99 17.82 L5.57 15.86 A7.5 7.5 0 0 1 4.72 13.81 L4.72 13.81 L2.22 13.55 L2.22 10.45 L4.72 10.19 A7.5 7.5 0 0 1 5.57 8.14 L5.57 8.14 L3.99 6.18 L6.18 3.99 L8.14 5.57 A7.5 7.5 0 0 1 10.19 4.72 Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
@@ -604,7 +612,25 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** The current operating mode in the header: normal operation, vacation mode or summer mode. */
+  /** Today is a workday or a free day (Workday sensor, else Monday to Friday): shown next to the mode. */
+  _updateDay() {
+    const el = this._root.querySelector(".daypill");
+    if (this._workday === undefined || this._workday === null) { el.hidden = true; return; }
+    const sig = `${this._workday}|${this._workdayEntity}|${this._lang}`;
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    const free = !this._workday;
+    const icon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${free ? '<circle cx="12" cy="15.2" r="1.5" fill="currentColor"/>' : '<path d="m9.3 15.2 2 2 3.6-3.8"/>'}</svg>`;
+    const label = this.t(free ? "dayFreeShort" : "dayWorkShort");
+    const source = this._workdayEntity ? ` · ${this._name(this._workdayEntity)}` : ` · ${this.t("workdayMonFri")}`;
+    el.hidden = false;
+    el.className = `daypill ${free ? "free" : ""}`;
+    el.innerHTML = `${icon}<span>${esc(label)}</span>`;
+    el.title = `${this.t(free ? "freeToday" : "workdayToday")}${source}`;
+  }
+
   _updateMode() {
+    this._updateDay();
     const el = this._root.querySelector(".modepill");
     // Summer and winter exclude each other; vacation mode can be on top of either.
     const kind = this._summer ? "summer" : "winter";
@@ -654,6 +680,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summerControllable = snap.summer_controllable !== false;
         this._covers = snap.covers || [];
         this._workday = snap.workday;
+        this._workdayEntity = snap.workday_entity || "";
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
