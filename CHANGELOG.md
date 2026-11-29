@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-11-29
+
+### Changed
+- The shutter settings no longer show the schedule chips: schedules are assigned to shutters in the schedule editor
+  (Schedules page) only. The own times of a shutter and the default times still apply to shutters without a schedule.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added

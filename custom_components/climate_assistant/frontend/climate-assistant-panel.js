@@ -36,7 +36,6 @@ const I18N = {
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
-    cvSchedules: "Zeitpläne", cvNoSchedule: "Kein Zeitplan: es gelten die Standardzeiten aus den Rollladen-Einstellungen.", cvCreateSchedule: "Zeitplan anlegen",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
@@ -144,7 +143,6 @@ const I18N = {
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
-    cvSchedules: "Schedules", cvNoSchedule: "No schedule: the default times of the shutter settings apply.", cvCreateSchedule: "Create schedule",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
@@ -1261,7 +1259,6 @@ class ClimateAssistantPanel extends HTMLElement {
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
     const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
     const gs = d.cover_settings || {};
-    const coverPlans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => sc.kind === "cover");
     const tm = (label, key) => this._timeIn(this.t(label), bind(key), cfg[key], gs[key]);
     return `${head}<div class="dgrid">
       <div class="sec"><h4>${this.t("cvShading")}</h4>
@@ -1283,10 +1280,6 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvContactsHint")}</div></div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
-        <span class="lbl">${this.t("cvSchedules")}</span>
-        ${coverPlans.length ? `<div class="chips">${coverPlans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}</button>`).join("")}</div>
-          ${coverPlans.some((sc) => (sc.entities || []).includes(id)) ? "" : `<div class="sub">${this.t("cvNoSchedule")}</div>`}`
-          : `<div class="sub">${this.t("cvNoSchedule")} <button class="chip" data-tab="schedules">${this.t("schedules")}</button></div>`}
         <div class="in2">${tm("cvOpenWork", "open_workday")}${tm("cvCloseWork", "close_workday")}</div>
         <div class="in2" style="margin-top:8px">${tm("cvOpenFree", "open_free")}${tm("cvCloseFree", "close_free")}</div>
         <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position, gs.sunset_position)}</div>
