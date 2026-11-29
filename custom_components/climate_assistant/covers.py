@@ -99,12 +99,12 @@ class CoverController:
         return local.weekday() < 5
 
     def times(self, entity_id: str, workday: bool) -> tuple[str | None, str | None]:
-        """Opening and closing time ("HH:MM" or None) for this kind of day: the shutter's own, else the default."""
+        """Default opening and closing time ("HH:MM" or None) for this kind of day (for shutters without a schedule)."""
         kind = "workday" if workday else "free"
-        own, general = self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()
+        general = self.settings()
         out = []
         for what in ("open", "close"):
-            value = own.get(f"{what}_{kind}") or general.get(f"{what}_{kind}")
+            value = general.get(f"{what}_{kind}")
             out.append(value if _minutes(value) is not None else None)
         return out[0], out[1]
 
@@ -206,8 +206,8 @@ class CoverController:
         return False
 
     def sunset_position(self, entity_id: str) -> float | None:
-        """Position at sunset: its schedule's, else the shutter's own, else the default; None = no sunset action."""
-        for source in (*self.schedules(entity_id), self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()):
+        """Position at sunset: its schedule's, else the default; None = no sunset action."""
+        for source in (*self.schedules(entity_id), self.settings()):
             value = source.get(COVER_SUNSET_POSITION)
             if value not in (None, ""):
                 return float(value)

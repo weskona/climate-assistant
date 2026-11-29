@@ -359,7 +359,9 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:
-        options[CONF_COVERS] = {eid: _clean(cfg) for eid, cfg in msg["covers"].items()}
+        # times and the sunset position live in the schedules and the default times, no longer per shutter
+        gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_SUNSET_POSITION)
+        options[CONF_COVERS] = {eid: {k: v for k, v in _clean(cfg).items() if k not in gone} for eid, cfg in msg["covers"].items()}
     if "cover_settings" in msg:
         options[CONF_COVER_SETTINGS] = _clean(msg["cover_settings"])
     hass.config_entries.async_update_entry(entry, options=options)
