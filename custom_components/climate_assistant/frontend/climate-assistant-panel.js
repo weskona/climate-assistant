@@ -226,18 +226,14 @@ const CSS = `
         .chip small { opacity:.65; margin-left:2px; }
         .card .area { font-size:12px; color:var(--dim); margin:-10px 0 12px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
-        .stats { display:flex; gap:10px; margin:0 0 14px; }
-        .stat { flex:1; min-width:0; background:var(--tile); border:1px solid var(--tileb); border-radius:14px; padding:9px 12px; }
-        .stat .sl { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600;
-                    letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
-        .stat .sl b { font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text); font-variant-numeric:tabular-nums; }
-        .stat .bar2 { height:6px; margin-top:7px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; }
-        .stat .bar2 > div { height:100%; border-radius:3px; transition:width .4s; }
-        .stat.vt .bar2 > div { background:var(--heat); }
-        .stat.bat .bar2 > div { background:var(--green); }
-        .stat.low { border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.08); }
-        .stat.low .sl b { color:var(--red); }
-        .stat.low .bar2 > div { background:var(--red); }
+        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+        .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
+        .badges { display:flex; align-items:center; gap:12px; flex:none; margin-top:-3px; }
+        .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .mini svg { flex:none; }
+        .mini.vt.on { color:var(--heat); }
+        .mini.bat { color:var(--green); }
+        .mini.bat.low { color:var(--red); }
         .lowbat { color:var(--red); font-weight:600; }
         details.dd { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
         details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
@@ -551,12 +547,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const current = m.current ?? a.current_temperature;
     const num = (v) => (typeof v === "number" ? v.toFixed(1) : "–");
     const fmt = (v) => (typeof v === "number" ? `${v.toFixed(1)}${unit}` : "–");
-    const tile = (cls, label, value, pct) => `<div class="stat ${cls}"><div class="sl"><span>${label}</span><b>${value}</b></div>
-      ${pct == null ? "" : `<div class="bar2"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`}</div>`;
-    const tiles = [
-      m.valve != null ? tile("vt", this.t("valve"), `${Math.round(m.valve)} %`, m.valve) : "",
-      m.battery != null ? tile(`bat ${m.battery_low ? "low" : ""}`, this.t("battery"), `${Math.round(m.battery)} %`, m.battery)
-        : m.battery_low != null ? tile(`bat ${m.battery_low ? "low" : ""}`, this.t("battery"), this.t(m.battery_low ? "batteryLow" : "ok"), null) : "",
+    // icon + percentage in the card's top right corner
+    const valveIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3h2v18H6zm5 0h2v18h-2zm5 0h2v18h-2z"/><path d="M2 8h3v8H2zm17 0h3v8h-3z"/></svg>`;
+    const batteryIcon = (pct) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="20.5" y="10" width="1.6" height="4" rx=".6" fill="currentColor"/><rect x="4.2" y="8.7" width="${Math.max(0, Math.min(100, pct)) * 0.136}" height="6.6" rx="1" fill="currentColor"/></svg>`;
+    const badges = [
+      m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
+      m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
+        : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
     ].join("");
     const cardCls = unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "";
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
@@ -564,7 +561,8 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+          ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="top">
           <div><div class="curl">${this.t("current")}</div>
@@ -576,7 +574,6 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="mid"><div class="lbl">${this.t("target")}</div><div class="val">${fmt(target)}</div></div>
           <button class="round" data-step-dir="1" ${unavailable || target == null ? "disabled" : ""}>+</button>
         </div>
-        ${tiles ? `<div class="stats">${tiles}</div>` : ""}
         <div class="modes">
           ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
             ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}

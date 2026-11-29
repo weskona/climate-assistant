@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-29
+
+### Changed
+- Valve position and battery are now shown as an icon with the percentage in the top right corner of the card,
+  next to the device name, instead of as two tiles. The battery icon shows the level and turns red at 20 % or below,
+  the valve is orange while it is open and grey at 0 %. A battery-low sensor without a level shows OK/low. Long
+  device names are shortened so the indicators always fit, also on a phone.
+
 ## [0.8.0] - 2026-11-29
 
 ### Added
@@ -14,9 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   excluded): battery, valve position, signal strength, local temperature, calibration offset, child lock, window
   detection and so on. Each card has a collapsible "Device data" list with their values; a click opens the usual
   more-info dialog. The list stays open while the panel updates.
-- Battery and valve position are shown directly on every card as two tiles with a bar below the target temperature
-  (without a battery level, a battery-low sensor shows OK/low instead). The battery tile turns red at 20 % or below
-  and a "battery low" entry is written to the log once per drop (again after it recovered).
+- Battery and valve position are shown directly on every card (a battery-low sensor without a level shows OK/low
+  instead). The battery turns red at 20 % or below and a "battery low" entry is written to the log once per drop (again after it recovered).
 - Valve position is now also found automatically among the device's entities (for example `pi_heating_demand` or
   `valve_position` sensors/numbers); settings like "valve closing degree" or "offset" are ignored. An explicit
   sensor and the thermostat's own attributes still take precedence, and the settings show what was detected.
@@ -172,7 +179,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/weskona/climate-assistant/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/weskona/climate-assistant/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/weskona/climate-assistant/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/weskona/climate-assistant/compare/v0.5.0...v0.6.0
