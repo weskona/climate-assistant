@@ -38,7 +38,7 @@ const I18N = {
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den Rollladen-Einstellungen. Ende vor Start = über Mitternacht.",
     cvSchedules: "Zeitpläne", cvNoSchedule: "Kein Zeitplan: es gelten die Standardzeiten aus den Rollladen-Einstellungen.", cvCreateSchedule: "Zeitplan anlegen",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
-    winContactsHint2: "Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
+    winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -146,7 +146,7 @@ const I18N = {
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the shutter settings. An end before the start continues past midnight.",
     cvSchedules: "Schedules", cvNoSchedule: "No schedule: the default times of the shutter settings apply.", cvCreateSchedule: "Create schedule",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
-    winContactsHint2: "The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
+    winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -1418,7 +1418,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _windowContacts() {
     const h = this._hass, d = this._draft || this._config || {};
     const model = this._contactModel();
-    const ids = new Set(model.primary);
+    const ids = new Set(model.primary.filter((id) => this._loc(id).areaId)); // without an area a contact is not found automatically
     for (const c of Object.values(d.devices || {})) for (const id of c.window_sensors || []) ids.add(id);
     for (const c of Object.values(d.covers || {})) for (const id of c.contacts || []) ids.add(id);
     return [...ids].filter((id) => h.states[id] && !model.tiltIds.has(id)); // tilt angles are shown with their contact

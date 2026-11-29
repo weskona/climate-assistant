@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-11-29
+
+### Fixed
+- The Windows page no longer lists contacts that have no area (neither of their own nor of their device): the
+  automatic detection does not find them either. Contacts assigned by hand to a device or shutter are still shown.
+
 ## [0.18.0] - 2026-11-29
 
 ### Added
