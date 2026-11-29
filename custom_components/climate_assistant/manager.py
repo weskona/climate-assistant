@@ -39,6 +39,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
 from .const import (
     CONF_AREA_WINDOWS,
@@ -48,6 +49,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
@@ -576,9 +578,13 @@ class ClimateManager:
                 by_device.setdefault(entry.device_id, []).append(entry)
                 if entry.entity_id in managed:
                     managed_device[entry.entity_id] = entry.device_id
-            is_contact = entry.domain == "binary_sensor" and (
-                entry.device_class or entry.original_device_class
-            ) in CONTACT_CLASSES
+            is_contact = (
+                entry.domain == "binary_sensor" and (entry.device_class or entry.original_device_class) in CONTACT_CLASSES
+            ) or is_tilt_sensor(
+                entry.domain,
+                " ".join(filter(None, [entry.entity_id, entry.translation_key, entry.original_name, entry.name])),
+                entry.unit_of_measurement,
+            )
             if entry.entity_id not in managed and not is_contact:
                 continue
             if (area := self._area_of(entry)) is None:
@@ -696,13 +702,20 @@ class ClimateManager:
         sensors = self.window_sensors(entity_id)
         known = False
         for sensor in sensors:
-            state = self.hass.states.get(sensor)
-            if state is None or state.state in _UNKNOWN:
+            is_open = contact_open(self.hass.states.get(sensor), self.tilt_threshold())
+            if is_open is None:
                 continue
             known = True
-            if state.state == STATE_ON:
+            if is_open:
                 return True
         return False if known else None
+
+    def tilt_threshold(self) -> float:
+        """Angle sensors report 0 for a closed window; a value above this threshold counts as open or tilted."""
+        try:
+            return float(self.options.get(CONF_TILT_THRESHOLD) or 0)
+        except (TypeError, ValueError):
+            return 0.0
 
     async def _async_reconcile(self, entity_id: str, immediate: bool) -> None:
         """Bring the device in line with the current window state."""
@@ -927,8 +940,9 @@ class ClimateManager:
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
-                if new is not None and new.state in (STATE_ON, "off") and (old is None or old.state != new.state):
-                    self._event(entity_id, "window_open" if new.state == STATE_ON else "window_closed", sensor=changed)
+                now_open = contact_open(new, self.tilt_threshold())
+                if now_open is not None and now_open != contact_open(old, self.tilt_threshold()):
+                    self._event(entity_id, "window_open" if now_open else "window_closed", sensor=changed)
                 await self._async_reconcile(entity_id, immediate=False)
                 self._notify()
             elif changed == cfg.get(DEV_TEMP_SENSOR):

@@ -28,6 +28,7 @@ const I18N = {
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
     cvScale: "Prozentangabe", cvScaleClosed: "Prozent geschlossen (100 % = ganz zu)", cvScaleOpen: "Prozent geöffnet (100 % = ganz auf, wie in Home Assistant)",
     cvUnitClosed: "% zu", cvUnitOpen: "% auf", cvStateClosed: "geschlossen", cvStateOpen: "geöffnet",
+    tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Sensoren, die einen Neigungswinkel melden (0 = zu, z. B. 10 = gekippt), werden im Raum automatisch erkannt und lassen sich zusätzlich auswählen. Ein Wert über dieser Schwelle gilt als offen oder gekippt.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -125,6 +126,7 @@ const I18N = {
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
     cvScale: "Percentages", cvScaleClosed: "Percent closed (100 % = fully closed)", cvScaleOpen: "Percent open (100 % = fully open, like Home Assistant)",
     cvUnitClosed: "% closed", cvUnitOpen: "% open", cvStateClosed: "closed", cvStateOpen: "open",
+    tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "Sensors that report a tilt angle (0 = closed, e.g. 10 = tilted) are detected in the room automatically and can be picked as well. A value above this threshold counts as open or tilted.",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -1103,7 +1105,9 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("workdayHint")}</div></div>
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
-        <div class="sub">${this.t("areaHint")}</div></div>
+        <div class="sub">${this.t("areaHint")}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
+        <div class="sub">${this.t("tiltHint")}</div></div>
     </div>`;
   }
 
@@ -1167,6 +1171,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}<button data-rm-contact="${esc(id)}" data-val="${esc(s)}">×</button></span>`).join("")}</div>
         <select data-add-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
+          ${this._tiltSensors(sensors).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(sensors).sort(sortName).map(opt).join("")}</optgroup>` : ""}
           <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("lblOpen"), bind("window_open_delay"), cfg.window_open_delay ?? 30, { type: "int", min: 0, max: 3600, step: 5, unit: "" })}
           ${this._numIn(this.t("lblClose"), bind("window_close_delay"), cfg.window_close_delay ?? 60, { type: "int", min: 0, max: 3600, step: 5, unit: "" })}</div></div>
@@ -1240,6 +1245,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}">×</button></span>`).join("")}</div>
         <select data-add-cover-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
+          ${this._tiltSensors(contacts).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(contacts).sort(sortName).map(opt).join("")}</optgroup>` : ""}
           <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
         <div class="sub">${this.t("cvContactsHint")}</div></div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
@@ -1263,6 +1269,16 @@ class ClimateAssistantPanel extends HTMLElement {
     const sh = (v) => (v === "" || v === undefined || v === null ? "" : this._posDisplay(Number(v)));
     return `<label class="in"><span>${label}</span><div class="inw"><input type="number" min="0" max="100" step="5" data-type="pos" data-bind="${bind}"
       value="${sh(value)}" placeholder="${esc(String(sh(fallback) === "" ? "–" : sh(fallback)))}"><i>${this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen")}</i></div></label>`;
+  }
+
+  /** Sensors that report the tilt angle of a window (0 = closed): named like it, or an "angle" in degrees. */
+  _tiltSensors(exclude = []) {
+    return Object.keys(this._hass.states).filter((id) => {
+      if (!(id.startsWith("sensor.") || id.startsWith("number.")) || exclude.includes(id)) return false;
+      const st = this._hass.states[id];
+      const text = `${id} ${st.attributes.friendly_name || ""}`;
+      return /tilt|neigung|kipp|winkel/i.test(text) || (/angle/i.test(text) && st.attributes.unit_of_measurement === "°");
+    });
   }
 
   /** Compass points: 16 directions, 22.5 degrees apart (German uses O for east). */
@@ -1431,7 +1447,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

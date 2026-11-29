@@ -76,6 +76,12 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
 
 Nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses the automation.
 
+## Window contacts
+Besides binary sensors, sensors that report a tilt angle work as window contacts (0 = closed, e.g. 10 = tilted): they
+are detected in the room if they are named like "tilt", "Neigung", "Kipp", "Winkel" (or "angle" in degrees) and can be
+chosen in the device and shutter settings. A tilted window pauses the heating and lets shutters go to their
+ventilation position.
+
 ## Sensors
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
 that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.

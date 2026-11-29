@@ -55,6 +55,12 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 
 Bei offenem Fenster oder offener Tür wird nichts bewegt, und eine Bedienung von Hand pausiert die Automatik.
 
+## Fensterkontakte
+Neben Binärsensoren funktionieren auch Sensoren mit einem Neigungswinkel als Fensterkontakt (0 = zu, z. B. 10 =
+gekippt): Sie werden im Raum erkannt, wenn sie „tilt“, „Neigung“, „Kipp“, „Winkel“ (oder „angle“ in Grad) heißen, und
+lassen sich in den Geräte- und Rollladen-Einstellungen wählen. Ein gekipptes Fenster pausiert die Heizung und schickt
+Rollläden auf ihre Lüftungsposition.
+
 ## Sensoren
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.

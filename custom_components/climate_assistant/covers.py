@@ -27,6 +27,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
+from .contacts import contact_open
 from .const import (
     CONF_COVER_SETTINGS,
     CONF_WORKDAY_ENTITY,
@@ -244,11 +245,11 @@ class CoverController:
     def contacts_open(self, entity_id: str) -> bool | None:
         known = False
         for sensor in self.contacts(entity_id):
-            state = self.hass.states.get(sensor)
-            if state is None or state.state in _UNKNOWN:
+            is_open = contact_open(self.hass.states.get(sensor), self.m.tilt_threshold())
+            if is_open is None:
                 continue
             known = True
-            if state.state == STATE_ON:
+            if is_open:
                 return True
         return False if known else None
 
