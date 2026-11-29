@@ -604,7 +604,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const cardCls = (this._summer ? "summer " : "") + (unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "");
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
       : this._summer ? `<span class="badge summer">☀ ${this.t("summerBadge")}</span>`
-      : m.paused ? `<span class="badge warn">${this.t(m.window_open ? "windowOpen" : "windowPaused")}</span>`
+      // the room header already shows an open window, so the card only says that the device is paused
+      : m.paused ? `<span class="badge warn">${this.t(m.window_open && showArea ? "windowOpen" : "windowPaused")}</span>`
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
