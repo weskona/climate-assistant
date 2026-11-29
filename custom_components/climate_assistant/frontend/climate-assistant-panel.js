@@ -148,8 +148,10 @@ const CSS = `
                    color:var(--muted); margin:0 0 14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
         .cur { font-size:56px; font-weight:600; line-height:1; letter-spacing:-.02em; }
-        .cur small { font-size:20px; font-weight:400; color:var(--muted); margin-left:2px; }
-        .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+        .currow { display:flex; align-items:stretch; gap:6px; }
+        .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:5px 0 4px; }
+        .curl { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
+        .unit { font-size:20px; font-weight:400; line-height:1; color:var(--muted); }
         .badge { padding:4px 12px; border-radius:12px; font-size:13px; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
         .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
@@ -565,8 +567,8 @@ class ClimateAssistantPanel extends HTMLElement {
           ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="top">
-          <div><div class="curl">${this.t("current")}</div>
-            <div class="cur">${num(current)}<small>${unit}</small></div></div>
+          <div class="currow"><span class="cur">${num(current)}</span>
+            <span class="side"><span class="curl">${this.t("current")}</span><span class="unit">${unit}</span></span></div>
           ${badge}
         </div>
         <div class="setpoint">

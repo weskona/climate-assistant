@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   next to the device name, instead of as two tiles. The battery icon shows the level and turns red at 20 % or below,
   the valve is orange while it is open and grey at 0 %. A battery-low sensor without a level shows OK/low. Long
   device names are shortened so the indicators always fit, also on a phone.
+- The "Ist" label now stands right next to the large temperature, above the unit (°C), instead of above the number.
+  The card is one line shorter.
 
 ## [0.8.0] - 2026-11-29
 
