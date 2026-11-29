@@ -30,6 +30,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -38,6 +39,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .covers import CoverController
 from .const import (
     CONF_AREA_WINDOWS,
     CONF_DEVICES,
@@ -47,6 +49,7 @@ from .const import (
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
     CONF_VACATION_ENTITY,
+    CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
@@ -99,6 +102,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -130,6 +134,16 @@ _MESSAGES = {
     "send": "Sent {service} {value}",
     "offset": "External sensor {ext} vs thermostat {trv}: setpoint {value}",
     "valve": "Valve position {value} %",
+    "cover_shade": "Shading: shutter moves to {position} % (was {previous} %)",
+    "cover_unshade": "Shading over: shutter moves back to {position} %",
+    "cover_vent": "Window open: shutter moves to the ventilation position {position} % (was {previous} %)",
+    "cover_vent_end": "Window closed: shutter moves back to {position} %",
+    "cover_daily_open": "Daily time ({daytype}): shutter opens to {position} %",
+    "cover_daily_close": "Daily time ({daytype}): shutter closes to {position} %",
+    "cover_daily_vent": "Daily time ({daytype}): window open, shutter closes only to the ventilation position {position} %",
+    "cover_sunset": "Sunset: shutter moves to {position} %",
+    "cover_postponed": "Closing postponed: a window or door of the shutter is open",
+    "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "error": "Command {service} failed: {error}",
 }
 
@@ -141,7 +155,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": [], "covers": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -155,6 +169,7 @@ class ClimateManager:
         self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._started = False
+        self.covers = CoverController(self)
 
     # ------------------------------------------------------------------ config
     @property
@@ -351,11 +366,15 @@ class ClimateManager:
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
+                "covers": dict(stored.get("covers", {})),
             }
         if migrated:
             self._event(None, "migrated")
         self._rebuild_areas()
-        for registry_event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED, ar.EVENT_AREA_REGISTRY_UPDATED):
+        for registry_event in (
+            er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED,
+            ar.EVENT_AREA_REGISTRY_UPDATED, fr.EVENT_FLOOR_REGISTRY_UPDATED,
+        ):
             self._unsubs.append(self.hass.bus.async_listen(registry_event, self._async_registry_event))
         self._subscribe()
         self._unsubs.append(
@@ -385,6 +404,7 @@ class ClimateManager:
             self._log_battery(entity_id)
         await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
         await self._async_run_schedules()
+        await self.covers.async_contacts_changed()  # a window may have been opened while we were away
         self._sample_history(force=True)
         self._notify()
 
@@ -395,6 +415,7 @@ class ClimateManager:
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
+        self.covers.stop()
 
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
@@ -409,11 +430,13 @@ class ClimateManager:
                 self._init_desired(entity_id)
                 await self._async_reconcile(entity_id, immediate=True)
             await self._async_run_schedules()
+            await self.covers.async_contacts_changed()
         self._notify()
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
+        watched.extend(self.covers.watched())
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -587,8 +610,10 @@ class ClimateManager:
         self._device_entities, self._device_meta = device_entities, meta
         return changed
 
-    async def _async_registry_event(self, _event: Event) -> None:
+    async def _async_registry_event(self, event: Event) -> None:
         if not self._rebuild_areas():
+            if event.event_type in (ar.EVENT_AREA_REGISTRY_UPDATED, fr.EVENT_FLOOR_REGISTRY_UPDATED):
+                self._notify()  # an area moved to another floor or a name changed: the sensors follow
             return
         self._resubscribe_state()
         if self._started:
@@ -896,6 +921,9 @@ class ClimateManager:
         if changed == self.vacation_entity():
             await self._async_sync_vacation()
             self._notify()
+        if changed in self.covers.watched():
+            await self.covers.async_contacts_changed()
+            self._notify()
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
@@ -993,6 +1021,7 @@ class ClimateManager:
         if not self._started:
             return
         await self._async_run_schedules()
+        await self.covers.async_evaluate(_now)
         self._sample_history()
         self._notify()
 
@@ -1021,13 +1050,28 @@ class ClimateManager:
         """Areas that contain at least one managed device."""
         return sorted({area for entity_id, area in self._entity_area.items() if entity_id in self.entities})
 
-    def area_temperature(self, area_id: str) -> float | None:
-        """Average current temperature of the managed devices in an area."""
+    def _average(self, in_group) -> float | None:
         values = [
             v for e, a in self._entity_area.items()
-            if a == area_id and e in self.entities and (v := self._current_temperature(e)) is not None
+            if e in self.entities and in_group(a) and (v := self._current_temperature(e)) is not None
         ]
         return round(sum(values) / len(values), 2) if values else None
+
+    def area_temperature(self, area_id: str) -> float | None:
+        """Average current temperature of the managed devices in an area."""
+        return self._average(lambda area: area == area_id)
+
+    def _floor_of(self, area_id: str) -> str | None:
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return area.floor_id if area else None
+
+    def floors(self) -> list[str]:
+        """Floors that contain at least one area with managed devices."""
+        return sorted({floor for area in self.areas() if (floor := self._floor_of(area))})
+
+    def floor_temperature(self, floor_id: str) -> float | None:
+        """Average current temperature of the managed devices on a floor."""
+        return self._average(lambda area: self._floor_of(area) == floor_id)
 
     def _sample_history(self, force: bool = False) -> None:
         """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
@@ -1165,4 +1209,7 @@ class ClimateManager:
             "summer_controllable": self.summer_controllable(),
             "vacation_entity": self.vacation_entity(),
             "vacation_controllable": self.vacation_controllable(),
+            "covers": self.covers.snapshot(),
+            "workday": self.covers.is_workday(dt_util.now()),
+            "workday_entity": self.options.get(CONF_WORKDAY_ENTITY) or None,
         }

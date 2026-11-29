@@ -934,3 +934,65 @@ async def test_snapshot_reports_the_window_temperature_while_paused(hass, make_m
     await hass.async_block_till_done()
     device = manager.snapshot()["devices"][0]
     assert device["paused"] is True and device["window_target"] == 7.0 and device["target"] == 21.0  # the wish stays
+
+
+# ------------------------------------------------------------- floor sensors
+async def _two_floors(hass):
+    """Two rooms on two floors, each with one thermostat (20 and 24 degrees), plus one room without a floor."""
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers import floor_registry as fr
+
+    floors, areas, registry = fr.async_get(hass), ar.async_get(hass), er.async_get(hass)
+    await floors.async_load()  # the floor registry is not loaded in a bare test core
+    ground, upper = floors.async_create("Erdgeschoss"), floors.async_create("Obergeschoss")
+    layout = [("Küche", ground.floor_id, 20.0), ("Wohnzimmer", ground.floor_id, 22.0),
+              ("Bad", upper.floor_id, 26.0), ("Keller", None, 15.0)]
+    trvs = []
+    for i, (name, floor, temp) in enumerate(layout):
+        area = areas.async_create(name)
+        if floor:
+            areas.async_update(area.id, floor_id=floor)
+        entity = registry.async_get_or_create("climate", "test", f"f{i}", suggested_object_id=f"trv_f{i}").entity_id
+        registry.async_update_entity(entity, area_id=area.id)
+        trv_state(hass, "heat", target=21, cur=temp, entity_id=entity)
+        trvs.append(entity)
+    return trvs, ground, upper
+
+
+async def test_floor_temperature_averages_all_rooms_of_the_floor(hass, make_manager):
+    trvs, ground, upper = await _two_floors(hass)
+    manager = await make_manager(_no_delay(*trvs))
+    assert manager.floors() == sorted([ground.floor_id, upper.floor_id])  # the cellar has no floor
+    assert manager.floor_temperature(ground.floor_id) == 21.0  # (20 + 22) / 2
+    assert manager.floor_temperature(upper.floor_id) == 26.0
+    assert manager.floor_temperature("nope") is None
+
+
+async def test_floor_sensor_follows_the_floor_name_and_is_added_later(hass, make_manager):
+    from types import SimpleNamespace
+
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import floor_registry as fr
+
+    from custom_components.climate_assistant import sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    trvs, ground, upper = await _two_floors(hass)
+    areas = ar.async_get(hass)
+    bath = next(a for a in areas.async_list_areas() if a.name == "Bad")
+    areas.async_update(bath.id, floor_id=None)  # the upper floor is empty at first
+    manager = await make_manager(_no_delay(*trvs))
+    added, entry = [], SimpleNamespace(entry_id="abc", async_on_unload=lambda cb: None)
+    hass.data[DOMAIN] = {"abc": manager}
+    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    kinds = sorted(type(e).__name__ for e in added)
+    assert kinds.count("FloorTemperatureSensor") == 1 and kinds.count("RoomTemperatureSensor") == 4
+    areas.async_update(bath.id, floor_id=upper.floor_id)  # the bathroom moves to the upper floor
+    await hass.async_block_till_done()
+    floors = [e for e in added if type(e).__name__ == "FloorTemperatureSensor"]
+    assert len(floors) == 2
+    upper_sensor = next(e for e in floors if e._floor_id == upper.floor_id)
+    assert upper_sensor.native_value == 26.0 and upper_sensor.unique_id == f"abc_floor_{upper.floor_id}"
+    fr.async_get(hass).async_update(upper.floor_id, name="Dachgeschoss")
+    assert upper_sensor._floor_name() == "Dachgeschoss"

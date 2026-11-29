@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-29
+
+### Added
+- A **<Floor> temperature** sensor for every floor that has areas with managed devices (average of all its devices).
+  Floors are taken from the area settings of Home Assistant: moving an area to another floor or renaming a floor
+  updates the sensors, and floors that appear later get their sensor automatically. Areas without a floor only have
+  their room sensor.
+- **Shutters** (`cover` entities) in the integration, in one place together with the heating:
+  - **Shading by sun position and window orientation:** per shutter you enter the direction its window faces
+    (azimuth), how far the sun may be to either side, the minimum sun elevation and the shading position. While the
+    sun shines onto the window the shutter moves to that position and goes back to where it was once the sun has
+    moved on. The window direction can be entered the way a phone compass shows it ("225", "225° SW", "Südwest")
+    or picked from a list of compass points. It shades **once per day**: clouds or a cooling room do not open it in between, and it does not shade
+    again the same day. Optional: a brightness sensor (global) and a minimum room temperature (so free solar heat is not shaded
+    away); delays prevent flapping.
+  - **Ventilation position:** if a shutter is lower than its ventilation position and its window is opened, it moves to
+    that position and returns to where it was after the window is closed again. The shutter's own window contacts can
+    be chosen, otherwise all contacts of its room count.
+  - Safety: nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses its
+    automation for a while (60 minutes by default).
+  - Settings tab "Shutters" (list by floor and room, per-shutter settings, global settings), a "Shutters" section in
+    the overview with position, status (shading, ventilation, manual) and open/close buttons, and log entries.
+  - Shutters without position support are closed/opened instead of moved to a position.
+  - **Daily opening and closing times:** default times for workdays and for free days, optionally overridden per
+    shutter (or switched off for a shutter). The **Workday sensor** (binary sensor of the Workday integration, chosen in
+    the general settings) decides which times apply; without one Monday to Friday count as workdays. A time missed while
+    Home Assistant was down is caught up. The daily time wins over shading and over a manual pause. If a window is open
+    when it is time to close (e.g. tilted), the shutter only closes down to its ventilation position and finishes
+    closing once the window is shut; without a ventilation position it waits. The overview shows today's times.
+  - **Sunset position:** at sunset a shutter moves to its own position (e.g. 80 % closed at sunset, fully closed at the
+    daily closing time), globally or per shutter. It only ever closes further, never opens, is skipped if the closing
+    time has passed already, and follows the same window rules as the daily closing.
+  - Positions use Home Assistant's scale by default (0 % = closed, 100 % = fully open). If you prefer "percent
+    closed", switch the setting "Percentages" in the shutter settings: entering and display change, the stored values
+    and the shutters themselves always use Home Assistant's scale.
+
 ## [0.13.1] - 2026-11-29
 
 ### Fixed

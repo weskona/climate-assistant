@@ -1,0 +1,470 @@
+"""Shutters: shading by sun position and window orientation, and a ventilation position.
+
+Shading: while the sun is high enough, shines onto the window (azimuth within a range of the direction the window
+faces), is bright enough (optional lux sensor) and the room is warm enough (optional), the shutter moves to its
+shading position; when the conditions are gone for a while it goes back to where it was. A manual move pauses the
+automation for a while. Nothing is moved while a window or door of the shutter is open.
+
+Daily times: shutters open and close at default times that differ between workdays (Workday sensor, else Monday to
+Friday) and free days. Closing waits while a window or door of the shutter is open.
+
+Sunset: at sunset a shutter can move to its own position (e.g. a dusk position), unless the daily closing time has
+passed already.
+
+Ventilation: if a shutter is lower than its ventilation position and its window is opened, it goes to the ventilation
+position and returns to where it was once the window is closed again.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.cover import CoverEntityFeature
+from homeassistant.const import STATE_ON
+from homeassistant.core import CALLBACK_TYPE, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_COVER_SETTINGS,
+    CONF_WORKDAY_ENTITY,
+    COVER_CLOSE_POSITION,
+    COVER_DAILY,
+    COVER_OPEN_POSITION,
+    COVER_SUNSET_POSITION,
+    CONF_COVERS,
+    COVER_AZIMUTH,
+    COVER_CONTACTS,
+    COVER_LUX_SENSOR,
+    COVER_LUX_THRESHOLD,
+    COVER_MANUAL_PAUSE,
+    COVER_MIN_ELEVATION,
+    COVER_OPEN_DELAY,
+    COVER_RANGE,
+    COVER_SHADE_DELAY,
+    COVER_SHADE_POSITION,
+    COVER_SHADE_TEMP,
+    COVER_VENT_POSITION,
+    DEFAULT_COVER,
+    DEFAULT_COVER_SETTINGS,
+)
+
+if TYPE_CHECKING:
+    from .manager import ClimateManager
+
+_LOGGER = logging.getLogger(__name__)
+_UNKNOWN = ("unknown", "unavailable", None)
+_MOVING = ("opening", "closing")
+_VENT_RESTORE_DELAY = 20  # seconds the window must stay closed before the shutter goes back
+_SETTLE = 90  # seconds after our own command before a different position counts as a manual move
+_TOLERANCE = 5  # percent difference that counts as "moved"
+
+
+def _minutes(value: Any) -> int | None:
+    """Minutes since midnight for "HH:MM", else None."""
+    try:
+        hour, minute = str(value).split(":")[:2]
+        hour, minute = int(hour), int(minute)
+    except ValueError:
+        return None
+    return hour * 60 + minute if 0 <= hour < 24 and 0 <= minute < 60 else None
+
+
+def angle_difference(a: float, b: float) -> float:
+    """Smallest difference between two compass angles in degrees (0..180)."""
+    diff = abs(a - b) % 360
+    return 360 - diff if diff > 180 else diff
+
+
+class CoverController:
+    """Runs the shading and ventilation logic for the configured shutters."""
+
+    def __init__(self, manager: ClimateManager) -> None:
+        self.m = manager
+        self.hass = manager.hass
+        self._timers: dict[str, CALLBACK_TYPE] = {}
+        self._want: dict[str, tuple[bool, float]] = {}  # entity -> (wanted shading, since)
+
+    # ------------------------------------------------------------ daily times
+    def is_workday(self, local) -> bool:
+        """Workday according to the Workday sensor; without a usable sensor Monday to Friday count."""
+        entity = self.m.options.get(CONF_WORKDAY_ENTITY)
+        state = self.hass.states.get(entity) if entity else None
+        if state is not None and state.state in (STATE_ON, "off"):
+            return state.state == STATE_ON
+        return local.weekday() < 5
+
+    def times(self, entity_id: str, workday: bool) -> tuple[str | None, str | None]:
+        """Opening and closing time ("HH:MM" or None) for this kind of day: the shutter's own, else the default."""
+        kind = "workday" if workday else "free"
+        own, general = self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()
+        out = []
+        for what in ("open", "close"):
+            value = own.get(f"{what}_{kind}") or general.get(f"{what}_{kind}")
+            out.append(value if _minutes(value) is not None else None)
+        return out[0], out[1]
+
+    async def _async_daily(self, entity_id: str, now, position: float) -> bool:
+        """Open/close at the daily times. Returns True if the shutter was moved."""
+        if self.cfg(entity_id).get(COVER_DAILY) is False:
+            return False
+        local = dt_util.as_local(now)
+        workday = self.is_workday(local)
+        opening, closing = self.times(entity_id, workday)
+        events = [(m, kind) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None]
+        st = self._st(entity_id)
+        minute_now = local.hour * 60 + local.minute
+        past = [e for e in events if e[0] <= minute_now]
+        if past:
+            _, kind = max(past)
+            key = f"{local.date().isoformat()}:{kind}"
+        else:
+            kind, key = None, "init"
+        first_run = "daily" not in st
+        if first_run:
+            st["daily"] = key  # first run: just note where we are, do not move anything
+            self.m._save()
+        elif st["daily"] != key and kind is not None:
+            st["daily"] = key
+            st.pop("postponed", None)
+            self.m._save()
+            if kind == "open":
+                st.pop("pending", None)
+                return await self._async_daily_move(entity_id, "open", position, workday)
+            st["pending"] = "close"
+        # sunset: once per day, only while the closing time has not passed
+        if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
+            today = local.date().isoformat()
+            if st.get("sunset") != today:
+                st["sunset"] = today
+                self.m._save()
+                closing_minute = _minutes(closing)
+                if not first_run and (closing_minute is None or minute_now < closing_minute) and st.get("pending") != "close":
+                    st["pending"] = "sunset"
+        pending = st.get("pending")
+        if pending in ("close", "sunset"):
+            if self.contacts_open(entity_id) is True or st.get("mode") == "vent":
+                return await self._async_close_with_open_window(entity_id, position, workday, pending)
+            st.pop("pending", None)
+            st.pop("postponed", None)
+            return await self._async_daily_move(entity_id, pending, position, workday)
+        return False
+
+    def sunset_position(self, entity_id: str) -> float | None:
+        """Position at sunset: the shutter's own, else the default; None = no sunset action."""
+        for source in (self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()):
+            value = source.get(COVER_SUNSET_POSITION)
+            if value not in (None, ""):
+                return float(value)
+        return None
+
+    def _sunset_passed(self, local) -> bool:
+        """The sun is below the horizon in the afternoon or evening (not before sunrise)."""
+        state = self.hass.states.get("sun.sun")
+        return state is not None and state.state == "below_horizon" and local.hour >= 12
+
+    def _daily_target(self, kind: str) -> float:
+        settings = self.settings()
+        if kind == "open":
+            return float(settings[COVER_OPEN_POSITION])
+        return float(settings[COVER_CLOSE_POSITION])
+
+    async def _async_close_with_open_window(self, entity_id: str, position: float, workday: bool, kind: str = "close") -> bool:
+        """Closing (daily time or sunset) while the window is open (e.g. tilted): only down to the ventilation position,
+        the rest follows once the window is closed. Without a ventilation position the closing just waits."""
+        st = self._st(entity_id)
+        vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
+        if vent in (None, ""):
+            if not st.get("postponed"):
+                st["postponed"] = True
+                self.m._event(entity_id, "cover_postponed")
+            return False
+        if st.get("mode") != "vent":
+            lowest = max(float(vent), self._target_of(entity_id, kind))  # never lower than wanted, never lower than the vent position
+            if position <= lowest + 1:
+                return False  # already as low as the ventilation position allows
+            st["vent_prev"], st["vent_from"], st["mode"] = position, None, "vent"  # the end of the ventilation finishes the closing
+            await self._move(entity_id, lowest, "cover_daily_vent", daytype="workday" if workday else "free")
+            return True
+        return False
+
+    def _target_of(self, entity_id: str, kind: str) -> float:
+        if kind == "sunset":
+            return self.sunset_position(entity_id) or 0.0
+        return self._daily_target(kind)
+
+    async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool) -> bool:
+        target = self._target_of(entity_id, kind)
+        st = self._st(entity_id)
+        for key in ("mode", "shade_prev", "vent_prev", "vent_from", "manual_until"):
+            st.pop(key, None)  # the daily time wins over shading and a manual pause
+        self._cancel(entity_id)
+        self._want.pop(entity_id, None)
+        if (kind == "open" and position >= target - 1) or (kind != "open" and position <= target + 1):
+            self.m._save()
+            return False  # already there (a sunset never opens a shutter)
+        event = "cover_sunset" if kind == "sunset" else f"cover_daily_{kind}"
+        await self._move(entity_id, target, event, daytype="workday" if workday else "free")
+        return True
+
+    # ------------------------------------------------------------- settings
+    def ids(self) -> list[str]:
+        return list(self.m.options.get(CONF_COVERS, {}))
+
+    def cfg(self, entity_id: str) -> dict[str, Any]:
+        return {**DEFAULT_COVER, **self.m.options.get(CONF_COVERS, {}).get(entity_id, {})}
+
+    def settings(self) -> dict[str, Any]:
+        return {**DEFAULT_COVER_SETTINGS, **self.m.options.get(CONF_COVER_SETTINGS, {})}
+
+    def _st(self, entity_id: str) -> dict[str, Any]:
+        return self.m._data.setdefault("covers", {}).setdefault(entity_id, {})
+
+    def watched(self) -> list[str]:
+        """Entities whose changes matter: the shutters' contacts and the sun."""
+        out: list[str] = []
+        for entity_id in self.ids():
+            out += self.contacts(entity_id)
+        return out
+
+    # ----------------------------------------------------------------- state
+    def area(self, entity_id: str) -> str | None:
+        entry = er.async_get(self.hass).async_get(entity_id)
+        return self.m._area_of(entry) if entry else None
+
+    def contacts(self, entity_id: str) -> list[str]:
+        own = self.cfg(entity_id).get(COVER_CONTACTS)
+        if own:
+            return list(own)
+        area = self.area(entity_id)
+        return list(self.m._area_contacts.get(area, [])) if area else []
+
+    def contacts_open(self, entity_id: str) -> bool | None:
+        known = False
+        for sensor in self.contacts(entity_id):
+            state = self.hass.states.get(sensor)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            known = True
+            if state.state == STATE_ON:
+                return True
+        return False if known else None
+
+    def position(self, entity_id: str) -> float | None:
+        """0 = closed .. 100 = open; None if unknown."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN:
+            return None
+        value = state.attributes.get("current_position")
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value)
+        return {"open": 100.0, "closed": 0.0}.get(state.state)
+
+    def _moving(self, entity_id: str) -> bool:
+        state = self.hass.states.get(entity_id)
+        return state is not None and state.state in _MOVING
+
+    def sun(self) -> tuple[float, float] | None:
+        """(elevation, azimuth) of the sun."""
+        state = self.hass.states.get("sun.sun")
+        if state is None:
+            return None
+        try:
+            return float(state.attributes["elevation"]), float(state.attributes["azimuth"])
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def sun_hits(self, entity_id: str) -> bool:
+        """Is the sun high enough and in front of the window (by position only)?"""
+        cfg = self.cfg(entity_id)
+        if cfg.get(COVER_AZIMUTH) in (None, ""):
+            return False
+        sun = self.sun()
+        if sun is None:
+            return False
+        elevation, azimuth = sun
+        return elevation >= float(cfg[COVER_MIN_ELEVATION]) and angle_difference(azimuth, float(cfg[COVER_AZIMUTH])) <= float(cfg[COVER_RANGE])
+
+    def shade_conditions(self, entity_id: str) -> bool:
+        """Brightness and room temperature: they decide whether to start shading, not whether to keep it."""
+        cfg = self.cfg(entity_id)
+        lux_sensor = self.settings().get(COVER_LUX_SENSOR)
+        if lux_sensor:
+            lux = self.hass.states.get(lux_sensor)
+            try:
+                if lux is not None and lux.state not in _UNKNOWN and float(lux.state) < float(self.settings()[COVER_LUX_THRESHOLD]):
+                    return False
+            except ValueError:
+                pass  # no usable reading: ignore the brightness
+        threshold = cfg.get(COVER_SHADE_TEMP)
+        if threshold not in (None, ""):
+            area = self.area(entity_id)
+            temp = self.m.area_temperature(area) if area else None
+            if temp is not None and temp < float(threshold):
+                return False
+        return True
+
+    # ------------------------------------------------------------- commands
+    async def _move(self, entity_id: str, position: float, kind: str, **data: Any) -> None:
+        """Send the shutter to a position (or open/close it if it cannot do positions)."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return
+        position = max(0, min(100, round(position)))
+        st = self._st(entity_id)
+        st["cmd"], st["cmd_ts"] = float(position), dt_util.utcnow().timestamp()
+        self.m._save()
+        self.m._event(entity_id, kind, position=position, **data)
+        features = state.attributes.get("supported_features") or 0
+        if features & CoverEntityFeature.SET_POSITION:
+            service, payload = "set_cover_position", {"entity_id": entity_id, "position": position}
+        elif position <= 0:
+            service, payload = "close_cover", {"entity_id": entity_id}
+        elif position >= 100:
+            service, payload = "open_cover", {"entity_id": entity_id}
+        else:
+            return  # cannot stop halfway
+        try:
+            await self.hass.services.async_call("cover", service, payload, blocking=True)
+        except Exception as err:  # noqa: BLE001 - a failing shutter must not stop the others
+            self.m._event(entity_id, "error", service=f"cover.{service}", error=str(err))
+
+    # ------------------------------------------------------------ ventilation
+    async def async_contacts_changed(self) -> None:
+        for entity_id in self.ids():
+            await self._async_vent(entity_id)
+
+    async def _async_vent(self, entity_id: str) -> None:
+        vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
+        st = self._st(entity_id)
+        is_open = self.contacts_open(entity_id)
+        if is_open is True:
+            self._cancel(entity_id)
+            if st.get("mode") == "vent" or vent in (None, ""):
+                return
+            position = self.position(entity_id)
+            if position is not None and position < float(vent) - 1:
+                st["vent_prev"], st["vent_from"] = position, st.get("mode")
+                st["mode"] = "vent"
+                await self._move(entity_id, float(vent), "cover_vent", previous=round(position))
+        elif is_open is False and st.get("mode") == "vent":
+            self._cancel(entity_id)
+
+            async def _restore(_now) -> None:
+                self._timers.pop(entity_id, None)
+                if self.contacts_open(entity_id) is True:
+                    return
+                await self._async_end_vent(entity_id)
+
+            self._timers[entity_id] = async_call_later(self.hass, _VENT_RESTORE_DELAY, _restore)
+
+    async def _async_end_vent(self, entity_id: str) -> None:
+        st = self._st(entity_id)
+        if st.get("mode") != "vent":
+            return
+        if st.get("pending") in ("close", "sunset"):  # the closing was waiting for this window: finish it now
+            kind = st["pending"]
+            for key in ("mode", "vent_prev", "vent_from", "pending", "postponed"):
+                st.pop(key, None)
+            position = self.position(entity_id)
+            if position is not None:
+                await self._async_daily_move(entity_id, kind, position, self.is_workday(dt_util.now()))
+            return
+        previous = st.pop("vent_prev", None)
+        st["mode"] = st.pop("vent_from", None)
+        position = self.position(entity_id)
+        # only take it back if it is still where we put it (otherwise somebody moved it meanwhile)
+        if previous is not None and position is not None and abs(position - float(st.get("cmd", position))) <= _TOLERANCE:
+            await self._move(entity_id, previous, "cover_vent_end")
+        else:
+            st["cmd"] = None
+            self.m._save()
+
+    def _cancel(self, entity_id: str) -> None:
+        if cancel := self._timers.pop(entity_id, None):
+            cancel()
+
+    def stop(self) -> None:
+        for cancel in self._timers.values():
+            cancel()
+        self._timers.clear()
+
+    # ---------------------------------------------------------------- shading
+    async def async_evaluate(self, now=None) -> None:
+        """Called every minute: manual moves, shading and un-shading."""
+        now = now or dt_util.utcnow()
+        for entity_id in self.ids():
+            await self._async_evaluate_one(entity_id, now)
+
+    async def _async_evaluate_one(self, entity_id: str, now) -> None:
+        now_ts = now.timestamp()
+        st = self._st(entity_id)
+        position = self.position(entity_id)
+        if position is None or self._moving(entity_id):
+            return
+        cmd = st.get("cmd")
+        if cmd is not None and now_ts - st.get("cmd_ts", 0) > _SETTLE and abs(position - cmd) > _TOLERANCE:
+            pause = int(self.settings()[COVER_MANUAL_PAUSE])
+            for key in ("mode", "cmd", "shade_prev", "vent_prev", "vent_from"):
+                st.pop(key, None)
+            st["manual_until"] = now_ts + pause * 60
+            self._cancel(entity_id)
+            self.m._save()
+            self.m._event(entity_id, "cover_manual", position=round(position), minutes=pause)
+            return
+        if await self._async_daily(entity_id, now, position):
+            return
+        if now_ts < st.get("manual_until", 0) or st.get("mode") == "vent":
+            return
+        if self.contacts_open(entity_id) is True:
+            return  # never move a shutter in front of an open window or door
+        # Once per day: shading starts when the sun hits the window (and it is bright and warm enough) and ends when the
+        # sun has moved on. Clouds or a cooling room do not matter in between, and it does not start again that day.
+        today = dt_util.as_local(now).date().isoformat()
+        if st.get("mode") == "shaded":
+            wanted = self.sun_hits(entity_id)
+        else:
+            wanted = self.sun_hits(entity_id) and self.shade_conditions(entity_id) and st.get("shaded_on") != today
+        last, since = self._want.get(entity_id, (wanted, now_ts))  # the conditions have to hold for a while first
+        if wanted != last:
+            since = now_ts
+        self._want[entity_id] = (wanted, since)
+        settings = self.settings()
+        if st.get("mode") != "shaded":
+            shade = float(self.cfg(entity_id)[COVER_SHADE_POSITION])
+            if wanted and now_ts - since >= int(settings[COVER_SHADE_DELAY]) * 60 and position > shade + 1:
+                st["shade_prev"], st["mode"], st["shaded_on"] = position, "shaded", today
+                await self._move(entity_id, shade, "cover_shade", previous=round(position))
+        elif not wanted and now_ts - since >= int(settings[COVER_OPEN_DELAY]) * 60:
+            previous = st.pop("shade_prev", 100.0)
+            st["mode"] = None
+            await self._move(entity_id, previous, "cover_unshade")
+
+    # --------------------------------------------------------------- snapshot
+    def snapshot(self) -> list[dict[str, Any]]:
+        now_ts = dt_util.utcnow().timestamp()
+        workday = self.is_workday(dt_util.now())
+        out = []
+        for entity_id in self.ids():
+            st = self._st(entity_id)
+            mode = st.get("mode") or ("manual" if now_ts < st.get("manual_until", 0) else "")
+            cfg = self.cfg(entity_id)
+            opening, closing = self.times(entity_id, workday)
+            daily = cfg.get(COVER_DAILY) is not False
+            out.append(
+                {
+                    "entity_id": entity_id,
+                    "sunset_position": self.sunset_position(entity_id) if daily else None,
+                    "open_at": opening if daily else None,
+                    "close_at": closing if daily else None,
+                    "position": self.position(entity_id),
+                    "mode": mode,
+                    "area": self.area(entity_id),
+                    "shading": cfg.get(COVER_AZIMUTH) not in (None, ""),
+                    "vent": cfg.get(COVER_VENT_POSITION) not in (None, ""),
+                    "manual_until": st.get("manual_until") if mode == "manual" else None,
+                }
+            )
+        return out

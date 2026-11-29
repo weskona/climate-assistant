@@ -8,6 +8,26 @@ const I18N = {
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
     empty: "Keine Geräte ausgewählt. Öffne die Einstellungen (Zahnrad), um Geräte hinzuzufügen.",
+    coversTab: "Rollläden", cvTitle: "Rollläden", cvShaded: "Beschattung", cvVent: "Lüften", cvManual: "manuell", cvOpen: "Auf", cvClose: "Zu",
+    cvNone: "Keine Rollläden gefunden.", cvOn: "Automatik für diesen Rollladen aktivieren", cvOff: "Dieser Rollladen wird nicht automatisch gesteuert.",
+    cvShading: "Beschattung", cvAzimuth: "Ausrichtung des Fensters", cvAzimuthHint: "Wert des Handy-Kompasses eintragen, z. B. „225“, „225° SW“ oder „Südwest“: Handy flach an die Scheibe halten, die Oberkante zeigt nach draußen. (0 = Nord, 90 = Ost, 180 = Süd, 270 = West; Leer = keine Beschattung.) Der Kompass zeigt oft Magnetisch-Nord, ein Unterschied von wenigen Grad spielt hier keine Rolle.", cvPickDirection: "Himmelsrichtung wählen…", cvDirectionBad: "Ungültige Richtung",
+    cvRange: "Sonne bis ± (°)", cvElevation: "Sonne mindestens (°)", cvShadePos: "Position beim Beschatten", cvShadeTemp: "Nur ab Raumtemperatur",
+    cvShadeTempHint: "Leer = 24 °C, 5 = unabhängig von der Temperatur. Ohne Temperaturmessung im Raum wird nur nach der Sonne entschieden.",
+    cvVentTitle: "Lüften", cvVentPos: "Lüftungsposition", cvVentHint: "Ist der Rollladen weiter zu als diese Position und das Fenster wird geöffnet, fährt er hierher und danach wieder zurück. Leer = aus.",
+    cvContacts: "Fensterkontakte dieses Rollladens", cvContactsHint: "Ohne Auswahl zählen alle Fenster und Türen im Raum des Rollladens.",
+    cvGeneral: "Alle Rollläden", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
+    cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
+    cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Leere Felder übernehmen die Standardzeiten (alle Rollläden).",
+    cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
+    cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
+    cvTimesHint: "Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
+    workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
+    workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
+    cvSunset: "Sonnenuntergang", cvSunsetPos: "Position bei Sonnenuntergang",
+    cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
+    cvScale: "Prozentangabe", cvScaleClosed: "Prozent geschlossen (100 % = ganz zu)", cvScaleOpen: "Prozent geöffnet (100 % = ganz auf, wie in Home Assistant)",
+    cvUnitClosed: "% zu", cvUnitOpen: "% auf", cvStateClosed: "geschlossen", cvStateOpen: "geöffnet",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -30,7 +50,7 @@ const I18N = {
     valve: "Ventil", valveSensor: "Ventilposition (optional, sonst automatisch aus Attributen)",
     log: "Protokoll", back: "Zurück", allDevices: "Alle Geräte", globalLog: "Allgemein", allCategories: "Alle Kategorien",
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
-    cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
+    cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
       start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
       summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
@@ -42,6 +62,13 @@ const I18N = {
       vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
       valve: "Ventilposition {value} %",
+      cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
+      cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
+      cover_daily_open: "Tageszeit ({daytype}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}): Rollladen schließt auf {position} %",
+      cover_daily_vent: "Tageszeit ({daytype}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
+      cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %",
+      cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
+      cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
     general: "Allgemein", lblTarget: "Ziel", lblSetback: "Absenkung", lblWindow: "Fenster offen", lblPreheat: "Vorheizen (min)",
@@ -78,6 +105,26 @@ const I18N = {
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",
     empty: "No devices selected. Open the settings (gear) to add devices.",
+    coversTab: "Shutters", cvTitle: "Shutters", cvShaded: "Shading", cvVent: "Ventilation", cvManual: "manual", cvOpen: "Open", cvClose: "Close",
+    cvNone: "No shutters found.", cvOn: "Enable the automation for this shutter", cvOff: "This shutter is not controlled automatically.",
+    cvShading: "Shading", cvAzimuth: "Direction the window faces", cvAzimuthHint: "Enter the value of your phone compass, e.g. “225”, “225° SW” or “southwest”: hold the phone flat against the glass with its top edge pointing outside. (0 = north, 90 = east, 180 = south, 270 = west; empty = no shading.) The compass often shows magnetic north; a few degrees of difference do not matter here.", cvPickDirection: "Pick a direction…", cvDirectionBad: "Invalid direction",
+    cvRange: "Sun within ± (°)", cvElevation: "Sun at least (°)", cvShadePos: "Position while shading", cvShadeTemp: "Only from room temperature",
+    cvShadeTempHint: "Empty = 24 °C, 5 = regardless of the temperature. Without a temperature in the room only the sun decides.",
+    cvVentTitle: "Ventilation", cvVentPos: "Ventilation position", cvVentHint: "If the shutter is more closed than this position and the window is opened, it moves here and goes back afterwards. Empty = off.",
+    cvContacts: "Window contacts of this shutter", cvContactsHint: "Without a selection all windows and doors in the shutter's room count.",
+    cvGeneral: "All shutters", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
+    cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
+    cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Empty fields use the default times (all shutters).",
+    cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
+    cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
+    cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
+    workdayEntity: "Workdays", workdayNone: "None (Monday to Friday)", workdayHint: "Optional: the workday sensor (Workday integration, on = workday). It decides which times apply to the shutters. Without one Monday to Friday count.",
+    workdayToday: "Today: workday", freeToday: "Today: free day",
+    cvSunset: "Sunset", cvSunsetPos: "Position at sunset",
+    cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
+    cvScale: "Percentages", cvScaleClosed: "Percent closed (100 % = fully closed)", cvScaleOpen: "Percent open (100 % = fully open, like Home Assistant)",
+    cvUnitClosed: "% closed", cvUnitOpen: "% open", cvStateClosed: "closed", cvStateOpen: "open",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -100,7 +147,7 @@ const I18N = {
     valve: "Valve", valveSensor: "Valve position (optional, otherwise detected from attributes)",
     log: "Log", back: "Back", allDevices: "All devices", globalLog: "General", allCategories: "All categories",
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
-    cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
+    cat: { cover: "Shutter", window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
     general: "General", lblTarget: "Target", lblSetback: "Setback", lblWindow: "Window open", lblPreheat: "Preheat (min)",
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", temperatures: "Temperatures", windowsSection: "Windows",
@@ -378,6 +425,21 @@ const CSS = `
         .logrow .c { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .logrow.window .c { color:var(--cool); } .logrow.plan .c { color:var(--green); } .logrow.user .c { color:var(--heat); }
         .logrow.error .c, .logrow.error .m { color:var(--red); }
+        .logrow.cover .c { color:var(--gold, #f7b733); }
+        .inw input.bad { border-color:var(--red); }
+        .inw i { white-space:nowrap; }
+        .azrow { display:flex; align-items:center; gap:10px; margin:6px 0 2px; }
+        .azrow select { flex:1; min-width:0; }
+        .azrow b { font-weight:600; min-width:34px; text-align:right; }
+        .ccard { width:316px; max-width:100%; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:12px 14px; }
+        .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 8px; }
+        .ccard .cbar { position:relative; height:8px; border-radius:6px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; margin:8px 0 10px; }
+        .ccard .cbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#f7b733,#fb923c); border-radius:6px; }
+        .ccard .crow { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .ccard .cpos { font-size:21px; font-weight:600; }
+        .ccard .badge.shaded, .ccard .badge.vent { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         @media (max-width:700px) { .logrow { grid-template-columns:1fr; gap:2px; } }
 `;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -525,6 +587,8 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summer = !!snap.summer;
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
+        this._covers = snap.covers || [];
+        this._workday = snap.workday;
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
@@ -607,7 +671,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
-      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
+      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`;
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
@@ -621,7 +685,31 @@ class ClimateAssistantPanel extends HTMLElement {
           return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
             <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
-    }).join("")}</div>`;
+    }).join("")}</div>${this._coversSection()}`;
+  }
+
+  /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
+  _coversSection() {
+    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id]);
+    if (!covers.length) return "";
+    const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
+    const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
+    const badge = { shaded: "cvShaded", vent: "cvVent", manual: "cvManual" };
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small>
+      ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
+      <div class="cards">${order.map((id) => {
+        const c = byId[id], pos = this._posDisplay(c.position), l = this._loc(id);
+        const closedScale = this._scale() === "closed";
+        return `<div class="ccard" data-id="${esc(id)}"><div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
+          ${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
+          ${l.areaName ? `<div class="area">${esc(l.areaName)}</div>` : ""}
+          <div class="cbar"><i style="width:${typeof pos === "number" ? pos : 0}%"></i></div>
+          ${c.open_at || c.close_at || c.sunset_position != null ? `<div class="area" style="margin:-2px 0 6px">${[c.open_at ? "↑ " + esc(c.open_at) : "",
+            c.sunset_position != null ? "☾ " + Math.round(this._posDisplay(c.sunset_position)) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean).join(" · ")}</div>` : ""}
+          <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}<small style="font-size:11.5px;font-weight:500;color:var(--dim)"> ${this.t(closedScale ? "cvStateClosed" : "cvStateOpen")}</small></span>
+            <span><button class="chip" data-cover="open_cover" data-id="${esc(id)}">${this.t("cvOpen")}</button>
+            <button class="chip" data-cover="close_cover" data-id="${esc(id)}">${this.t("cvClose")}</button></span></div></div>`;
+      }).join("")}</div></section></div>`;
   }
 
   // ---------------------------------------------------------- floors and filter
@@ -929,7 +1017,10 @@ class ClimateAssistantPanel extends HTMLElement {
       if (sc.setback === undefined) sc.setback = gp.setback;
       if (sc.window === undefined && gp.window !== undefined) sc.window = gp.window;
     }
-    if (!["general", "devices", "schedules"].includes(this._tab)) this._tab = "devices";
+    this._draft.covers = this._draft.covers || {};
+    this._draft.cover_settings = this._draft.cover_settings || {};
+    this._selCover = null;
+    if (!["general", "devices", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._orig = JSON.stringify(this._draft);
@@ -956,8 +1047,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans() }[this._tab]();
+    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -994,6 +1085,10 @@ class ClimateAssistantPanel extends HTMLElement {
       return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${current === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
     const summer = modeOptions(d.summer_entity), vacation = modeOptions(d.vacation_entity);
+    const binaries = Object.keys(this._hass.states).filter((id) => id.startsWith("binary_sensor.")).sort(sortName);
+    const workdayFirst = (id) => /workday|werktag|feiertag|holiday/i.test(id) ? 0 : 1;
+    const workday = binaries.sort((a, b) => workdayFirst(a) - workdayFirst(b) || sortName(a, b))
+      .map((id) => `<option value="${esc(id)}" ${d.workday_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("");
     return `<div class="cards2">
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
@@ -1003,6 +1098,9 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
+      <div class="scard"><h3>${this.t("workdayEntity")}</h3>
+        <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
+        <div class="sub">${this.t("workdayHint")}</div></div>
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
         <div class="sub">${this.t("areaHint")}</div></div>
@@ -1083,6 +1181,168 @@ class ClimateAssistantPanel extends HTMLElement {
     </div>`;
   }
 
+  // -------- shutters: list on the left, settings of the selected shutter on the right
+  _coverIds() {
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("cover."));
+    for (const id of Object.keys(this._draft.covers || {})) if (!all.includes(id)) all.push(id);
+    return all.sort((a, b) => this._name(a).localeCompare(this._name(b)));
+  }
+
+  _setCovers() {
+    const d = this._draft;
+    const ids = this._coverIds();
+    const general = this._coverGeneral();
+    if (!ids.length) return `<div class="scard"><div class="sub">${this.t("cvNone")}</div></div>${general}`;
+    if (!this._selCover || !ids.includes(this._selCover)) this._selCover = Object.keys(d.covers).find((id) => ids.includes(id)) || ids[0];
+    const groups = this._floorGroups(ids);
+    const showFloors = groups.some((g) => g.key !== "__none");
+    const list = groups.map((g) => `<div class="lgroup">${showFloors ? `<div class="listhd">${esc(g.name)}</div>` : ""}${g.ids.map((id) => {
+      const l = this._loc(id);
+      const on = id in d.covers;
+      return `<div class="mrow ${id === this._selCover ? "sel" : ""} ${on ? "" : "off"}" data-name="${esc(`${this._name(id)} ${id} ${l.areaName} ${l.floorName}`.toLowerCase())}">
+        <label class="ck"><input type="checkbox" data-cover-toggle="${esc(id)}" ${on ? "checked" : ""}></label>
+        <button class="mname" data-sel-cover="${esc(id)}"><span>${esc(this._name(id))}</span><small>${esc(l.areaName || id)}</small></button></div>`;
+    }).join("")}</div>`).join("");
+    return `<div class="md">
+      <div class="mlist"><div class="msearch"><input type="text" class="flt" placeholder="${this.t("filter")}"></div><div class="list">${list}</div></div>
+      <div class="mdetail">${this._coverDetail(this._selCover)}${general}</div></div>`;
+  }
+
+  _coverDetail(id) {
+    const d = this._draft;
+    const on = id in d.covers;
+    const l = this._loc(id);
+    const head = `<div class="dhead"><h3>${esc(this._name(id))}<small>${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></h3>
+      ${on ? "" : `<button class="chip save" data-cover-toggle="${esc(id)}" data-on="1">+ ${this.t("cvOn")}</button>`}</div>`;
+    if (!on) return `${head}<div class="sub">${this.t("cvOff")}</div>`;
+    const cfg = d.covers[id] || {};
+    const bind = (k) => `covers/${esc(id)}/${k}`;
+    const contacts = cfg.contacts || [];
+    const binary = Object.keys(this._hass.states).filter((x) => x.startsWith("binary_sensor.") && !contacts.includes(x));
+    const isContact = (x) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[x].attributes.device_class);
+    const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
+    const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
+    const n = (label, key, o) => this._numIn(label, bind(key), cfg[key], o);
+    const gs = d.cover_settings || {};
+    const tm = (label, key) => this._timeIn(this.t(label), bind(key), cfg[key], gs[key]);
+    return `${head}<div class="dgrid">
+      <div class="sec"><h4>${this.t("cvShading")}</h4>
+        <div class="in2">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${n(this.t("cvRange"), "azimuth_range", { type: "int", min: 10, max: 180, step: 5, unit: "°", placeholder: "80" })}</div>
+        ${this._azimuthPick(bind("azimuth"), cfg.azimuth)}
+        <div class="sub" style="margin:2px 0 8px">${this.t("cvAzimuthHint")}</div>
+        <div class="in2">${n(this.t("cvElevation"), "min_elevation", { min: 0, max: 60, step: 1, unit: "°", placeholder: "10" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div>
+        <div class="in2" style="margin-top:8px">${n(this.t("cvShadeTemp"), "shade_temp", { min: 5, max: 45, step: 0.5, placeholder: "24" })}</div>
+        <div class="sub">${this.t("cvShadeTempHint")}</div></div>
+      <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
+        <div class="in2">${this._posIn(this.t("cvVentPos"), bind("vent_position"), cfg.vent_position)}</div>
+        <div class="sub">${this.t("cvVentHint")}</div>
+        <span class="lbl" style="margin-top:8px">${this.t("cvContacts")}</span>
+        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <select data-add-cover-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
+          ${binary.filter(isContact).sort(sortName).map(opt).join("")}
+          <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
+        <div class="sub">${this.t("cvContactsHint")}</div></div>
+      <div class="sec"><h4>${this.t("cvDaily")}</h4>
+        <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
+        <div class="in2">${tm("cvOpenWork", "open_workday")}${tm("cvCloseWork", "close_workday")}</div>
+        <div class="in2" style="margin-top:8px">${tm("cvOpenFree", "open_free")}${tm("cvCloseFree", "close_free")}</div>
+        <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position, gs.sunset_position)}</div>
+        <div class="sub">${this.t("cvDailyHint")}</div></div>
+    </div>`;
+  }
+
+  /** Percentages are shown as "percent open" like Home Assistant (default, 0 = closed) or as "percent closed"; stored values are always HA's (100 = open). */
+  _scale() {
+    const cs = ((this._view === "settings" && this._draft ? this._draft : this._config) || {}).cover_settings || {};
+    return cs.position_scale === "closed" ? "closed" : "open";
+  }
+
+  _posDisplay(v) { return typeof v === "number" ? (this._scale() === "closed" ? 100 - v : v) : v; }
+
+  _posIn(label, bind, value, fallback = "") {
+    const sh = (v) => (v === "" || v === undefined || v === null ? "" : this._posDisplay(Number(v)));
+    return `<label class="in"><span>${label}</span><div class="inw"><input type="number" min="0" max="100" step="5" data-type="pos" data-bind="${bind}"
+      value="${sh(value)}" placeholder="${esc(String(sh(fallback) === "" ? "–" : sh(fallback)))}"><i>${this.t(this._scale() === "closed" ? "cvUnitClosed" : "cvUnitOpen")}</i></div></label>`;
+  }
+
+  /** Compass points: 16 directions, 22.5 degrees apart (German uses O for east). */
+  _compassPoints() {
+    return this._lang === "de"
+      ? ["N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+      : ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  }
+
+  _compassName(deg) { return this._compassPoints()[Math.round(deg / 22.5) % 16]; }
+
+  /** Understands what a phone compass shows: "225", "225°", "225° SW", "SW", "Südwest"... Returns degrees, "" for empty or null if invalid. */
+  _parseAzimuth(text) {
+    const t = String(text ?? "").trim();
+    if (!t) return "";
+    const num = t.match(/-?\d+(?:[.,]\d+)?/);
+    if (num) {
+      const v = parseFloat(num[0].replace(",", "."));
+      return Number.isFinite(v) ? Math.round((((v % 360) + 360) % 360) * 10) / 10 : null;
+    }
+    const key = t.toUpperCase().replace(/Ü/g, "UE").replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/ß/g, "SS").replace(/[^A-Z]/g, "");
+    const words = { NORD: 0, NORDEN: 0, NORTH: 0, NORDOST: 45, NORDOSTEN: 45, NORTHEAST: 45, OST: 90, OSTEN: 90, EAST: 90, SUEDOST: 135, SUEDOSTEN: 135, SOUTHEAST: 135,
+      SUED: 180, SUEDEN: 180, SUD: 180, SOUTH: 180, SUEDWEST: 225, SUEDWESTEN: 225, SOUTHWEST: 225, WEST: 270, WESTEN: 270, NORDWEST: 315, NORDWESTEN: 315, NORTHWEST: 315 };
+    if (key in words) return words[key];
+    for (const list of [this._compassPoints(), ["N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"], ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]]) {
+      const i = list.indexOf(key);
+      if (i >= 0) return i * 22.5;
+    }
+    return null;
+  }
+
+  /** The window's direction: free text (what the phone compass shows) plus a pick list of compass points. */
+  _azimuthIn(label, bind, value) {
+    const has = typeof value === "number";
+    return `<label class="in"><span>${label}</span><div class="inw"><input type="text" inputmode="decimal" data-type="azimuth" data-bind="${bind}"
+      value="${has ? esc(String(value)) : ""}" placeholder="180 / S"><i>°</i></div></label>`;
+  }
+
+  _azimuthPick(bind, value) {
+    const has = typeof value === "number";
+    return `<div class="azrow"><select data-azimuth-pick="${bind}"><option value="">${this.t("cvPickDirection")}</option>
+      ${this._compassPoints().map((n, i) => `<option value="${i * 22.5}" ${has && Math.abs(value - i * 22.5) < 11.25 ? "selected" : ""}>${n} · ${i * 22.5}°</option>`).join("")}</select>
+      <b>${has ? esc(this._compassName(value)) : ""}</b></div>`;
+  }
+
+  /** Time input with a small label; the label shows the default time if there is one. */
+  _timeIn(label, bind, value, fallback) {
+    return `<label class="in"><span>${label}${fallback ? ` (${this.t("cvDefault")} ${esc(fallback)})` : ""}</span><div class="inw"><input type="time" data-bind="${bind}" value="${esc(value || "")}"></div></label>`;
+  }
+
+  _coverGeneral() {
+    const cs = this._draft.cover_settings || {};
+    const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
+      .sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    if (cs.lux_sensor && !lux.includes(cs.lux_sensor)) lux.push(cs.lux_sensor);
+    const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
+    const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvScale")}</h4>
+      <select data-bind="cover_settings/position_scale" data-rerender="1">
+        <option value="open" ${this._scale() === "open" ? "selected" : ""}>${this.t("cvScaleOpen")}</option>
+        <option value="closed" ${this._scale() === "closed" ? "selected" : ""}>${this.t("cvScaleClosed")}</option></select></div>
+      <div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
+      <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
+      <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
+      <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvOpenPos"), "cover_settings/open_position", cs.open_position, 100)}
+        ${this._posIn(this.t("cvClosePos"), "cover_settings/close_position", cs.close_position, 0)}</div>
+      <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), "cover_settings/sunset_position", cs.sunset_position)}</div>
+      <div class="sub">${this.t("cvSunsetHint")}</div>
+      <div class="sub">${this.t("cvTimesHint")}</div></div>
+      <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+      <span class="lbl">${this.t("cvLux")}</span>
+      <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
+        ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
+        ${n(this.t("cvShadeDelay"), "shade_delay", { type: "int", min: 0, max: 120, step: 1, unit: "", placeholder: "5" })}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOpenDelay"), "open_delay", { type: "int", min: 0, max: 240, step: 1, unit: "", placeholder: "15" })}
+        ${n(this.t("cvManualPause"), "manual_pause", { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: "60" })}</div>
+      <div class="sub">${this.t("cvGeneralHint")}</div></div>`;
+  }
+
   // -------- heating plans: list on the left, editor on the right
   _setPlans() {
     const d = this._draft;
@@ -1139,6 +1399,12 @@ class ClimateAssistantPanel extends HTMLElement {
     else o[k] = value;
   }
 
+  _toggleCover(id) {
+    if (id in this._draft.covers) delete this._draft.covers[id];
+    else this._draft.covers[id] = {};
+    this._selCover = id;
+  }
+
   _toggle(path, val) {
     const [o, k] = this._path(path);
     const arr = o[k] || (o[k] = []);
@@ -1165,8 +1431,18 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
+        covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
+          azimuth: c.azimuth ?? "", azimuth_range: c.azimuth_range ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
+          shade_temp: c.shade_temp ?? "", vent_position: c.vent_position ?? "", contacts: c.contacts || [], daily: c.daily !== false, sunset_position: c.sunset_position ?? "",
+          open_workday: c.open_workday ?? "", close_workday: c.close_workday ?? "", open_free: c.open_free ?? "", close_free: c.close_free ?? "" }])),
+        cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
+          shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
+          open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
+          open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
+          open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
+          sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale === "closed" ? "closed" : "" },
       });
       this._view = "main";
       this._render();
@@ -1207,6 +1483,15 @@ class ClimateAssistantPanel extends HTMLElement {
     if (el.dataset.type === "int") v = v === "" ? "" : parseInt(v, 10);
     else if (el.dataset.type === "float") v = v === "" ? "" : parseFloat(v);
     else if (el.dataset.type === "bool") v = el.checked;
+    else if (el.dataset.type === "pos") {
+      v = el.value === "" ? "" : Math.max(0, Math.min(100, parseInt(el.value, 10)));
+      if (v !== "" && this._scale() === "closed") v = 100 - v; // back to Home Assistant's scale
+    } else if (el.dataset.type === "azimuth") {
+      v = this._parseAzimuth(el.value);
+      el.classList.toggle("bad", v === null);
+      el.title = v === null ? this.t("cvDirectionBad") : "";
+      if (v === null) return; // typing something unfinished: keep the last valid value
+    }
     this._set(el.dataset.bind, v);
   }
 
@@ -1217,7 +1502,18 @@ class ClimateAssistantPanel extends HTMLElement {
       return;
     }
     if (this._view === "settings") {
-      if (el.dataset.addContact !== undefined) {
+      if (el.dataset.azimuthPick !== undefined) {
+        this._set(el.dataset.azimuthPick, el.value === "" ? "" : parseFloat(el.value));
+        this._renderSettings();
+      } else if (el.dataset.type === "azimuth" && el.dataset.bind) {
+        this._bind(el);
+        if (!el.classList.contains("bad")) this._renderSettings(); // normalises the text and updates the pick list
+      } else if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
+        this._toggleCover(el.dataset.coverToggle);
+        this._renderSettings();
+      } else if (el.dataset.addCoverContact !== undefined) {
+        if (el.value) { this._toggle(`covers/${el.dataset.addCoverContact}/contacts`, el.value); this._renderSettings(); }
+      } else if (el.dataset.addContact !== undefined) {
         if (el.value) { this._toggle(`devices/${el.dataset.addContact}/window_sensors`, el.value); this._renderSettings(); }
       } else if (el.dataset.arr && el.type === "checkbox") {
         this._toggle(el.dataset.arr, el.dataset.val);
@@ -1225,6 +1521,7 @@ class ClimateAssistantPanel extends HTMLElement {
       } else if (el.dataset.bind && (el.tagName === "SELECT" || el.type === "checkbox")) {
         this._bind(el);
         this._updateDirty();
+        if (el.dataset.rerender !== undefined) this._renderSettings();
       }
       return;
     }
@@ -1273,6 +1570,7 @@ class ClimateAssistantPanel extends HTMLElement {
       try { localStorage.setItem("climate_assistant_expanded", JSON.stringify([...this._expanded])); } catch (e) { /* ignore */ }
       this._render(); return;
     }
+    if (el.dataset.cover) { this._hass.callService("cover", el.dataset.cover, { entity_id: el.dataset.id }); return; }
     if (el.dataset.ftoggle !== undefined) { this._filterOpen = !this._filterOpen; this._filterSig = ""; this._render(); return; }
     if (el.dataset.freset !== undefined) {
       this._filter = { floors: [], area: "", status: "", text: "" };
@@ -1314,6 +1612,9 @@ class ClimateAssistantPanel extends HTMLElement {
     if (ds.act === "save") return this._saveSettings();
     if (ds.act === "cancel" || ds.act === "back") { this._goMain(); return; }
     if (ds.selDev !== undefined) { this._selDev = ds.selDev; return this._renderSettings(); }
+    if (ds.selCover !== undefined) { this._selCover = ds.selCover; return this._renderSettings(); }
+    if (ds.coverToggle !== undefined) { this._toggleCover(ds.coverToggle); return this._renderSettings(); }
+    if (ds.rmCoverContact) { this._toggle(`covers/${ds.rmCoverContact}/contacts`, ds.val); return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }
     if (ds.addDev !== undefined) { if (!d.entities.includes(ds.addDev)) d.entities.push(ds.addDev); return this._renderSettings(); }
     if (ds.tab) { this._tab = ds.tab; return this._renderSettings(); }

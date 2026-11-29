@@ -61,9 +61,24 @@ what that requires:
 The overview shows the average temperature of all devices together with a graph of the last 24 hours. The values are
 recorded by the integration itself every 5 minutes, so no recorder history is needed.
 
+## Shutters
+Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
+- **Shading:** the direction the window faces (0 = north, 90 = east, 180 = south, 270 = west; enter what your phone
+  compass shows, e.g. "225° SW", or pick a compass point), how far the sun may be
+  off to either side, the minimum sun elevation, the shading position and optionally a minimum room temperature. A
+  brightness sensor is optional and shared by all shutters. Shading happens once per day: clouds do not open the shutter again, it opens when the sun has moved on. The sun position comes from the `sun` integration.
+- **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
+
+- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). A sunset position moves a shutter to a given position at sunset (never opening it). Positions use Home Assistant's scale
+  (0 % = closed, 100 % = open); switchable to "percent closed" in the shutter settings. Choose
+  the Workday sensor in the general settings (otherwise Monday to Friday are workdays). If a window is open at closing
+  time (e.g. tilted), the shutter only closes down to its ventilation position and finishes once the window is shut.
+
+Nothing is moved while a window or door of the shutter is open, and moving a shutter by hand pauses the automation.
+
 ## Sensors
 The integration creates a **House temperature** sensor (average of all devices) and one temperature sensor per area
-that contains managed devices (e.g. "Living room temperature"). Use them in automations, dashboards and statistics.
+that contains managed devices (e.g. "Living room temperature") and per floor (e.g. "Ground floor temperature"). Use them in automations, dashboards and statistics.
 
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
