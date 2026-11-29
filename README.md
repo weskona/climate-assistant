@@ -57,6 +57,11 @@ what that requires:
 - **Vacation mode:** every device holds its setback temperature and schedules are paused until it is switched off.
 - **Changes on the thermostat itself** (dial, app) are adopted as the new desired state.
 
+## Modes
+The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
+temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, and **summer mode**
+(below) pauses everything and keeps the thermostats off.
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: heating plans, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous

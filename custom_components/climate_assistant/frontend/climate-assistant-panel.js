@@ -49,7 +49,7 @@ const I18N = {
     planWindows: "Zeitfenster", planTempsHint: "Die Zieltemperatur gilt in den Zeitfenstern, die Absenkung außerhalb. „Fenster offen“ leer = Gerät ausschalten.",
     allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
     filterBtn: "Filter", more: "Mehr",
-    summer: "Sommer", modeLabel: "Modus", modeNormal: "Normalbetrieb", modeVacation: "Urlaubsmodus", modeSummer: "Sommermodus",
+    summer: "Sommer", modeLabel: "Modus", modeWinter: "Wintermodus", modeVacation: "Urlaubsmodus", modeSummer: "Sommermodus",
     summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
     summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
     summerFollows: "Folgt", summerReadOnly: "wird von der Entität gesteuert und lässt sich hier nicht schalten",
@@ -104,7 +104,7 @@ const I18N = {
     planWindows: "Time windows", planTempsHint: "The target applies inside the time windows, the setback outside. Window open empty = switch the device off.",
     allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
     filterBtn: "Filter", more: "More",
-    summer: "Summer", modeLabel: "Mode", modeNormal: "Normal operation", modeVacation: "Vacation mode", modeSummer: "Summer mode",
+    summer: "Summer", modeLabel: "Mode", modeWinter: "Winter mode", modeVacation: "Vacation mode", modeSummer: "Summer mode",
     summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
     summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
     summerFollows: "Follows", summerReadOnly: "is controlled by the entity and cannot be switched here",
@@ -321,10 +321,9 @@ const CSS = `
         .modepill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600;
                     letter-spacing:0; text-transform:none; white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .modepill svg { flex:none; }
-        .modepill .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
-        .modepill.normal { color:var(--green); border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.08); }
+        .modepill.winter { color:#7dd3fc; border-color:rgba(125,211,252,.4); background:rgba(125,211,252,.1); }
         .modepill.summer { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.1); }
-        .modepill.vacation { color:var(--cool); border-color:rgba(56,189,248,.4); background:rgba(56,189,248,.1); }
+        .modepill.vacation { color:#a78bfa; border-color:rgba(167,139,250,.4); background:rgba(167,139,250,.1); }
         header h1 { min-width:0; white-space:nowrap; }
         header h1 span { overflow:hidden; text-overflow:ellipsis; }
         @media (max-width:640px) { .modepill span { display:none; } .modepill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
@@ -386,7 +385,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
-        <span class="modepill normal"></span>
+        <span class="modepill winter"></span>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
         <button class="gear" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10.19 4.72 L10.45 2.22 L13.55 2.22 L13.81 4.72 A7.5 7.5 0 0 1 15.86 5.57 L15.86 5.57 L17.82 3.99 L20.01 6.18 L18.43 8.14 A7.5 7.5 0 0 1 19.28 10.19 L19.28 10.19 L21.78 10.45 L21.78 13.55 L19.28 13.81 A7.5 7.5 0 0 1 18.43 15.86 L18.43 15.86 L20.01 17.82 L17.82 20.01 L15.86 18.43 A7.5 7.5 0 0 1 13.81 19.28 L13.81 19.28 L13.55 21.78 L10.45 21.78 L10.19 19.28 A7.5 7.5 0 0 1 8.14 18.43 L8.14 18.43 L6.18 20.01 L3.99 17.82 L5.57 15.86 A7.5 7.5 0 0 1 4.72 13.81 L4.72 13.81 L2.22 13.55 L2.22 10.45 L4.72 10.19 A7.5 7.5 0 0 1 5.57 8.14 L5.57 8.14 L3.99 6.18 L6.18 3.99 L8.14 5.57 A7.5 7.5 0 0 1 10.19 4.72 Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
       </header>
@@ -426,19 +425,19 @@ class ClimateAssistantPanel extends HTMLElement {
   /** The current operating mode in the header: normal operation, vacation mode or summer mode. */
   _updateMode() {
     const el = this._root.querySelector(".modepill");
-    const kind = this._summer ? "summer" : this._vacation ? "vacation" : "normal";
-    const label = this.t({ summer: "modeSummer", vacation: "modeVacation", normal: "modeNormal" }[kind]);
-    const also = kind === "summer" && this._vacation ? ` + ${this.t("modeVacation")}` : "";
+    // Summer and winter exclude each other; vacation mode can be on top of either.
+    const kind = this._summer ? "summer" : "winter";
+    const label = this.t(kind === "summer" ? "modeSummer" : "modeWinter");
+    const also = this._vacation ? ` + ${this.t("modeVacation")}` : "";
     const source = kind === "summer" && this._summerEntity ? ` · ${this.t("summerFollows")}: ${this._name(this._summerEntity)}` : "";
-    const sig = `${kind}|${also}|${source}|${this._lang}`;
+    const sig = `${kind}|${this._vacation}|${also}|${source}|${this._lang}`;
     if (el.dataset.sig === sig) return;
     el.dataset.sig = sig;
     const icon = {
-      normal: '<i class="dot"></i>',
+      winter: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.6 4.6 12 6.8l2.4-2.2M9.6 19.4 12 17.2l2.4 2.2M4.2 10.4l3.2-.4-.8-3.1M19.8 13.6l-3.2.4.8 3.1M4.2 13.6l3.2.4-.8 3.1M19.8 10.4l-3.2-.4.8-3.1"/></svg>',
       summer: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg>',
-      vacation: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.2"/><path d="M9 7V5.2A1.7 1.7 0 0 1 10.7 3.5h2.6A1.7 1.7 0 0 1 15 5.2V7M3 13h18"/></svg>',
     }[kind];
-    el.className = `modepill ${kind}`;
+    el.className = `modepill ${kind === "summer" ? "summer" : this._vacation ? "vacation" : "winter"}`;
     el.innerHTML = `${icon}<span>${esc(label + also)}</span>`;
     el.title = `${this.t("modeLabel")}: ${label}${also}${source}`;
   }

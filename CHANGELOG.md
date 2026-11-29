@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.12.1] - 2026-11-29
 
 ### Added
-- The current operating mode is always visible in the header bar: **Normal operation** (green), **Vacation mode**
-  (blue, suitcase) or **Summer mode** (yellow, sun; with the vacation mode shown too if both are on). The tooltip names
-  the entity that drives summer mode. On a phone only the icon is shown.
+- The current operating mode is always visible in the header bar: **Winter mode** (normal operation, light blue
+  snowflake), **Summer mode** (yellow, sun). Vacation mode can be on top of either and is then appended
+  ("Winter mode + Vacation mode", violet). The tooltip names the entity that drives summer mode. On a phone only the icon is shown.
 
 ### Changed
 - The yellow banner under the header is gone because the mode is shown in the header now.
