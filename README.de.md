@@ -1,4 +1,4 @@
-# Heat Assistant (Deutsch)
+# Climate Assistant (Deutsch)
 
 Home-Assistant-Integration mit eigenem Seitenleisten-Panel zur zentralen Steuerung von
 Heizkörperthermostaten (TRV), Klimaanlagen und beliebigen `climate`-Entitäten.
@@ -17,19 +17,29 @@ Die Oberfläche folgt der in Home Assistant eingestellten Sprache.
 - **Ventilposition:** je Gerät angezeigt (aus den Attributen des Thermostats oder einem optionalen Sensor)
 - **Protokoll:** alles, was passiert, filterbar nach Gerät, Kategorie und Text
 - Konfiguration direkt im Panel (Zahnrad, nur Administratoren)
-- Dienste `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
+- Dienste `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` für Automationen
 
 ## Protokoll
 - **Panel → Listen-Symbol (oben rechts):** jede Entscheidung mit Zeit, Gerät, Kategorie und Klartext, filterbar nach
   Gerät, Kategorie (Fenster, Ventil, Heizplan, Änderungen, Befehle, System, Fehler) und Freitext.
   Die letzten 300 Einträge bleiben nach einem Neustart erhalten.
 - **Home-Assistant-Log:** alle Einträge auf `info`-Ebene; mehr Details mit `logger:` →
-  `custom_components.heat_assistant: debug`.
-- **Ereignis `heat_assistant_event`** für Automationen und das Logbuch.
+  `custom_components.climate_assistant: debug`.
+- **Ereignis `climate_assistant_event`** für Automationen und das Logbuch.
 
 ## Installation (HACS)
 1. HACS → Benutzerdefinierte Repositories → Repository als *Integration* hinzufügen
-2. „Heat Assistant“ installieren, Home Assistant neu starten
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Heat Assistant**
+2. „Climate Assistant“ installieren, Home Assistant neu starten
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**
 
 Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
+
+## Umstieg von „Heat Assistant“
+Das Projekt wurde umbenannt, der interne Name der Integration ist jetzt `climate_assistant` statt `heat_assistant`.
+Einstellungen, Geräte, Heizpläne und der gespeicherte Zustand werden übernommen, die Integration muss aber neu
+hinzugefügt werden:
+
+1. Neue Version installieren, den alten Ordner `custom_components/heat_assistant` löschen, neu starten.
+2. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**, das vorausgefüllte Formular bestätigen.
+3. Den alten Eintrag „Heat Assistant“ löschen und `heat_assistant.*`-Dienste sowie das Ereignis `heat_assistant_event`
+   in Automationen umbenennen.

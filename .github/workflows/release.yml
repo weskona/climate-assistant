@@ -22,7 +22,7 @@ jobs:
 
       - name: Read version
         id: v
-        run: echo "version=$(jq -r .version custom_components/heat_assistant/manifest.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version custom_components/climate_assistant/manifest.json)" >> "$GITHUB_OUTPUT"
 
       - name: Check whether the tag exists
         id: tag

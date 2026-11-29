@@ -1,9 +1,9 @@
-/* Heat Assistant panel – vanilla web component, no build step. */
+/* Climate Assistant panel – vanilla web component, no build step. */
 
 // English is the default and fallback; German is used when Home Assistant is set to German.
 const I18N = {
   de: {
-    title: "Heat Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
+    title: "Climate Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
     heating: "heizt", cooling: "kühlt", idle: "inaktiv", unavailable: "nicht verfügbar",
@@ -30,7 +30,7 @@ const I18N = {
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
     cat: { window: "Fenster", valve: "Ventil", plan: "Heizplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
-      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      start: "Home Assistant gestartet, prüfe {count} Gerät(e)", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
       config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
       device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
       window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
@@ -44,7 +44,7 @@ const I18N = {
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Heizpläne.",
   },
   en: {
-    title: "Heat Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
+    title: "Climate Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
     heating: "heating", cooling: "cooling", idle: "idle", unavailable: "unavailable",
@@ -77,10 +77,10 @@ const I18N = {
 
 // @font-face rules are ignored inside a shadow root, so they are added once to the page head.
 (function loadFonts() {
-  if (document.getElementById("heat-assistant-fonts")) return;
+  if (document.getElementById("climate-assistant-fonts")) return;
   const url = (f) => new URL(`fonts/${f}`, import.meta.url).href;
   const st = document.createElement("style");
-  st.id = "heat-assistant-fonts";
+  st.id = "climate-assistant-fonts";
   st.textContent = `
     @font-face{font-family:"Outfit";font-style:normal;font-display:swap;font-weight:100 900;
       src:url(${url("outfit-latin-ext-wght-normal.woff2")}) format("woff2");
@@ -206,7 +206,7 @@ const CSS = `
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-class HeatAssistantPanel extends HTMLElement {
+class ClimateAssistantPanel extends HTMLElement {
   constructor() {
     super();
     this._hass = null;
@@ -256,19 +256,19 @@ class HeatAssistantPanel extends HTMLElement {
         this._managed = Object.fromEntries(snap.devices.map((s) => [s.entity_id, s]));
         this._vacation = !!snap.vacation;
         this._render();
-      }, { type: "heat_assistant/subscribe_state" });
+      }, { type: "climate_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
     try {
       this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
         this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
         if (this._view === "log") this._renderLogRows();
-      }, { type: "heat_assistant/subscribe_log" });
+      }, { type: "climate_assistant/subscribe_log" });
     } catch (e) { /* log view stays empty */ }
   }
 
   async _loadConfig() {
     try {
-      this._config = await this._hass.callWS({ type: "heat_assistant/get_config" });
+      this._config = await this._hass.callWS({ type: "climate_assistant/get_config" });
     } catch (e) {
       this._config = { entities: [], profiles: {}, devices: {}, schedules: [] };
     }
@@ -596,7 +596,7 @@ class HeatAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "heat_assistant/set_config", entities: d.entities, profiles: d.profiles,
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles,
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";
@@ -662,13 +662,13 @@ class HeatAssistantPanel extends HTMLElement {
     const card = el.closest(".card");
     const id = card && card.dataset.id;
     if (el.dataset.profile) {
-      this._hass.callService("heat_assistant", "apply_profile", { profile: el.dataset.profile });
+      this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile });
     } else if (el.dataset.vacation !== undefined) {
-      this._hass.callService("heat_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
+      this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
     } else if (el.dataset.allmode) {
-      this._hass.callService("heat_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode });
+      this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode });
     } else if (el.dataset.mode && id) {
-      this._hass.callService("heat_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
+      this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
       const s = this._hass.states[id];
       const m = this._managed[id] || {};
@@ -684,7 +684,7 @@ class HeatAssistantPanel extends HTMLElement {
       card.dataset.pending = v;
       this._debounce[id] = setTimeout(() => {
         delete card.dataset.pending;
-        this._hass.callService("heat_assistant", "set_temperature", { entity_id: id, temperature: v });
+        this._hass.callService("climate_assistant", "set_temperature", { entity_id: id, temperature: v });
       }, 600);
     } else if (el.dataset.more) {
       this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: el.dataset.more } }));
@@ -725,4 +725,4 @@ class HeatAssistantPanel extends HTMLElement {
   }
 }
 
-customElements.define("heat-assistant-panel", HeatAssistantPanel);
+customElements.define("climate-assistant-panel", ClimateAssistantPanel);

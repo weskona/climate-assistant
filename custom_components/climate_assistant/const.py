@@ -1,9 +1,12 @@
-"""Constants for Heat Assistant."""
+"""Constants for Climate Assistant."""
 
 from __future__ import annotations
 
-DOMAIN = "heat_assistant"
-VERSION = "0.4.0"
+DOMAIN = "climate_assistant"
+# Name of the integration before it was renamed; used to import old settings and state
+LEGACY_DOMAIN = "heat_assistant"
+LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
+VERSION = "0.5.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -19,9 +22,9 @@ DEFAULT_PROFILES: dict[str, float] = {
     PROFILE_AWAY: 16.0,
 }
 
-PANEL_URL_PATH = "heat-assistant"
-PANEL_COMPONENT = "heat-assistant-panel"
-PANEL_TITLE = "Heat Assistant"
+PANEL_URL_PATH = "climate-assistant"
+PANEL_COMPONENT = "climate-assistant-panel"
+PANEL_TITLE = "Climate Assistant"
 PANEL_ICON = "mdi:radiator"
 STATIC_URL = f"/{DOMAIN}_static"
 

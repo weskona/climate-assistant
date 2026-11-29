@@ -1,4 +1,4 @@
-# Heat Assistant
+# Climate Assistant
 
 Home Assistant integration with its own sidebar panel for central control of radiator
 thermostats (TRVs), air conditioners and any other `climate` entity.
@@ -17,10 +17,10 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 - **Valve position:** shown per device (from the thermostat's attributes or an optional sensor)
 - **Activity log:** see everything that happens, filterable by device, category and text
 - Configurable directly in the panel (gear icon, administrators only)
-- Services `heat_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations
+- Services `climate_assistant.set_temperature`, `set_hvac_mode`, `apply_profile` for automations
 
 ## How it works
-Heat Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
+Climate Assistant keeps the *desired* temperature and mode of every device and tells the thermostat
 what that requires:
 
 - **Window open:** after the open delay the device is set to the window-open temperature, or switched off
@@ -50,21 +50,21 @@ what that requires:
   ```yaml
   logger:
     logs:
-      custom_components.heat_assistant: debug
+      custom_components.climate_assistant: debug
   ```
-- **Event bus:** each entry is also fired as `heat_assistant_event` (`entity_id`, `kind`, `category`,
+- **Event bus:** each entry is also fired as `climate_assistant_event` (`entity_id`, `kind`, `category`,
   `message`, ...), usable in automations or the logbook.
 
 ## Installation (HACS)
 1. HACS → Custom repositories → add this repository as *Integration*
-2. Install "Heat Assistant" and restart Home Assistant
-3. Settings → Devices & services → Add integration → **Heat Assistant**
+2. Install "Climate Assistant" and restart Home Assistant
+3. Settings → Devices & services → Add integration → **Climate Assistant**
 
-Manual: copy `custom_components/heat_assistant` to `<config>/custom_components/`.
+Manual: copy `custom_components/climate_assistant` to `<config>/custom_components/`.
 
 ## Example
 ```yaml
-action: heat_assistant.apply_profile
+action: climate_assistant.apply_profile
 data:
   profile: away
 ```
@@ -74,5 +74,15 @@ Bump `version` in `manifest.json` and `VERSION` in `const.py`, and add a `## [x.
 section to [CHANGELOG.md](CHANGELOG.md). When the pull request is merged and CI is green,
 a tag `vx.y.z` and a GitHub release (with the changelog section as notes) are created automatically.
 
+## Upgrading from "Heat Assistant"
+The project was renamed and the integration's internal name changed from `heat_assistant` to
+`climate_assistant`. Settings, devices, schedules and the stored state are taken over, but the integration has
+to be added again:
+
+1. Install the new version and remove the old `custom_components/heat_assistant` folder, then restart.
+2. Settings → Devices & services → Add integration → **Climate Assistant** and confirm the pre-filled form.
+3. Delete the old "Heat Assistant" entry and rename `heat_assistant.*` services and the
+   `heat_assistant_event` event in your automations.
+
 ## Credits
-The panel design is inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard). The bundled font [Outfit](https://github.com/Outfitio/Outfit-Fonts) is licensed under the SIL Open Font License 1.1 (see `custom_components/heat_assistant/frontend/fonts/OFL.txt`).
+The panel design is inspired by [glow-dashboard](https://github.com/deepblue120/glow-dashboard). The bundled font [Outfit](https://github.com/Outfitio/Outfit-Fonts) is licensed under the SIL Open Font License 1.1 (see `custom_components/climate_assistant/frontend/fonts/OFL.txt`).

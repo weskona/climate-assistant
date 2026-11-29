@@ -59,6 +59,7 @@ from .const import (
     PLAN_SETBACK,
     PLAN_TARGET,
     PLAN_WINDOW,
+    LEGACY_STORAGE_KEY,
     STORAGE_KEY,
     STORAGE_VERSION,
 )
@@ -73,11 +74,11 @@ _WEEK = 7 * 24 * 60  # minutes
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
 _VALVE_LOG_STEP = 10  # log valve position changes of at least this many percent points
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
-EVENT_NAME = "heat_assistant_event"
+EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -88,6 +89,7 @@ LOG_CATEGORIES = {
 
 _MESSAGES = {
     "start": "Home Assistant started, checking {count} device(s)",
+    "migrated": "Imported state and log from the previous Heat Assistant installation",
     "check": "Startup check: window {window}, paused={paused}",
     "config": "Settings changed, plan state re-applied",
     "device_unavailable": "Device became unavailable",
@@ -112,7 +114,7 @@ _MESSAGES = {
 }
 
 
-class HeatManager:
+class ClimateManager:
     """Owns the desired state of every managed climate entity."""
 
     def __init__(self, hass: HomeAssistant, entry) -> None:
@@ -192,6 +194,10 @@ class HeatManager:
     # --------------------------------------------------------------- lifecycle
     async def async_start(self) -> None:
         stored = await self._store.async_load()
+        migrated = False
+        if stored is None:  # first start after the rename: take over the old state and log
+            stored = await Store(self.hass, STORAGE_VERSION, LEGACY_STORAGE_KEY).async_load()
+            migrated = bool(stored)
         if stored:
             self._data = {
                 "devices": stored.get("devices", {}),
@@ -199,6 +205,8 @@ class HeatManager:
                 "vacation": bool(stored.get("vacation", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
             }
+        if migrated:
+            self._event(None, "migrated")
         self._subscribe()
         self._unsubs.append(
             async_track_time_change(self.hass, self._async_minute, second=0)

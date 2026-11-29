@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Heat Assistant",
+        "title": "Climate Assistant",
         "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
         "data": {
           "entities": "Klimageräte / Thermostate",
@@ -19,7 +19,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Heat Assistant",
+        "title": "Climate Assistant",
         "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
         "data": {
           "entities": "Klimageräte / Thermostate",

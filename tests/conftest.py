@@ -16,7 +16,7 @@ pytest.importorskip("homeassistant")
 _ROOT = Path(__file__).parent.parent / "custom_components"
 for _name, _path in (
     ("custom_components", _ROOT),
-    ("custom_components.heat_assistant", _ROOT / "heat_assistant"),
+    ("custom_components.climate_assistant", _ROOT / "climate_assistant"),
 ):
     _pkg = types.ModuleType(_name)
     _pkg.__path__ = [str(_path)]
@@ -25,8 +25,8 @@ for _name, _path in (
 from homeassistant.core import CoreState, HomeAssistant  # noqa: E402
 from homeassistant.helpers.storage import Store  # noqa: E402
 
-from custom_components.heat_assistant.const import STORAGE_KEY, STORAGE_VERSION  # noqa: E402
-from custom_components.heat_assistant.manager import HeatManager  # noqa: E402
+from custom_components.climate_assistant.const import STORAGE_KEY, STORAGE_VERSION  # noqa: E402
+from custom_components.climate_assistant.manager import ClimateManager  # noqa: E402
 
 TRV = "climate.trv"
 WINDOW = "binary_sensor.window"
@@ -79,7 +79,7 @@ def make_manager(hass):
         entry = SimpleNamespace(
             options={"entities": [TRV], "profiles": {}, "devices": {}, "schedules": [], **(options or {})}
         )
-        manager = HeatManager(hass, entry)
+        manager = ClimateManager(hass, entry)
         if start:
             await manager.async_start()
             await hass.async_block_till_done()

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Heat Assistant",
+        "title": "Climate Assistant",
         "description": "Choose the devices to control and the profile temperatures.",
         "data": {
           "entities": "Climate devices / thermostats",
@@ -19,7 +19,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Heat Assistant",
+        "title": "Climate Assistant",
         "description": "Choose the devices to control and the profile temperatures.",
         "data": {
           "entities": "Climate devices / thermostats",

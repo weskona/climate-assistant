@@ -1,4 +1,4 @@
-"""Heat Assistant: central panel for controlling climate entities."""
+"""Climate Assistant: central panel for controlling climate entities."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from .const import (
     STATIC_URL,
     VERSION,
 )
-from .manager import HeatManager
+from .manager import ClimateManager
 from .websocket_api import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ PROFILE_SCHEMA = vol.Schema(
 VACATION_SCHEMA = vol.Schema({vol.Required(ATTR_ENABLED): cv.boolean})
 
 
-def _targets(manager: HeatManager, call: ServiceCall) -> list[str]:
+def _targets(manager: ClimateManager, call: ServiceCall) -> list[str]:
     """Return requested entities, restricted to the managed ones."""
     managed = manager.entities
     requested = call.data.get(ATTR_ENTITY_ID)
@@ -73,8 +73,8 @@ def _targets(manager: HeatManager, call: ServiceCall) -> list[str]:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Heat Assistant."""
-    manager = HeatManager(hass, entry)
+    """Set up Climate Assistant."""
+    manager = ClimateManager(hass, entry)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = manager
 
     async def _set_temperature(call: ServiceCall) -> None:
@@ -118,7 +118,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload Heat Assistant."""
+    """Unload Climate Assistant."""
     for service in (
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
@@ -129,7 +129,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.components import frontend
 
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
-    manager: HeatManager = hass.data[DOMAIN].pop(entry.entry_id)
+    manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
     await manager.async_stop()
     return True
 
@@ -152,7 +152,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         hass,
         webcomponent_name=PANEL_COMPONENT,
         frontend_url_path=PANEL_URL_PATH,
-        module_url=f"{STATIC_URL}/heat-assistant-panel.js?v={VERSION}",
+        module_url=f"{STATIC_URL}/climate-assistant-panel.js?v={VERSION}",
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
         require_admin=False,
