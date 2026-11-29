@@ -448,3 +448,94 @@ async def test_shading_happens_only_once_per_day(hass, make_manager, cover_calls
     await manager.covers.async_evaluate(next_day)
     await manager.covers.async_evaluate(next_day + timedelta(minutes=6))
     assert len(cover_calls) == 3  # tomorrow it shades again
+
+
+# ---------------------------------------------------------------- sunset
+def sun_state(hass, state, elevation=-5, azimuth=270):
+    hass.states.async_set("sun.sun", state, {"elevation": elevation, "azimuth": azimuth})
+
+
+async def sunset_manager(hass, make_manager, cover=None, **extra):
+    opts = options(cover=cover, **{**DAY_TIMES, "sunset_position": 20, **extra})
+    opts["covers"][COVER].pop("azimuth")
+    opts["workday_entity"] = WORKDAY
+    return await make_manager(opts, start=False)
+
+
+async def test_shutter_moves_to_the_sunset_position(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager)
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    assert cover_calls == []
+    sun_state(hass, "below_horizon")  # 16:00 sunset
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 20})]
+    await manager.covers.async_evaluate(at(MON, 17, 0))
+    assert len(cover_calls) == 1  # once
+    await manager.covers.async_evaluate(at(MON, 21, 0))  # the daily closing follows later
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})
+    assert [e["kind"] for e in manager.log if e["kind"] in ("cover_sunset", "cover_daily_close")] == ["cover_sunset", "cover_daily_close"]
+
+
+async def test_night_before_sunrise_is_not_a_sunset(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "below_horizon")
+    manager = await sunset_manager(hass, make_manager)
+    await manager.covers.async_evaluate(at(MON, 4, 0))
+    await manager.covers.async_evaluate(at(MON, 5, 0))
+    assert cover_calls == []
+
+
+async def test_sunset_never_opens_a_shutter(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager)
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == []
+
+
+async def test_sunset_after_the_closing_time_is_skipped(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, close_workday="15:30")  # closes before sunset
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    await manager.covers.async_evaluate(at(MON, 15, 30))
+    cover_calls.clear()
+    cover_state(hass, 100)
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == []
+
+
+async def test_sunset_with_a_tilted_window_stops_at_the_ventilation_position(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    hass.states.async_set(WINDOW, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"contacts": [WINDOW], "vent_position": 50})
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 50})]
+    hass.states.async_set(WINDOW, "off")
+    await manager.covers.async_contacts_changed()
+    await manager.covers._async_end_vent(COVER)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 20})
+
+
+async def test_shutter_can_have_its_own_sunset_position(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"sunset_position": 60})
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 60})]

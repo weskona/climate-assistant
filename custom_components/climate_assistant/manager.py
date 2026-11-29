@@ -102,7 +102,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -141,6 +141,7 @@ _MESSAGES = {
     "cover_daily_open": "Daily time ({daytype}): shutter opens to {position} %",
     "cover_daily_close": "Daily time ({daytype}): shutter closes to {position} %",
     "cover_daily_vent": "Daily time ({daytype}): window open, shutter closes only to the ventilation position {position} %",
+    "cover_sunset": "Sunset: shutter moves to {position} %",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "error": "Command {service} failed: {error}",

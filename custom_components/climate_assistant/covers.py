@@ -8,6 +8,9 @@ automation for a while. Nothing is moved while a window or door of the shutter i
 Daily times: shutters open and close at default times that differ between workdays (Workday sensor, else Monday to
 Friday) and free days. Closing waits while a window or door of the shutter is open.
 
+Sunset: at sunset a shutter can move to its own position (e.g. a dusk position), unless the daily closing time has
+passed already.
+
 Ventilation: if a shutter is lower than its ventilation position and its window is opened, it goes to the ventilation
 position and returns to where it was once the window is closed again.
 """
@@ -30,6 +33,7 @@ from .const import (
     COVER_CLOSE_POSITION,
     COVER_DAILY,
     COVER_OPEN_POSITION,
+    COVER_SUNSET_POSITION,
     CONF_COVERS,
     COVER_AZIMUTH,
     COVER_CONTACTS,
@@ -111,13 +115,15 @@ class CoverController:
         opening, closing = self.times(entity_id, workday)
         events = [(m, kind) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None]
         st = self._st(entity_id)
-        past = [e for e in events if e[0] <= local.hour * 60 + local.minute]
+        minute_now = local.hour * 60 + local.minute
+        past = [e for e in events if e[0] <= minute_now]
         if past:
             _, kind = max(past)
             key = f"{local.date().isoformat()}:{kind}"
         else:
             kind, key = None, "init"
-        if "daily" not in st:
+        first_run = "daily" not in st
+        if first_run:
             st["daily"] = key  # first run: just note where we are, do not move anything
             self.m._save()
         elif st["daily"] != key and kind is not None:
@@ -128,17 +134,46 @@ class CoverController:
                 st.pop("pending", None)
                 return await self._async_daily_move(entity_id, "open", position, workday)
             st["pending"] = "close"
-        if st.get("pending") == "close":
+        # sunset: once per day, only while the closing time has not passed
+        if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
+            today = local.date().isoformat()
+            if st.get("sunset") != today:
+                st["sunset"] = today
+                self.m._save()
+                closing_minute = _minutes(closing)
+                if not first_run and (closing_minute is None or minute_now < closing_minute) and st.get("pending") != "close":
+                    st["pending"] = "sunset"
+        pending = st.get("pending")
+        if pending in ("close", "sunset"):
             if self.contacts_open(entity_id) is True or st.get("mode") == "vent":
-                return await self._async_close_with_open_window(entity_id, position, workday)
+                return await self._async_close_with_open_window(entity_id, position, workday, pending)
             st.pop("pending", None)
             st.pop("postponed", None)
-            return await self._async_daily_move(entity_id, "close", position, workday)
+            return await self._async_daily_move(entity_id, pending, position, workday)
         return False
 
-    async def _async_close_with_open_window(self, entity_id: str, position: float, workday: bool) -> bool:
-        """Daily closing while the window is open (e.g. tilted): only down to the ventilation position, the rest follows
-        once the window is closed. Without a ventilation position the closing just waits."""
+    def sunset_position(self, entity_id: str) -> float | None:
+        """Position at sunset: the shutter's own, else the default; None = no sunset action."""
+        for source in (self.m.options.get(CONF_COVERS, {}).get(entity_id, {}), self.settings()):
+            value = source.get(COVER_SUNSET_POSITION)
+            if value not in (None, ""):
+                return float(value)
+        return None
+
+    def _sunset_passed(self, local) -> bool:
+        """The sun is below the horizon in the afternoon or evening (not before sunrise)."""
+        state = self.hass.states.get("sun.sun")
+        return state is not None and state.state == "below_horizon" and local.hour >= 12
+
+    def _daily_target(self, kind: str) -> float:
+        settings = self.settings()
+        if kind == "open":
+            return float(settings[COVER_OPEN_POSITION])
+        return float(settings[COVER_CLOSE_POSITION])
+
+    async def _async_close_with_open_window(self, entity_id: str, position: float, workday: bool, kind: str = "close") -> bool:
+        """Closing (daily time or sunset) while the window is open (e.g. tilted): only down to the ventilation position,
+        the rest follows once the window is closed. Without a ventilation position the closing just waits."""
         st = self._st(entity_id)
         vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
         if vent in (None, ""):
@@ -147,24 +182,31 @@ class CoverController:
                 self.m._event(entity_id, "cover_postponed")
             return False
         if st.get("mode") != "vent":
-            if position <= float(vent) + 1:
+            lowest = max(float(vent), self._target_of(entity_id, kind))  # never lower than wanted, never lower than the vent position
+            if position <= lowest + 1:
                 return False  # already as low as the ventilation position allows
             st["vent_prev"], st["vent_from"], st["mode"] = position, None, "vent"  # the end of the ventilation finishes the closing
-            await self._move(entity_id, float(vent), "cover_daily_vent", daytype="workday" if workday else "free")
+            await self._move(entity_id, lowest, "cover_daily_vent", daytype="workday" if workday else "free")
             return True
         return False
 
+    def _target_of(self, entity_id: str, kind: str) -> float:
+        if kind == "sunset":
+            return self.sunset_position(entity_id) or 0.0
+        return self._daily_target(kind)
+
     async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool) -> bool:
-        target = float(self.settings()[COVER_OPEN_POSITION if kind == "open" else COVER_CLOSE_POSITION])
+        target = self._target_of(entity_id, kind)
         st = self._st(entity_id)
         for key in ("mode", "shade_prev", "vent_prev", "vent_from", "manual_until"):
             st.pop(key, None)  # the daily time wins over shading and a manual pause
         self._cancel(entity_id)
         self._want.pop(entity_id, None)
-        if (kind == "open" and position >= target - 1) or (kind == "close" and position <= target + 1):
+        if (kind == "open" and position >= target - 1) or (kind != "open" and position <= target + 1):
             self.m._save()
-            return False
-        await self._move(entity_id, target, f"cover_daily_{kind}", daytype="workday" if workday else "free")
+            return False  # already there (a sunset never opens a shutter)
+        event = "cover_sunset" if kind == "sunset" else f"cover_daily_{kind}"
+        await self._move(entity_id, target, event, daytype="workday" if workday else "free")
         return True
 
     # ------------------------------------------------------------- settings
@@ -322,12 +364,13 @@ class CoverController:
         st = self._st(entity_id)
         if st.get("mode") != "vent":
             return
-        if st.get("pending") == "close":  # the daily closing was waiting for this window: finish it now
+        if st.get("pending") in ("close", "sunset"):  # the closing was waiting for this window: finish it now
+            kind = st["pending"]
             for key in ("mode", "vent_prev", "vent_from", "pending", "postponed"):
                 st.pop(key, None)
             position = self.position(entity_id)
             if position is not None:
-                await self._async_daily_move(entity_id, "close", position, self.is_workday(dt_util.now()))
+                await self._async_daily_move(entity_id, kind, position, self.is_workday(dt_util.now()))
             return
         previous = st.pop("vent_prev", None)
         st["mode"] = st.pop("vent_from", None)
@@ -413,6 +456,7 @@ class CoverController:
             out.append(
                 {
                     "entity_id": entity_id,
+                    "sunset_position": self.sunset_position(entity_id) if daily else None,
                     "open_at": opening if daily else None,
                     "close_at": closing if daily else None,
                     "position": self.position(entity_id),

@@ -63,6 +63,8 @@ COVER_OPEN_FREE = "open_free"
 COVER_CLOSE_FREE = "close_free"
 COVER_OPEN_POSITION = "open_position"  # position the daily opening moves to (default 100)
 COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (default 0)
+COVER_SUNSET_POSITION = "sunset_position"  # position (HA scale) at sunset, global default and per shutter override
+COVER_POSITION_SCALE = "position_scale"  # display only: "closed" = percent closed (default), "open" = percent open
 COVER_TIME_KEYS = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE)
 DEFAULT_COVER = {
     COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30, COVER_SHADE_TEMP: 24,

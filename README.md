@@ -69,7 +69,8 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
   brightness sensor is optional and shared by all shutters. Shading happens once per day: clouds do not open the shutter again, it opens when the sun has moved on. The sun position comes from the `sun` integration.
 - **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
 
-- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). Choose
+- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). A sunset position moves a shutter to a given position at sunset (never opening it). Positions are entered as
+  percent closed by default (switchable to Home Assistant's percent open). Choose
   the Workday sensor in the general settings (otherwise Monday to Friday are workdays). If a window is open at closing
   time (e.g. tilted), the shutter only closes down to its ventilation position and finishes once the window is shut.
 

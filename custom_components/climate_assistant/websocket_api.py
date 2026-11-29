@@ -22,9 +22,11 @@ from .const import (
     COVER_MIN_ELEVATION,
     COVER_OPEN_DELAY,
     COVER_RANGE,
+    COVER_POSITION_SCALE,
     COVER_SHADE_DELAY,
     COVER_SHADE_POSITION,
     COVER_SHADE_TEMP,
+    COVER_SUNSET_POSITION,
     COVER_VENT_POSITION,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -189,6 +191,7 @@ _COVER = vol.Schema(
         vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
         vol.Optional(COVER_CONTACTS, default=list): [_domain_id("binary_sensor")],
         vol.Optional(COVER_DAILY): cv.boolean,
+        vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_OPEN_WORKDAY): _OPT_TIME,
         vol.Optional(COVER_CLOSE_WORKDAY): _OPT_TIME,
         vol.Optional(COVER_OPEN_FREE): _OPT_TIME,
@@ -209,6 +212,8 @@ _COVER_SETTINGS = vol.Schema(
         vol.Optional(COVER_CLOSE_FREE): _OPT_TIME,
         vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_CLOSE_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_POSITION_SCALE): vol.Any(None, "", vol.In(["open", "closed"])),
     }
 )
 
