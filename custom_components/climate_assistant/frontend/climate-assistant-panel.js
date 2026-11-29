@@ -38,6 +38,7 @@ const I18N = {
     coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den allgemeinen Einstellungen (Rollläden). Ende vor Start = über Mitternacht.",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
+    saved: "Gespeichert",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
@@ -145,6 +146,7 @@ const I18N = {
     coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the general settings (shutters). An end before the start continues past midnight.",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
+    saved: "Saved",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
@@ -286,7 +288,11 @@ const CSS = `
                 border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
         select { margin-top:10px; width:100%; }
         .card select { margin-top:8px; padding:5px 10px; font-size:13px; border-radius:10px; }
-        select option { background:#14171e; }
+        /* the drop-down list of every select follows the dark design (it was light with white group headings) */
+        select { color-scheme:dark; }
+        select option, select optgroup { background:#161920; color:var(--text); }
+        select optgroup { color:var(--dim); font-style:normal; font-weight:600; }
+        select option:checked { background:#2a2f3a; color:var(--text); }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
         @media (max-width:700px) { main { padding:12px; } .grid { grid-template-columns:1fr; } }
 
@@ -410,14 +416,25 @@ const CSS = `
         @media (max-width:640px) { .modepill span { display:none; } .modepill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
-        .bar.summerdim [data-bulk] { opacity:.4; pointer-events:none; }
+        .bar.summerdim .bulkwrap { opacity:.4; pointer-events:none; }
+        .bulkwrap { position:relative; display:inline-block; }
+        .bulkbtn { display:inline-flex; align-items:center; justify-content:space-between; gap:12px; min-width:150px; padding:6px 10px; font-size:13px; border-radius:11px; }
+        .bulkbtn svg { flex:none; opacity:.7; transition:transform .15s; }
+        .bulkbtn.on svg { transform:rotate(180deg); }
+        .bulkmenu { position:absolute; top:calc(100% + 6px); left:0; z-index:30; min-width:230px; padding:6px; background:#161920; border:1px solid var(--tileb);
+          border-radius:14px; box-shadow:0 20px 44px -14px rgba(0,0,0,.8); }
+        .bulkhd { padding:9px 10px 4px; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+        .bulkhd:first-child { padding-top:5px; }
+        .bi { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:8px 10px; border:0; border-radius:9px; background:none;
+          color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+        .bi:hover, .bi:focus-visible { background:var(--tile); outline:none; }
+        .bi b { font-weight:500; color:var(--muted); }
         button.chip.summer.on { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.45); }
         .lowbat { color:var(--red); font-weight:600; }
         .exp { background:none; border:0; color:var(--muted); cursor:pointer; font-size:13px; line-height:1; padding:2px 0 2px 2px; }
         .exp:hover, .exp.on { color:var(--text); }
         .more { margin-top:8px; border-top:1px solid var(--line); padding-top:2px; }
         .bar { margin-bottom:10px; }
-        .bar select.bulk { width:auto; min-width:150px; margin:0; padding:6px 10px; font-size:13px; border-radius:11px; }
         .contact svg { vertical-align:-2px; margin-right:4px; }
         .dd { margin-top:6px; }
         .ddtitle { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:2px; }
@@ -450,6 +467,7 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
+        .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
         .wrow.ign { opacity:.55; }
@@ -508,7 +526,11 @@ class ClimateAssistantPanel extends HTMLElement {
       else this._openLog();
     });
     this._root.querySelector("h1").addEventListener("click", () => { if (this._view !== "main") this._goMain(); });
-    this._onKey = (e) => { if (e.key === "Escape" && this._view !== "main") this._goMain(); };
+    this._onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (this._bulkOpen) { this._bulkOpen = false; this._render(); return; }
+      if (this._view !== "main") this._goMain();
+    };
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -693,12 +715,18 @@ class ClimateAssistantPanel extends HTMLElement {
     const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
     R.querySelector(".bar").classList.toggle("summerdim", !!this._summer);
     R.querySelector(".bar").innerHTML = list.length ? `
-      <select class="bulk" data-bulk title="${this.t("bulkAll")}">
-        <option value="">${active ? `${this.t("bulkFiltered")} (${list.length})…` : this.t("bulkAll")}</option>
-        <optgroup label="${this.t("bulkProfiles")}">${["comfort", "eco", "away"].map((p) =>
-          `<option value="profile:${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</option>`).join("")}</optgroup>
-        <optgroup label="${this.t("bulkModes")}"><option value="mode:off">${this.t("off")}</option><option value="mode:heat">${this.t("heat")}</option></optgroup>
-      </select>
+      <div class="bulkwrap">
+        <button class="chip bulkbtn ${this._bulkOpen ? "on" : ""}" data-bulk-toggle="1" aria-haspopup="menu" aria-expanded="${this._bulkOpen ? "true" : "false"}" title="${this.t("bulkAll")}">
+          <span>${active ? `${this.t("bulkFiltered")} (${list.length})…` : this.t("bulkAll")}</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        ${this._bulkOpen ? `<div class="bulkmenu" role="menu">
+          <div class="bulkhd">${this.t("bulkProfiles")}</div>
+          ${["comfort", "eco", "away"].map((p) => `<button class="bi" role="menuitem" data-bulk-pick="profile:${p}"><span>${this.t(p)}</span><b>${profiles[p] ?? "?"}${unit}</b></button>`).join("")}
+          <div class="bulkhd">${this.t("bulkModes")}</div>
+          <button class="bi" role="menuitem" data-bulk-pick="mode:off"><span>${this.t("off")}</span></button>
+          <button class="bi" role="menuitem" data-bulk-pick="mode:heat"><span>${this.t("heat")}</span></button>
+        </div>` : ""}
+      </div>
       <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}" ${this._vacationControllable === false ? "disabled" : ""}
         title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
@@ -1036,14 +1064,14 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   // ---------------------------------------------------------------- settings
-  _openSettings() {
-    this._view = "settings";
+  /** The editable copy of the saved configuration (also used again after saving, so ids and defaults are in sync). */
+  _buildDraft() {
     this._draft = clone(this._config);
     this._draft.devices = this._draft.devices || {};
     this._draft.plan = { target: 21, setback: 17, ...(this._draft.plan || {}) };
     // entries from the older slot-based format (single "time") become time windows
     this._draft.schedules = (this._draft.schedules || []).map((sc) => ({
-      ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
+      ...sc, entries: (sc.entries || []).map((e) => ({ days: e.days || [], ...(e.daytype ? { daytype: e.daytype } : {}), start: e.start ?? e.time ?? "06:00", end: e.end ?? "22:00" })),
     }));
     // temperatures belong to the heating plan now: plans without them take over the former global values
     const gp = this._draft.plan;
@@ -1054,13 +1082,20 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     this._draft.ignored_contacts = this._draft.ignored_contacts || [];
     this._windowFilter = "";
+    this._bulkOpen = false;
     this._draft.covers = this._draft.covers || {};
     this._draft.cover_settings = this._draft.cover_settings || {};
+    this._orig = JSON.stringify(this._draft);
+  }
+
+  _openSettings() {
+    this._view = "settings";
+    this._buildDraft();
     this._selCover = null;
     if (!["general", "devices", "windows", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
-    this._orig = JSON.stringify(this._draft);
+    this._savedNote = false;
     this._error = "";
     this._renderSettings();
   }
@@ -1070,6 +1105,8 @@ class ClimateAssistantPanel extends HTMLElement {
   _updateDirty() {
     const el = this._root.querySelector(".dirty");
     if (el) el.hidden = !this._isDirty();
+    const note = this._root.querySelector(".saved");
+    if (note && this._isDirty()) note.hidden = true;
   }
 
   _climateIds() {
@@ -1095,6 +1132,7 @@ class ClimateAssistantPanel extends HTMLElement {
       </div>
       <div class="sbar">
         <span class="dirty" ${this._isDirty() ? "" : "hidden"}>● ${this.t("unsaved")}</span>
+        <span class="saved" ${this._savedNote && !this._isDirty() ? "" : "hidden"}>✓ ${this.t("saved")}</span>
         <span class="err" ${this._error ? "" : "hidden"}>${esc(this._error)}</span>
         <button class="chip" data-act="cancel">${this.t("cancel")}</button>
         <button class="chip save" data-act="save">${this.t("save")}</button>
@@ -1609,8 +1647,13 @@ class ClimateAssistantPanel extends HTMLElement {
           open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
           sunset_position: (d.cover_settings || {}).sunset_position ?? "", position_scale: (d.cover_settings || {}).position_scale === "closed" ? "closed" : "" },
       });
-      this._view = "main";
-      this._render();
+      // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
+      this._buildDraft();
+      this._error = "";
+      this._savedNote = true;
+      clearTimeout(this._savedTimer);
+      this._savedTimer = setTimeout(() => { this._savedNote = false; const note = this._root.querySelector(".saved"); if (note) note.hidden = true; }, 2500);
+      this._renderSettings();
     } catch (e) {
       this._error = `${this.t("saveError")}: ${e.message || ""}`;
       this._renderSettings();
@@ -1702,13 +1745,6 @@ class ClimateAssistantPanel extends HTMLElement {
       }
       return;
     }
-    if (el.dataset.bulk !== undefined) {
-      const [kind, value] = el.value.split(":");
-      if (kind === "profile") this._hass.callService("climate_assistant", "apply_profile", { profile: value, ...this._targetIds() });
-      else if (kind === "mode") this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: value, ...this._targetIds() });
-      el.value = ""; el.blur();
-      return;
-    }
     if (el.dataset.fsel) {
       this._filter[el.dataset.fsel] = el.value;
       this._saveFilter(); this._filterSig = "";
@@ -1729,11 +1765,21 @@ class ClimateAssistantPanel extends HTMLElement {
     return this._visibleIds && this._visibleIds.length ? { entity_id: this._visibleIds } : {};
   }
 
+  /** Bulk menu: apply a profile or a mode to all (or all filtered) devices. */
+  _bulkPick(value) {
+    const [kind, v] = value.split(":");
+    if (kind === "profile") this._hass.callService("climate_assistant", "apply_profile", { profile: v, ...this._targetIds() });
+    else if (kind === "mode") this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: v, ...this._targetIds() });
+  }
+
   _onClick(e) {
+    if (this._bulkOpen && !e.target.closest(".bulkwrap")) { this._bulkOpen = false; this._render(); } // click outside closes the menu
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
+    if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
+    if (el.dataset.bulkPick !== undefined) { this._bulkPick(el.dataset.bulkPick); this._bulkOpen = false; this._render(); return; }
     if (el.dataset.ffloor !== undefined) {
       const key = el.dataset.ffloor;
       const fl = this._filter.floors;

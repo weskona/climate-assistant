@@ -73,6 +73,8 @@ Rollläden auf ihre Lüftungsposition.
 Die Integration legt einen Sensor **Haustemperatur** (Durchschnitt aller Geräte) und je einen Temperatursensor pro
 Bereich mit verwalteten Geräten an (z. B. „Temperatur Wohnzimmer“) und je Etage (z. B. „Temperatur Erdgeschoss“). Nutze sie in Automationen, Dashboards und Statistiken.
 
+Zwei Sensoren zählen die **geöffneten** und **geschlossenen Rollläden** (die in den Rollladen-Einstellungen gewählten;
+teilweise offen zählt als geöffnet).
 Zwei weitere Sensoren zählen die **geöffneten** und die **gekippten Fenster** (jedes Fenstergerät einmal; die Attribute
 listen die Geräte auf). Türen werden nicht gezählt.
 

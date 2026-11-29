@@ -119,6 +119,12 @@
       },
       "tilted_windows": {
         "name": "Gekippte Fenster"
+      },
+      "open_covers": {
+        "name": "Geöffnete Rollläden"
+      },
+      "closed_covers": {
+        "name": "Geschlossene Rollläden"
       }
     }
   }
