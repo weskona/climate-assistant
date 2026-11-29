@@ -798,3 +798,55 @@ async def test_history_is_only_sampled_every_five_minutes(hass, make_manager):
     with patch("custom_components.climate_assistant.manager.dt_util.utcnow", return_value=dt_util.utcnow().replace(minute=10)):
         manager._sample_history()
     assert len(manager._data["history"]) == 1
+
+
+# ------------------------------------------------------ vacation mode entity
+VACATION = "input_boolean.urlaub"
+
+
+async def test_vacation_mode_follows_the_configured_entity(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(VACATION, "off")
+    options = {**_plan(), "vacation_entity": VACATION}
+    manager = await make_manager(options)
+    assert manager.vacation is False
+    hass.states.async_set(VACATION, "on")
+    await hass.async_block_till_done()
+    assert manager.vacation is True and hass.states.get(TRV).attributes["temperature"] == 17.0
+    hass.states.async_set(VACATION, "unavailable")  # unknown: keep the last mode
+    await hass.async_block_till_done()
+    assert manager.vacation is True
+    hass.states.async_set(VACATION, "off")
+    await hass.async_block_till_done()
+    assert manager.vacation is False and hass.states.get(TRV).attributes["temperature"] == 21.0
+
+
+async def test_vacation_entity_on_at_startup_starts_vacation_mode(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(VACATION, "on")
+    manager = await make_manager({**_plan(), "vacation_entity": VACATION})
+    assert manager.vacation is True and hass.states.get(TRV).attributes["temperature"] == 17.0
+
+
+async def test_switching_vacation_mode_switches_the_configured_entity(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    _register_switchable(hass, VACATION)
+    hass.states.async_set(VACATION, "off")
+    manager = await make_manager({**_plan(), "vacation_entity": VACATION})
+    await manager.async_set_vacation(True)
+    await hass.async_block_till_done()
+    assert hass.states.get(VACATION).state == "on" and manager.vacation is True
+    await manager.async_set_vacation(False)
+    await hass.async_block_till_done()
+    assert hass.states.get(VACATION).state == "off" and manager.vacation is False
+
+
+async def test_read_only_vacation_entity_cannot_be_switched_from_here(hass, make_manager):
+    from homeassistant.exceptions import ServiceValidationError
+
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("binary_sensor.urlaub", "off")
+    manager = await make_manager({**_plan(), "vacation_entity": "binary_sensor.urlaub"})
+    assert manager.snapshot()["vacation_controllable"] is False
+    with pytest.raises(ServiceValidationError):
+        await manager.async_set_vacation(True)

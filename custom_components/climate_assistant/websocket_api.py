@@ -18,6 +18,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_VACATION_ENTITY,
     DEFAULT_PLAN,
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
@@ -70,6 +71,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
+        "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
     }
@@ -187,6 +189,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
+        vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("devices"): {_climate_id: _DEVICE},
         vol.Optional("schedules"): [_SCHEDULE],
     }
@@ -208,6 +211,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_SUMMER_ENTITY] = msg["summer_entity"]
         else:
             options.pop(CONF_SUMMER_ENTITY, None)
+    if "vacation_entity" in msg:
+        if msg["vacation_entity"]:
+            options[CONF_VACATION_ENTITY] = msg["vacation_entity"]
+        else:
+            options.pop(CONF_VACATION_ENTITY, None)
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "plan" in msg:

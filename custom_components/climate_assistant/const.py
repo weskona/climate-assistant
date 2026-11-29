@@ -39,6 +39,7 @@ ATTR_PROFILE = "profile"
 
 CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
+CONF_VACATION_ENTITY = "vacation_entity"  # existing on/off entity that switches vacation mode on and off
 CONF_SUMMER_ENTITY = "summer_entity"  # existing on/off entity that switches summer mode on and off
 # entities that can serve as the summer mode switch (state "on" = summer); only the first two can be switched from here
 SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")

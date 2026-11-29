@@ -53,6 +53,7 @@ const I18N = {
     summer: "Sommer", modeLabel: "Modus", modeWinter: "Wintermodus", modeVacation: "Urlaubsmodus", modeSummer: "Sommermodus",
     summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
     summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
+    vacationEntity: "Urlaubsmodus", vacationHint: "Optional: eine vorhandene Entität (an = Urlaubsmodus, aus = normaler Betrieb). Ohne Auswahl schaltest du den Urlaubsmodus mit dem Knopf im Panel.",
     summerFollows: "Folgt", summerReadOnly: "wird von der Entität gesteuert und lässt sich hier nicht schalten",
     deviceData: "Gerätedaten", battery: "Batterie", batteryLow: "Batterie schwach", detected: "Erkannt", stateOn: "an", stateOff: "aus", ok: "OK",
     devicePlan: "Heizplan", noPlan: "Kein Heizplan zugewiesen – das Gerät wird nicht automatisch umgeschaltet.",
@@ -109,6 +110,7 @@ const I18N = {
     summer: "Summer", modeLabel: "Mode", modeWinter: "Winter mode", modeVacation: "Vacation mode", modeSummer: "Summer mode",
     summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
     summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
+    vacationEntity: "Vacation mode", vacationHint: "Optional: an existing entity (on = vacation mode, off = normal operation). Without one you switch vacation mode with the button in the panel.",
     summerFollows: "Follows", summerReadOnly: "is controlled by the entity and cannot be switched here",
     deviceData: "Device data", battery: "Battery", batteryLow: "Battery low", detected: "Detected", stateOn: "on", stateOff: "off", ok: "OK",
     devicePlan: "Heating plan", noPlan: "No heating plan assigned – the device is not switched automatically.",
@@ -521,6 +523,8 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summer = !!snap.summer;
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
+        this._vacationEntity = snap.vacation_entity || "";
+        this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
     } catch (e) { /* panel still works from plain states */ }
@@ -594,7 +598,8 @@ class ClimateAssistantPanel extends HTMLElement {
           `<option value="profile:${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</option>`).join("")}</optgroup>
         <optgroup label="${this.t("bulkModes")}"><option value="mode:off">${this.t("off")}</option><option value="mode:heat">${this.t("heat")}</option></optgroup>
       </select>
-      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
+      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}" ${this._vacationControllable === false ? "disabled" : ""}
+        title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
       <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
@@ -979,16 +984,20 @@ class ClimateAssistantPanel extends HTMLElement {
     const p = d.profiles || {};
     const plan = d.plan || {};
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
-    const summer = ["input_boolean", "switch", "binary_sensor", "schedule"].map((dom) => {
+    const modeOptions = (current) => ["input_boolean", "switch", "binary_sensor", "schedule"].map((dom) => {
       const opts = Object.keys(this._hass.states).filter((id) => id.startsWith(dom + ".")).sort(sortName);
-      return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${d.summer_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
+      return opts.length ? `<optgroup label="${dom}">${opts.map((id) => `<option value="${esc(id)}" ${current === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("")}</optgroup>` : "";
     }).join("");
+    const summer = modeOptions(d.summer_entity), vacation = modeOptions(d.vacation_entity);
     return `<div class="cards2">
       <div class="scard"><h3>${this.t("quickProfiles")}</h3>
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div></div>
+      <div class="scard"><h3>${this.t("vacationEntity")}</h3>
+        <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
+        <div class="sub">${this.t("vacationHint")}</div></div>
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
         <div class="sub">${this.t("areaHint")}</div></div>
@@ -1151,7 +1160,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "",
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "",
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
       });
       this._view = "main";

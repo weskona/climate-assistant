@@ -63,7 +63,7 @@ recorded by the integration itself every 5 minutes, so no recorder history is ne
 
 ## Modes
 The header always shows the current mode: **winter mode** is the normal operation (heating plans, window handling and
-temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, and **summer mode**
+temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, optionally driven by an existing entity (settings), and **summer mode**
 (below) pauses everything and keeps the thermostats off.
 
 ## Summer mode

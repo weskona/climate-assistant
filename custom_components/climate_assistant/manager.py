@@ -46,6 +46,7 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    CONF_VACATION_ENTITY,
     CONTACT_CLASSES,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
@@ -201,7 +202,41 @@ class ClimateManager:
     def vacation(self) -> bool:
         return bool(self._data.get("vacation"))
 
+    def vacation_entity(self) -> str | None:
+        return self.options.get(CONF_VACATION_ENTITY) or None
+
+    def vacation_controllable(self) -> bool:
+        entity = self.vacation_entity()
+        return entity is None or entity.split(".")[0] in SUMMER_CONTROLLABLE
+
+    def _vacation_from_entity(self) -> bool | None:
+        """State of the configured switch entity: True/False, None if none configured or unknown."""
+        entity = self.vacation_entity()
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state not in ("on", "off"):
+            return None
+        return state.state == "on"
+
     async def async_set_vacation(self, enabled: bool) -> None:
+        """Switch vacation mode. With a configured entity that entity is the source of truth and gets switched."""
+        entity = self.vacation_entity()
+        if not entity:
+            await self._async_apply_vacation(enabled)
+            return
+        domain = entity.split(".")[0]
+        if domain not in SUMMER_CONTROLLABLE:
+            raise ServiceValidationError(f"Vacation mode follows {entity}, which cannot be switched from here")
+        await self.hass.services.async_call(
+            domain, "turn_on" if enabled else "turn_off", {ATTR_ENTITY_ID: entity}, blocking=True
+        )  # its state change switches the mode
+
+    async def _async_sync_vacation(self) -> None:
+        """Follow the configured entity (unknown/unavailable keeps the last known mode)."""
+        value = self._vacation_from_entity()
+        if value is not None:
+            await self._async_apply_vacation(value)
+
+    async def _async_apply_vacation(self, enabled: bool) -> None:
         """Vacation mode: every device holds its setback temperature, schedules are paused."""
         if enabled == self.vacation:
             return
@@ -348,6 +383,7 @@ class ClimateManager:
             await self._async_reconcile(entity_id, immediate=True)
             self._log_valve(entity_id)
             self._log_battery(entity_id)
+        await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
         await self._async_run_schedules()
         self._sample_history(force=True)
         self._notify()
@@ -377,7 +413,7 @@ class ClimateManager:
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
-        watched: list[str] = [e for e in (self.summer_entity(),) if e]
+        watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -857,6 +893,9 @@ class ClimateManager:
         if changed == self.summer_entity():
             await self._async_sync_summer()
             self._notify()
+        if changed == self.vacation_entity():
+            await self._async_sync_vacation()
+            self._notify()
         for entity_id in self.entities:
             cfg = self.device_cfg(entity_id)
             if changed in self.window_sensors(entity_id):
@@ -1104,4 +1143,6 @@ class ClimateManager:
             "summer": self.summer,
             "summer_entity": self.summer_entity(),
             "summer_controllable": self.summer_controllable(),
+            "vacation_entity": self.vacation_entity(),
+            "vacation_controllable": self.vacation_controllable(),
         }

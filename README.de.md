@@ -38,7 +38,7 @@ die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht ben�
 
 ## Modi
 Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der normale Betrieb (Heizpl채ne, Fensterlogik und
-Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) h채lt alle Ger채te auf der Absenktemperatur, und der
+Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) h채lt alle Ger채te auf der Absenktemperatur, optional 체ber eine vorhandene Entit채t gesteuert (Einstellungen), und der
 **Sommermodus** (siehe unten) pausiert alles und h채lt die Thermostate aus.
 
 ## Sommermodus
