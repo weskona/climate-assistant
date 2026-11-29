@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-29
+
+### Changed
+- Much calmer overview page:
+  - The bulk actions moved into one "All devices…" menu (profiles, off, heat; it acts on the filtered devices while a
+    filter is active) next to the Vacation and Summer buttons, with just one line of average temperature and heating count.
+  - The filter bar is a single row (floor chips, search, a Filter button); area and status only appear behind the
+    Filter button, and a reset button shows up while a filter is active.
+  - Floor headers show just the name and the number of devices; each room shows one window chip ("1 open" /
+    "closed") instead of one chip per contact, with the individual contacts in its tooltip.
+  - Device cards show only what you need every day: temperature, target control, mode, status, valve and battery.
+    Preset, sensor/plan line and the device data list appear when you expand a card with the small arrow; the
+    expanded cards are remembered in the browser.
 ## [0.9.0] - 2026-11-29
 
 ### Added
@@ -207,7 +220,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebSocket command `heat_assistant/get_config` for the panel.
 - English and German translations.
 
-[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/weskona/climate-assistant/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/weskona/climate-assistant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/weskona/climate-assistant/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/weskona/climate-assistant/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/weskona/climate-assistant/compare/v0.7.0...v0.8.0

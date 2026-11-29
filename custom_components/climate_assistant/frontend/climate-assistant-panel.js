@@ -42,6 +42,8 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
+    filterBtn: "Filter", more: "Mehr",
     summer: "Sommer", summerBanner: "Sommermodus aktiv – die Steuerung ist pausiert, alle Thermostate sind aus.",
     summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
     summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
@@ -90,6 +92,8 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
+    filterBtn: "Filter", more: "More",
     summer: "Summer", summerBanner: "Summer mode is on – control is paused and all thermostats are off.",
     summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
     summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
@@ -253,13 +257,17 @@ const CSS = `
         .banner[hidden] { display:none; }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
-        .bar.summerdim [data-profile], .bar.summerdim [data-allmode] { opacity:.4; pointer-events:none; }
+        .bar.summerdim [data-bulk] { opacity:.4; pointer-events:none; }
         button.chip.summer.on { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.45); }
         .lowbat { color:var(--red); font-weight:600; }
-        details.dd { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
-        details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
-        details.dd summary::-webkit-details-marker { display:none; }
-        details.dd summary::before { content:"▸ "; } details.dd[open] summary::before { content:"▾ "; }
+        .exp { background:none; border:0; color:var(--muted); cursor:pointer; font-size:13px; line-height:1; padding:2px 0 2px 2px; }
+        .exp:hover, .exp.on { color:var(--text); }
+        .more { margin-top:8px; border-top:1px solid var(--line); padding-top:2px; }
+        .bar { margin-bottom:10px; }
+        .bar select.bulk { width:auto; min-width:150px; margin:0; padding:6px 10px; font-size:13px; border-radius:11px; }
+        .contact svg { vertical-align:-2px; margin-right:4px; }
+        .dd { margin-top:6px; }
+        .ddtitle { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:2px; }
         .ddrows { margin-top:6px; max-height:260px; overflow:auto; }
         .ddrow { display:flex; justify-content:space-between; gap:12px; width:100%; background:none; border:0; border-top:1px solid var(--line);
                  padding:6px 0; color:inherit; font:inherit; font-size:13px; text-align:left; cursor:pointer; }
@@ -313,13 +321,6 @@ class ClimateAssistantPanel extends HTMLElement {
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
     this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
-    this._root.addEventListener("toggle", (e) => {
-      const d = e.target;
-      if (d && d.dataset && d.dataset.det) {
-        this._openDetails = this._openDetails || new Set();
-        if (d.open) this._openDetails.add(d.dataset.det); else this._openDetails.delete(d.dataset.det);
-      }
-    }, true);
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -418,15 +419,16 @@ class ClimateAssistantPanel extends HTMLElement {
     const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
     R.querySelector(".bar").classList.toggle("summerdim", !!this._summer);
     R.querySelector(".bar").innerHTML = list.length ? `
-      <span class="label">${active ? `${this.t("filtered")} (${list.length})` : this.t("all")}:</span>
-      ${["comfort", "eco", "away"].map((p) =>
-        `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
-      <button class="chip" data-allmode="off">${this.t("off")}</button>
-      <button class="chip" data-allmode="heat">${this.t("heat")}</button>
+      <select class="bulk" data-bulk title="${this.t("bulkAll")}">
+        <option value="">${active ? `${this.t("bulkFiltered")} (${list.length})…` : this.t("bulkAll")}</option>
+        <optgroup label="${this.t("bulkProfiles")}">${["comfort", "eco", "away"].map((p) =>
+          `<option value="profile:${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</option>`).join("")}</optgroup>
+        <optgroup label="${this.t("bulkModes")}"><option value="mode:off">${this.t("off")}</option><option value="mode:heat">${this.t("heat")}</option></optgroup>
+      </select>
       <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
-      <span class="summary">${this.t("avgNote")}: ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
+      <span class="summary">Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
       grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
@@ -436,12 +438,11 @@ class ClimateAssistantPanel extends HTMLElement {
     const showHd = groups.some((g) => g.key !== "__none");
     grid.innerHTML = `<div class="floorwrap">${groups.map((g) => {
       const items = g.ids.map((id) => this._hass.states[id]);
-      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span>
-        <small>${items.length} ${this.t(items.length === 1 ? "deviceOne" : "deviceMany")} · Ø ${avgOf(items)}${unit}${heatingOf(items) ? ` · ${heatingOf(items)} ${this.t("active")}` : ""}</small></h3>` : ""}
+      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span><small>${items.length}</small></h3>` : ""}
         ${(() => {
           const areaGroups = this._areaGroups(g.ids);
           const showAreas = areaGroups.some((x) => x.id !== "__none");
-          return areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._contactChips(x.ids)}</h4>` : ""}
+          return areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
             <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("");
         })()}</section>`;
     }).join("")}</div>`;
@@ -492,16 +493,15 @@ class ClimateAssistantPanel extends HTMLElement {
     return [...groups.values()].sort((a, b) => ((a.id === "__none") - (b.id === "__none")) || a.name.localeCompare(b.name));
   }
 
-  /** Window/door contacts that apply to the devices of an area, with their current state. */
-  _contactChips(ids) {
+  /** One chip per room: window icon plus "n open" or "closed"; the tooltip lists every contact. */
+  _windowChip(ids) {
     const sensors = [...new Set(ids.flatMap((id) => (this._managed[id] || {}).window_sensors || []))];
     if (!sensors.length) return "";
-    return sensors.map((sid) => {
-      const st = (this._hass.states[sid] || {}).state;
-      const cls = st === "on" ? "open" : st === "off" ? "closed" : "";
-      const label = st === "on" ? this.t("contactOpen") : st === "off" ? this.t("contactClosed") : this.t("unavailable");
-      return `<span class="contact ${cls}" title="${esc(sid)}">${esc(this._name(sid))} · ${label}</span>`;
-    }).join("");
+    const states = sensors.map((sid) => (this._hass.states[sid] || {}).state);
+    const open = states.filter((st) => st === "on").length;
+    const title = sensors.map((sid, i) => `${this._name(sid)}: ${states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
+    const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>`;
+    return `<span class="contact ${open ? "open" : "closed"}" title="${esc(title)}">${icon}${open ? `${open} ${this.t("contactOpen")}` : this.t("contactClosed")}</span>`;
   }
 
   _loadFilter() {
@@ -551,23 +551,27 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (f.area && !areaMap.has(f.area)) f.area = "";
     const areas = [...areaMap].sort((a, b) => a[1].localeCompare(b[1]));
-    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang]);
+    const extra = !!(this._filterOpen || f.area || f.status);
+    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang, extra]);
     if (sig === this._filterSig) return;
     if (box.contains(R.activeElement)) return; // keep focus while typing
     this._filterSig = sig;
     const statuses = [["heating", "stHeating"], ["window", "stWindow"], ["paused", "stPaused"], ["plan_active", "stPlanActive"],
       ["plan_inactive", "stPlanInactive"], ["unavailable", "stUnavailable"]];
     box.innerHTML = `
-      ${hasFloors ? `<div class="frow"><button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allFloors")}</button>
-        ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)} <small>${g.ids.length}</small></button>`).join("")}</div>` : ""}
       <div class="frow">
+        ${hasFloors ? `<button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allShort")}</button>
+          ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)}</button>`).join("")}` : ""}
+        <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
+        <button class="chip ${extra ? "on" : ""}" data-ftoggle>⚙ ${this.t("filterBtn")}</button>
+        <button class="chip" data-freset title="${this.t("resetFilter")}" ${this._filterActive() ? "" : "hidden"}>↺</button>
+      </div>
+      ${extra ? `<div class="frow">
         ${areas.length ? `<select data-fsel="area"><option value="">${this.t("allAreas")}</option>
           ${areas.map(([id, name]) => `<option value="${esc(id)}" ${f.area === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>` : ""}
         <select data-fsel="status"><option value="">${this.t("statusAll")}</option>
           ${statuses.map(([k, l]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
-        <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
-        <button class="chip" data-freset ${this._filterActive() ? "" : "hidden"}>↺ ${this.t("resetFilter")}</button>
-      </div>`;
+      </div>` : ""}`;
   }
 
   _card(s, unit, showArea = true) {
@@ -592,6 +596,8 @@ class ClimateAssistantPanel extends HTMLElement {
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
         : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
     ].join("");
+    this._expanded = this._expanded || this._loadExpanded();
+    const expanded = this._expanded.has(id);
     const cardCls = (this._summer ? "summer " : "") + (unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "");
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
       : this._summer ? `<span class="badge summer">☀ ${this.t("summerBadge")}</span>`
@@ -600,7 +606,7 @@ class ClimateAssistantPanel extends HTMLElement {
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
         <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
-          ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
+          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
@@ -618,18 +624,20 @@ class ClimateAssistantPanel extends HTMLElement {
           </div>
           ${badge}
         </div>
-        ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
-          ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
-        </select>` : ""}
-        ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
-          ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
-          ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
+        ${expanded ? `<div class="more">
+          ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
+            ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
+          </select>` : ""}
+          ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
+            ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
+            ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
+          </div>` : ""}
+          ${this._deviceDetails(id, m)}
         </div>` : ""}
-        ${this._deviceDetails(id, m)}
       </div>`;
   }
 
-  /** Collapsible list of the other entities of the thermostat's device (battery, valve, signal, settings...). */
+  /** List of the other entities of the thermostat's device (battery, valve, signal, settings...). */
   _deviceDetails(id, m) {
     const states = (m.device_entities || []).map((e) => this._hass.states[e]).filter(Boolean);
     if (!states.length) return "";
@@ -651,10 +659,9 @@ class ClimateAssistantPanel extends HTMLElement {
     };
     states.sort((a, b) => rank(a) - rank(b) || (order[a.entity_id.split(".")[0]] || 9) - (order[b.entity_id.split(".")[0]] || 9)
       || label(a).localeCompare(label(b)));
-    const open = this._openDetails && this._openDetails.has(id);
-    return `<details class="dd" data-det="${esc(id)}" ${open ? "open" : ""}><summary>${this.t("deviceData")} · ${states.length}</summary>
+    return `<div class="dd"><div class="ddtitle">${this.t("deviceData")} · ${states.length}</div>
       <div class="ddrows">${states.map((st) => `<button class="ddrow ${st.attributes.device_class === "battery" && m.battery_low ? "low" : ""}" data-more="${esc(st.entity_id)}" title="${esc(st.entity_id)}">
-        <span class="k">${esc(label(st))}</span><span class="v">${esc(value(st))}</span></button>`).join("")}</div></details>`;
+        <span class="k">${esc(label(st))}</span><span class="v">${esc(value(st))}</span></button>`).join("")}</div></div>`;
   }
 
   // --------------------------------------------------------------------- log
@@ -985,6 +992,13 @@ class ClimateAssistantPanel extends HTMLElement {
       }
       return;
     }
+    if (el.dataset.bulk !== undefined) {
+      const [kind, value] = el.value.split(":");
+      if (kind === "profile") this._hass.callService("climate_assistant", "apply_profile", { profile: value, ...this._targetIds() });
+      else if (kind === "mode") this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: value, ...this._targetIds() });
+      el.value = ""; el.blur();
+      return;
+    }
     if (el.dataset.fsel) {
       this._filter[el.dataset.fsel] = el.value;
       this._saveFilter(); this._filterSig = "";
@@ -994,6 +1008,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const sel = el.closest("select[data-preset]");
     if (!sel) return;
     this._hass.callService("climate", "set_preset_mode", { entity_id: sel.closest(".card").dataset.id, preset_mode: sel.value });
+  }
+
+  _loadExpanded() {
+    try { return new Set(JSON.parse(localStorage.getItem("climate_assistant_expanded") || "[]")); } catch (e) { return new Set(); }
   }
 
   /** Bulk actions only touch the filtered devices; without a filter they apply to all managed ones. */
@@ -1012,20 +1030,24 @@ class ClimateAssistantPanel extends HTMLElement {
       this._filter.floors = key === "" ? [] : fl.includes(key) ? fl.filter((k) => k !== key) : [...fl, key];
       this._saveFilter(); this._filterSig = ""; this._render(); return;
     }
+    if (el.dataset.expand !== undefined) {
+      this._expanded = this._expanded || this._loadExpanded();
+      const key = el.dataset.expand;
+      if (this._expanded.has(key)) this._expanded.delete(key); else this._expanded.add(key);
+      try { localStorage.setItem("climate_assistant_expanded", JSON.stringify([...this._expanded])); } catch (e) { /* ignore */ }
+      this._render(); return;
+    }
+    if (el.dataset.ftoggle !== undefined) { this._filterOpen = !this._filterOpen; this._filterSig = ""; this._render(); return; }
     if (el.dataset.freset !== undefined) {
       this._filter = { floors: [], area: "", status: "", text: "" };
       this._saveFilter(); this._filterSig = ""; this._render(); return;
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
-    if (el.dataset.profile) {
-      this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile, ...this._targetIds() });
-    } else if (el.dataset.summer !== undefined) {
+    if (el.dataset.summer !== undefined) {
       this._hass.callService("climate_assistant", "set_summer_mode", { enabled: el.dataset.summer === "1" });
     } else if (el.dataset.vacation !== undefined) {
       this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
-    } else if (el.dataset.allmode) {
-      this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode, ...this._targetIds() });
     } else if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
