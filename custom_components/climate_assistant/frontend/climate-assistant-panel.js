@@ -42,6 +42,8 @@ const I18N = {
       valve: "Ventilposition {value} %",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
     },
+    allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
+    filterBtn: "Filter", more: "Mehr",
     summer: "Sommer", summerBanner: "Sommermodus aktiv – die Steuerung ist pausiert, alle Thermostate sind aus.",
     summerEntity: "Sommermodus", summerNone: "Keine (im Panel schalten)", manual: "manuell", summerBadge: "Sommermodus",
     summerHint: "Optional: eine vorhandene Entität (an = Sommermodus, aus = Steuerung läuft wieder). Ohne Auswahl schaltest du den Sommermodus mit dem Knopf im Panel.",
@@ -90,6 +92,8 @@ const I18N = {
     searchLog: "Search…", noEntries: "No entries.", entriesCount: "entries",
     cat: { window: "Window", valve: "Valve", plan: "Plan", user: "Changes", command: "Commands", system: "System", error: "Errors" },
     logt: {},
+    allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
+    filterBtn: "Filter", more: "More",
     summer: "Summer", summerBanner: "Summer mode is on – control is paused and all thermostats are off.",
     summerEntity: "Summer mode", summerNone: "None (switch in the panel)", manual: "manual", summerBadge: "Summer mode",
     summerHint: "Optional: an existing entity (on = summer mode, off = control resumes). Without one you switch summer mode with the button in the panel.",
@@ -149,34 +153,34 @@ const CSS = `
         .summary { margin-left:auto; color:var(--muted); font-size:14px; }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
-                border-radius:22px; padding:14px 16px; position:relative; overflow:hidden; }
+                border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
         .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
         .card.cooling { border-color:rgba(56,189,248,.35); box-shadow:0 0 40px -20px var(--cool) inset; }
         .card.unavailable { opacity:.45; }
         .card h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
                    color:var(--muted); margin:0 0 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
-        .cur { font-size:38px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+        .cur { font-size:42px; font-weight:600; line-height:1; letter-spacing:-.02em; }
         .currow { display:flex; align-items:stretch; gap:6px; }
         .side { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:3px 0 2px; }
         .curl { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); line-height:1; }
         .unit { font-size:15px; font-weight:400; line-height:1; color:var(--muted); }
-        .badge { padding:3px 9px; border-radius:10px; font-size:12px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
+        .badge { padding:2px 8px; border-radius:9px; font-size:11.5px; white-space:nowrap; font-weight:600; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); }
         .badge.heating { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
         .badge.cooling { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .setpoint { display:flex; align-items:center; gap:6px; margin:0; padding:5px 6px; border-radius:14px; flex:none;
                     background:var(--tile); border:1px solid var(--tileb); }
-        .setpoint .mid { min-width:62px; text-align:center; }
+        .setpoint .mid { min-width:66px; text-align:center; }
         .setpoint .lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-        .setpoint .val { font-size:19px; font-weight:600; line-height:1.15; }
-        .round { width:32px; height:32px; border-radius:10px; border:1px solid var(--tileb); background:var(--tile);
+        .setpoint .val { font-size:21px; font-weight:600; line-height:1.15; }
+        .round { width:34px; height:34px; border-radius:11px; border:1px solid var(--tileb); background:var(--tile);
                  color:var(--text); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:border-color .2s; }
         .round:hover:not(:disabled) { border-color:var(--heat); }
         .modes { display:flex; flex-wrap:wrap; gap:5px; }
-        .main { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 10px; }
+        .main { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
         .row3 { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 8px; }
-        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:13px; font-weight:600;
-                padding:5px 11px; border-radius:11px; background:var(--tile); border:1px solid var(--tileb);
+        button.chip { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; font-weight:600;
+                padding:4px 10px; border-radius:10px; background:var(--tile); border:1px solid var(--tileb);
                 color:inherit; cursor:pointer; white-space:nowrap; transition:border-color .2s; }
         button.chip:hover:not(:disabled) { border-color:rgba(255,255,255,.2); }
         button.chip.on { color:var(--heat); background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.45); }
@@ -200,7 +204,7 @@ const CSS = `
         .settings .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
         .settings .err { color:var(--red); margin-top:10px; }
         .empty { text-align:center; color:var(--muted); margin-top:48px; grid-column:1/-1; }
-        @media (max-width:600px) { main { padding:12px; } .cards, .grid { grid-template-columns:1fr; } }
+        @media (max-width:700px) { main { padding:12px; } .grid { grid-template-columns:1fr; } }
 
         .tabs { display:flex; gap:6px; margin-bottom:16px; }
         .settings .sub { color:var(--muted); font-size:13px; margin:-4px 0 10px; }
@@ -231,7 +235,10 @@ const CSS = `
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
                    text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
         .floorhd small { font-size:13px; letter-spacing:0; text-transform:none; color:var(--dim); font-weight:400; }
-        .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
+        .areas { display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px 34px; }
+        .cards { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+        .card { width:316px; max-width:100%; }
+        @media (max-width:700px) { .areas { display:block; } .card { width:100%; } }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
@@ -240,7 +247,7 @@ const CSS = `
         .chip small { opacity:.65; margin-left:2px; }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .listhd { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:12px 0 2px; }
-        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+        .chead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:4px; }
         .chead h2 { margin:0; min-width:0; flex:1 1 auto; }
         .badges { display:flex; align-items:center; gap:10px; flex:none; margin-top:-2px; }
         .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -253,13 +260,17 @@ const CSS = `
         .banner[hidden] { display:none; }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
-        .bar.summerdim [data-profile], .bar.summerdim [data-allmode] { opacity:.4; pointer-events:none; }
+        .bar.summerdim [data-bulk] { opacity:.4; pointer-events:none; }
         button.chip.summer.on { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.45); }
         .lowbat { color:var(--red); font-weight:600; }
-        details.dd { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
-        details.dd summary { cursor:pointer; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); list-style:none; }
-        details.dd summary::-webkit-details-marker { display:none; }
-        details.dd summary::before { content:"▸ "; } details.dd[open] summary::before { content:"▾ "; }
+        .exp { background:none; border:0; color:var(--muted); cursor:pointer; font-size:13px; line-height:1; padding:2px 0 2px 2px; }
+        .exp:hover, .exp.on { color:var(--text); }
+        .more { margin-top:8px; border-top:1px solid var(--line); padding-top:2px; }
+        .bar { margin-bottom:10px; }
+        .bar select.bulk { width:auto; min-width:150px; margin:0; padding:6px 10px; font-size:13px; border-radius:11px; }
+        .contact svg { vertical-align:-2px; margin-right:4px; }
+        .dd { margin-top:6px; }
+        .ddtitle { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:2px; }
         .ddrows { margin-top:6px; max-height:260px; overflow:auto; }
         .ddrow { display:flex; justify-content:space-between; gap:12px; width:100%; background:none; border:0; border-top:1px solid var(--line);
                  padding:6px 0; color:inherit; font:inherit; font-size:13px; text-align:left; cursor:pointer; }
@@ -267,7 +278,7 @@ const CSS = `
         .ddrow .k { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .ddrow.low .v { color:var(--red); font-weight:600; }
-        .area-block { margin-bottom:16px; }
+        .area-block { margin-bottom:14px; max-width:100%; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
@@ -313,13 +324,6 @@ class ClimateAssistantPanel extends HTMLElement {
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._root.querySelector(".gear").addEventListener("click", () => this._openSettings());
     this._root.querySelector(".logbtn").addEventListener("click", () => this._openLog());
-    this._root.addEventListener("toggle", (e) => {
-      const d = e.target;
-      if (d && d.dataset && d.dataset.det) {
-        this._openDetails = this._openDetails || new Set();
-        if (d.open) this._openDetails.add(d.dataset.det); else this._openDetails.delete(d.dataset.det);
-      }
-    }, true);
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
@@ -418,15 +422,16 @@ class ClimateAssistantPanel extends HTMLElement {
     const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
     R.querySelector(".bar").classList.toggle("summerdim", !!this._summer);
     R.querySelector(".bar").innerHTML = list.length ? `
-      <span class="label">${active ? `${this.t("filtered")} (${list.length})` : this.t("all")}:</span>
-      ${["comfort", "eco", "away"].map((p) =>
-        `<button class="chip" data-profile="${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</button>`).join("")}
-      <button class="chip" data-allmode="off">${this.t("off")}</button>
-      <button class="chip" data-allmode="heat">${this.t("heat")}</button>
+      <select class="bulk" data-bulk title="${this.t("bulkAll")}">
+        <option value="">${active ? `${this.t("bulkFiltered")} (${list.length})…` : this.t("bulkAll")}</option>
+        <optgroup label="${this.t("bulkProfiles")}">${["comfort", "eco", "away"].map((p) =>
+          `<option value="profile:${p}">${this.t(p)} · ${profiles[p] ?? "?"}${unit}</option>`).join("")}</optgroup>
+        <optgroup label="${this.t("bulkModes")}"><option value="mode:off">${this.t("off")}</option><option value="mode:heat">${this.t("heat")}</option></optgroup>
+      </select>
       <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
-      <span class="summary">${this.t("avgNote")}: ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
+      <span class="summary">Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
       grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`;
@@ -436,13 +441,12 @@ class ClimateAssistantPanel extends HTMLElement {
     const showHd = groups.some((g) => g.key !== "__none");
     grid.innerHTML = `<div class="floorwrap">${groups.map((g) => {
       const items = g.ids.map((id) => this._hass.states[id]);
-      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span>
-        <small>${items.length} ${this.t(items.length === 1 ? "deviceOne" : "deviceMany")} · Ø ${avgOf(items)}${unit}${heatingOf(items) ? ` · ${heatingOf(items)} ${this.t("active")}` : ""}</small></h3>` : ""}
+      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span><small>${items.length}</small></h3>` : ""}
         ${(() => {
           const areaGroups = this._areaGroups(g.ids);
           const showAreas = areaGroups.some((x) => x.id !== "__none");
-          return areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._contactChips(x.ids)}</h4>` : ""}
-            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("");
+          return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
+            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
     }).join("")}</div>`;
   }
@@ -492,16 +496,15 @@ class ClimateAssistantPanel extends HTMLElement {
     return [...groups.values()].sort((a, b) => ((a.id === "__none") - (b.id === "__none")) || a.name.localeCompare(b.name));
   }
 
-  /** Window/door contacts that apply to the devices of an area, with their current state. */
-  _contactChips(ids) {
+  /** One chip per room: window icon plus "n open" or "closed"; the tooltip lists every contact. */
+  _windowChip(ids) {
     const sensors = [...new Set(ids.flatMap((id) => (this._managed[id] || {}).window_sensors || []))];
     if (!sensors.length) return "";
-    return sensors.map((sid) => {
-      const st = (this._hass.states[sid] || {}).state;
-      const cls = st === "on" ? "open" : st === "off" ? "closed" : "";
-      const label = st === "on" ? this.t("contactOpen") : st === "off" ? this.t("contactClosed") : this.t("unavailable");
-      return `<span class="contact ${cls}" title="${esc(sid)}">${esc(this._name(sid))} · ${label}</span>`;
-    }).join("");
+    const states = sensors.map((sid) => (this._hass.states[sid] || {}).state);
+    const open = states.filter((st) => st === "on").length;
+    const title = sensors.map((sid, i) => `${this._name(sid)}: ${states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
+    const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>`;
+    return `<span class="contact ${open ? "open" : "closed"}" title="${esc(title)}">${icon}${open ? `${open} ${this.t("contactOpen")}` : this.t("contactClosed")}</span>`;
   }
 
   _loadFilter() {
@@ -551,23 +554,27 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (f.area && !areaMap.has(f.area)) f.area = "";
     const areas = [...areaMap].sort((a, b) => a[1].localeCompare(b[1]));
-    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang]);
+    const extra = !!(this._filterOpen || f.area || f.status);
+    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang, extra]);
     if (sig === this._filterSig) return;
     if (box.contains(R.activeElement)) return; // keep focus while typing
     this._filterSig = sig;
     const statuses = [["heating", "stHeating"], ["window", "stWindow"], ["paused", "stPaused"], ["plan_active", "stPlanActive"],
       ["plan_inactive", "stPlanInactive"], ["unavailable", "stUnavailable"]];
     box.innerHTML = `
-      ${hasFloors ? `<div class="frow"><button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allFloors")}</button>
-        ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)} <small>${g.ids.length}</small></button>`).join("")}</div>` : ""}
       <div class="frow">
+        ${hasFloors ? `<button class="chip ${f.floors.length ? "" : "on"}" data-ffloor="">${this.t("allShort")}</button>
+          ${groups.map((g) => `<button class="chip ${f.floors.includes(g.key) ? "on" : ""}" data-ffloor="${esc(g.key)}">${esc(g.name)}</button>`).join("")}` : ""}
+        <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
+        <button class="chip ${extra ? "on" : ""}" data-ftoggle>⚙ ${this.t("filterBtn")}</button>
+        <button class="chip" data-freset title="${this.t("resetFilter")}" ${this._filterActive() ? "" : "hidden"}>↺</button>
+      </div>
+      ${extra ? `<div class="frow">
         ${areas.length ? `<select data-fsel="area"><option value="">${this.t("allAreas")}</option>
           ${areas.map(([id, name]) => `<option value="${esc(id)}" ${f.area === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>` : ""}
         <select data-fsel="status"><option value="">${this.t("statusAll")}</option>
           ${statuses.map(([k, l]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
-        <input type="text" data-ftext placeholder="${this.t("searchDevices")}" value="${esc(f.text)}">
-        <button class="chip" data-freset ${this._filterActive() ? "" : "hidden"}>↺ ${this.t("resetFilter")}</button>
-      </div>`;
+      </div>` : ""}`;
   }
 
   _card(s, unit, showArea = true) {
@@ -592,6 +599,8 @@ class ClimateAssistantPanel extends HTMLElement {
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
         : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
     ].join("");
+    this._expanded = this._expanded || this._loadExpanded();
+    const expanded = this._expanded.has(id);
     const cardCls = (this._summer ? "summer " : "") + (unavailable ? "unavailable" : m.paused ? "" : action === "heating" ? "heating" : action === "cooling" ? "cooling" : "");
     const badge = unavailable ? `<span class="badge">${this.t("unavailable")}</span>`
       : this._summer ? `<span class="badge summer">☀ ${this.t("summerBadge")}</span>`
@@ -600,7 +609,7 @@ class ClimateAssistantPanel extends HTMLElement {
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
         <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
-          ${badges ? `<div class="badges">${badges}</div>` : ""}</div>
+          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
@@ -618,18 +627,20 @@ class ClimateAssistantPanel extends HTMLElement {
           </div>
           ${badge}
         </div>
-        ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
-          ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
-        </select>` : ""}
-        ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
-          ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
-          ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
+        ${expanded ? `<div class="more">
+          ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
+            ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
+          </select>` : ""}
+          ${(m.ext_temp != null || m.plan_active != null || this._vacation) ? `<div class="info">
+            ${m.ext_temp != null ? `<span>${this.t("extSensor")}: ${fmt(m.ext_temp)}</span>` : ""}
+            ${this._vacation ? `<span>${this.t("vacationOn")}</span>` : m.plan_active != null ? `<span>${this.t(m.plan_active ? "planActive" : "planInactive")}${(m.schedules || []).length ? " · " + esc(m.schedules.join(", ")) : ""}</span>` : ""}
+          </div>` : ""}
+          ${this._deviceDetails(id, m)}
         </div>` : ""}
-        ${this._deviceDetails(id, m)}
       </div>`;
   }
 
-  /** Collapsible list of the other entities of the thermostat's device (battery, valve, signal, settings...). */
+  /** List of the other entities of the thermostat's device (battery, valve, signal, settings...). */
   _deviceDetails(id, m) {
     const states = (m.device_entities || []).map((e) => this._hass.states[e]).filter(Boolean);
     if (!states.length) return "";
@@ -651,10 +662,9 @@ class ClimateAssistantPanel extends HTMLElement {
     };
     states.sort((a, b) => rank(a) - rank(b) || (order[a.entity_id.split(".")[0]] || 9) - (order[b.entity_id.split(".")[0]] || 9)
       || label(a).localeCompare(label(b)));
-    const open = this._openDetails && this._openDetails.has(id);
-    return `<details class="dd" data-det="${esc(id)}" ${open ? "open" : ""}><summary>${this.t("deviceData")} · ${states.length}</summary>
+    return `<div class="dd"><div class="ddtitle">${this.t("deviceData")} · ${states.length}</div>
       <div class="ddrows">${states.map((st) => `<button class="ddrow ${st.attributes.device_class === "battery" && m.battery_low ? "low" : ""}" data-more="${esc(st.entity_id)}" title="${esc(st.entity_id)}">
-        <span class="k">${esc(label(st))}</span><span class="v">${esc(value(st))}</span></button>`).join("")}</div></details>`;
+        <span class="k">${esc(label(st))}</span><span class="v">${esc(value(st))}</span></button>`).join("")}</div></div>`;
   }
 
   // --------------------------------------------------------------------- log
@@ -985,6 +995,13 @@ class ClimateAssistantPanel extends HTMLElement {
       }
       return;
     }
+    if (el.dataset.bulk !== undefined) {
+      const [kind, value] = el.value.split(":");
+      if (kind === "profile") this._hass.callService("climate_assistant", "apply_profile", { profile: value, ...this._targetIds() });
+      else if (kind === "mode") this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: value, ...this._targetIds() });
+      el.value = ""; el.blur();
+      return;
+    }
     if (el.dataset.fsel) {
       this._filter[el.dataset.fsel] = el.value;
       this._saveFilter(); this._filterSig = "";
@@ -994,6 +1011,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const sel = el.closest("select[data-preset]");
     if (!sel) return;
     this._hass.callService("climate", "set_preset_mode", { entity_id: sel.closest(".card").dataset.id, preset_mode: sel.value });
+  }
+
+  _loadExpanded() {
+    try { return new Set(JSON.parse(localStorage.getItem("climate_assistant_expanded") || "[]")); } catch (e) { return new Set(); }
   }
 
   /** Bulk actions only touch the filtered devices; without a filter they apply to all managed ones. */
@@ -1012,20 +1033,24 @@ class ClimateAssistantPanel extends HTMLElement {
       this._filter.floors = key === "" ? [] : fl.includes(key) ? fl.filter((k) => k !== key) : [...fl, key];
       this._saveFilter(); this._filterSig = ""; this._render(); return;
     }
+    if (el.dataset.expand !== undefined) {
+      this._expanded = this._expanded || this._loadExpanded();
+      const key = el.dataset.expand;
+      if (this._expanded.has(key)) this._expanded.delete(key); else this._expanded.add(key);
+      try { localStorage.setItem("climate_assistant_expanded", JSON.stringify([...this._expanded])); } catch (e) { /* ignore */ }
+      this._render(); return;
+    }
+    if (el.dataset.ftoggle !== undefined) { this._filterOpen = !this._filterOpen; this._filterSig = ""; this._render(); return; }
     if (el.dataset.freset !== undefined) {
       this._filter = { floors: [], area: "", status: "", text: "" };
       this._saveFilter(); this._filterSig = ""; this._render(); return;
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
-    if (el.dataset.profile) {
-      this._hass.callService("climate_assistant", "apply_profile", { profile: el.dataset.profile, ...this._targetIds() });
-    } else if (el.dataset.summer !== undefined) {
+    if (el.dataset.summer !== undefined) {
       this._hass.callService("climate_assistant", "set_summer_mode", { enabled: el.dataset.summer === "1" });
     } else if (el.dataset.vacation !== undefined) {
       this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
-    } else if (el.dataset.allmode) {
-      this._hass.callService("climate_assistant", "set_hvac_mode", { hvac_mode: el.dataset.allmode, ...this._targetIds() });
     } else if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {

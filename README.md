@@ -6,7 +6,7 @@ The UI follows your Home Assistant language (English and German). [Deutsche Anle
 
 ## Features
 - Panel with all devices at a glance: target temperature via +/-, HVAC mode, presets
-- Bulk actions: **Comfort / Eco / Away** profiles, all off, all heat
+- Bulk actions in the "All devices…" menu: **Comfort / Eco / Away** profiles, all off, all heat (for the filtered devices if a filter is active)
 - **Heating schedules:** weekly time windows; target temperature inside, setback temperature outside,
   optional preheating
   (assign plans in the plan editor or per device; several plans can apply to one device)
