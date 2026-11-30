@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-11-30
+
 ### Changed
 
 - With an external temperature sensor the log now shows the wish next to the shifted setpoint, e.g. "Sent set_temperature 18 (wish 22, shifted by the external sensor)", so the value sent to the thermostat is no longer mistaken for the target.
