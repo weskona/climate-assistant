@@ -1063,10 +1063,33 @@ async def test_a_failed_command_is_retried_until_the_device_takes_it(hass, make_
     assert scheduled == [] and TRV not in manager._retry_timers and TRV not in manager._retry_count
 
 
-async def test_retries_stop_after_a_few_attempts(hass, make_manager):
+async def test_retries_go_on_every_15_minutes_and_write_little_to_the_log(hass, make_manager):
     trv_state(hass, "heat", target=16.5)
     manager = await make_manager(_plan(), start=False)
-    _failing_set_temperature(hass, failures=99)
+    _failing_set_temperature(hass, failures=999)
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append((delay, action))
+        return lambda: None
+
+    delays = []
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        await manager.async_set_target(TRV, 21.0)
+        for _ in range(20):  # five hours of a thermostat that does not answer
+            delay, retry = scheduled.pop()
+            delays.append(delay)
+            await retry(None)
+    assert delays[:5] == [30, 120, 300, 900, 900] and set(delays[3:]) == {900}  # never gives up
+    kinds = [e["kind"] for e in manager.log]
+    assert kinds.count("retry") == 4 and 1 <= kinds.count("retry_slow") <= 6  # about once an hour
+    assert len(manager.log) < 40  # 20 attempts must not fill the log
+
+
+async def test_the_retries_end_when_the_device_answers_again(hass, make_manager):
+    trv_state(hass, "heat", target=16.5)
+    manager = await make_manager(_plan(), start=False)
+    _failing_set_temperature(hass, failures=7)  # fails through the fast retries and a few slow ones
     scheduled = []
 
     def fake_call_later(_hass, delay, action):
@@ -1078,8 +1101,8 @@ async def test_retries_stop_after_a_few_attempts(hass, make_manager):
         while scheduled:
             _, retry = scheduled.pop()
             await retry(None)
-    kinds = [e["kind"] for e in manager.log]
-    assert kinds.count("retry") == 4 and kinds.count("retry_gave_up") == 1  # 30 s, 2 min, 5 min, 15 min, then it says so once
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+    assert TRV not in manager._retry_timers and TRV not in manager._retry_count
 
 
 async def test_a_retry_does_not_resend_what_the_device_has_already(hass, make_manager):
@@ -1159,3 +1182,22 @@ async def test_the_temperature_reading_still_updates_the_offset_of_an_external_s
     await hass.async_block_till_done()
     assert manager.snapshot()["devices"][0]["target"] == 21.0
     assert hass.states.get(TRV).attributes["temperature"] == 23.0  # 21 + (22 - 20): the setpoint follows
+
+
+async def test_snapshot_marks_a_device_that_does_not_answer(hass, make_manager):
+    trv_state(hass, "heat", target=16.5)
+    manager = await make_manager(_plan(), start=False)
+    _failing_set_temperature(hass, failures=1)
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append((delay, action))
+        return lambda: None
+
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        assert manager.snapshot()["devices"][0]["unreachable"] is False
+        await manager.async_set_target(TRV, 21.0)
+        assert manager.snapshot()["devices"][0]["unreachable"] is True  # shown on the card
+        _, retry = scheduled.pop()
+        await retry(None)
+    assert manager.snapshot()["devices"][0]["unreachable"] is False

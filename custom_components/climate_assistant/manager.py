@@ -86,6 +86,7 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
 _RETRY_DELAYS = (30, 120, 300, 900)  # seconds before trying again after a command to a device failed
+_SLOW_RETRY = 900  # ...and then every 15 minutes until the device answers
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 _WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
@@ -109,7 +110,7 @@ LOG_CATEGORIES = {
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
-    "send": "command", "retry": "command", "retry_gave_up": "error", "offset": "command", "valve": "valve", "error": "error",
+    "send": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
 _MESSAGES = {
@@ -150,7 +151,7 @@ _MESSAGES = {
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "retry": "The device did not take the last command, trying again in {delay} s (attempt {attempt})",
-    "retry_gave_up": "Giving up after {attempts} attempts: the device keeps its old state until the next change",
+    "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 15 minutes until it answers",
     "error": "Command {service} failed: {error}",
 }
 
@@ -972,10 +973,12 @@ class ClimateManager:
 
     async def _call(self, entity_id: str, service: str, data: dict[str, Any]) -> None:
         self._ignore_until[entity_id] = monotonic_time.monotonic() + _IGNORE_SECONDS
-        self._event(
-            entity_id, "send", service=service,
-            value=data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE)),
-        )
+        quiet = self._quiet(entity_id)
+        if not quiet:
+            self._event(
+                entity_id, "send", service=service,
+                value=data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE)),
+            )
         try:
             await self.hass.services.async_call(
                 CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
@@ -983,22 +986,29 @@ class ClimateManager:
         except Exception as err:  # noqa: BLE001 - a broken device must not stop the others
             _LOGGER.debug("Calling %s on %s failed", service, entity_id, exc_info=True)
             self._failures[entity_id] = self._failures.get(entity_id, 0) + 1
-            self._event(entity_id, "error", service=service, error=str(err))
+            if not quiet:
+                self._event(entity_id, "error", service=service, error=str(err) or type(err).__name__)
             self._schedule_retry(entity_id)
+
+    def _quiet(self, entity_id: str) -> bool:
+        """During the slow retries only every fourth attempt (once an hour) is written to the log, or it would fill up."""
+        attempts = self._retry_count.get(entity_id, 0) - len(_RETRY_DELAYS)
+        return attempts > 0 and attempts % 4 != 0
 
     def _schedule_retry(self, entity_id: str) -> None:
         """A command failed (e.g. a thermostat that was out of radio reach): look again after a while and send what is missing."""
         if entity_id in self._retry_timers:
             return
         attempt = self._retry_count.get(entity_id, 0)
-        if attempt >= len(_RETRY_DELAYS):
-            if attempt == len(_RETRY_DELAYS):  # say it once
-                self._retry_count[entity_id] = attempt + 1
-                self._event(entity_id, "retry_gave_up", attempts=len(_RETRY_DELAYS))
-            return
-        delay = _RETRY_DELAYS[attempt]
         self._retry_count[entity_id] = attempt + 1
-        self._event(entity_id, "retry", delay=delay, attempt=attempt + 1)
+        if attempt < len(_RETRY_DELAYS):
+            delay = _RETRY_DELAYS[attempt]
+            self._event(entity_id, "retry", delay=delay, attempt=attempt + 1)
+        else:  # it stays unreachable: go on every 15 minutes until it answers, writing to the log only now and then
+            delay = _SLOW_RETRY
+            slow = attempt - len(_RETRY_DELAYS)
+            if slow % 4 == 0:
+                self._event(entity_id, "retry_slow", hours=slow // 4)
 
         async def _retry(_now: datetime) -> None:
             self._retry_timers.pop(entity_id, None)
@@ -1328,6 +1338,7 @@ class ClimateManager:
                     "target": dev.get("target"),
                     "mode": dev.get("mode"),
                     "paused": bool(dev.get("paused")),
+                    "unreachable": entity_id in self._retry_count,  # the last command did not arrive, we keep trying
                     # what the device actually holds while a window is open: the plan's window temperature (None = off)
                     "window_target": self.plan_temp(entity_id, PLAN_WINDOW) if hold else None,
                     "window_open": self.window_open(entity_id),

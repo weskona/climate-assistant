@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.3] - 2026-11-30
+
+### Changed
+- **A thermostat that does not answer is not given up on.** After the four quick retries (30 s, 2, 5 and 15 minutes)
+  the integration keeps trying every 15 minutes until the thermostat takes the command, so a radio problem that lasts
+  for hours does not leave the room cold. During that time only about one log entry per hour is written ("still not
+  reachable").
+- The card of such a device shows "⚠ no answer" at the top right.
+- The log entry of a failed command names the kind of error if the device gave no message (it was empty before).
+
 ## [0.24.2] - 2026-11-30
 
 ### Fixed

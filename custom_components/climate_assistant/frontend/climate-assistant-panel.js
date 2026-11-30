@@ -48,6 +48,7 @@ const I18N = {
     preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
+    noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
     holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
@@ -79,7 +80,7 @@ const I18N = {
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
       valve: "Ventilposition {value} %",
       retry: "Das Gerät hat den letzten Befehl nicht angenommen, neuer Versuch in {delay} s (Versuch {attempt})",
-      retry_gave_up: "Aufgegeben nach {attempts} Versuchen: das Gerät behält seinen alten Zustand bis zur nächsten Änderung",
+      retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 15 Minuten, bis es antwortet",
       cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
       cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
       cover_daily_open: "Tageszeit ({daytype}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}): Rollladen schließt auf {position} %",
@@ -163,6 +164,7 @@ const I18N = {
     preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
+    noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
     holdTitle: "Window open: the device holds this temperature, afterwards it returns to {temp}",
     windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
@@ -967,6 +969,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const valveIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3h2v18H6zm5 0h2v18h-2zm5 0h2v18h-2z"/><path d="M2 8h3v8H2zm17 0h3v8h-3z"/></svg>`;
     const batteryIcon = (pct) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="20.5" y="10" width="1.6" height="4" rx=".6" fill="currentColor"/><rect x="4.2" y="8.7" width="${Math.max(0, Math.min(100, pct)) * 0.136}" height="6.6" rx="1" fill="currentColor"/></svg>`;
     const badges = [
+      m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
         : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
