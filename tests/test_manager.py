@@ -1308,3 +1308,39 @@ async def test_a_mode_the_device_does_not_offer_is_not_stored(hass, make_manager
     assert manager._dev(TRV).get("mode") != "heat" and "mode_set" not in [e["kind"] for e in manager.log]
     await manager.async_set_mode(TRV, "off")
     assert manager._dev(TRV)["mode"] == "off"
+
+
+async def _door_scheduled_delays(hass, make_manager, states, **options):
+    """Open the given contacts and return the delays the open timers were started with."""
+    trv_state(hass, "heat", target=21)
+    for entity_id, device_class in (("binary_sensor.door", "door"), (WINDOW, "window")):
+        hass.states.async_set(entity_id, "off", {"device_class": device_class})
+    manager = await make_manager({**_plan(), "entities": [TRV], **options, "devices": {TRV: {"window_sensors": [WINDOW, "binary_sensor.door"], "window_open_delay": 30, "window_close_delay": 60, **options.pop("device", {})}}}, start=False)
+    manager._started = True
+    delays = []
+
+    def fake_call_later(_hass, delay, action):
+        delays.append(delay)
+        return lambda: None
+
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        for entity_id in states:
+            hass.states.async_set(entity_id, "on", {"device_class": "door" if "door" in entity_id else "window"})
+            await manager._async_reconcile(TRV, immediate=False)
+    return delays
+
+
+async def test_a_door_has_its_own_tolerance_time_and_a_window_keeps_the_window_time(hass, make_manager):
+    assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door"], door_delay=60) == [60]
+    assert await _door_scheduled_delays(hass, make_manager, [WINDOW], door_delay=60) == [30]
+    # a door and then a window: the window time counts again
+    assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door", WINDOW], door_delay=60) == [60, 30]
+
+
+async def test_without_a_door_tolerance_a_door_is_treated_like_a_window(hass, make_manager):
+    assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door"]) == [30]
+
+
+async def test_the_device_door_tolerance_wins_over_the_general_one(hass, make_manager):
+    options = {"door_delay": 60, "device": {"door_open_delay": 90}}
+    assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door"], **options) == [90]

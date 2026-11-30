@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_DOOR_DELAY,
     CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
@@ -54,6 +55,7 @@ from .const import (
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
     DEV_CLOSE_DELAY,
+    DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
     DEV_SETBACK_TEMP,
@@ -106,6 +108,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
         "tilt_threshold": options.get(CONF_TILT_THRESHOLD) or "",
+        "door_delay": options.get(CONF_DOOR_DELAY, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -192,6 +195,7 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_AREA_WINDOWS): cv.boolean,
         vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
+        vol.Optional(DEV_DOOR_DELAY): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional(DEV_CLOSE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional(DEV_TARGET_TEMP): _OPT_TEMP,
         vol.Optional(DEV_SETBACK_TEMP): _OPT_TEMP,
@@ -298,6 +302,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("workday_entity"): vol.Any(None, "", _domain_id("binary_sensor")),
@@ -346,6 +351,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_TILT_THRESHOLD] = msg["tilt_threshold"]
         else:
             options.pop(CONF_TILT_THRESHOLD, None)
+    if "door_delay" in msg:
+        if msg["door_delay"] in (None, ""):
+            options.pop(CONF_DOOR_DELAY, None)
+        else:
+            options[CONF_DOOR_DELAY] = msg["door_delay"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "keep_heating" in msg:

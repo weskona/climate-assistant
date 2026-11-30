@@ -43,6 +43,7 @@ from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_DOOR_DELAY,
     CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -62,6 +63,7 @@ from .const import (
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
     DEV_CLOSE_DELAY,
+    DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
     DEV_SETBACK_TEMP,
@@ -777,6 +779,17 @@ class ClimateManager:
             sensors += [s for s in self.area_contacts(entity_id) if s not in sensors]
         return sensors
 
+    def _is_door(self, sensor: str) -> bool:
+        state = self.hass.states.get(sensor)
+        return state is not None and state.attributes.get("device_class") in ("door", "garage_door")
+
+    def door_delay(self, entity_id: str) -> int | None:
+        """Seconds a door has to be open before the thermostat reacts: the device's own, else the general one; None = like a window."""
+        for value in (self.device_cfg(entity_id).get(DEV_DOOR_DELAY), self.options.get(CONF_DOOR_DELAY)):
+            if value not in (None, ""):
+                return int(value)
+        return None
+
     def window_open(self, entity_id: str) -> bool | None:
         """True if any contact is open, False if all closed, None if unknown."""
         sensors = self.window_sensors(entity_id)
@@ -849,6 +862,11 @@ class ClimateManager:
         delay = cfg.get(DEV_OPEN_DELAY if is_open else DEV_CLOSE_DELAY)
         if delay is None:
             delay = DEFAULT_OPEN_DELAY if is_open else DEFAULT_CLOSE_DELAY
+        if is_open:
+            opened = [s for s in self.window_sensors(entity_id) if contact_open(self.hass.states.get(s), self.tilt_threshold()) is True]
+            door = self.door_delay(entity_id)
+            if door is not None and opened and all(self._is_door(s) for s in opened):
+                delay = door  # only doors are open: they get their own tolerance time
         self._cancel_timer(entity_id)
         if delay > 0:
             self._event(entity_id, "pause_scheduled" if is_open else "resume_scheduled", delay=delay)
