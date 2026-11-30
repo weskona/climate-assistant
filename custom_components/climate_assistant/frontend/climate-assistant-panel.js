@@ -110,7 +110,7 @@ const I18N = {
     createPlanFirst: "Es gibt noch keinen Zeitplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
-    keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen.",
+    keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen. Das Pausieren bei offenem Fenster ohne eingestellte Fenster-Temperatur schaltet weiterhin aus.",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
     areaHint: "Öffnet ein Fenster oder eine Tür im Bereich, gehen alle Thermostate dieses Bereichs aus; sie gehen erst wieder an, wenn alle zu sind.",
     deviceOne: "Gerät", deviceMany: "Geräte",
@@ -208,7 +208,7 @@ const I18N = {
     createPlanFirst: "There is no schedule yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
-    keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded.",
+    keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded. Pausing for an open window without a window temperature still switches off.",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
     areaHint: "When a window or door in the area opens, all thermostats in that area switch off; they switch back on only when all are closed.",
     deviceOne: "device", deviceMany: "devices",
@@ -589,9 +589,10 @@ class ClimateAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
-  connectedCallback() { document.addEventListener("keydown", this._onKey); }
+  connectedCallback() { this._gone = false; document.addEventListener("keydown", this._onKey); }
 
   disconnectedCallback() {
+    this._gone = true; // a start that is still waiting for the backend must not set up anything afterwards
     document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
     clearInterval(this._historyTimer);
@@ -721,6 +722,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   async _init() {
     await this._loadConfig();
+    if (this._gone) return;
     this._loadHistory();
     this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);
     try {
@@ -742,12 +744,14 @@ class ClimateAssistantPanel extends HTMLElement {
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
+      if (this._gone && this._unsub) { this._unsub(); this._unsub = null; }
     } catch (e) { /* panel still works from plain states */ }
     try {
       this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
         this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
         if (this._view === "log") this._renderLogRows();
       }, { type: "climate_assistant/subscribe_log" });
+      if (this._gone && this._unsubLog) { this._unsubLog(); this._unsubLog = null; }
     } catch (e) { /* log view stays empty */ }
   }
 

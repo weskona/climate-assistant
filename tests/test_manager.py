@@ -1299,3 +1299,12 @@ async def test_a_device_taken_out_of_the_settings_loses_its_timers_and_its_windo
     await manager.async_reconfigure()
     assert sorted(cancelled) == ["retry", "timer"] and TRV not in manager._retry_timers and TRV not in manager._timers
     assert not manager._data["devices"][TRV].get("paused")
+
+
+async def test_a_mode_the_device_does_not_offer_is_not_stored(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool"))
+    manager = await make_manager({})
+    await manager.async_set_mode(TRV, "heat")
+    assert manager._dev(TRV).get("mode") != "heat" and "mode_set" not in [e["kind"] for e in manager.log]
+    await manager.async_set_mode(TRV, "off")
+    assert manager._dev(TRV)["mode"] == "off"

@@ -585,6 +585,10 @@ class ClimateManager:
         self._notify()
 
     async def async_set_mode(self, entity_id: str, mode: str) -> None:
+        state = self.hass.states.get(entity_id)
+        modes = state.attributes.get("hvac_modes") if state is not None else None
+        if modes and str(mode) not in modes:
+            return  # the device does not offer it (e.g. "heat" for an air conditioner): do not store a mode it can never reach
         self._event(entity_id, "mode_set", value=str(mode))
         self._dev(entity_id)["mode"] = str(mode)
         self._save()
