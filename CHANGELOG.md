@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-11-30
+
+### Fixed
+- **The desired temperature could drop to a wrong value by itself.** The panel took every update of a thermostat that
+  did not match the last command as a manual change and adopted its setpoint as the new wish. If a thermostat had not
+  taken a command (radio out of reach), a mere new temperature reading made the integration adopt the old setpoint
+  the thermostat still showed, e.g. the window temperature, and the room stayed cold even though the plan said 22 °.
+  Now only a real change of the thermostat's mode or setpoint counts as a manual change; while a failed command waits
+  for its retry nothing is adopted either. If a room already shows a wrong "target", saving the settings once (or
+  choosing a profile) applies the plan again.
+
 ## [0.24.1] - 2026-11-30
 
 ### Fixed

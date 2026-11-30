@@ -1096,3 +1096,64 @@ async def test_a_retry_does_not_resend_what_the_device_has_already(hass, make_ma
         _, retry = scheduled.pop()
         await retry(None)
     assert calls["n"] == 1  # no second command
+
+
+# ------------------------------------------- stale values of a device are not taken for a wish
+async def test_a_device_that_kept_its_old_setpoint_does_not_change_the_desired_temperature(hass, make_manager):
+    """The command did not arrive: the thermostat still shows 7, and a new temperature reading must not be mistaken
+    for the user turning it down to 7 (the kitchen stayed cold because of that)."""
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_target(TRV, 21)  # desired 21, sent
+    manager._ignore_until.clear()
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 7.0})  # the device has not taken it (a real change: adopted below)
+    await hass.async_block_till_done()
+    manager._data["devices"][TRV]["target"] = 21.0  # forget that, we only want the situation: desired 21, device on 7
+    manager._last_sent[TRV] = (0.0, 21.0)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "current_temperature": 18.4})  # only a new reading
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 21.0
+
+
+async def test_a_real_change_of_the_setpoint_is_still_adopted(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_target(TRV, 21)
+    manager._ignore_until.clear()
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 19.0})  # somebody turned it down
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 19.0
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "off", dict(cur.attributes))  # and off
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["mode"] == "off"
+
+
+async def test_nothing_is_adopted_while_a_failed_command_is_waiting_for_its_retry(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_target(TRV, 21)
+    manager._ignore_until.clear()
+    manager._retry_timers[TRV] = lambda: None  # a retry is pending
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 7.0})
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 21.0
+
+
+async def test_the_temperature_reading_still_updates_the_offset_of_an_external_sensor(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=24.0)
+    hass.states.async_set(EXT, "20.0")
+    manager = await make_manager({"devices": {TRV: {"temp_sensor": EXT}}})
+    await manager.async_set_target(TRV, 21)
+    assert hass.states.get(TRV).attributes["temperature"] == 25.0  # 21 + (24 - 20)
+    manager._ignore_until.clear()
+    manager._last_sent[TRV] = (0.0, 25.0)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "current_temperature": 22.0})  # the TRV now reads less
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 21.0
+    assert hass.states.get(TRV).attributes["temperature"] == 23.0  # 21 + (22 - 20): the setpoint follows
