@@ -1072,30 +1072,37 @@ class ClimateManager:
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
             return
-        # a change we did not cause: adopt it as the new desired state
+        # A change we did not cause is adopted as the new desired state, but only if the device itself changed its mode or
+        # setpoint: an update that leaves them as they were (a new temperature reading...) says nothing about what the
+        # user wants, and a device that did not take our last command still shows its old values.
+        if entity_id in self._retry_timers:
+            return  # our last command did not arrive yet: what the device shows is stale, not a wish
         modes = new.attributes.get("hvac_modes") or []
-        if new.state != dev.get("mode") and new.state in modes:
+        if new.state != old.state and new.state != dev.get("mode") and new.state in modes:
             dev["mode"] = new.state
             self._event(entity_id, "adopted", what=f"mode {new.state}")
             self._save()
         target = new.attributes.get(ATTR_TEMPERATURE)
-        if isinstance(target, (int, float)) and new.state != HVACMode.OFF:
-            step = float(new.attributes.get("target_temp_step") or 0.5)
-            last = self._last_sent.get(entity_id)
-            if last is None or abs(float(target) - last[1]) >= step:
-                shift = 0.0
-                ext = self.ext_temp(entity_id)
-                cur = new.attributes.get("current_temperature")
-                if ext is not None and isinstance(cur, (int, float)):
-                    shift = float(cur) - ext
-                dev["target"] = float(target) - shift
-                self._event(entity_id, "adopted", what=f"target {dev['target']:.1f}")
-                self._last_sent[entity_id] = (monotonic_time.monotonic(), float(target))
-                self._save()
-            elif old is not None and old.attributes.get("current_temperature") != new.attributes.get(
-                "current_temperature"
-            ):
-                await self._async_update_offset(entity_id)
+        setpoint_changed = target != old.attributes.get(ATTR_TEMPERATURE)
+        step = float(new.attributes.get("target_temp_step") or 0.5)
+        last = self._last_sent.get(entity_id)
+        if (
+            isinstance(target, (int, float))
+            and new.state != HVACMode.OFF
+            and setpoint_changed
+            and (last is None or abs(float(target) - last[1]) >= step)
+        ):
+            shift = 0.0
+            ext = self.ext_temp(entity_id)
+            cur = new.attributes.get("current_temperature")
+            if ext is not None and isinstance(cur, (int, float)):
+                shift = float(cur) - ext
+            dev["target"] = float(target) - shift
+            self._event(entity_id, "adopted", what=f"target {dev['target']:.1f}")
+            self._last_sent[entity_id] = (monotonic_time.monotonic(), float(target))
+            self._save()
+        elif old.attributes.get("current_temperature") != new.attributes.get("current_temperature"):
+            await self._async_update_offset(entity_id)
 
     async def _async_update_offset(self, entity_id: str) -> None:
         """Re-shift the TRV setpoint when the external sensor / TRV reading moved."""
