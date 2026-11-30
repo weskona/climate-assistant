@@ -43,6 +43,7 @@ from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
     CONF_PLAN,
@@ -103,7 +104,7 @@ EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "heat_kept": "plan", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -118,6 +119,7 @@ _MESSAGES = {
     "battery_low": "Battery low ({value})",
     "summer_on": "Summer mode on ({source}): control paused, thermostats switched off",
     "summer_off": "Summer mode off ({source}): control resumed",
+    "heat_kept": "Off ignored outside summer mode: the thermostat is switched back to heat",
     "areas_changed": "Areas or devices changed, window contacts re-evaluated",
     "migrated": "Imported state and log from the previous Heat Assistant installation",
     "check": "Startup check: window {window}, paused={paused}",
@@ -946,11 +948,31 @@ class ClimateManager:
         step = float(state.attributes.get("target_temp_step") or 0.5)
         return round(self._clamp(round(value / step) * step, state), 2)
 
+    def keep_heating(self) -> bool:
+        """Option "keep heating" (default on): outside summer mode a heating thermostat is not left switched off."""
+        return bool(self.options.get(CONF_KEEP_HEATING, True))
+
+    def _must_stay_on(self, entity_id: str) -> bool:
+        """True for a pure heater (it offers heat and no cooling) while summer mode is off and the option is on.
+        An air conditioner (it can cool) may be switched off any time."""
+        if self.summer or not self.keep_heating():
+            return False
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN:
+            return False
+        modes = state.attributes.get("hvac_modes") or []
+        return HVACMode.HEAT in modes and HVACMode.COOL not in modes and HVACMode.HEAT_COOL not in modes
+
     async def _async_apply(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
         if self.summer:
             await self._async_switch_off(entity_id)
             return
+        if dev.get("mode") == HVACMode.OFF and self._must_stay_on(entity_id):
+            # whoever set it (service, panel, the device itself, a stored wish): it only goes off with summer mode
+            dev["mode"] = HVACMode.HEAT
+            self._event(entity_id, "heat_kept")
+            self._save()
         if dev.get("paused"):
             await self._async_pause(entity_id)
             return
@@ -1094,6 +1116,9 @@ class ClimateManager:
             dev["mode"] = new.state
             self._event(entity_id, "adopted", what=f"mode {new.state}")
             self._save()
+            if new.state == HVACMode.OFF and self._must_stay_on(entity_id):
+                await self._async_apply(entity_id)  # switched off outside summer mode: back to heat
+                return
         target = new.attributes.get(ATTR_TEMPERATURE)
         setpoint_changed = target != old.attributes.get(ATTR_TEMPERATURE)
         step = float(new.attributes.get("target_temp_step") or 0.5)

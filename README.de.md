@@ -94,6 +94,11 @@ seine vorherige Solltemperatur und Betriebsart zurück, und die Zeitpläne gelte
   Bei `input_boolean` und `switch` schaltet der Knopf im Panel diese Entität, schreibgeschützte Entitäten werden nur verfolgt.
 - **Ohne:** den Knopf **Sommer** im Panel oder den Dienst `climate_assistant.set_summer_mode` benutzen.
 
+**Außerhalb des Sommermodus bleibt ein Heizkörper-Thermostat nicht ausgeschaltet.** Wird es ausgeschaltet (Dienst
+`climate_assistant.set_hvac_mode`, Panel oder am Gerät) oder steht „aus“ noch als gespeicherter Wunsch da, stellt Climate Assistant es
+wieder auf Heizen und schreibt „Aus ignoriert außerhalb des Sommermodus“ ins Protokoll. Klimaanlagen (Geräte, die kühlen können) sind
+ausgenommen. Abschaltbar unter Einstellungen → Allgemein → *Heizkörper-Thermostate nie ausgeschaltet lassen*.
+
 ## Bereiche und Fensterkontakte
 Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle
 Binärsensoren der Klassen `window`, `door`, `opening` und `garage_door` dieses Bereichs für jedes Thermostat darin:

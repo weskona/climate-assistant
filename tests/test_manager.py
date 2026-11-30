@@ -1144,7 +1144,7 @@ async def test_a_device_that_kept_its_old_setpoint_does_not_change_the_desired_t
 
 async def test_a_real_change_of_the_setpoint_is_still_adopted(hass, make_manager):
     trv_state(hass, "heat", target=21)
-    manager = await make_manager()
+    manager = await make_manager({"keep_heating": False})
     await manager.async_set_target(TRV, 21)
     manager._ignore_until.clear()
     cur = hass.states.get(TRV)
@@ -1211,3 +1211,58 @@ async def test_the_log_shows_the_wish_when_the_external_sensor_shifts_the_setpoi
     await manager.async_set_target(TRV, 22.0)
     sent = [e for e in manager.log if e["kind"] in ("send", "send_shift")]
     assert sent and sent[-1]["kind"] == "send_shift" and sent[-1]["data"]["value"] == 18.0 and sent[-1]["data"]["wish"] == 22.0
+
+
+# ----------------------------------------------------- heating is not left off outside summer mode
+async def test_off_by_service_outside_summer_mode_is_set_back_to_heat(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_mode(TRV, "off")
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "heat"
+    assert manager.snapshot()["devices"][0]["mode"] == "heat"
+    assert "heat_kept" in [e["kind"] for e in manager._data["log"]]
+    assert ("set_hvac_mode", {"entity_id": TRV, "hvac_mode": "off"}) not in hass.calls  # off never reaches the device
+
+
+async def test_off_on_the_device_itself_outside_summer_mode_is_set_back_to_heat(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    manager._ignore_until.clear()
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "off", dict(cur.attributes))  # somebody switched the thermostat off
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "heat"
+    assert manager.snapshot()["devices"][0]["mode"] == "heat"
+
+
+async def test_a_stored_off_wish_outside_summer_mode_is_corrected_at_startup(hass, make_manager):
+    trv_state(hass, "off", target=21)
+    manager = await make_manager(stored={"devices": {TRV: {"mode": "off", "target": 21.0}}})
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "heat"
+    assert manager.snapshot()["devices"][0]["mode"] == "heat"
+
+
+async def test_off_is_allowed_in_summer_mode_and_the_option_can_switch_the_guard_off(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager()
+    await manager.async_set_summer(True)
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off"  # summer mode switches the thermostats off
+    await manager.async_set_summer(False)
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "heat"  # and back
+    trv_state(hass, "heat", target=21, entity_id="climate.trv2")
+    manager2 = await make_manager({"entities": ["climate.trv2"], "keep_heating": False})
+    await manager2.async_set_mode("climate.trv2", "off")
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.trv2").state == "off"
+
+
+async def test_an_air_conditioner_may_be_switched_off_outside_summer_mode(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat", "dry"), entity_id="climate.ac")
+    manager = await make_manager({"entities": ["climate.ac"]})
+    await manager.async_set_mode("climate.ac", "off")
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.ac").state == "off"

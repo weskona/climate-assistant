@@ -72,7 +72,7 @@ const I18N = {
     cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Zeitplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
       start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
-      summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
+      heat_kept: "Aus ignoriert außerhalb des Sommermodus: Thermostat wieder auf Heizen gestellt", summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
       config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
       device_back: "Gerät wieder erreichbar, Zustand wird abgeglichen", window_open: "Fensterkontakt {sensor} geöffnet",
       window_closed: "Fensterkontakt {sensor} geschlossen", pause_scheduled: "Pausiert in {delay} s, wenn das Fenster offen bleibt",
@@ -110,6 +110,7 @@ const I18N = {
     createPlanFirst: "Es gibt noch keinen Zeitplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
+    keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen.",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
     areaHint: "Öffnet ein Fenster oder eine Tür im Bereich, gehen alle Thermostate dieses Bereichs aus; sie gehen erst wieder an, wenn alle zu sind.",
     deviceOne: "Gerät", deviceMany: "Geräte",
@@ -207,6 +208,7 @@ const I18N = {
     createPlanFirst: "There is no schedule yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
+    keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded.",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
     areaHint: "When a window or door in the area opens, all thermostats in that area switch off; they switch back on only when all are closed.",
     deviceOne: "device", deviceMany: "devices",
@@ -1300,7 +1302,9 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
-        <div class="sub">${this.t("summerHint")}</div></div>
+        <div class="sub">${this.t("summerHint")}</div>
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="keep_heating" ${d.keep_heating !== false ? "checked" : ""}> ${this.t("keepHeating")}</label>
+        <div class="sub">${this.t("keepHeatingHint")}</div></div>
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
@@ -1820,7 +1824,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
