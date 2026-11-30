@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Heating schedule editor:** each floor is its own row. The floor button on the left is clearly different from the device buttons (dashed outline, floor name in capitals with a count such as "1/2") and shows whether none, some (amber) or all (orange) of the floor's devices are in the plan; the devices follow beside it. The time fields start at the left under the weekdays instead of being pushed to the right, and on phones start, end and the remove button fit into one row.
 - **The shutter card says when a shutter has no schedule.** A shutter that is in no schedule and has no default times does not open or close by the clock; before, its card then showed no times at all. It now reads "no shutter schedule" (amber, with an explanation as tooltip), also next to the sunset position if there is one.
 
 ## [0.29.0] - 2026-11-30

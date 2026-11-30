@@ -416,7 +416,17 @@ const CSS = `
         .entry:first-of-type { border-top:0; }
         .entry .days { display:flex; gap:4px; }
         .entry .days button { width:30px; padding:5px 0; justify-content:center; }
-        .entry .tms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; max-width:100%; }
+        .entry .tms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; }
+        .fgrp { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+        .fgrp:first-of-type { border-top:0; padding-top:2px; }
+        .fgrp .chips { margin:0; flex:1; min-width:0; }
+        .fchip { flex:none; min-width:112px; display:inline-flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:9px; cursor:pointer;
+                 font:inherit; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); background:transparent; border:1px dashed var(--tileb); }
+        .fchip small { font-size:11px; letter-spacing:0; font-weight:500; }
+        .fchip:hover { color:var(--text); border-color:rgba(255,255,255,.25); }
+        .fchip.part { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.5); }
+        .fchip.all { color:var(--heat); border-style:solid; border-color:rgba(251,146,60,.55); background:rgba(251,146,60,.1); }
+        @media (max-width:640px) { .fgrp { flex-direction:column; gap:6px; } .fchip { align-self:flex-start; }  .entry input[type=time] { width:108px !important; padding:5px 4px !important; font-size:12px !important; } .entry .tms, .entry .tm { gap:5px; } }
         .entry .days { flex-wrap:wrap; }
         .entry .days button.wide { width:auto; padding:5px 10px; }
         .entry .tm { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--dim); }
@@ -1805,7 +1815,11 @@ class ClimateAssistantPanel extends HTMLElement {
         ${(() => {
           const groups = this._floorGroups(ids);
           const showFloors = groups.some((g) => g.key !== "__none");
-          return groups.map((g) => `<div class="chips">${showFloors ? `<button class="chip ${g.ids.every((id) => sc.entities.includes(id)) ? "on" : ""}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">▦ ${esc(g.name)}</button>` : ""}${g.ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div>`).join("");
+          return groups.map((g) => {
+            const n = g.ids.filter((id) => sc.entities.includes(id)).length;
+            const state = n === 0 ? "none" : n === g.ids.length ? "all" : "part";
+            return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
+          }).join("");
         })()}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
