@@ -222,9 +222,16 @@ class CoverController:
         return False
 
     def sunset_position(self, entity_id: str) -> float | None:
-        """Position at sunset: its schedule's, else the default; None = no sunset action (also for a shutter that is left out)."""
-        if self.cfg(entity_id).get(COVER_SUNSET_FOLLOW) is False:
+        """Position at sunset of this shutter; None = no sunset action. It is a setting of the shutter itself (a tick and a position).
+        Only a shutter that was never saved with the new settings still falls back to the former shared value of its schedule or the general settings."""
+        cfg = self.cfg(entity_id)
+        if cfg.get(COVER_SUNSET_FOLLOW) is False:
             return None
+        own = cfg.get(COVER_SUNSET_POSITION)
+        if own not in (None, ""):
+            return float(own)
+        if cfg.get(COVER_SUNSET_FOLLOW) is True:
+            return None  # ticked but no position
         for source in (*self.schedules(entity_id), self.settings()):
             value = source.get(COVER_SUNSET_POSITION)
             if value not in (None, ""):

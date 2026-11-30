@@ -64,7 +64,7 @@ recorded by the integration itself every 5 minutes, so no recorder history is ne
 ## Schedules
 The "Schedules" page (formerly "Heating plans") has two kinds: **heating schedules** (time windows with target,
 setback and window-open temperature) and **shutter schedules** (a shutter is open between "Open" and "Close", on
-selected weekdays or on workdays / free days, with its own open, close and sunset positions). A shutter without a
+selected weekdays or on workdays / free days, with its own open and close positions). A shutter without a
 schedule uses the default times of the shutter settings.
 
 ## Shutters
@@ -75,7 +75,7 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
   brightness sensor is optional and shared by all shutters. The temperature regulates the shading only by an outdoor temperature (sensor or weather entity): shading does not happen while it is cold outside. Shading happens once per day: clouds do not open the shutter again, it opens when the sun has moved on. The sun position comes from the `sun` integration.
 - **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
 
-- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). A sunset position moves a shutter to a given position at sunset (never opening it). Positions use Home Assistant's scale
+- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). Per shutter you can tick "Move at sunset" and give a position: the shutter then moves there at sunset (never opening it). Positions use Home Assistant's scale
   (0 % = closed, 100 % = open). Choose
   the Workday sensor in the general settings (otherwise Monday to Friday are workdays). If a window is open at closing
   time (e.g. tilted), the shutter only closes down to its ventilation position and finishes once the window is shut.
@@ -157,7 +157,7 @@ on a device falls back to the general one.
 | Outdoor temperature sensor and minimum (18 °C) | ✔ | | |
 | Shading after 5 min, reopening after 15 min, pause after a manual move 60 min | ✔ | | |
 | Daily open / close times (workday, free day) and positions | ✔ | | ✔ (own times, follow on/off) |
-| Sunset position | ✔ | | ✔ |
+| Sunset: tick "Move at sunset" and its position | | | ✔ (only here) |
 | Orientation, sun angle left / right (80°), minimum elevation (10°), shading position (30 %) | | | ✔ |
 | Ventilation position while a window is open | | | ✔ |
 | Schedules (heating or shutter, time windows with weekdays or workday / free day) | ✔ | assigned per device | assigned per device |

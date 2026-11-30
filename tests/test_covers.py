@@ -887,3 +887,23 @@ async def test_moving_the_closing_time_later_does_not_reopen_a_closed_shutter(ha
     assert cover_calls == []  # no "opening" because the last event of the day is now the morning one
     await manager.covers.async_evaluate(at(MON, 22, 30))
     assert cover_calls == []  # already closed: nothing to do
+
+
+async def test_the_sunset_action_is_a_setting_of_the_shutter_itself(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"sunset_follow": True, "sunset_position": 40}, sunset_position=None)
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 40})]
+
+
+async def test_ticked_without_a_position_does_nothing_and_never_uses_a_former_shared_value(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    manager = await sunset_manager(hass, make_manager, cover={"sunset_follow": True})  # the general settings still say 20
+    assert manager.covers.sunset_position(COVER) is None
+    # a shutter that was never saved with the new settings keeps the shared value until it is saved
+    old = await sunset_manager(hass, make_manager)
+    assert old.covers.sunset_position(COVER) == 20.0

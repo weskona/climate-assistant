@@ -39,8 +39,7 @@ die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht ben�
 ## Zeitpläne
 Die Seite „Zeitpläne“ (früher „Heizpläne“) kennt zwei Arten: **Heizungs-Zeitpläne** (Zeitfenster mit Ziel-, Absenk- und
 Fenster-offen-Temperatur) und **Rollladen-Zeitpläne** (ein Rollladen ist zwischen „Öffnen“ und „Schließen“ offen, an
-gewählten Wochentagen oder an Werktagen / freien Tagen, mit eigenen Positionen fürs Öffnen, Schließen und den
-Sonnenuntergang). Ein Rollladen ohne Zeitplan nutzt die Standardzeiten aus den Rollladen-Einstellungen.
+gewählten Wochentagen oder an Werktagen / freien Tagen, mit eigenen Positionen fürs Öffnen und Schließen). Ein Rollladen ohne Zeitplan nutzt die Standardzeiten aus den Rollladen-Einstellungen.
 
 ## Rollläden
 Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
@@ -51,7 +50,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 - **Lüften:** eine Position, auf die der Rollladen fährt, wenn sein Fenster geöffnet wird, während er tiefer steht. Danach
   fährt er zurück.
 
-- **Sonnenuntergang:** Zum Sonnenuntergang fährt ein Rollladen auf eine eingestellte Position (nie weiter auf). Die
+- **Sonnenuntergang:** Pro Rollladen stellst du den Haken „Bei Sonnenuntergang fahren“ und eine Position ein; dann fährt er zum Sonnenuntergang dorthin (nie weiter auf). Die
   Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf).
 - **Tageszeiten:** Standardzeiten zum Öffnen und Schließen an Werktagen und an freien Tagen (pro Rollladen
   überschreibbar). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
@@ -131,7 +130,7 @@ Wert am Gerät leer, gilt der allgemeine.
 | Außentemperatur-Sensor und Minimum (18 °C) | ✔ | | |
 | Beschattung nach 5 Min, Öffnen nach 15 Min, Pause nach Handbewegung 60 Min | ✔ | | |
 | Tageszeiten Öffnen / Schließen (Werktag, freier Tag) und Positionen | ✔ | | ✔ (eigene Zeiten, Folgen an/aus) |
-| Sonnenuntergangs-Position | ✔ | | ✔ |
+| Sonnenuntergang: Haken „Bei Sonnenuntergang fahren“ und Position | | | ✔ (nur hier) |
 | Ausrichtung, Sonnenwinkel links / rechts (80°), Mindest-Elevation (10°), Beschattungs-Position (30 %) | | | ✔ |
 | Lüftungs-Position bei offenem Fenster | | | ✔ |
 | Zeitpläne (Heizung oder Rollladen, Zeitfenster mit Wochentagen oder Werktag / freier Tag) | ✔ | pro Gerät zugeordnet | pro Gerät zugeordnet |

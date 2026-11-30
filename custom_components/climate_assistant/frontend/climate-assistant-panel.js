@@ -25,11 +25,11 @@ const I18N = {
     cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
     workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
-    cvSunset: "Sonnenuntergang", cvSunsetOn: "Bei Sonnenuntergang fahren (sonst nur zur Schließzeit)", cvSunsetPos: "Position bei Sonnenuntergang",
-    cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
+    cvSunset: "Sonnenuntergang", cvSunsetOn: "Bei Sonnenuntergang fahren", cvSunsetPos: "Position bei Sonnenuntergang",
+    cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist.",
     cvUnitOpen: "% auf", cvStateOpen: "geöffnet", cvStateClosed: "geschlossen", cvStop: "Stopp",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
-    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 % · Sonnenuntergang"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren", "an (aus = nur zur Schließzeit)"], ["Sonnenuntergangs-Position", "sonst die allgemeine"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen, Schließen, Sonnenuntergang"]]]],
+    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 %"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
@@ -42,7 +42,6 @@ const I18N = {
     saved: "Gespeichert",
     cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Das ist die einzige Temperatur, nach der beschattet wird (die Raumtemperatur spielt keine Rolle mehr). Ohne Messwert wird die Außentemperatur ignoriert.",
-    filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
     diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagLeft: "links", diagRight: "rechts", diagEl: "Elevation",
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
@@ -148,11 +147,11 @@ const I18N = {
     cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
     workdayEntity: "Workdays", workdayNone: "None (Monday to Friday)", workdayHint: "Optional: the workday sensor (Workday integration, on = workday). It decides which times apply to the shutters. Without one Monday to Friday count.",
     workdayToday: "Today: workday", freeToday: "Today: free day",
-    cvSunset: "Sunset", cvSunsetOn: "Move at sunset (otherwise only at the closing time)", cvSunsetPos: "Position at sunset",
-    cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
+    cvSunset: "Sunset", cvSunsetOn: "Move at sunset", cvSunsetPos: "Position at sunset",
+    cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed.",
     cvUnitOpen: "% open", cvStateOpen: "open", cvStateClosed: "closed", cvStop: "Stop",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
-    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 % · Sunset"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset", "on (off = only at the closing time)"], ["Sunset position", "otherwise the general one"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open, close, sunset"]]]],
+    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 %"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
@@ -165,7 +164,6 @@ const I18N = {
     saved: "Saved",
     cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. This is the only temperature that regulates the shading (the room temperature no longer matters). Without a reading the outdoor temperature is ignored.",
-    filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
     diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagLeft: "left", diagRight: "right", diagEl: "Elevation",
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
@@ -346,8 +344,10 @@ const CSS = `
         @media (max-width:700px) { .areas { display:block; } .card, .ccard { width:100%; } .cards { gap:10px; } }
         /* fingers instead of a mouse (tablet, phone): bigger touch targets */
         @media (pointer:coarse) { .chip { min-height:36px; } .ccard .rbtn { width:42px; height:42px; } .snb { min-height:42px; } .round { min-width:40px; min-height:40px; } }
+        @media (max-width:640px) { .cntpill { padding:8px 9px; } .cntpill .seg { gap:4px; } .cntpill.win .seg + .seg { margin-left:2px; padding-left:8px; } }
+        @media (max-width:430px) { header button { width:34px; height:34px; font-size:16px; border-radius:11px; } header { gap:6px; } header h1 { min-width:0; flex:1 1 0; gap:0; } header h1 .logo, header h1 span { display:none; } .daypill { display:none !important; } /* the shutter section says it too ("Heute: Werktag") */ .modepill, .daypill { padding:7px; } }
         /* very narrow phones */
-        @media (max-width:360px) { header { gap:6px; padding:10px 8px; } .cntpill { padding:8px 8px; } main { padding:8px; } }
+        @media (max-width:360px) { header { gap:4px; padding:10px 6px; } header h1 { margin:0 -4px; } .cntpill { padding:8px 7px; } .cntpill.win .seg + .seg { padding-left:6px; } main { padding:8px; } header button { width:32px; height:32px; } .modepill { padding:6px; } .cntpill .seg { gap:3px; } .cntpill svg { width:14px; height:14px; } }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
@@ -452,6 +452,10 @@ const CSS = `
         .cntpill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
                    white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .cntpill svg { flex:none; }
+        .cntpill .seg { display:inline-flex; align-items:center; gap:6px; }
+        .cntpill.win .seg + .seg { margin-left:6px; padding-left:12px; border-left:1px solid rgba(255,255,255,.14); }
+        .cntpill.win.some .seg.t { color:var(--gold, #f7b733); }
+        .cntpill.win.onlyt { border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.1); color:var(--gold, #f7b733); }
         .cntpill.win.some { color:var(--cool); border-color:rgba(56,189,248,.4); background:rgba(56,189,248,.1); }
         .cntpill[hidden] { display:none; }
         .daypill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
@@ -500,6 +504,7 @@ const CSS = `
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
+        .contact.tilted { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.45); background:rgba(247,183,51,.12); }
         .contact.open { color:var(--cool); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.12); }
         .contact.closed { color:var(--green); }
         .logrow.valve .c { color:var(--heat); }
@@ -518,8 +523,6 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
-        .sfilter { margin:8px 0 4px; width:100%; padding:6px 10px; font-size:13px; }
-        .sfilter + select { margin-top:0; }
         .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
@@ -692,9 +695,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = wOpen.length + wTilt.length;
     win.hidden = !this._winTotal;
     if (this._winTotal) {
-      win.className = `cntpill win ${n ? "some" : ""}`;
-      win.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M12 3.5v17M4 12h16"/></svg><b>${n}</b><span class="lbl">${this.t(n === 1 ? "cntWindowOne" : "cntWindowMany")}</span>`;
-      win.title = n ? `${this.t("cntWindowsOpen")}: ${[names(wOpen), wTilt.length ? names(wTilt) + " (" + this.t("winTilted") + ")" : ""].filter(Boolean).join(", ")}` : this.t("cntWindowsNone");
+      win.className = `cntpill win ${n ? "some" : ""} ${wTilt.length && !wOpen.length ? "onlyt" : ""}`;
+      const ico = (inner) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/>${inner}</svg>`;
+      const seg = (cls, inner, count, label) => `<span class="seg ${cls}">${ico(inner)}<b>${count}</b><span class="lbl">${label}</span></span>`;
+      win.innerHTML = n
+        ? (wOpen.length ? seg("o", '<path d="M20 3.5L4 12l16 8.5"/>', wOpen.length, this.t("winOpen")) : "") + (wTilt.length ? seg("t", '<path d="M4 3.5l8 17 8-17"/>', wTilt.length, this.t("winTilted")) : "")
+        : seg("", '<path d="M12 3.5v17M4 12h16"/>', 0, this.t("cntWindowMany"));
+      win.title = n ? [wOpen.length ? `${this.t("winOpen")}: ${names(wOpen)}` : "", wTilt.length ? `${this.t("winTilted")}: ${names(wTilt)}` : ""].filter(Boolean).join("\n") : this.t("cntWindowsNone");
     }
     const total = cOpen.length + cClosed.length;
     cov.hidden = !total;
@@ -990,10 +997,12 @@ class ClimateAssistantPanel extends HTMLElement {
     const sensors = [...new Set(ids.flatMap((id) => (this._managed[id] || {}).window_sensors || []))];
     if (!sensors.length) return "";
     const states = sensors.map((sid) => (this._hass.states[sid] || {}).state);
-    const open = states.filter((st) => st === "on").length;
-    const title = sensors.map((sid, i) => `${this._name(sid)}: ${states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
+    const tilted = sensors.filter((sid) => (this._winTilted || []).includes(sid)).length;
+    const open = sensors.filter((sid, i) => states[i] === "on" && !(this._winTilted || []).includes(sid)).length;
+    const title = sensors.map((sid, i) => `${this._name(sid)}: ${(this._winTilted || []).includes(sid) ? this.t("winTilted") : states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>`;
-    return `<span class="contact ${open ? "open" : "closed"}" title="${esc(title)}">${icon}${open ? `${open} ${this.t("contactOpen")}` : this.t("contactClosed")}</span>`;
+    const text = [open ? `${open} ${this.t("contactOpen")}` : "", tilted ? `${tilted} ${this.t("winTilted")}` : ""].filter(Boolean).join(" · ") || this.t("contactClosed");
+    return `<span class="contact ${open ? "open" : tilted ? "tilted" : "closed"}" title="${esc(title)}">${icon}${text}</span>`;
   }
 
   _loadFilter() {
@@ -1258,6 +1267,14 @@ class ClimateAssistantPanel extends HTMLElement {
       }
     }
     this._draft.cover_settings = this._draft.cover_settings || {};
+    // the sunset action is a setting of each shutter (tick + position): take over what its schedule or the general settings said
+    for (const [id, c] of Object.entries(this._draft.covers)) {
+      if (c.sunset_follow !== undefined) continue;
+      if (c.sunset_position !== undefined && c.sunset_position !== "" && c.sunset_position !== null) { c.sunset_follow = true; continue; }
+      const sc = this._draft.schedules.find((s) => s.kind === "cover" && s.enabled !== false && (s.entities || []).includes(id) && s.sunset_position !== undefined && s.sunset_position !== "" && s.sunset_position !== null);
+      const old = sc ? sc.sunset_position : this._draft.cover_settings.sunset_position;
+      if (old !== undefined && old !== "" && old !== null) { c.sunset_follow = true; c.sunset_position = old; } else c.sunset_follow = false;
+    }
     this._orig = JSON.stringify(this._draft);
   }
 
@@ -1313,40 +1330,6 @@ class ClimateAssistantPanel extends HTMLElement {
     const list = R.querySelector(".list");
     if (list) list.scrollTop = listTop;
     window.scrollTo(0, scroll);
-    this._enhanceSelects();
-  }
-
-  /** Long lists of entities get a filter field above them (type to narrow the list down). */
-  _enhanceSelects() {
-    this._root.querySelectorAll(".sbody select").forEach((sel) => {
-      if (sel.hasAttribute("data-nofilter") || sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
-      // remember the structure: the options at the top level and the options inside the groups
-      sel._snap = [...sel.children].map((ch) => (ch.tagName === "OPTGROUP" ? { group: ch, opts: [...ch.children] } : { opt: ch }));
-      const input = document.createElement("input");
-      input.type = "text"; input.className = "sfilter"; input.placeholder = this.t("filterList"); input.setAttribute("aria-label", this.t("filterList"));
-      sel.parentNode.insertBefore(input, sel);
-    });
-  }
-
-  /** Narrow a select down to the options that contain every word typed (name or entity id); the chosen option always stays. */
-  _filterSelect(input) {
-    const sel = input.nextElementSibling;
-    if (!sel || !sel._snap) return;
-    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const chosen = sel.value;
-    // decide first, then rebuild: moving options around changes which one the select considers chosen
-    const fits = (o) => o.value === chosen || o.value === "" || words.every((w) => o.textContent.toLowerCase().includes(w));
-    const verdict = new Map();
-    for (const item of sel._snap) for (const o of item.opt ? [item.opt] : item.opts) verdict.set(o, fits(o));
-    const frag = document.createDocumentFragment();
-    for (const item of sel._snap) {
-      if (item.opt) { if (verdict.get(item.opt)) frag.appendChild(item.opt); continue; }
-      const keep = item.opts.filter((o) => verdict.get(o));
-      item.group.replaceChildren(...keep);
-      if (keep.length) frag.appendChild(item.group);
-    }
-    sel.replaceChildren(frag);
-    sel.value = chosen;
   }
 
   /** Number input with a small label above and the unit next to it. */
@@ -1525,7 +1508,8 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvContactsHint")}</div>`}</div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
-        ${cfg.daily !== false ? `<label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("sunset_follow")}" ${cfg.sunset_follow !== false ? "checked" : ""}> ${this.t("cvSunsetOn")}</label>` : ""}
+        ${cfg.daily !== false ? `<label class="row"><input type="checkbox" data-type="bool" data-rerender="1" data-bind="${bind("sunset_follow")}" ${cfg.sunset_follow ? "checked" : ""}> ${this.t("cvSunsetOn")}</label>
+          ${cfg.sunset_follow ? `<div class="in2" style="margin-top:6px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position)}</div><div class="sub">${this.t("cvSunsetHint")}</div>` : ""}` : ""}
         <div class="sub">${this.t("cvDailyHint")}</div></div>
     </div>`;
   }
@@ -1686,8 +1670,6 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
       <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvOpenPos"), "cover_settings/open_position", cs.open_position, 100)}
         ${this._posIn(this.t("cvClosePos"), "cover_settings/close_position", cs.close_position, 0)}</div>
-      <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvSunsetPos"), "cover_settings/sunset_position", cs.sunset_position)}</div>
-      <div class="sub">${this.t("cvSunsetHint")}</div>
       <div class="sub">${this.t("cvTimesHint")}</div></div>
       <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
       <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
@@ -1850,7 +1832,7 @@ class ClimateAssistantPanel extends HTMLElement {
             <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button></div>
       <div class="sec"><h4>${this.t("coverPositions")}</h4>
-        <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}${this._posIn(this.t("cvSunsetPos"), `schedules/${i}/sunset_position`, sc.sunset_position, gs.sunset_position)}</div>
+        <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}</div>
         <div class="sub">${this.t("coverScheduleHint")}</div></div>`;
     };
     const editor = !sc ? `<div class="sub">${this.t("noSchedules")}</div>` : isCover(sc) ? coverEditor() : heatingEditor();
@@ -1896,7 +1878,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: sc.kind === "cover" ? "cover" : "heating",
       target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "",
-      open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: sc.sunset_position ?? "",
+      open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
     }));
@@ -1916,13 +1898,13 @@ class ClimateAssistantPanel extends HTMLElement {
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
-          vent_position: c.vent_position ?? "", contacts: c.contacts || [], no_contacts: c.no_contacts ? true : "", daily: c.daily !== false, sunset_follow: c.sunset_follow === false ? false : "" }])),
+          vent_position: c.vent_position ?? "", contacts: c.contacts || [], no_contacts: c.no_contacts ? true : "", daily: c.daily !== false, sunset_follow: c.sunset_follow === true, sunset_position: c.sunset_follow === true ? (c.sunset_position ?? "") : "" }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
           open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
           open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
           open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
-          sunset_position: (d.cover_settings || {}).sunset_position ?? "" },
+          sunset_position: "" }, // the sunset action is set per shutter
       });
       // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
       this._buildDraft();
@@ -1963,7 +1945,6 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list .lgroup").forEach((g) => (g.hidden = !g.querySelector(".mrow:not([hidden])")));
       return;
     }
-    if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
