@@ -17,6 +17,7 @@ const I18N = {
     cvNoContacts: "Dieser Rollladen hat keinen eigenen Fensterkontakt", cvNoContactsHint: "Der Rollladen ignoriert die Kontakte im Raum: keine Lüftungsposition, und er fährt auch dann, wenn dort ein Fenster offen ist.",
     cvGeneral: "Beschattung und Handbedienung", cvLux: "Helligkeitssensor (optional)", cvLuxThr: "Mindesthelligkeit (lx)", cvShadeDelay: "Beschatten nach (min)",
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
+    cvShadeHow: "So funktioniert der Sonnenschutz: Steht die Sonne vor dem Fenster (im Winkelbereich der Ausrichtung und höher als die Mindest-Elevation), ist es draußen warm genug und mit Helligkeitssensor auch hell genug, und das hält die eingestellte Zeit an, fährt der Rollladen auf die Beschattungs-Position. Das gilt einmal pro Tag, Wolken dazwischen beenden es nicht. Ist die Sonne weitergezogen, fährt er nach der eingestellten Zeit zurück. Ohne Ausrichtung am Rollladen wird nicht beschattet, und eine Handbedienung pausiert die Automatik.",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
     cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus den allgemeinen Einstellungen.",
     cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
@@ -138,6 +139,7 @@ const I18N = {
     cvNoContacts: "This shutter has no window contact of its own", cvNoContactsHint: "The shutter ignores the contacts in the room: no ventilation position, and it also moves when a window there is open.",
     cvGeneral: "Shading and manual use", cvLux: "Brightness sensor (optional)", cvLuxThr: "Minimum brightness (lx)", cvShadeDelay: "Shade after (min)",
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
+    cvShadeHow: "How sun protection works: when the sun is in front of the window (within the angle range of its orientation and above the minimum elevation), it is warm enough outside and, with a brightness sensor, bright enough, and this lasts for the set time, the shutter moves to its shading position. This happens once a day, clouds in between do not end it. When the sun has moved on, it moves back after the set time. A shutter without an orientation is not shaded, and a manual move pauses the automation.",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
     cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the general settings apply.",
     cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
@@ -1632,6 +1634,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub">${this.t("cvSunsetHint")}</div>
       <div class="sub">${this.t("cvTimesHint")}</div></div>
       <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+      <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
       <span class="lbl">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
