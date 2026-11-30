@@ -815,7 +815,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="bulkhd">${this.t("bulkProfiles")}</div>
           ${["comfort", "eco", "away"].map((p) => `<button class="bi" role="menuitem" data-bulk-pick="profile:${p}"><span>${this.t(p)}</span><b>${profiles[p] ?? "?"}${unit}</b></button>`).join("")}
           <div class="bulkhd">${this.t("bulkModes")}</div>
-          <button class="bi" role="menuitem" data-bulk-pick="mode:off"><span>${this.t("off")}</span></button>
+          ${list.some((s) => !this._mustStayOn(s)) ? `<button class="bi" role="menuitem" data-bulk-pick="mode:off"><span>${this.t("off")}</span></button>` : ""}
           <button class="bi" role="menuitem" data-bulk-pick="mode:heat"><span>${this.t("heat")}</span></button>
         </div>` : ""}
       </div>
@@ -1042,7 +1042,7 @@ class ClimateAssistantPanel extends HTMLElement {
         </div>
         <div class="row3">
           <div class="modes">
-            ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
+            ${modes.filter((x) => !(x === "off" && this._mustStayOn(s))).map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
               ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
           </div>
           ${badge}
@@ -1958,6 +1958,13 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Bulk actions only touch the filtered devices; without a filter they apply to all managed ones. */
+  /** A pure heater outside summer mode is never left off (option keep_heating): the Off button would do nothing. */
+  _mustStayOn(s) {
+    if (this._summer || (this._config && this._config.keep_heating === false)) return false;
+    const m = (s.attributes && s.attributes.hvac_modes) || [];
+    return m.includes("heat") && !m.includes("cool") && !m.includes("heat_cool");
+  }
+
   _targetIds() {
     return this._visibleIds && this._visibleIds.length ? { entity_id: this._visibleIds } : {};
   }

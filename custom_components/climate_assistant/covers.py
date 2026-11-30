@@ -399,9 +399,6 @@ class CoverController:
             return
         position = max(0, min(100, round(position)))
         st = self._st(entity_id)
-        st["cmd"], st["cmd_ts"] = float(position), (self._now or dt_util.utcnow()).timestamp()
-        self.m._save()
-        self.m._event(entity_id, kind, position=position, **data)
         features = state.attributes.get("supported_features") or 0
         if features & CoverEntityFeature.SET_POSITION:
             service, payload = "set_cover_position", {"entity_id": entity_id, "position": position}
@@ -410,7 +407,11 @@ class CoverController:
         elif position >= 100:
             service, payload = "open_cover", {"entity_id": entity_id}
         else:
-            return  # cannot stop halfway
+            self.m._event(entity_id, kind, position=position, **data)
+            return  # cannot stop halfway: nothing is sent, so nothing is remembered as our command either
+        st["cmd"], st["cmd_ts"] = float(position), (self._now or dt_util.utcnow()).timestamp()
+        self.m._save()
+        self.m._event(entity_id, kind, position=position, **data)
         try:
             await self.hass.services.async_call("cover", service, payload, blocking=True)
         except Exception as err:  # noqa: BLE001 - a failing shutter must not stop the others

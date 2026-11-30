@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-11-30
+
+### Fixed
+
+- **Reloading the integration left the old listener running**, so two managers reacted to every state change and sent commands. Stopping now removes it.
+- **A device taken out of the settings kept its window and retry timers**, and one that waited at its window temperature stayed there. The timers are cancelled and the device gets its wish back once.
+- **Summer mode did not switch off a thermostat that someone turned on afterwards** (at the device or by service). It does now.
+- **The panel offered "Off" for radiator thermostats although "never leave them off" undoes it at once.** The button (and the bulk entry, if no device could be switched off) is hidden for pure heaters while the option is on and summer mode is off.
+- **A shutter without position support (open/close only) was taken for manually moved** after a shading position between 1 and 99 % that could not be sent, which paused the automation. Such a command is no longer remembered.
+
 ## [0.26.0] - 2026-11-30
 
 ### Added

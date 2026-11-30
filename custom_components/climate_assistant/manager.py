@@ -427,6 +427,10 @@ class ClimateManager:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        if getattr(self, "_state_unsub", None):
+            self._state_unsub()
+            self._state_unsub = None
+        self._started = False
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
@@ -439,6 +443,7 @@ class ClimateManager:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
         self._rebuild_areas()
         self._resubscribe_state()
+        await self._async_release_removed()
         if self._started:
             await self._async_sync_summer()
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
@@ -450,6 +455,23 @@ class ClimateManager:
             await self._async_run_schedules()
             await self.covers.async_contacts_changed()
         self._notify()
+
+    async def _async_release_removed(self) -> None:
+        """Devices taken out of the settings: stop their timers and retries and give back one that waits at its window temperature."""
+        managed = set(self.entities)
+        for entity_id in list(self._timers):
+            if entity_id not in managed:
+                self._timers.pop(entity_id)()
+        for entity_id in list(self._retry_timers):
+            if entity_id not in managed:
+                self._retry_timers.pop(entity_id)()
+                self._retry_count.pop(entity_id, None)
+        for entity_id, dev in list(self._data["devices"].items()):
+            if entity_id not in managed and dev.get("paused"):
+                dev["paused"] = False
+                self._save()
+                if self._started:
+                    await self._async_apply(entity_id)  # one last time: back to the wish instead of staying at the window temperature
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
@@ -476,6 +498,7 @@ class ClimateManager:
     def _resubscribe_state(self) -> None:
         if getattr(self, "_state_unsub", None):
             self._state_unsub()
+            self._state_unsub = None
         self._subscribe()
 
     def async_add_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -1101,10 +1124,13 @@ class ClimateManager:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
             return
-        if dev.get("paused") or self.summer:
-            return
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
+            return
+        if self.summer:
+            await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
+            return
+        if dev.get("paused"):
             return
         # A change we did not cause is adopted as the new desired state, but only if the device itself changed its mode or
         # setpoint: an update that leaves them as they were (a new temperature reading...) says nothing about what the

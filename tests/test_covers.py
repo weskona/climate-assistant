@@ -785,3 +785,15 @@ async def test_snapshot_carries_the_header_counters(hass, make_manager):
     snap = manager.snapshot()
     assert snap["covers_open"] == ["cover.west"] and snap["covers_closed"] == [COVER]
     assert snap["windows_open"] == [] and snap["windows_tilted"] == [] and snap["windows_total"] == 0
+
+
+async def test_a_shutter_that_cannot_stop_halfway_is_not_taken_for_manually_moved(hass, make_manager, cover_calls):
+    cover_state(hass, 100, features=3)  # open/close only
+    sun(hass, 40, 175)
+    manager = await manager_with(hass, make_manager)
+    t0 = at(MON, 11, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))  # would shade to 30 %: nothing can be sent
+    assert cover_calls == [] and "cmd" not in manager.covers._st(COVER)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=8))
+    assert "cover_manual" not in [e["kind"] for e in manager.log]
