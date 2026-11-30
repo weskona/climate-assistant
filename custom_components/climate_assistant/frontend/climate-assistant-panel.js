@@ -547,6 +547,7 @@ const CSS = `
         .azdiag .cap2 { margin-top:2px; font-size:12px; color:var(--muted); }
         .ccard { width:316px; max-width:100%; display:grid; grid-template-columns:58px minmax(0,1fr); column-gap:14px; row-gap:10px; align-items:center;
                  background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:14px; transition:border-color .2s, box-shadow .2s; }
+        @media (max-width:700px) { .ccard { width:100%; } }
         .ccard.m-shaded { border-color:rgba(247,183,51,.35); box-shadow:0 0 24px -10px rgba(247,183,51,.45); }
         .ccard.m-vent { border-color:rgba(56,189,248,.35); box-shadow:0 0 24px -10px rgba(56,189,248,.4); }
         .ccard .cgfx { grid-row:1; color:var(--dim); line-height:0; }
