@@ -82,12 +82,12 @@ const I18N = {
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}", send_shift: "Gesendet: {service} {value} (Soll {wish}, verschoben wegen externem Sensor)",
       valve: "Ventilposition {value} %",
       retry: "Das Gerät hat den letzten Befehl nicht angenommen, neuer Versuch in {delay} s (Versuch {attempt})",
-      retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 15 Minuten, bis es antwortet",
+      retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 5 Minuten, bis es antwortet",
       cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
       cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
       cover_daily_open: "Tageszeit ({daytype}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}): Rollladen schließt auf {position} %",
       cover_daily_vent: "Tageszeit ({daytype}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
-      cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %",
+      cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %", cover_position: "Rollladen steht jetzt auf {position} % (vorher {previous} %)",
       cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
       cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
@@ -1097,7 +1097,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._logFilter = this._logFilter || { device: "", category: "", text: "" };
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
-    const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    const ids = [...(this._config.entities || []), ...Object.keys(this._config.covers || {})].sort((a, b) => this._name(a).localeCompare(this._name(b)));
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("log")}</span>`;
     this._markHeader();
     R.querySelector(".grid").innerHTML = `<div class="logwrap">

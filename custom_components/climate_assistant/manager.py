@@ -109,7 +109,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -153,8 +153,9 @@ _MESSAGES = {
     "cover_sunset": "Sunset: shutter moves to {position} %",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
+    "cover_position": "Shutter is now at {position} % (was {previous} %)",
     "retry": "The device did not take the last command, trying again in {delay} s (attempt {attempt})",
-    "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 15 minutes until it answers",
+    "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 5 minutes until it answers",
     "error": "Command {service} failed: {error}",
 }
 
@@ -1087,6 +1088,8 @@ class ClimateManager:
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
+        if changed in self.covers.ids():
+            self.covers.log_position(changed)
         if changed in self._window_entities() or changed in self.covers.ids():
             self._notify()  # the counters of open/tilted windows and of open/closed shutters
         for entity_id in self.entities:

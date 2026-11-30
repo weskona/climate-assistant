@@ -93,6 +93,7 @@ class CoverController:
         self._want: dict[str, tuple[bool, float]] = {}  # entity -> (wanted shading, since)
         self._now = None  # the time of the evaluation that is running (commands are stamped with it)
         self._last_eval = None  # the time of the last evaluation
+        self._logged: dict[str, float] = {}  # shutter -> the position last written to the log
 
     # ------------------------------------------------------------ daily times
     def is_workday(self, local) -> bool:
@@ -322,6 +323,19 @@ class CoverController:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             return float(value)
         return {"open": 100.0, "closed": 0.0}.get(state.state)
+
+    def log_position(self, entity_id: str) -> None:
+        """Write every position a shutter comes to rest at to the log, whoever moved it (automation, wall switch, app)."""
+        if self._moving(entity_id):
+            return  # still on its way: the position keeps changing
+        position = self.position(entity_id)
+        if position is None:
+            return
+        position = round(position)
+        previous = self._logged.get(entity_id)
+        self._logged[entity_id] = position
+        if previous is not None and previous != position:
+            self.m._event(entity_id, "cover_position", position=position, previous=round(previous))
 
     def _moving(self, entity_id: str) -> bool:
         state = self.hass.states.get(entity_id)

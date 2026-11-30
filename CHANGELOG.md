@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.26.1] - 2026-11-30
 
+### Added
+
+- **Shutters are logged completely.** Every position a controlled shutter comes to rest at is written to the log ("Shutter is now at 40 % (was 100 %)", category Shutter), whoever moved it: the automation, a wall switch or the app. Shutters are also in the log's device filter now.
+
 ### Fixed
+
+- The log text of the slow retries said "every 15 minutes" although they run every 5 minutes since 0.25.1.
 
 - **Reloading the integration left the old listener running**, so two managers reacted to every state change and sent commands. Stopping now removes it.
 - **A device taken out of the settings kept its window and retry timers**, and one that waited at its window temperature stayed there. The timers are cancelled and the device gets its wish back once.
