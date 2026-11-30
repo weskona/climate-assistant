@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Sun protection hint:** the shutter settings explain in a short text how the shading works (sun position, orientation, minimum elevation, outdoor temperature, brightness, delay, once a day, moving back, manual pause).
-- **Shutter cards:** up, stop and down are icon buttons (the stop button is new, shown if the shutter supports it); a closed shutter reads "0 % closed" instead of "0 % open"; the room is no longer repeated under the name when the name already contains it ("Rollo Kinderzimmer" in "Kinderzimmer").
+- **Shutter cards redesigned:** a small window graphic shows how far the slats are down (amber while shading, blue while ventilating); position, state and the mode badge (shading, ventilation, manual) sit beside it, the daily times below; up, stop and down are round icon buttons (stop only if the shutter supports it). A closed shutter reads "0 % closed", and the room is no longer repeated under the name when the name already contains it.
 
 ### Added
 

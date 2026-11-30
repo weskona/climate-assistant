@@ -538,14 +538,33 @@ const CSS = `
         .azdiag text.edge { fill:#f7b733; font-size:9.5px; font-weight:600; }
         .azdiag text.cap { fill:var(--dim); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
         .azdiag .cap2 { margin-top:2px; font-size:12px; color:var(--muted); }
-        .ccard { width:316px; max-width:100%; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:12px 14px; }
+        .ccard { width:316px; max-width:100%; display:grid; grid-template-columns:58px minmax(0,1fr); column-gap:14px; row-gap:10px; align-items:center;
+                 background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:14px; transition:border-color .2s, box-shadow .2s; }
+        .ccard.m-shaded { border-color:rgba(247,183,51,.35); box-shadow:0 0 24px -10px rgba(247,183,51,.45); }
+        .ccard.m-vent { border-color:rgba(56,189,248,.35); box-shadow:0 0 24px -10px rgba(56,189,248,.4); }
+        .ccard .cgfx { grid-row:1; color:var(--dim); line-height:0; }
+        .ccard.m-shaded .cgfx { color:#f7b733; } .ccard.m-vent .cgfx { color:var(--cool); }
+        .ccard .gf { fill:#10131a; stroke:var(--tileb); stroke-width:1.5; }
+        .ccard .gp { fill:rgba(56,189,248,.07); }
+        .ccard .gs { fill:currentColor; opacity:.28; }
+        .ccard .gl { stroke:#10131a; stroke-width:1.2; opacity:.7; }
+        .ccard .gr { fill:currentColor; opacity:.9; }
+        .ccard .gq { fill:var(--dim); font-size:16px; font-weight:600; }
+        .ccard .cmain { min-width:0; }
         .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 8px; }
-        .ccard .cbar { position:relative; height:8px; border-radius:6px; background:var(--tile); border:1px solid var(--tileb); overflow:hidden; margin:8px 0 10px; }
-        .ccard .cbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#f7b733,#fb923c); border-radius:6px; }
-        .ccard .crow { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .ccard .cpos { font-size:21px; font-weight:600; }
+        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+        .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 0; }
+        .ccard .cposrow { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:6px; }
+        .ccard .cposrow .badge { margin-bottom:4px; }
+        .ccard .cpos { font-size:26px; font-weight:600; line-height:1.15; }
+        .ccard .cpos small { font-size:12px; font-weight:500; color:var(--dim); }
+        .ccard .cfoot { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--line); }
+        .ccard .ctimes { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ccard .cbtns { display:flex; gap:8px; flex:none; }
+        .ccard .rbtn { width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; padding:0; cursor:pointer;
+                       background:var(--tile); border:1px solid var(--tileb); color:var(--text); transition:border-color .15s, background .15s, transform .1s; }
+        .ccard .rbtn:hover { border-color:rgba(255,255,255,.22); background:#1d212a; }
+        .ccard .rbtn:active { transform:scale(.94); }
         .ccard .badge.shaded, .ccard .badge.vent { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         @media (max-width:700px) { .logrow { grid-template-columns:1fr; gap:2px; } }
 `;
@@ -861,6 +880,20 @@ class ClimateAssistantPanel extends HTMLElement {
     }).join("")}</div>${this._coversSection()}`;
   }
 
+  /** A small window whose shutter slats come down from the top: the more closed, the more slats. */
+  _shutterGraphic(pos) {
+    const known = typeof pos === "number";
+    const h = known ? Math.round((100 - Math.max(0, Math.min(100, pos))) / 100 * 50) : 0; // height of the closed part (window pane: 50 px)
+    let slats = "";
+    for (let y = 12; y < 6 + h - 2; y += 6) slats += `<path d="M6 ${y}H50" class="gl"/>`;
+    return `<svg viewBox="0 0 56 64" width="56" height="64" aria-hidden="true">
+      <rect x="1" y="1" width="54" height="62" rx="9" class="gf"/>
+      <rect x="6" y="6" width="44" height="50" rx="4" class="gp"/>
+      ${known && h > 0 ? `<rect x="6" y="6" width="44" height="${h}" rx="3" class="gs"/>${slats}<rect x="6" y="${6 + h - 3}" width="44" height="3" rx="1.5" class="gr"/>` : ""}
+      ${known ? "" : `<text x="28" y="37" text-anchor="middle" class="gq">?</text>`}
+    </svg>`;
+  }
+
   /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
   _coversSection() {
     const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id]);
@@ -872,16 +905,21 @@ class ClimateAssistantPanel extends HTMLElement {
       ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
       <div class="cards">${order.map((id) => {
         const c = byId[id], pos = c.position, l = this._loc(id);
-        return `<div class="ccard" data-id="${esc(id)}"><div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2>
-          ${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
-          ${l.areaName && !this._name(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
-          <div class="cbar"><i style="width:${typeof pos === "number" ? pos : 0}%"></i></div>
-          ${c.open_at || c.close_at || c.sunset_position != null ? `<div class="area" style="margin:-2px 0 6px">${[c.open_at ? "↑ " + esc(c.open_at) : "",
-            c.sunset_position != null ? "☾ " + Math.round(c.sunset_position) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean).join(" · ")}</div>` : ""}
-          <div class="crow"><span class="cpos">${typeof pos === "number" ? Math.round(pos) + " %" : "–"}<small style="font-size:11.5px;font-weight:500;color:var(--dim)"> ${this.t(typeof pos === "number" && Math.round(pos) === 0 ? "cvStateClosed" : "cvStateOpen")}</small></span>
-            <span><button class="chip ico" data-cover="open_cover" data-id="${esc(id)}" title="${this.t("cvOpen")}" aria-label="${this.t("cvOpen")}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-            ${(((this._hass.states[id].attributes || {}).supported_features ?? 8) & 8) ? `<button class="chip ico" data-cover="stop_cover" data-id="${esc(id)}" title="${this.t("cvStop")}" aria-label="${this.t("cvStop")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>` : ""}
-            <button class="chip ico" data-cover="close_cover" data-id="${esc(id)}" title="${this.t("cvClose")}" aria-label="${this.t("cvClose")}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div></div>`;
+        const hasPos = typeof pos === "number";
+        const closed = hasPos && Math.round(pos) === 0;
+        const times = [c.open_at ? "↑ " + esc(c.open_at) : "", c.sunset_position != null ? "☾ " + Math.round(c.sunset_position) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean);
+        const stop = ((this._hass.states[id].attributes || {}).supported_features ?? 8) & 8;
+        const ico = (d, w = 2.4) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        const btn = (act, label, inner) => `<button class="rbtn" data-cover="${act}" data-id="${esc(id)}" title="${this.t(label)}" aria-label="${this.t(label)}">${inner}</button>`;
+        return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
+          <div class="cgfx">${this._shutterGraphic(pos)}</div>
+          <div class="cmain">
+            <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2></div>
+            ${l.areaName && !this._name(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
+            <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
+          </div>
+          <div class="cfoot"><span class="ctimes">${times.join(" · ")}</span>
+            <span class="cbtns">${btn("open_cover", "cvOpen", ico("M6 15l6-6 6 6"))}${stop ? btn("stop_cover", "cvStop", `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`) : ""}${btn("close_cover", "cvClose", ico("M6 9l6 6 6-6"))}</span></div></div>`;
       }).join("")}</div></section></div>`;
   }
 
