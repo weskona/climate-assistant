@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-11-30
+
+### Changed
+
+- With an external temperature sensor the log now shows the wish next to the shifted setpoint, e.g. "Sent set_temperature 18 (wish 22, shifted by the external sensor)", so the value sent to the thermostat is no longer mistaken for the target.
+
+- Failed commands are retried more often: after 15, 30, 60, 120 and 300 seconds, then every 5 minutes (was 30 s up to every 15 minutes), so a thermostat that was briefly out of radio reach gets its setpoint sooner. The log still only shows about one entry per hour once the retries are slow.
+
 ## [0.25.0] - 2026-11-30
 
 ### Added

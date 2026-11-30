@@ -85,8 +85,8 @@ _LOGGER = logging.getLogger(__name__)
 
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
-_RETRY_DELAYS = (30, 120, 300, 900)  # seconds before trying again after a command to a device failed
-_SLOW_RETRY = 900  # ...and then every 15 minutes until the device answers
+_RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a command to a device failed
+_SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 _WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
@@ -110,7 +110,7 @@ LOG_CATEGORIES = {
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
-    "send": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
+    "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
 _MESSAGES = {
@@ -138,6 +138,7 @@ _MESSAGES = {
     "mode_set": "Mode set to {value}",
     "adopted": "Change on the device adopted: {what}",
     "send": "Sent {service} {value}",
+    "send_shift": "Sent {service} {value} (wish {wish}, shifted by the external sensor)",
     "offset": "External sensor {ext} vs thermostat {trv}: setpoint {value}",
     "valve": "Valve position {value} %",
     "cover_shade": "Shading: shutter moves to {position} % (was {previous} %)",
@@ -969,16 +970,17 @@ class ClimateManager:
         current = state.attributes.get(ATTR_TEMPERATURE)
         self._last_sent[entity_id] = (monotonic_time.monotonic(), setpoint)
         if current is None or abs(float(current) - setpoint) > 1e-6:
-            await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: setpoint})
+            await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: setpoint}, wish=float(target))
 
-    async def _call(self, entity_id: str, service: str, data: dict[str, Any]) -> None:
+    async def _call(self, entity_id: str, service: str, data: dict[str, Any], wish: float | None = None) -> None:
         self._ignore_until[entity_id] = monotonic_time.monotonic() + _IGNORE_SECONDS
         quiet = self._quiet(entity_id)
         if not quiet:
-            self._event(
-                entity_id, "send", service=service,
-                value=data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE)),
-            )
+            value = data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE))
+            if wish is not None and value is not None and abs(float(value) - float(wish)) > 1e-6:
+                self._event(entity_id, "send_shift", service=service, value=value, wish=wish)  # setpoint shifted by the external sensor
+            else:
+                self._event(entity_id, "send", service=service, value=value)
         try:
             await self.hass.services.async_call(
                 CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
@@ -991,9 +993,9 @@ class ClimateManager:
             self._schedule_retry(entity_id)
 
     def _quiet(self, entity_id: str) -> bool:
-        """During the slow retries only every fourth attempt (once an hour) is written to the log, or it would fill up."""
+        """During the slow retries only every twelfth attempt (once an hour) is written to the log, or it would fill up."""
         attempts = self._retry_count.get(entity_id, 0) - len(_RETRY_DELAYS)
-        return attempts > 0 and attempts % 4 != 0
+        return attempts > 0 and attempts % 12 != 0
 
     def _schedule_retry(self, entity_id: str) -> None:
         """A command failed (e.g. a thermostat that was out of radio reach): look again after a while and send what is missing."""
@@ -1004,11 +1006,11 @@ class ClimateManager:
         if attempt < len(_RETRY_DELAYS):
             delay = _RETRY_DELAYS[attempt]
             self._event(entity_id, "retry", delay=delay, attempt=attempt + 1)
-        else:  # it stays unreachable: go on every 15 minutes until it answers, writing to the log only now and then
+        else:  # it stays unreachable: go on every 5 minutes until it answers, writing to the log only now and then
             delay = _SLOW_RETRY
             slow = attempt - len(_RETRY_DELAYS)
-            if slow % 4 == 0:
-                self._event(entity_id, "retry_slow", hours=slow // 4)
+            if slow % 12 == 0:
+                self._event(entity_id, "retry_slow", hours=slow // 12)
 
         async def _retry(_now: datetime) -> None:
             self._retry_timers.pop(entity_id, None)
