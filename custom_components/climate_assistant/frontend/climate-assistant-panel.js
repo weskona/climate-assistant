@@ -42,7 +42,6 @@ const I18N = {
     saved: "Gespeichert",
     cvOutdoor: "Außentemperatur (optional)", cvOutdoorMin: "Beschatten ab Außentemperatur",
     cvOutdoorHint: "Ein Temperatursensor oder eine Wetter-Entität. Beschattet wird nur, wenn es draußen mindestens so warm ist (leer = 18 °C), damit im Winter die Sonnenwärme nicht weggeschattet wird. Das ist die einzige Temperatur, nach der beschattet wird (die Raumtemperatur spielt keine Rolle mehr). Ohne Messwert wird die Außentemperatur ignoriert.",
-    filterList: "Liste filtern…",
     dayWorkShort: "Werktag", dayFreeShort: "Freier Tag", workdayMonFri: "Montag bis Freitag",
     diagTop: "Draufsicht", diagSide: "Seitenansicht", diagWindow: "Fenster", diagAz: "Azimut", diagLeft: "links", diagRight: "rechts", diagEl: "Elevation",
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
@@ -165,7 +164,6 @@ const I18N = {
     saved: "Saved",
     cvOutdoor: "Outdoor temperature (optional)", cvOutdoorMin: "Shade from outdoor temperature",
     cvOutdoorHint: "A temperature sensor or a weather entity. A shutter is only shaded if it is at least this warm outside (empty = 18 °C), so the winter sun is not shaded away. This is the only temperature that regulates the shading (the room temperature no longer matters). Without a reading the outdoor temperature is ignored.",
-    filterList: "Filter the list…",
     dayWorkShort: "Workday", dayFreeShort: "Free day", workdayMonFri: "Monday to Friday",
     diagTop: "Top view", diagSide: "Side view", diagWindow: "Window", diagAz: "Azimuth", diagLeft: "left", diagRight: "right", diagEl: "Elevation",
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
@@ -346,8 +344,10 @@ const CSS = `
         @media (max-width:700px) { .areas { display:block; } .card, .ccard { width:100%; } .cards { gap:10px; } }
         /* fingers instead of a mouse (tablet, phone): bigger touch targets */
         @media (pointer:coarse) { .chip { min-height:36px; } .ccard .rbtn { width:42px; height:42px; } .snb { min-height:42px; } .round { min-width:40px; min-height:40px; } }
+        @media (max-width:640px) { .cntpill { padding:8px 9px; } .cntpill .seg { gap:4px; } .cntpill.win .seg + .seg { margin-left:2px; padding-left:8px; } }
+        @media (max-width:430px) { header button { width:34px; height:34px; font-size:16px; border-radius:11px; } header { gap:6px; } header h1 { min-width:0; flex:1 1 0; gap:0; } header h1 .logo, header h1 span { display:none; } .daypill { display:none !important; } /* the shutter section says it too ("Heute: Werktag") */ .modepill, .daypill { padding:7px; } }
         /* very narrow phones */
-        @media (max-width:360px) { header { gap:6px; padding:10px 8px; } .cntpill { padding:8px 8px; } main { padding:8px; } }
+        @media (max-width:360px) { header { gap:4px; padding:10px 6px; } header h1 { margin:0 -4px; } .cntpill { padding:8px 7px; } .cntpill.win .seg + .seg { padding-left:6px; } main { padding:8px; } header button { width:32px; height:32px; } .modepill { padding:6px; } .cntpill .seg { gap:3px; } .cntpill svg { width:14px; height:14px; } }
         .filters { margin-bottom:20px; }
         .frow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
         .frow select { margin:0; width:auto; min-width:150px; }
@@ -452,6 +452,10 @@ const CSS = `
         .cntpill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
                    white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .cntpill svg { flex:none; }
+        .cntpill .seg { display:inline-flex; align-items:center; gap:6px; }
+        .cntpill.win .seg + .seg { margin-left:6px; padding-left:12px; border-left:1px solid rgba(255,255,255,.14); }
+        .cntpill.win.some .seg.t { color:var(--gold, #f7b733); }
+        .cntpill.win.onlyt { border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.1); color:var(--gold, #f7b733); }
         .cntpill.win.some { color:var(--cool); border-color:rgba(56,189,248,.4); background:rgba(56,189,248,.1); }
         .cntpill[hidden] { display:none; }
         .daypill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
@@ -500,6 +504,7 @@ const CSS = `
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }
+        .contact.tilted { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.45); background:rgba(247,183,51,.12); }
         .contact.open { color:var(--cool); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.12); }
         .contact.closed { color:var(--green); }
         .logrow.valve .c { color:var(--heat); }
@@ -518,8 +523,6 @@ const CSS = `
         .logrow.cover .c { color:var(--gold, #f7b733); }
         .inw input.bad { border-color:var(--red); }
         .inw i { white-space:nowrap; }
-        .sfilter { margin:8px 0 4px; width:100%; padding:6px 10px; font-size:13px; }
-        .sfilter + select { margin-top:0; }
         .sbar .saved { margin-right:auto; color:var(--green); font-weight:600; font-size:13px; }
         .wrow { display:flex; align-items:center; gap:12px; padding:9px 4px; border-top:1px solid var(--line); }
         .wrow:first-child { border-top:0; }
@@ -692,9 +695,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = wOpen.length + wTilt.length;
     win.hidden = !this._winTotal;
     if (this._winTotal) {
-      win.className = `cntpill win ${n ? "some" : ""}`;
-      win.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M12 3.5v17M4 12h16"/></svg><b>${n}</b><span class="lbl">${this.t(n === 1 ? "cntWindowOne" : "cntWindowMany")}</span>`;
-      win.title = n ? `${this.t("cntWindowsOpen")}: ${[names(wOpen), wTilt.length ? names(wTilt) + " (" + this.t("winTilted") + ")" : ""].filter(Boolean).join(", ")}` : this.t("cntWindowsNone");
+      win.className = `cntpill win ${n ? "some" : ""} ${wTilt.length && !wOpen.length ? "onlyt" : ""}`;
+      const ico = (inner) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/>${inner}</svg>`;
+      const seg = (cls, inner, count, label) => `<span class="seg ${cls}">${ico(inner)}<b>${count}</b><span class="lbl">${label}</span></span>`;
+      win.innerHTML = n
+        ? (wOpen.length ? seg("o", '<path d="M20 3.5L4 12l16 8.5"/>', wOpen.length, this.t("winOpen")) : "") + (wTilt.length ? seg("t", '<path d="M4 3.5l8 17 8-17"/>', wTilt.length, this.t("winTilted")) : "")
+        : seg("", '<path d="M12 3.5v17M4 12h16"/>', 0, this.t("cntWindowMany"));
+      win.title = n ? [wOpen.length ? `${this.t("winOpen")}: ${names(wOpen)}` : "", wTilt.length ? `${this.t("winTilted")}: ${names(wTilt)}` : ""].filter(Boolean).join("\n") : this.t("cntWindowsNone");
     }
     const total = cOpen.length + cClosed.length;
     cov.hidden = !total;
@@ -990,10 +997,12 @@ class ClimateAssistantPanel extends HTMLElement {
     const sensors = [...new Set(ids.flatMap((id) => (this._managed[id] || {}).window_sensors || []))];
     if (!sensors.length) return "";
     const states = sensors.map((sid) => (this._hass.states[sid] || {}).state);
-    const open = states.filter((st) => st === "on").length;
-    const title = sensors.map((sid, i) => `${this._name(sid)}: ${states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
+    const tilted = sensors.filter((sid) => (this._winTilted || []).includes(sid)).length;
+    const open = sensors.filter((sid, i) => states[i] === "on" && !(this._winTilted || []).includes(sid)).length;
+    const title = sensors.map((sid, i) => `${this._name(sid)}: ${(this._winTilted || []).includes(sid) ? this.t("winTilted") : states[i] === "on" ? this.t("contactOpen") : states[i] === "off" ? this.t("contactClosed") : this.t("unavailable")}`).join("\n");
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>`;
-    return `<span class="contact ${open ? "open" : "closed"}" title="${esc(title)}">${icon}${open ? `${open} ${this.t("contactOpen")}` : this.t("contactClosed")}</span>`;
+    const text = [open ? `${open} ${this.t("contactOpen")}` : "", tilted ? `${tilted} ${this.t("winTilted")}` : ""].filter(Boolean).join(" · ") || this.t("contactClosed");
+    return `<span class="contact ${open ? "open" : tilted ? "tilted" : "closed"}" title="${esc(title)}">${icon}${text}</span>`;
   }
 
   _loadFilter() {
@@ -1313,40 +1322,6 @@ class ClimateAssistantPanel extends HTMLElement {
     const list = R.querySelector(".list");
     if (list) list.scrollTop = listTop;
     window.scrollTo(0, scroll);
-    this._enhanceSelects();
-  }
-
-  /** Long lists of entities get a filter field above them (type to narrow the list down). */
-  _enhanceSelects() {
-    this._root.querySelectorAll(".sbody select").forEach((sel) => {
-      if (sel.hasAttribute("data-nofilter") || sel.options.length < 12 || (sel.previousElementSibling && sel.previousElementSibling.classList.contains("sfilter"))) return;
-      // remember the structure: the options at the top level and the options inside the groups
-      sel._snap = [...sel.children].map((ch) => (ch.tagName === "OPTGROUP" ? { group: ch, opts: [...ch.children] } : { opt: ch }));
-      const input = document.createElement("input");
-      input.type = "text"; input.className = "sfilter"; input.placeholder = this.t("filterList"); input.setAttribute("aria-label", this.t("filterList"));
-      sel.parentNode.insertBefore(input, sel);
-    });
-  }
-
-  /** Narrow a select down to the options that contain every word typed (name or entity id); the chosen option always stays. */
-  _filterSelect(input) {
-    const sel = input.nextElementSibling;
-    if (!sel || !sel._snap) return;
-    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const chosen = sel.value;
-    // decide first, then rebuild: moving options around changes which one the select considers chosen
-    const fits = (o) => o.value === chosen || o.value === "" || words.every((w) => o.textContent.toLowerCase().includes(w));
-    const verdict = new Map();
-    for (const item of sel._snap) for (const o of item.opt ? [item.opt] : item.opts) verdict.set(o, fits(o));
-    const frag = document.createDocumentFragment();
-    for (const item of sel._snap) {
-      if (item.opt) { if (verdict.get(item.opt)) frag.appendChild(item.opt); continue; }
-      const keep = item.opts.filter((o) => verdict.get(o));
-      item.group.replaceChildren(...keep);
-      if (keep.length) frag.appendChild(item.group);
-    }
-    sel.replaceChildren(frag);
-    sel.value = chosen;
   }
 
   /** Number input with a small label above and the unit next to it. */
@@ -1963,7 +1938,6 @@ class ClimateAssistantPanel extends HTMLElement {
       this._root.querySelectorAll(".list .lgroup").forEach((g) => (g.hidden = !g.querySelector(".mrow:not([hidden])")));
       return;
     }
-    if (el.classList.contains("sfilter")) { this._filterSelect(el); return; }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();

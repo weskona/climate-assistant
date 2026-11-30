@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-11-30
+
+### Added
+
+- **Open and tilted windows are told apart.** The header shows "1 open" and "1 tilted" side by side with two different window symbols (swung open / tilted; tilted in amber), and the tooltip names the windows of each kind. The room chip in the device list does the same ("1 open · 1 tilted").
+
+### Removed
+
+- **The "Filter the list" field above long selection lists is gone** (settings: contacts, sensors, ...). The lists themselves stay filtered by kind of entity.
+
+### Fixed
+
+- **Header on phones:** with the new counters the header was wider than a 390 px screen. On phones the logo text and the workday pill are left out (the shutter section still says "Today: workday"), buttons are slightly smaller, and the header fits down to 360 px.
+
 ## [0.28.0] - 2026-11-30
 
 ### Added
