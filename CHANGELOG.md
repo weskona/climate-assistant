@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-30
+
+### Added
+
+- **History per thermostat.** The expanded card shows the last 24 hours of room temperature, target and valve opening (a day of samples every 5 minutes is stored per device).
+- **Window alert.** Settings → Windows → "Window alert after (min)": a window that keeps the heating paused for that long is reported like the other problems (box, log, sensor, notification). Empty = off.
+- **Passive learning of heat-up times.** When a heating plan starts and the room is at least 1 degree below the target, the time until the room is within 0.3 degrees of it is recorded (runs disturbed by an open window, a manual change or a mode change are dropped; up to 40 observations per device). Settings → Devices → Preheat shows the suggestion (median of the last 15, from three on, rounded to 5 minutes) with an "Apply" button. Nothing is changed automatically.
+- **Copy settings.** A thermostat can take over the window and door times, preheating and the room contacts option of another one, a shutter the angles, elevation, positions, ventilation and sunset settings; nothing is stored until you save.
+- **Backup.** Settings → General → Backup exports all settings as a JSON file; an import fills the settings unsaved and is applied with Save.
+
 ## [0.30.0] - 2026-11-30
 
 ### Added

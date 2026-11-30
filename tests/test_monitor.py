@@ -173,3 +173,82 @@ async def test_an_air_conditioner_is_not_touched_by_away_mode(hass, make_manager
     hass.states.async_set(PERSON, "not_home")
     await hass.async_block_till_done()
     assert manager.away is True and manager._dev(TRV)["target"] == 16.0 and manager._dev("climate.ac")["target"] == 24.0
+
+
+# ------------------------------------------------------- window open too long
+async def test_a_window_that_stays_open_is_reported_after_the_chosen_time(hass, make_manager):
+    from .conftest import WINDOW
+
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "on", {"device_class": "window"})
+    manager = await make_manager({"window_alert": 20, "devices": {TRV: {"window_sensors": [WINDOW], "window_open_delay": 0}}})
+    manager._dev(TRV)["paused"] = True
+    await manager.monitor.async_evaluate(minutes(0))
+    assert manager.monitor.active() == []
+    await manager.monitor.async_evaluate(minutes(21))
+    [problem] = manager.monitor.active()
+    assert problem["kind"] == "window" and problem["minutes"] == 21
+    hass.states.async_set(WINDOW, "off", {"device_class": "window"})
+    await manager.monitor.async_evaluate(minutes(22))
+    assert manager.monitor.active() == []
+
+
+async def test_no_window_alert_without_the_setting(hass, make_manager):
+    from .conftest import WINDOW
+
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set(WINDOW, "on", {"device_class": "window"})
+    manager = await make_manager({"devices": {TRV: {"window_sensors": [WINDOW]}}})
+    manager._dev(TRV)["paused"] = True
+    await manager.monitor.async_evaluate(minutes(0))
+    await manager.monitor.async_evaluate(minutes(300))
+    assert manager.monitor.active() == []
+
+
+# ----------------------------------------------------------- device history
+async def test_every_device_keeps_a_day_of_room_wish_and_valve_samples(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=19.5)
+    manager = await make_manager({})
+    manager._dev(TRV)["target"] = 21.0
+    with patch.object(manager, "valve_position", return_value=65.0):
+        manager._sample_device_history(1_800_000_000)
+        manager._sample_device_history(1_800_000_000 + 300)
+    rows = manager._data["device_history"][TRV]
+    assert rows[-2:] == [[1_800_000_000, 19.5, 21.0, 65.0], [1_800_000_300, 19.5, 21.0, 65.0]]
+    assert len(rows) >= 2 and TRV in manager.device_history(100000000)  # the window is relative to now
+
+
+# ------------------------------------------------------ passive learning
+async def test_heat_up_times_are_observed_and_only_suggested(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=17.0)
+    manager = await make_manager({})
+    manager._dev(TRV)["target"] = 21.0
+    base = datetime.now(timezone.utc)
+    for minutes_needed in (30, 40, 50):
+        trv_state(hass, "heat", target=21, cur=17.0)
+        manager._learn_begin(TRV, 21.0, base)
+        assert TRV in manager._learning
+        trv_state(hass, "heat", target=21, cur=20.8)  # reached
+        manager._learning[TRV]["t0"] -= minutes_needed * 60
+        manager._learn_tick(datetime.now(timezone.utc))
+        assert TRV not in manager._learning
+    info = manager.learned_preheat(TRV)
+    assert info == {"count": 3, "suggest": 40}  # the median, rounded to five minutes
+    assert manager._dev(TRV).get("preheat_minutes") is None and manager.device_cfg(TRV).get("preheat_minutes") is None  # nothing is applied
+    assert manager.snapshot()["devices"][0]["learn"] == info
+
+
+async def test_a_disturbed_heat_up_is_not_an_observation(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=17.0)
+    manager = await make_manager({})
+    manager._dev(TRV)["target"] = 21.0
+    manager._learn_begin(TRV, 21.0, datetime.now(timezone.utc))
+    manager._dev(TRV)["paused"] = True  # a window was opened
+    trv_state(hass, "heat", target=21, cur=20.9)
+    manager._learn_tick(datetime.now(timezone.utc))
+    assert TRV not in manager._learning and manager.learned_preheat(TRV)["count"] == 0
+    # nothing to observe if the room is already (nearly) warm
+    trv_state(hass, "heat", target=21, cur=20.5)
+    manager._dev(TRV)["paused"] = False
+    manager._learn_begin(TRV, 21.0, datetime.now(timezone.utc))
+    assert TRV not in manager._learning

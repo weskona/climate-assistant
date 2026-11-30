@@ -103,6 +103,19 @@ Zeit (Standard 10 Minuten) zu Hause, halten alle Thermostate die Temperatur des 
 eigenes Soll), und die Heizungs-Zeitpläne pausieren; die Kopfzeile zeigt „Abwesend“. Kommt jemand heim, gilt sofort wieder
 der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die Funktion aus.
 
+## Verlauf, Lernen und Sicherung
+- **Verlauf pro Thermostat:** Karte aufklappen (▾): Raumtemperatur, Soll und Ventilöffnung der letzten 24 Stunden.
+- **Fenster-Warnung:** Einstellungen → Fenster → *Fenster-Warnung nach (min)* meldet ein Fenster, das die Heizung so lange
+  pausiert (ein Problem wie unter *Braucht Aufmerksamkeit*; bei gewählter Benachrichtigung auch als Meldung).
+- **Aufheizzeiten lernen (passiv):** Startet ein Heizplan und liegt der Raum mindestens 1 Grad unter dem Soll, wird die
+  Zeit bis auf 0,3 Grad an das Soll gemessen (gestörte Läufe - offenes Fenster, Handänderung, Moduswechsel - zählen nicht).
+  Unter *Einstellungen → Geräte → Vorheizen* steht der Vorschlag (Median der letzten Beobachtungen, ab drei) mit einem
+  Knopf *Übernehmen*. **Es wird nichts automatisch geändert.**
+- **Einstellungen kopieren:** Ein Thermostat oder Rollladen kann die Einstellungen eines anderen übernehmen (Fenster- und
+  Türzeiten, Vorheizen; Winkel, Positionen, Lüften, Sonnenuntergang); gespeichert wird erst mit „Speichern“.
+- **Sicherung:** *Einstellungen → Allgemein → Sicherung* exportiert alle Einstellungen als JSON-Datei; beim Importieren
+  landen sie ungespeichert in den Einstellungen und werden mit „Speichern“ übernommen.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät

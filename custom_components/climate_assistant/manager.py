@@ -47,6 +47,7 @@ from .const import (
     CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
     CONF_PRESENCE,
+    CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -106,6 +107,9 @@ _VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", 
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
 _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
+_DEVICE_HISTORY_LIMIT = 24 * 60 // _HISTORY_STEP  # a day of samples per device (room, wish, valve)
+_LEARN_LIMIT = 40  # heat-up observations kept per device
+_LEARN_MAX_MINUTES = 240  # an observation that has not reached the target after this long is dropped
 EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
@@ -177,7 +181,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "log": [], "history": [], "covers": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -198,6 +202,7 @@ class ClimateManager:
         self.covers = CoverController(self)
         self.monitor = ProblemMonitor(self)
         self._away_timer: CALLBACK_TYPE | None = None
+        self._learning: dict[str, dict[str, Any]] = {}  # device -> a heat-up that is being observed
 
     # ------------------------------------------------------------------ config
     @property
@@ -475,6 +480,8 @@ class ClimateManager:
                 "applied": stored.get("applied", {}),
                 "vacation": bool(stored.get("vacation", False)),
                 "away": bool(stored.get("away", False)),
+                "learn": dict(stored.get("learn", {})),
+                "device_history": dict(stored.get("device_history", {})),
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
@@ -1335,6 +1342,7 @@ class ClimateManager:
         await self._async_run_schedules()
         await self.covers.async_evaluate(_now)
         await self.monitor.async_evaluate(_now)
+        self._learn_tick(dt_util.utcnow())
         self._sample_history()
         self._notify()
 
@@ -1391,6 +1399,7 @@ class ClimateManager:
         now = dt_util.utcnow()
         if not force and now.minute % _HISTORY_STEP:
             return
+        self._sample_device_history(int(now.timestamp()))
         sample = self.house_temperature()
         if sample is None:
             return
@@ -1401,6 +1410,58 @@ class ClimateManager:
         history.append([stamp, sample[0], sample[1]])
         del history[:-_HISTORY_LIMIT]
         self._save()
+
+    # -------------------------------------------------- passive learning of heat-up times
+    def _learn_begin(self, entity_id: str, target: float, now: datetime) -> None:
+        """A heating plan just started: remember where the room was, to find out how long it takes to reach the target."""
+        room = self._current_temperature(entity_id)
+        if room is None or target - room < 1.0 or not self._is_heater(entity_id) or self._dev(entity_id).get("paused"):
+            return
+        self._learning[entity_id] = {"t0": dt_util.utcnow().timestamp(), "start": room, "target": target, "outdoor": self.covers.outdoor_temperature()}
+
+    def _learn_tick(self, now: datetime) -> None:
+        """Once a minute: a room that reached the target ends an observation; a disturbed or too long one is dropped."""
+        for entity_id, run in list(self._learning.items()):
+            dev = self._dev(entity_id)
+            elapsed = now.timestamp() - run["t0"]
+            room = self._current_temperature(entity_id)
+            if (
+                dev.get("paused") or self.summer or self.vacation or self.away or room is None
+                or dev.get("target") != run["target"] or elapsed > _LEARN_MAX_MINUTES * 60
+            ):
+                self._learning.pop(entity_id)  # window opened, plan changed, manual change ...: no clean observation
+            elif room >= run["target"] - 0.3:
+                self._learning.pop(entity_id)
+                rows = self._data.setdefault("learn", {}).setdefault(entity_id, [])
+                rows.append({"ts": int(run["t0"]), "minutes": max(1, round(elapsed / 60)), "delta": round(run["target"] - run["start"], 1), "outdoor": run["outdoor"]})
+                del rows[:-_LEARN_LIMIT]
+                self._save()
+
+    def learned_preheat(self, entity_id: str) -> dict[str, Any]:
+        """What the observations say: how many there are and the median heat-up time (a suggestion for "preheat", never applied)."""
+        rows = self._data.get("learn", {}).get(entity_id, [])[-15:]
+        count = len(self._data.get("learn", {}).get(entity_id, []))
+        if len(rows) < 3:
+            return {"count": count, "suggest": None}
+        minutes = sorted(r["minutes"] for r in rows)
+        median = minutes[len(minutes) // 2]
+        return {"count": count, "suggest": min(_LEARN_MAX_MINUTES, max(5, int(round(median / 5.0)) * 5))}
+
+    def _sample_device_history(self, stamp: int) -> None:
+        """Room temperature, wish and valve of every device ([timestamp, room, wish, valve]); the panel draws them in the card."""
+        store = self._data.setdefault("device_history", {})
+        for entity_id in self.entities:
+            rows = store.setdefault(entity_id, [])
+            if rows and stamp - rows[-1][0] < 60:
+                continue
+            rows.append([stamp, self._current_temperature(entity_id), self._data["devices"].get(entity_id, {}).get("target"), self.valve_position(entity_id)])
+            del rows[:-_DEVICE_HISTORY_LIMIT]
+        for entity_id in [e for e in store if e not in self.entities]:
+            store.pop(entity_id)
+
+    def device_history(self, hours: float = 24) -> dict[str, list[list[float | None]]]:
+        cutoff = dt_util.utcnow().timestamp() - hours * 3600
+        return {e: [r for r in rows if r[0] >= cutoff] for e, rows in self._data.get("device_history", {}).items() if e in self.entities}
 
     def history(self, hours: float = 24) -> list[list[float]]:
         cutoff = dt_util.utcnow().timestamp() - hours * 3600
@@ -1501,6 +1562,7 @@ class ClimateManager:
             applied = self._data["applied"]
             if applied.get(entity_id) == key:
                 continue  # already applied; manual changes stay until the next change
+            was_inactive = applied.get(entity_id) == "inactive"
             applied[entity_id] = key
             # the target comes from the plan that is active, the setback from the device's first plan
             temperature = (
@@ -1513,6 +1575,8 @@ class ClimateManager:
                 self._dev(entity_id)["target"] = temperature
             self._save()
             await self._async_apply(entity_id)
+            if active and was_inactive and temperature is not None:
+                self._learn_begin(entity_id, float(temperature), now)
 
     # --------------------------------------------------------------- snapshot
     def snapshot(self) -> dict[str, Any]:
@@ -1529,6 +1593,7 @@ class ClimateManager:
                     "target": dev.get("target"),
                     "mode": dev.get("mode"),
                     "paused": bool(dev.get("paused")),
+                    "learn": self.learned_preheat(entity_id),
                     "unreachable": entity_id in self._retry_count,  # the last command did not arrive, we keep trying
                     # what the device actually holds while a window is open: the plan's window temperature (None = off)
                     "window_target": self.plan_temp(entity_id, PLAN_WINDOW) if hold else None,

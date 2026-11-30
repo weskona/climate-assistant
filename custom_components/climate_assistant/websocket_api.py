@@ -16,6 +16,7 @@ from .const import (
     CONF_DOOR_DELAY,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
+    CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
@@ -115,6 +116,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "tilt_threshold": options.get(CONF_TILT_THRESHOLD) or "",
         "door_delay": options.get(CONF_DOOR_DELAY, ""),
         "notify_service": options.get(CONF_NOTIFY_SERVICE, ""),
+        "window_alert": options.get(CONF_WINDOW_ALERT, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -312,6 +314,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
@@ -372,6 +375,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_NOTIFY_SERVICE] = msg["notify_service"]
         else:
             options.pop(CONF_NOTIFY_SERVICE, None)
+    if "window_alert" in msg:
+        if msg["window_alert"] in (None, "", 0):
+            options.pop(CONF_WINDOW_ALERT, None)
+        else:
+            options[CONF_WINDOW_ALERT] = msg["window_alert"]
     if "presence_entities" in msg:
         if msg["presence_entities"]:
             options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
@@ -429,7 +437,7 @@ def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"history": manager.history(msg["hours"])})
+    connection.send_result(msg["id"], {"history": manager.history(msg["hours"]), "devices": manager.device_history(msg["hours"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})

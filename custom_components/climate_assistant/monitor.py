@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_NOTIFY_SERVICE, NOTIFY_PERSISTENT
+from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, NOTIFY_PERSISTENT
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -22,7 +22,7 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
 
 # seconds a condition has to last before it is a problem
-GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0}
+GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0}  # (a window waits for its own setting)
 COLD_VALVE = 90.0  # percent: "valve fully open"
 COLD_SECONDS = 45 * 60  # fully open for so long ...
 COLD_RISE = 0.3  # ... and the room did not get warmer by this much ...
@@ -34,12 +34,14 @@ TEXTS = {
         "no_response": "{name} nimmt keine Befehle an.",
         "battery": "{name}: Batterie schwach{level}.",
         "cold": "{name}: Das Ventil ist seit {minutes} min voll offen, aber der Raum wird nicht wärmer. Heizkörper kalt (Kessel, Pumpe, Ventil)?",
+        "window": "{name}: Ein Fenster ist seit {minutes} min offen, die Heizung pausiert.",
     },
     "en": {
         "offline": "{name} is not reachable.",
         "no_response": "{name} does not accept commands.",
         "battery": "{name}: battery low{level}.",
         "cold": "{name}: the valve has been fully open for {minutes} min but the room is not getting warmer. Radiator cold (boiler, pump, valve)?",
+        "window": "{name}: a window has been open for {minutes} min, heating is paused.",
     },
 }
 
@@ -75,6 +77,7 @@ class ProblemMonitor:
 
     def _conditions(self, now: datetime) -> dict[tuple[str, str], dict[str, Any]]:
         out: dict[tuple[str, str], dict[str, Any]] = {}
+        alert = self._window_alert()
         for entity_id in self.m.entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in _UNKNOWN:
@@ -87,7 +90,16 @@ class ProblemMonitor:
                 out[(entity_id, "battery")] = {"level": self.m.battery_level(entity_id)}
             if (cold := self._cold(entity_id, now)) is not None:
                 out[(entity_id, "cold")] = cold
+            if alert and not self.m.summer and self.m._dev(entity_id).get("paused") and self.m.window_open(entity_id):
+                out[(entity_id, "window")] = {}
         return out
+
+    def _window_alert(self) -> int:
+        """Minutes a window may stay open before it is reported; 0 = off."""
+        try:
+            return max(0, int(self.m.options.get(CONF_WINDOW_ALERT) or 0))
+        except (TypeError, ValueError):
+            return 0
 
     # --------------------------------------------------------------- results
     def active(self) -> list[dict[str, Any]]:
@@ -117,7 +129,10 @@ class ProblemMonitor:
             if entry is None:
                 entry = self._seen[key] = {"since": now, "declared": False, "detail": detail}
             entry["detail"] = detail
-            if not entry["declared"] and (now - entry["since"]).total_seconds() >= GRACE[key[1]]:
+            grace = self._window_alert() * 60 if key[1] == "window" else GRACE[key[1]]
+            if key[1] == "window":
+                detail["minutes"] = int((now - entry["since"]).total_seconds() // 60)
+            if not entry["declared"] and (now - entry["since"]).total_seconds() >= grace:
                 entry["declared"] = True
                 changed = True
                 await self._announce(key, entry, True)
