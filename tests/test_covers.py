@@ -776,3 +776,12 @@ async def test_zero_on_one_side_means_only_the_other_side(hass, make_manager):
     afternoon = {"azimuth": 180, "azimuth_left": 0, "azimuth_right": 90}
     assert await shade_at(hass, make_manager, 200, **afternoon) is True
     assert await shade_at(hass, make_manager, 170, **afternoon) is False
+
+
+async def test_snapshot_carries_the_header_counters(hass, make_manager):
+    cover_state(hass, 0)
+    cover_state(hass, 100, "cover.west")
+    manager = await make_manager({"covers": {COVER: {}, "cover.west": {}}})
+    snap = manager.snapshot()
+    assert snap["covers_open"] == ["cover.west"] and snap["covers_closed"] == [COVER]
+    assert snap["windows_open"] == [] and snap["windows_tilted"] == [] and snap["windows_total"] == 0
