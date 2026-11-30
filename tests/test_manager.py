@@ -1016,3 +1016,83 @@ async def test_floor_sensor_follows_the_floor_name_and_is_added_later(hass, make
     assert upper_sensor.native_value == 26.0 and upper_sensor.unique_id == f"abc_floor_{upper.floor_id}"
     fr.async_get(hass).async_update(upper.floor_id, name="Dachgeschoss")
     assert upper_sensor._floor_name() == "Dachgeschoss"
+
+
+# ------------------------------------------------------- failed commands are retried
+def _failing_set_temperature(hass, failures):
+    """A thermostat that does not answer (like a radio device out of reach) for the first `failures` commands."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    calls = {"n": 0}
+
+    async def set_temperature(call):
+        calls["n"] += 1
+        if calls["n"] <= failures:
+            raise HomeAssistantError("Device communication error occurred while calling action")
+        entity_id = call.data["entity_id"]
+        cur = hass.states.get(entity_id)
+        hass.states.async_set(entity_id, cur.state, {**cur.attributes, "temperature": call.data["temperature"]})
+
+    hass.services.async_remove("climate", "set_temperature")
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    return calls
+
+
+async def test_a_failed_command_is_retried_until_the_device_takes_it(hass, make_manager):
+    trv_state(hass, "heat", target=16.5)
+    manager = await make_manager(_plan(), start=False)
+    calls = _failing_set_temperature(hass, failures=2)
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append((delay, action))
+        return lambda: None
+
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        await manager.async_set_target(TRV, 21.0)  # 1st command fails
+        assert hass.states.get(TRV).attributes["temperature"] == 16.5 and [d for d, _ in scheduled] == [30]
+        assert "retry" in [e["kind"] for e in manager.log]
+        _, retry = scheduled.pop()
+        await retry(None)  # 2nd command fails as well
+        assert [d for d, _ in scheduled] == [120]  # the next retry waits longer
+        _, retry = scheduled.pop()
+        await retry(None)  # 3rd command goes through
+    assert hass.states.get(TRV).attributes["temperature"] == 21.0
+    assert scheduled == [] and TRV not in manager._retry_timers and TRV not in manager._retry_count
+
+
+async def test_retries_stop_after_a_few_attempts(hass, make_manager):
+    trv_state(hass, "heat", target=16.5)
+    manager = await make_manager(_plan(), start=False)
+    _failing_set_temperature(hass, failures=99)
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append((delay, action))
+        return lambda: None
+
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        await manager.async_set_target(TRV, 21.0)
+        while scheduled:
+            _, retry = scheduled.pop()
+            await retry(None)
+    kinds = [e["kind"] for e in manager.log]
+    assert kinds.count("retry") == 4 and kinds.count("retry_gave_up") == 1  # 30 s, 2 min, 5 min, 15 min, then it says so once
+
+
+async def test_a_retry_does_not_resend_what_the_device_has_already(hass, make_manager):
+    trv_state(hass, "heat", target=16.5)
+    manager = await make_manager(_plan(), start=False)
+    calls = _failing_set_temperature(hass, failures=1)
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append((delay, action))
+        return lambda: None
+
+    with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        await manager.async_set_target(TRV, 21.0)
+        hass.states.async_set(TRV, "heat", {**hass.states.get(TRV).attributes, "temperature": 21.0})  # it took it after all
+        _, retry = scheduled.pop()
+        await retry(None)
+    assert calls["n"] == 1  # no second command
