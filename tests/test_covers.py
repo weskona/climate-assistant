@@ -839,3 +839,18 @@ async def test_a_shutter_can_be_left_out_of_the_sunset_action(hass, make_manager
     assert cover_calls == [] and manager.covers.sunset_position(COVER) is None  # no sunset move for this one
     await manager.covers.async_evaluate(at(MON, 21, 0))  # the daily closing still happens
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 0})]
+
+
+async def test_the_log_names_the_time_that_fired_and_the_card_lists_every_closing_time(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    # two schedules act on the same shutter: the earlier closing time is the one that fires first
+    late = cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:30"}])
+    early = {**cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:07"}]), "id": "c2", "name": "Test"}
+    manager = await schedule_manager(hass, make_manager, [late, early])
+    await manager.covers.async_evaluate(at(MON, 22, 0))
+    await manager.covers.async_evaluate(at(MON, 22, 7))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})
+    closing = [e for e in manager.log if e["kind"] == "cover_daily_close"]
+    assert closing and "22:07" in closing[-1]["msg"]
+    assert manager.snapshot()["covers"][0]["close_at"] == "22:07 / 22:30"

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Daily times are easier to trace:** the log entry of a daily opening or closing names the time that fired it ("Daily time (workday, 22:07): shutter closes to 0 %"), and the shutter card lists every opening and closing time of today ("↓ 22:07 / 22:30") when two schedules or entries act on the same shutter, not only the last one.
 - **Sun protection hint:** the shutter settings explain in a short text how the shading works (sun position, orientation, minimum elevation, outdoor temperature, brightness, delay, once a day, moving back, manual pause).
 - **Shutter cards redesigned:** a small window graphic shows how far the slats are down (amber while shading, blue while ventilating); position, state and the mode badge (shading, ventilation, manual) sit beside it, the daily times below; up, stop and down are round icon buttons (stop only if the shutter supports it). A closed shutter reads "0 % closed", and the room is no longer repeated under the name when the name already contains it.
 

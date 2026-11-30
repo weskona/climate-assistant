@@ -178,8 +178,10 @@ class CoverController:
         minute_now = local.hour * 60 + local.minute
         past = [e for e in events if e[0] <= minute_now]
         target = None
+        at = None
         if past:
-            _, kind, target = past[-1]
+            minute, kind, target = past[-1]
+            at = f"{minute // 60:02d}:{minute % 60:02d}"  # the time that fired, for the log
             key = f"{local.date().isoformat()}:{kind}"
         else:
             kind, key = None, "init"
@@ -193,8 +195,8 @@ class CoverController:
             self.m._save()
             if kind == "open":
                 st.pop("pending", None)
-                return await self._async_daily_move(entity_id, "open", position, workday, target)
-            st["pending"], st["pending_pos"] = "close", target
+                return await self._async_daily_move(entity_id, "open", position, workday, target, at)
+            st["pending"], st["pending_pos"], st["pending_at"] = "close", target, at
         # sunset: once per day, only while the closing time has not passed
         if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
             today = local.date().isoformat()
@@ -208,9 +210,10 @@ class CoverController:
             if self.contacts_open(entity_id) is True or st.get("mode") == "vent":
                 return await self._async_close_with_open_window(entity_id, position, workday, pending)
             override = st.pop("pending_pos", None)
+            fired = st.pop("pending_at", None)
             st.pop("pending", None)
             st.pop("postponed", None)
-            return await self._async_daily_move(entity_id, pending, position, workday, override)
+            return await self._async_daily_move(entity_id, pending, position, workday, override, fired)
         return False
 
     def sunset_position(self, entity_id: str) -> float | None:
@@ -249,7 +252,7 @@ class CoverController:
             if position <= lowest + 1:
                 return False  # already as low as the ventilation position allows
             st["vent_prev"], st["vent_from"], st["mode"] = position, None, "vent"  # the end of the ventilation finishes the closing
-            await self._move(entity_id, lowest, "cover_daily_vent", daytype="workday" if workday else "free")
+            await self._move(entity_id, lowest, "cover_daily_vent", daytype="workday" if workday else "free", at=st.get("pending_at") or "–")
             return True
         return False
 
@@ -261,7 +264,7 @@ class CoverController:
             return float(st["pending_pos"])  # the closing position of the schedule that is closing
         return self._daily_target(kind)
 
-    async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool, override: float | None = None) -> bool:
+    async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool, override: float | None = None, at: str | None = None) -> bool:
         target = float(override) if override is not None else self._target_of(entity_id, kind)
         st = self._st(entity_id)
         for key in ("mode", "shade_prev", "vent_prev", "vent_from", "manual_until"):
@@ -272,7 +275,7 @@ class CoverController:
             self.m._save()
             return False  # already there (a sunset never opens a shutter)
         event = "cover_sunset" if kind == "sunset" else f"cover_daily_{kind}"
-        await self._move(entity_id, target, event, daytype="workday" if workday else "free")
+        await self._move(entity_id, target, event, daytype="workday" if workday else "free", at=at or "–")
         return True
 
     # ------------------------------------------------------------- settings
@@ -572,8 +575,9 @@ class CoverController:
             mode = st.get("mode") or ("manual" if now_ts < st.get("manual_until", 0) else "")
             cfg = self.cfg(entity_id)
             events = self.events(entity_id, dt_util.now(), workday)
-            opening = next((f"{m // 60:02d}:{m % 60:02d}" for m, kind, _ in events if kind == "open"), None)
-            closing = next((f"{m // 60:02d}:{m % 60:02d}" for m, kind, _ in reversed(events) if kind == "close"), None)
+            # every opening and closing time of today (two schedules or entries may both act on one shutter)
+            opening = " / ".join(dict.fromkeys(f"{m // 60:02d}:{m % 60:02d}" for m, kind, _ in events if kind == "open")) or None
+            closing = " / ".join(dict.fromkeys(f"{m // 60:02d}:{m % 60:02d}" for m, kind, _ in events if kind == "close")) or None
             daily = cfg.get(COVER_DAILY) is not False
             out.append(
                 {
