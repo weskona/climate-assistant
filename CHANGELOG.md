@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The shutter card says when a shutter has no schedule.** A shutter that is in no schedule and has no default times does not open or close by the clock; before, its card then showed no times at all. It now reads "no schedule" (amber, with an explanation as tooltip), also next to the sunset position if there is one.
+- **The shutter card says when a shutter has no schedule.** A shutter that is in no schedule and has no default times does not open or close by the clock; before, its card then showed no times at all. It now reads "no shutter schedule" (amber, with an explanation as tooltip), also next to the sunset position if there is one.
 
 ## [0.29.0] - 2026-11-30
 
