@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Open and tilted windows are told apart.** The header shows "1 open" and "1 tilted" side by side with two different window symbols (swung open / tilted; tilted in amber), and the tooltip names the windows of each kind. The room chip in the device list does the same ("1 open · 1 tilted").
 
+### Changed
+
+- **The sunset action is set per shutter only.** The tick "Move at sunset" and the position are in the shutter's own settings (the position field appears when the tick is set). There is no shared sunset position any more, neither in the general shutter settings nor in the shutter schedules. Existing setups keep working: when you open the settings, each shutter takes over the sunset position that its schedule or the general settings had, and it stays in place until you save.
+
 ### Removed
 
 - **The "Filter the list" field above long selection lists is gone** (settings: contacts, sensors, ...). The lists themselves stay filtered by kind of entity.
