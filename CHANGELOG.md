@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.27.1] - 2026-11-30
 
+### Changed
+
+- **Shutter cards:** up, stop and down are icon buttons (the stop button is new, shown if the shutter supports it); a closed shutter reads "0 % closed" instead of "0 % open"; the room is no longer repeated under the name when the name already contains it ("Rollo Kinderzimmer" in "Kinderzimmer").
+
 ### Added
 
 - **A shutter can be left out of the sunset action** (Settings → Shutters → "Move at sunset", on by default). Only the shutters you select move to the sunset position; the others only follow the closing time.
