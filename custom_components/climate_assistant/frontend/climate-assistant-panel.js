@@ -49,6 +49,8 @@ const I18N = {
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
+    cntWindowOne: "Fenster offen", cntWindowMany: "Fenster offen", cntCoverOne: "Rollladen offen", cntCoverMany: "Rollläden offen",
+    cntWindowsOpen: "Offene Fenster", cntWindowsNone: "Alle Fenster sind zu", cntCoversOpen: "Offene Rollläden",
     holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
@@ -165,6 +167,8 @@ const I18N = {
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
+    cntWindowOne: "window open", cntWindowMany: "windows open", cntCoverOne: "shutter open", cntCoverMany: "shutters open",
+    cntWindowsOpen: "Open windows", cntWindowsNone: "All windows are closed", cntCoversOpen: "Open shutters",
     holdTitle: "Window open: the device holds this temperature, afterwards it returns to {temp}",
     windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
@@ -422,6 +426,11 @@ const CSS = `
         .modepill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600;
                     letter-spacing:0; text-transform:none; white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .modepill svg { flex:none; }
+        .cntpill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
+                   white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
+        .cntpill svg { flex:none; }
+        .cntpill.win.some { color:var(--cool); border-color:rgba(56,189,248,.4); background:rgba(56,189,248,.1); }
+        .cntpill[hidden] { display:none; }
         .daypill { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; letter-spacing:0; text-transform:none;
                    white-space:nowrap; border:1px solid var(--tileb); background:var(--tile); color:var(--muted); }
         .daypill svg { flex:none; }
@@ -432,7 +441,7 @@ const CSS = `
         .modepill.vacation { color:#a78bfa; border-color:rgba(167,139,250,.4); background:rgba(167,139,250,.1); }
         header h1 { min-width:0; white-space:nowrap; }
         header h1 span { overflow:hidden; text-overflow:ellipsis; }
-        @media (max-width:640px) { .modepill span, .daypill span { display:none; } .modepill, .daypill { padding:8px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; } }
+        @media (max-width:640px) { .modepill span, .daypill span, .cntpill .lbl { display:none; } .modepill, .daypill { padding:8px; } .cntpill { padding:8px 10px; gap:5px; } header { gap:8px; padding:12px 12px; } header h1 { font-size:13px; letter-spacing:.08em; gap:8px; min-width:34px; } header h1 .logo { flex:none; } }
         .badge.summer { color:var(--gold, #f7b733); background:rgba(247,183,51,.12); border-color:rgba(247,183,51,.4); }
         .card.summer .setpoint, .card.summer .modes, .card.summer select { opacity:.4; pointer-events:none; }
         .bar.summerdim .bulkwrap { opacity:.4; pointer-events:none; }
@@ -541,6 +550,8 @@ class ClimateAssistantPanel extends HTMLElement {
       <header>
         <button class="menu" title="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
+        <span class="cntpill win" hidden></span>
+        <span class="cntpill cov" hidden></span>
         <span class="daypill" hidden></span>
         <span class="modepill winter"></span>
         <button class="logbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zM3 17h2v2H3v-2zm4 0h14v2H7v-2z"/></svg></button>
@@ -626,6 +637,30 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** The current operating mode in the header: normal operation, vacation mode or summer mode. */
+  /** Number of open windows (also tilted ones) and of open shutters, to the left of the day and the mode. */
+  _updateCounts() {
+    const win = this._root.querySelector(".cntpill.win"), cov = this._root.querySelector(".cntpill.cov");
+    const wOpen = this._winOpen || [], wTilt = this._winTilted || [], cOpen = this._covOpen || [], cClosed = this._covClosed || [];
+    const names = (ids) => ids.map((id) => this._name(id)).join(", ");
+    const sig = `${wOpen}|${wTilt}|${cOpen}|${cClosed}|${this._winTotal}|${this._lang}`;
+    if (this._cntSig === sig) return;
+    this._cntSig = sig;
+    const n = wOpen.length + wTilt.length;
+    win.hidden = !this._winTotal;
+    if (this._winTotal) {
+      win.className = `cntpill win ${n ? "some" : ""}`;
+      win.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M12 3.5v17M4 12h16"/></svg><b>${n}</b><span class="lbl">${this.t(n === 1 ? "cntWindowOne" : "cntWindowMany")}</span>`;
+      win.title = n ? `${this.t("cntWindowsOpen")}: ${[names(wOpen), wTilt.length ? names(wTilt) + " (" + this.t("winTilted") + ")" : ""].filter(Boolean).join(", ")}` : this.t("cntWindowsNone");
+    }
+    const total = cOpen.length + cClosed.length;
+    cov.hidden = !total;
+    if (total) {
+      cov.className = "cntpill cov";
+      cov.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 8.5h16M4 13.5h16"/></svg><b>${cOpen.length}</b><span class="lbl">${this.t(cOpen.length === 1 ? "cntCoverOne" : "cntCoverMany")}</span>`;
+      cov.title = `${this.t("cntCoversOpen")} (${cOpen.length}/${total})${cOpen.length ? ": " + names(cOpen) : ""}`;
+    }
+  }
+
   /** Today is a workday or a free day (Workday sensor, else Monday to Friday): shown next to the mode. */
   _updateDay() {
     const el = this._root.querySelector(".daypill");
@@ -644,6 +679,7 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   _updateMode() {
+    this._updateCounts();
     this._updateDay();
     const el = this._root.querySelector(".modepill");
     // Summer and winter exclude each other; vacation mode can be on top of either.
@@ -694,6 +730,11 @@ class ClimateAssistantPanel extends HTMLElement {
         this._summerControllable = snap.summer_controllable !== false;
         this._covers = snap.covers || [];
         this._workday = snap.workday;
+        this._winTotal = snap.windows_total || 0;
+        this._winOpen = snap.windows_open || [];
+        this._winTilted = snap.windows_tilted || [];
+        this._covOpen = snap.covers_open || [];
+        this._covClosed = snap.covers_closed || [];
         this._workdayEntity = snap.workday_entity || "";
         this._vacationEntity = snap.vacation_entity || "";
         this._vacationControllable = snap.vacation_controllable !== false;

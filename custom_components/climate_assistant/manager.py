@@ -1366,6 +1366,11 @@ class ClimateManager:
             "vacation_entity": self.vacation_entity(),
             "vacation_controllable": self.vacation_controllable(),
             "covers": self.covers.snapshot(),
+            "windows_total": len(self._windows),
+            "windows_open": self.window_status()["open"],
+            "windows_tilted": self.window_status()["tilted"],
+            "covers_open": self.covers.status()["open"],
+            "covers_closed": self.covers.status()["closed"],
             "workday": self.covers.is_workday(dt_util.now()),
             "workday_entity": self.options.get(CONF_WORKDAY_ENTITY) or None,
         }

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-30
+
+### Added
+
+- The header shows the number of open windows (tilted ones included) and of open shutters, to the left of the workday/free-day pill. A tooltip lists them by name; on narrow screens only icon and number are shown.
+
+### Fixed
+
+- On narrow screens the header buttons no longer overlap the logo.
+
 ## [0.24.3] - 2026-11-30
 
 ### Changed
