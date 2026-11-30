@@ -104,6 +104,38 @@ The header always shows the current mode: **winter mode** is the normal operatio
 temperatures work as configured), **vacation mode** (can be combined with winter or summer mode) holds every device at its setback temperature, optionally driven by an existing entity (settings), and **summer mode**
 (below) pauses everything and keeps the thermostats off.
 
+## Needs attention
+The panel shows a box **"Needs attention"** above the devices, and the binary sensor **Needs attention** (with the list
+in its attributes) is on while there is a problem. A problem is declared when
+- a thermostat has been **unreachable** for 10 minutes,
+- a thermostat **accepts no commands** (the retries keep failing) for 10 minutes,
+- its **battery is low**, or
+- its **valve has been fully open for 45 minutes but the room does not get warmer** although it is at least 1 degree
+  below the wish (radiator cold: boiler, pump, valve?).
+
+Each problem is also written to the log and fired as an event (`climate_assistant_event`, kind `problem`). Under
+Settings → General → *Notification for problems* you can choose a Home Assistant notification or a `notify` service
+(for example your phone); it is sent once when the problem appears (a Home Assistant notification is removed when it is solved).
+
+## Presence (away mode)
+Settings → General → *Presence*: add persons or device trackers. If none of them is home for the set time (default 10
+minutes), all thermostats hold the temperature of the **Away** profile (never higher than their own target) and the
+heating schedules pause; the header says "Away". When somebody comes home the plan applies again at once. Vacation and
+summer mode take precedence. Leave the list empty to switch the feature off.
+
+## Device history, learning and backup
+- **History per thermostat:** expand a card (▾) to see the last 24 hours of room temperature, target and valve opening.
+- **Window alert:** Settings → Windows → *Window alert after (min)* reports a window that keeps the heating paused for
+  that long (a problem like those under *Needs attention*; also sent as a notification if you chose one).
+- **Learning heat-up times (passive):** whenever a heating plan starts and the room is at least 1 degree below the target,
+  the time until the room is within 0.3 degrees of it is recorded (disturbed runs - open window, manual change, mode
+  changes - are dropped). Under *Settings → Devices → Preheat* you see the suggestion (median of the last observations,
+  from three on) with an *Apply* button. **Nothing is changed automatically.**
+- **Copy settings:** a thermostat or shutter can take over the settings of another one (window and door times, preheating;
+  angles, positions, ventilation, sunset); nothing is stored until you press Save.
+- **Backup:** *Settings → General → Backup* exports all settings as a JSON file; importing puts them into the settings
+  unsaved, you apply them with Save.
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous

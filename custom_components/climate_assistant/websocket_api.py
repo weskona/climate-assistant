@@ -12,7 +12,11 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
+    CONF_NOTIFY_SERVICE,
+    CONF_PRESENCE,
+    CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
@@ -43,6 +47,7 @@ from .const import (
     CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_VACATION_ENTITY,
+    NOTIFY_PERSISTENT,
     CONF_WORKDAY_ENTITY,
     COVER_CLOSE_FREE,
     COVER_CLOSE_POSITION,
@@ -55,6 +60,7 @@ from .const import (
     DEFAULT_PROFILES,
     DEV_AREA_WINDOWS,
     DEV_CLOSE_DELAY,
+    DEFAULT_AWAY_DELAY,
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
@@ -109,6 +115,10 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
         "tilt_threshold": options.get(CONF_TILT_THRESHOLD) or "",
         "door_delay": options.get(CONF_DOOR_DELAY, ""),
+        "notify_service": options.get(CONF_NOTIFY_SERVICE, ""),
+        "window_alert": options.get(CONF_WINDOW_ALERT, ""),
+        "presence_entities": list(options.get(CONF_PRESENCE, [])),
+        "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -302,6 +312,10 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
+        vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
+        vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
@@ -356,6 +370,26 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_DOOR_DELAY, None)
         else:
             options[CONF_DOOR_DELAY] = msg["door_delay"]
+    if "notify_service" in msg:
+        if msg["notify_service"]:
+            options[CONF_NOTIFY_SERVICE] = msg["notify_service"]
+        else:
+            options.pop(CONF_NOTIFY_SERVICE, None)
+    if "window_alert" in msg:
+        if msg["window_alert"] in (None, "", 0):
+            options.pop(CONF_WINDOW_ALERT, None)
+        else:
+            options[CONF_WINDOW_ALERT] = msg["window_alert"]
+    if "presence_entities" in msg:
+        if msg["presence_entities"]:
+            options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
+        else:
+            options.pop(CONF_PRESENCE, None)
+    if "away_delay" in msg:
+        if msg["away_delay"] in (None, ""):
+            options.pop(CONF_AWAY_DELAY, None)
+        else:
+            options[CONF_AWAY_DELAY] = msg["away_delay"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "keep_heating" in msg:
@@ -403,7 +437,7 @@ def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"history": manager.history(msg["hours"])})
+    connection.send_result(msg["id"], {"history": manager.history(msg["hours"]), "devices": manager.device_history(msg["hours"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})

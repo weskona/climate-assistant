@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.29.1"
+VERSION = "0.31.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -85,6 +85,12 @@ SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
 SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_IGNORED_CONTACTS = "ignored_contacts"  # contacts that are not picked up automatically for their room
 CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this counts as open/tilted (default 0)
+CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off
+CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"
+NOTIFY_PERSISTENT = "persistent_notification"
+CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
+CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house goes into away mode
+DEFAULT_AWAY_DELAY = 10
 CONF_DOOR_DELAY = "door_delay"  # seconds a door must be open before the thermostats react (default: the window delay)
 CONF_KEEP_HEATING = "keep_heating"  # outside summer mode a heating thermostat is never left switched off (default on)
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)

@@ -83,6 +83,39 @@ Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der norm
 Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der
 **Sommermodus** (siehe unten) pausiert alles und hält die Thermostate aus.
 
+## Braucht Aufmerksamkeit
+Das Panel zeigt über den Geräten einen Kasten **„Das braucht Aufmerksamkeit“**, und der Binärsensor **Braucht
+Aufmerksamkeit** (mit der Liste in den Attributen) ist an, solange es ein Problem gibt. Ein Problem gilt, wenn
+- ein Thermostat 10 Minuten **nicht erreichbar** ist,
+- ein Thermostat 10 Minuten lang **keine Befehle annimmt** (die Wiederholungen schlagen fehl),
+- seine **Batterie schwach** ist, oder
+- sein **Ventil 45 Minuten voll offen** ist, der Raum aber nicht wärmer wird, obwohl er mindestens 1 Grad unter dem Soll
+  liegt (Heizkörper kalt: Kessel, Pumpe, Ventil?).
+
+Jedes Problem steht auch im Protokoll und wird als Ereignis gesendet (`climate_assistant_event`, Art `problem`). Unter
+Einstellungen → Allgemein → *Benachrichtigung bei Problemen* wählst du eine Home-Assistant-Benachrichtigung oder einen
+`notify`-Dienst (zum Beispiel dein Handy); gesendet wird einmal beim Auftreten (eine Home-Assistant-Benachrichtigung
+verschwindet, wenn das Problem behoben ist).
+
+## Anwesenheit (Abwesend-Modus)
+Einstellungen → Allgemein → *Anwesenheit*: Personen oder Geräte-Tracker hinzufügen. Ist keine davon für die eingestellte
+Zeit (Standard 10 Minuten) zu Hause, halten alle Thermostate die Temperatur des Profils **Abwesend** (nie höher als ihr
+eigenes Soll), und die Heizungs-Zeitpläne pausieren; die Kopfzeile zeigt „Abwesend“. Kommt jemand heim, gilt sofort wieder
+der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die Funktion aus.
+
+## Verlauf, Lernen und Sicherung
+- **Verlauf pro Thermostat:** Karte aufklappen (▾): Raumtemperatur, Soll und Ventilöffnung der letzten 24 Stunden.
+- **Fenster-Warnung:** Einstellungen → Fenster → *Fenster-Warnung nach (min)* meldet ein Fenster, das die Heizung so lange
+  pausiert (ein Problem wie unter *Braucht Aufmerksamkeit*; bei gewählter Benachrichtigung auch als Meldung).
+- **Aufheizzeiten lernen (passiv):** Startet ein Heizplan und liegt der Raum mindestens 1 Grad unter dem Soll, wird die
+  Zeit bis auf 0,3 Grad an das Soll gemessen (gestörte Läufe - offenes Fenster, Handänderung, Moduswechsel - zählen nicht).
+  Unter *Einstellungen → Geräte → Vorheizen* steht der Vorschlag (Median der letzten Beobachtungen, ab drei) mit einem
+  Knopf *Übernehmen*. **Es wird nichts automatisch geändert.**
+- **Einstellungen kopieren:** Ein Thermostat oder Rollladen kann die Einstellungen eines anderen übernehmen (Fenster- und
+  Türzeiten, Vorheizen; Winkel, Positionen, Lüften, Sonnenuntergang); gespeichert wird erst mit „Speichern“.
+- **Sicherung:** *Einstellungen → Allgemein → Sicherung* exportiert alle Einstellungen als JSON-Datei; beim Importieren
+  landen sie ungespeichert in den Einstellungen und werden mit „Speichern“ übernommen.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät

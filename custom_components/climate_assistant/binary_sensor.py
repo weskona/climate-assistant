@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -27,8 +27,44 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             known.update(new)
             async_add_entities([ScheduleSensor(manager, entry, schedule_id) for schedule_id in new])
 
+    async_add_entities([ProblemSensor(manager, entry)])
     _add_schedules()
     entry.async_on_unload(manager.async_add_listener(_add_schedules))
+
+
+class ProblemSensor(BinarySensorEntity):
+    """On while something needs attention (a device offline, a low battery, a cold radiator ...); the attributes list it."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "problems"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        self._manager = manager
+        self._attr_unique_id = f"{entry.entry_id}_problems"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}, name="Climate Assistant", entry_type=DeviceEntryType.SERVICE
+        )
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._manager.monitor.active())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        problems = self._manager.monitor.active()
+        return {
+            "count": len(problems),
+            "problems": [
+                {**p, "name": (self._manager.hass.states.get(p["entity_id"]) or None) and self._manager.hass.states.get(p["entity_id"]).name,
+                 "text": self._manager.monitor.text(p["entity_id"], p["kind"], p)}
+                for p in problems
+            ],
+        }
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._manager.async_add_listener(self.async_write_ha_state))
 
 
 class ScheduleSensor(BinarySensorEntity):

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-30
+
+### Added
+
+- **History per thermostat.** The expanded card shows the last 24 hours of room temperature, target and valve opening (a day of samples every 5 minutes is stored per device).
+- **Window alert.** Settings → Windows → "Window alert after (min)": a window that keeps the heating paused for that long is reported like the other problems (box, log, sensor, notification). Empty = off.
+- **Passive learning of heat-up times.** When a heating plan starts and the room is at least 1 degree below the target, the time until the room is within 0.3 degrees of it is recorded (runs disturbed by an open window, a manual change or a mode change are dropped; up to 40 observations per device). Settings → Devices → Preheat shows the suggestion (median of the last 15, from three on, rounded to 5 minutes) with an "Apply" button. Nothing is changed automatically.
+- **Copy settings.** A thermostat can take over the window and door times, preheating and the room contacts option of another one, a shutter the angles, elevation, positions, ventilation and sunset settings; nothing is stored until you save.
+- **Backup.** Settings → General → Backup exports all settings as a JSON file; an import fills the settings unsaved and is applied with Save.
+
+## [0.30.0] - 2026-11-30
+
+### Added
+
+- **Needs attention.** The panel shows a box above the devices, and a new binary sensor "Needs attention" (the problems are listed in its attributes) is on while something is wrong: a thermostat unreachable or taking no commands for 10 minutes, a low battery, or a **radiator that stays cold** (valve fully open for 45 minutes, room not getting warmer although it is at least 1 degree below the wish). Every problem is written to the log and fired as an event (`climate_assistant_event`, kind `problem`). Optionally (Settings → General → "Notification for problems") it is sent to a Home Assistant notification or a `notify` service such as your phone, once when it appears.
+- **Presence / away mode.** Settings → General → "Presence": persons or device trackers. When none of them is home for the set time (default 10 minutes), all thermostats hold the temperature of the "Away" profile (never raising a lower target) and the heating schedules pause; the header says "Away". When somebody comes home, the plan applies again at once. Vacation and summer mode take precedence.
+
 ## [0.29.1] - 2026-11-30
 
 ### Changed
