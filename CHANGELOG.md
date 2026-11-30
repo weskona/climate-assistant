@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.27.1] - 2026-11-30
 
+### Fixed
+
+- **Changing a time in a shutter schedule could reopen a closed shutter.** The automation only remembered the kind of the last daily event (open or close). If the closing time was moved later after the shutter had already closed (for example from 22:07 to 22:30), the morning opening became "the last event of the day" again and the shutter was opened at once. Every event (day, kind, time) is now remembered on its own: events that already happened today are not repeated, and the new closing time still closes at its time. Existing shutters are not moved when updating.
+
 ### Changed
 
 - **Daily times are easier to trace:** the log entry of a daily opening or closing names the time that fired it ("Daily time (workday, 22:07): shutter closes to 0 %"), and the shutter card lists every opening and closing time of today ("↓ 22:07 / 22:30") when two schedules or entries act on the same shutter, not only the last one.

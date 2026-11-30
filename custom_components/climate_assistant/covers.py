@@ -179,18 +179,23 @@ class CoverController:
         past = [e for e in events if e[0] <= minute_now]
         target = None
         at = None
+        today_key = local.date().isoformat()
         if past:
             minute, kind, target = past[-1]
             at = f"{minute // 60:02d}:{minute % 60:02d}"  # the time that fired, for the log
-            key = f"{local.date().isoformat()}:{kind}"
+            key = f"{today_key}:{kind}:{minute}"
         else:
-            kind, key = None, "init"
-        first_run = "daily" not in st
+            kind, key = None, None
+        # Every event (day, kind, time) is done once. Changing a time in the plan therefore never repeats an event that
+        # already happened today and never skips the new one: closing at 22:07 and then moving it to 22:30 still closes at 22:30.
+        done = [k for k in st.get("daily_done", []) if k.startswith(today_key)]
+        first_run = "daily_done" not in st
         if first_run:
-            st["daily"] = key  # first run: just note where we are, do not move anything
+            st["daily_done"] = [key] if key else []  # first run: just note where we are, do not move anything
+            st.pop("daily", None)  # the former single marker
             self.m._save()
-        elif st["daily"] != key and kind is not None:
-            st["daily"] = key
+        elif kind is not None and key not in done:
+            st["daily_done"] = [*done, key]
             st.pop("postponed", None)
             self.m._save()
             if kind == "open":
