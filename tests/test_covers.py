@@ -825,3 +825,17 @@ async def test_every_resting_position_of_a_shutter_is_logged(hass, make_manager)
     cover_state(hass, 0)  # same position again: nothing new
     await hass.async_block_till_done()
     assert len([e for e in manager.log if e["kind"] == "cover_position"]) == 2
+
+
+async def test_a_shutter_can_be_left_out_of_the_sunset_action(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"sunset_follow": False})
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    await manager.covers.async_evaluate(at(MON, 17, 0))
+    assert cover_calls == [] and manager.covers.sunset_position(COVER) is None  # no sunset move for this one
+    await manager.covers.async_evaluate(at(MON, 21, 0))  # the daily closing still happens
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 0})]

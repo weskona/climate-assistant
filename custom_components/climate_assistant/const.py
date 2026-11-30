@@ -60,6 +60,7 @@ COVER_OPEN_DELAY = "open_delay"  # minutes the conditions must be gone before th
 COVER_MANUAL_PAUSE = "manual_pause"  # minutes the automation pauses after a manual move
 # Daily opening and closing: default times (global, optionally overridden per shutter) for workdays and free days
 CONF_WORKDAY_ENTITY = "workday_entity"  # binary sensor of the Workday integration: on = workday (default: Monday-Friday)
+COVER_SUNSET_FOLLOW = "sunset_follow"  # per shutter: take part in the sunset action (default on)
 COVER_DAILY = "daily"  # per shutter: follow the daily times (default on)
 COVER_OPEN_WORKDAY = "open_workday"
 COVER_CLOSE_WORKDAY = "close_workday"

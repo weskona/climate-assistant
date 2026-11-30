@@ -40,6 +40,7 @@ from .const import (
     COVER_AZIMUTH,
     COVER_CONTACTS,
     COVER_NO_CONTACTS,
+    COVER_SUNSET_FOLLOW,
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
@@ -213,7 +214,9 @@ class CoverController:
         return False
 
     def sunset_position(self, entity_id: str) -> float | None:
-        """Position at sunset: its schedule's, else the default; None = no sunset action."""
+        """Position at sunset: its schedule's, else the default; None = no sunset action (also for a shutter that is left out)."""
+        if self.cfg(entity_id).get(COVER_SUNSET_FOLLOW) is False:
+            return None
         for source in (*self.schedules(entity_id), self.settings()):
             value = source.get(COVER_SUNSET_POSITION)
             if value not in (None, ""):
