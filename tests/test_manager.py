@@ -1266,3 +1266,45 @@ async def test_an_air_conditioner_may_be_switched_off_outside_summer_mode(hass, 
     await manager.async_set_mode("climate.ac", "off")
     await hass.async_block_till_done()
     assert hass.states.get("climate.ac").state == "off"
+
+
+async def test_summer_mode_switches_a_thermostat_off_again_that_somebody_turned_on(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    await manager.async_set_summer(True)
+    assert hass.states.get(TRV).state == "off"
+    manager._ignore_until.clear()
+    trv_state(hass, "heat", target=21)  # someone switches it on at the device
+    await hass.async_block_till_done()
+    assert hass.states.get(TRV).state == "off"
+
+
+async def test_stopping_the_manager_removes_the_state_listener(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    assert manager._started and manager._state_unsub
+    await manager.async_stop()
+    assert manager._state_unsub is None and not manager._started
+
+
+async def test_a_device_taken_out_of_the_settings_loses_its_timers_and_its_window_pause(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    cancelled = []
+    manager._retry_timers[TRV] = lambda: cancelled.append("retry")
+    manager._timers[TRV] = lambda: cancelled.append("timer")
+    manager._retry_count[TRV] = 2
+    manager._dev(TRV)["paused"] = True
+    manager.options["entities"] = []  # removed in the settings
+    await manager.async_reconfigure()
+    assert sorted(cancelled) == ["retry", "timer"] and TRV not in manager._retry_timers and TRV not in manager._timers
+    assert not manager._data["devices"][TRV].get("paused")
+
+
+async def test_a_mode_the_device_does_not_offer_is_not_stored(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool"))
+    manager = await make_manager({})
+    await manager.async_set_mode(TRV, "heat")
+    assert manager._dev(TRV).get("mode") != "heat" and "mode_set" not in [e["kind"] for e in manager.log]
+    await manager.async_set_mode(TRV, "off")
+    assert manager._dev(TRV)["mode"] == "off"

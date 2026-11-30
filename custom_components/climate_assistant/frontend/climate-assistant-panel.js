@@ -82,12 +82,12 @@ const I18N = {
       mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}", send_shift: "Gesendet: {service} {value} (Soll {wish}, verschoben wegen externem Sensor)",
       valve: "Ventilposition {value} %",
       retry: "Das Gerät hat den letzten Befehl nicht angenommen, neuer Versuch in {delay} s (Versuch {attempt})",
-      retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 15 Minuten, bis es antwortet",
+      retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 5 Minuten, bis es antwortet",
       cover_shade: "Beschattung: Rollladen fährt auf {position} % (war {previous} %)", cover_unshade: "Beschattung beendet: Rollladen fährt zurück auf {position} %",
       cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
       cover_daily_open: "Tageszeit ({daytype}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}): Rollladen schließt auf {position} %",
       cover_daily_vent: "Tageszeit ({daytype}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
-      cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %",
+      cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %", cover_position: "Rollladen steht jetzt auf {position} % (vorher {previous} %)",
       cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
       cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
       offset: "Externer Sensor {ext} gegenüber Thermostat {trv}: Sollwert {value}", error: "Befehl {service} fehlgeschlagen: {error}",
@@ -110,7 +110,7 @@ const I18N = {
     createPlanFirst: "Es gibt noch keinen Zeitplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
-    keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen.",
+    keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen. Das Pausieren bei offenem Fenster ohne eingestellte Fenster-Temperatur schaltet weiterhin aus.",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
     areaHint: "Öffnet ein Fenster oder eine Tür im Bereich, gehen alle Thermostate dieses Bereichs aus; sie gehen erst wieder an, wenn alle zu sind.",
     deviceOne: "Gerät", deviceMany: "Geräte",
@@ -208,7 +208,7 @@ const I18N = {
     createPlanFirst: "There is no schedule yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
-    keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded.",
+    keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded. Pausing for an open window without a window temperature still switches off.",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
     areaHint: "When a window or door in the area opens, all thermostats in that area switch off; they switch back on only when all are closed.",
     deviceOne: "device", deviceMany: "devices",
@@ -589,9 +589,10 @@ class ClimateAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
-  connectedCallback() { document.addEventListener("keydown", this._onKey); }
+  connectedCallback() { this._gone = false; document.addEventListener("keydown", this._onKey); }
 
   disconnectedCallback() {
+    this._gone = true; // a start that is still waiting for the backend must not set up anything afterwards
     document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
     clearInterval(this._historyTimer);
@@ -721,6 +722,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   async _init() {
     await this._loadConfig();
+    if (this._gone) return;
     this._loadHistory();
     this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);
     try {
@@ -742,12 +744,14 @@ class ClimateAssistantPanel extends HTMLElement {
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
+      if (this._gone && this._unsub) { this._unsub(); this._unsub = null; }
     } catch (e) { /* panel still works from plain states */ }
     try {
       this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
         this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
         if (this._view === "log") this._renderLogRows();
       }, { type: "climate_assistant/subscribe_log" });
+      if (this._gone && this._unsubLog) { this._unsubLog(); this._unsubLog = null; }
     } catch (e) { /* log view stays empty */ }
   }
 
@@ -815,7 +819,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="bulkhd">${this.t("bulkProfiles")}</div>
           ${["comfort", "eco", "away"].map((p) => `<button class="bi" role="menuitem" data-bulk-pick="profile:${p}"><span>${this.t(p)}</span><b>${profiles[p] ?? "?"}${unit}</b></button>`).join("")}
           <div class="bulkhd">${this.t("bulkModes")}</div>
-          <button class="bi" role="menuitem" data-bulk-pick="mode:off"><span>${this.t("off")}</span></button>
+          ${list.some((s) => !this._mustStayOn(s)) ? `<button class="bi" role="menuitem" data-bulk-pick="mode:off"><span>${this.t("off")}</span></button>` : ""}
           <button class="bi" role="menuitem" data-bulk-pick="mode:heat"><span>${this.t("heat")}</span></button>
         </div>` : ""}
       </div>
@@ -1042,7 +1046,7 @@ class ClimateAssistantPanel extends HTMLElement {
         </div>
         <div class="row3">
           <div class="modes">
-            ${modes.map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
+            ${modes.filter((x) => !(x === "off" && this._mustStayOn(s))).map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
               ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
           </div>
           ${badge}
@@ -1093,7 +1097,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._logFilter = this._logFilter || { device: "", category: "", text: "" };
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
-    const ids = [...(this._config.entities || [])].sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    const ids = [...(this._config.entities || []), ...Object.keys(this._config.covers || {})].sort((a, b) => this._name(a).localeCompare(this._name(b)));
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("log")}</span>`;
     this._markHeader();
     R.querySelector(".grid").innerHTML = `<div class="logwrap">
@@ -1958,6 +1962,13 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Bulk actions only touch the filtered devices; without a filter they apply to all managed ones. */
+  /** A pure heater outside summer mode is never left off (option keep_heating): the Off button would do nothing. */
+  _mustStayOn(s) {
+    if (this._summer || (this._config && this._config.keep_heating === false)) return false;
+    const m = (s.attributes && s.attributes.hvac_modes) || [];
+    return m.includes("heat") && !m.includes("cool") && !m.includes("heat_cool");
+  }
+
   _targetIds() {
     return this._visibleIds && this._visibleIds.length ? { entity_id: this._visibleIds } : {};
   }

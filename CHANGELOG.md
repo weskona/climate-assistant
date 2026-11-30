@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-11-30
+
+### Added
+
+- **Shutters are logged completely.** Every position a controlled shutter comes to rest at is written to the log ("Shutter is now at 40 % (was 100 %)", category Shutter), whoever moved it: the automation, a wall switch or the app. Shutters are also in the log's device filter now.
+
+### Fixed
+
+- The log text of the slow retries said "every 15 minutes" although they run every 5 minutes since 0.25.1.
+
+- **Reloading the integration left the old listener running**, so two managers reacted to every state change and sent commands. Stopping now removes it.
+- **A device taken out of the settings kept its window and retry timers**, and one that waited at its window temperature stayed there. The timers are cancelled and the device gets its wish back once.
+- **Summer mode did not switch off a thermostat that someone turned on afterwards** (at the device or by service). It does now.
+- **The panel offered "Off" for radiator thermostats although "never leave them off" undoes it at once.** The button (and the bulk entry, if no device could be switched off) is hidden for pure heaters while the option is on and summer mode is off.
+- **A shutter without position support (open/close only) was taken for manually moved** after a shading position between 1 and 99 % that could not be sent, which paused the automation. Such a command is no longer remembered.
+- **The panel and the services could store a mode the device does not offer** (e.g. "heat" for an air conditioner without heating), so the panel showed it as selected. Such a mode is now ignored.
+- **A panel closed while it was still starting** no longer leaves a subscription behind.
+- The hint of "Never leave radiator thermostats switched off" now says that pausing for an open window without a window temperature still switches off.
+
 ## [0.26.0] - 2026-11-30
 
 ### Added

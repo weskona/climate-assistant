@@ -785,3 +785,32 @@ async def test_snapshot_carries_the_header_counters(hass, make_manager):
     snap = manager.snapshot()
     assert snap["covers_open"] == ["cover.west"] and snap["covers_closed"] == [COVER]
     assert snap["windows_open"] == [] and snap["windows_tilted"] == [] and snap["windows_total"] == 0
+
+
+async def test_a_shutter_that_cannot_stop_halfway_is_not_taken_for_manually_moved(hass, make_manager, cover_calls):
+    cover_state(hass, 100, features=3)  # open/close only
+    sun(hass, 40, 175)
+    manager = await manager_with(hass, make_manager)
+    t0 = at(MON, 11, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))  # would shade to 30 %: nothing can be sent
+    assert cover_calls == [] and "cmd" not in manager.covers._st(COVER)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=8))
+    assert "cover_manual" not in [e["kind"] for e in manager.log]
+
+
+async def test_every_resting_position_of_a_shutter_is_logged(hass, make_manager):
+    cover_state(hass, 100)
+    manager = await make_manager(options())
+    manager.covers.log_position(COVER)  # first sight: only remembered
+    cover_state(hass, 40)
+    await hass.async_block_till_done()
+    hass.states.async_set(COVER, "closing", {"current_position": 20, "supported_features": SET_POSITION | 3})
+    await hass.async_block_till_done()  # on its way: not logged
+    cover_state(hass, 0)
+    await hass.async_block_till_done()
+    rows = [e["data"] for e in manager.log if e["kind"] == "cover_position"]
+    assert rows == [{"position": 40, "previous": 100}, {"position": 0, "previous": 40}]
+    cover_state(hass, 0)  # same position again: nothing new
+    await hass.async_block_till_done()
+    assert len([e for e in manager.log if e["kind"] == "cover_position"]) == 2

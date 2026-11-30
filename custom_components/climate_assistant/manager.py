@@ -109,7 +109,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -153,8 +153,9 @@ _MESSAGES = {
     "cover_sunset": "Sunset: shutter moves to {position} %",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
+    "cover_position": "Shutter is now at {position} % (was {previous} %)",
     "retry": "The device did not take the last command, trying again in {delay} s (attempt {attempt})",
-    "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 15 minutes until it answers",
+    "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 5 minutes until it answers",
     "error": "Command {service} failed: {error}",
 }
 
@@ -427,6 +428,10 @@ class ClimateManager:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        if getattr(self, "_state_unsub", None):
+            self._state_unsub()
+            self._state_unsub = None
+        self._started = False
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
@@ -439,6 +444,7 @@ class ClimateManager:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
         self._rebuild_areas()
         self._resubscribe_state()
+        await self._async_release_removed()
         if self._started:
             await self._async_sync_summer()
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
@@ -450,6 +456,23 @@ class ClimateManager:
             await self._async_run_schedules()
             await self.covers.async_contacts_changed()
         self._notify()
+
+    async def _async_release_removed(self) -> None:
+        """Devices taken out of the settings: stop their timers and retries and give back one that waits at its window temperature."""
+        managed = set(self.entities)
+        for entity_id in list(self._timers):
+            if entity_id not in managed:
+                self._timers.pop(entity_id)()
+        for entity_id in list(self._retry_timers):
+            if entity_id not in managed:
+                self._retry_timers.pop(entity_id)()
+                self._retry_count.pop(entity_id, None)
+        for entity_id, dev in list(self._data["devices"].items()):
+            if entity_id not in managed and dev.get("paused"):
+                dev["paused"] = False
+                self._save()
+                if self._started:
+                    await self._async_apply(entity_id)  # one last time: back to the wish instead of staying at the window temperature
 
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
@@ -476,6 +499,7 @@ class ClimateManager:
     def _resubscribe_state(self) -> None:
         if getattr(self, "_state_unsub", None):
             self._state_unsub()
+            self._state_unsub = None
         self._subscribe()
 
     def async_add_listener(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -562,6 +586,10 @@ class ClimateManager:
         self._notify()
 
     async def async_set_mode(self, entity_id: str, mode: str) -> None:
+        state = self.hass.states.get(entity_id)
+        modes = state.attributes.get("hvac_modes") if state is not None else None
+        if modes and str(mode) not in modes:
+            return  # the device does not offer it (e.g. "heat" for an air conditioner): do not store a mode it can never reach
         self._event(entity_id, "mode_set", value=str(mode))
         self._dev(entity_id)["mode"] = str(mode)
         self._save()
@@ -1060,6 +1088,8 @@ class ClimateManager:
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
+        if changed in self.covers.ids():
+            self.covers.log_position(changed)
         if changed in self._window_entities() or changed in self.covers.ids():
             self._notify()  # the counters of open/tilted windows and of open/closed shutters
         for entity_id in self.entities:
@@ -1101,10 +1131,13 @@ class ClimateManager:
             self._init_desired(entity_id)
             await self._async_reconcile(entity_id, immediate=True)
             return
-        if dev.get("paused") or self.summer:
-            return
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
+            return
+        if self.summer:
+            await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
+            return
+        if dev.get("paused"):
             return
         # A change we did not cause is adopted as the new desired state, but only if the device itself changed its mode or
         # setpoint: an update that leaves them as they were (a new temperature reading...) says nothing about what the
