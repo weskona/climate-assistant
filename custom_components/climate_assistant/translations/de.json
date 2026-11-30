@@ -130,6 +130,9 @@
     "binary_sensor": {
       "schedule": {
         "name": "Zeitplan {name}"
+      },
+      "problems": {
+        "name": "Braucht Aufmerksamkeit"
       }
     }
   }

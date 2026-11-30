@@ -66,7 +66,8 @@ async def test_schedule_sensors_are_created_per_schedule_and_follow_changes(hass
     added = []
     hass.data[DOMAIN] = {"abc": manager}
     await binary_sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
-    assert sorted(e.unique_id for e in added) == ["abc_schedule_c1", "abc_schedule_h1"]
+    assert sorted(e.unique_id for e in added if "_schedule_" in e.unique_id) == ["abc_schedule_c1", "abc_schedule_h1"]
+    assert any(e.unique_id == "abc_problems" for e in added)  # the "needs attention" sensor
     heat = next(e for e in added if e.unique_id.endswith("h1"))
     assert heat._attr_translation_placeholders == {"name": "Wochenplan"}
     attributes = heat.extra_state_attributes
@@ -77,7 +78,7 @@ async def test_schedule_sensors_are_created_per_schedule_and_follow_changes(hass
     # a new schedule gets its sensor, a renamed one its new name
     manager.entry.options["schedules"] = [heating(name="Neu benannt"), shutters(), {**heating(), "id": "h2", "name": "Zweiter"}]
     manager._notify()
-    assert sorted(e.unique_id for e in added) == ["abc_schedule_c1", "abc_schedule_h1", "abc_schedule_h2"]
+    assert sorted(e.unique_id for e in added if "_schedule_" in e.unique_id) == ["abc_schedule_c1", "abc_schedule_h1", "abc_schedule_h2"]
     assert heat._schedule()["name"] == "Neu benannt"
     # a deleted schedule makes its sensor unavailable (and removes it from the registry once it is registered)
     manager.entry.options["schedules"] = [shutters()]

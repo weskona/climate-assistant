@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-30
+
+### Added
+
+- **Needs attention.** The panel shows a box above the devices, and a new binary sensor "Needs attention" (the problems are listed in its attributes) is on while something is wrong: a thermostat unreachable or taking no commands for 10 minutes, a low battery, or a **radiator that stays cold** (valve fully open for 45 minutes, room not getting warmer although it is at least 1 degree below the wish). Every problem is written to the log and fired as an event (`climate_assistant_event`, kind `problem`). Optionally (Settings → General → "Notification for problems") it is sent to a Home Assistant notification or a `notify` service such as your phone, once when it appears.
+- **Presence / away mode.** Settings → General → "Presence": persons or device trackers. When none of them is home for the set time (default 10 minutes), all thermostats hold the temperature of the "Away" profile (never raising a lower target) and the heating schedules pause; the header says "Away". When somebody comes home, the plan applies again at once. Vacation and summer mode take precedence.
+
 ## [0.29.1] - 2026-11-30
 
 ### Changed

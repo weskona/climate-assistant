@@ -41,9 +41,12 @@ from homeassistant.util import dt as dt_util
 
 from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
+from .monitor import ProblemMonitor
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
+    CONF_PRESENCE,
     CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -57,6 +60,7 @@ from .const import (
     CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
     WINDOW_CLASSES,
+    DEFAULT_AWAY_DELAY,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
     DEFAULT_PLAN,
@@ -107,7 +111,7 @@ EVENT_NAME = "climate_assistant_event"
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
     "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "heat_kept": "plan", "check": "system", "config": "system", "device_unavailable": "system",
-    "device_back": "system",
+    "device_back": "system", "problem": "error", "problem_cleared": "system", "away_on": "plan", "away_off": "plan",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
@@ -121,6 +125,10 @@ _MESSAGES = {
     "battery_low": "Battery low ({value})",
     "summer_on": "Summer mode on ({source}): control paused, thermostats switched off",
     "summer_off": "Summer mode off ({source}): control resumed",
+    "problem": "Needs attention: {text}",
+    "problem_cleared": "Solved: {text}",
+    "away_on": "Nobody home: away mode, {value} °",
+    "away_off": "Somebody is home again: away mode off",
     "heat_kept": "Off ignored outside summer mode: the thermostat is switched back to heat",
     "areas_changed": "Areas or devices changed, window contacts re-evaluated",
     "migrated": "Imported state and log from the previous Heat Assistant installation",
@@ -169,7 +177,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "summer": False, "log": [], "history": [], "covers": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "log": [], "history": [], "covers": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -188,6 +196,8 @@ class ClimateManager:
         self._failures: dict[str, int] = {}  # device -> failed commands so far
         self._started = False
         self.covers = CoverController(self)
+        self.monitor = ProblemMonitor(self)
+        self._away_timer: CALLBACK_TYPE | None = None
 
     # ------------------------------------------------------------------ config
     @property
@@ -273,6 +283,8 @@ class ClimateManager:
         """Vacation mode: every device holds its setback temperature, schedules are paused."""
         if enabled == self.vacation:
             return
+        if enabled and self.away:
+            await self._async_apply_away(False, apply=False)  # vacation takes over: give back the wishes first
         self._data["vacation"] = enabled
         for entity_id in self.entities:
             dev = self._dev(entity_id)
@@ -292,6 +304,84 @@ class ClimateManager:
             await self._async_apply(entity_id)
         if not enabled:
             await self._async_run_schedules()  # schedule devices go back to their plan
+            await self._async_sync_away()  # nobody home after all: away mode starts
+        self._notify()
+
+    # --------------------------------------------------------------- presence
+    @property
+    def away(self) -> bool:
+        """Nobody is home (persons / trackers): the devices hold the away temperature, schedules are paused."""
+        return bool(self._data.get("away"))
+
+    def presence_entities(self) -> list[str]:
+        return list(self.options.get(CONF_PRESENCE, []))
+
+    def presence_home(self) -> bool | None:
+        """True if somebody is home, False if nobody is, None without a usable presence entity."""
+        known = False
+        for entity_id in self.presence_entities():
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            known = True
+            if state.state in ("home", "on"):
+                return True
+        return False if known else None
+
+    async def _async_check_presence(self) -> None:
+        """Somebody came home: away mode ends at once. Nobody is home: it starts after the delay."""
+        if self._away_timer:
+            self._away_timer()
+            self._away_timer = None
+        home = self.presence_home()
+        if home is None:
+            return
+        delay = int(self.options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY) or 0) * 60
+        if home or delay <= 0:
+            await self._async_sync_away()
+            return
+
+        async def _fire(_now: datetime) -> None:
+            self._away_timer = None
+            await self._async_sync_away()  # looks again: somebody may have come back meanwhile
+
+        self._away_timer = async_call_later(self.hass, delay, _fire)
+
+    async def _async_sync_away(self) -> None:
+        home = self.presence_home()
+        if home is None:
+            return  # nothing usable: keep the last mode
+        want = home is False and not self.vacation and not self.summer
+        if want != self.away:
+            await self._async_apply_away(want)
+
+    async def _async_apply_away(self, enabled: bool, apply: bool = True) -> None:
+        """Away mode: every device holds the away temperature (never raising a lower wish), schedules are paused."""
+        if enabled == self.away:
+            return
+        self._data["away"] = enabled
+        away_temp = self.profiles().get("away")
+        self._event(None, "away_on" if enabled else "away_off", value=away_temp)
+        for entity_id in self.entities:
+            dev = self._dev(entity_id)
+            if enabled:
+                if not self._is_heater(entity_id):
+                    continue  # an air conditioner keeps its target
+                dev["away_prev"] = dev.get("target")
+                if away_temp is not None and dev.get("mode") != HVACMode.OFF:
+                    current = dev.get("target")
+                    dev["target"] = float(away_temp) if current is None else min(float(away_temp), float(current))
+            else:
+                prev = dev.pop("away_prev", None)
+                if prev is not None:
+                    dev["target"] = prev
+        self._data["applied"].clear()
+        self._save()
+        if apply:
+            for entity_id in self.entities:
+                await self._async_apply(entity_id)
+            if not enabled:
+                await self._async_run_schedules()  # schedule devices go back to their plan
         self._notify()
 
     # ------------------------------------------------------------- summer mode
@@ -344,6 +434,8 @@ class ClimateManager:
     async def _async_apply_summer(self, enabled: bool, source: str | None) -> None:
         if enabled == self.summer:
             return
+        if enabled and self.away:
+            await self._async_apply_away(False, apply=False)
         self._data["summer"] = enabled
         self._save()
         self._event(None, "summer_on" if enabled else "summer_off", source=source)
@@ -354,6 +446,7 @@ class ClimateManager:
             for entity_id in self.entities:
                 await self._async_reconcile(entity_id, immediate=True)  # window state first
             await self._async_run_schedules()
+            await self._async_sync_away()
         self._notify()
 
     async def _async_switch_off(self, entity_id: str) -> None:
@@ -381,6 +474,7 @@ class ClimateManager:
                 "devices": stored.get("devices", {}),
                 "applied": stored.get("applied", {}),
                 "vacation": bool(stored.get("vacation", False)),
+                "away": bool(stored.get("away", False)),
                 "summer": bool(stored.get("summer", False)),
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
@@ -421,6 +515,7 @@ class ClimateManager:
             self._log_valve(entity_id)
             self._log_battery(entity_id)
         await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
+        await self._async_sync_away()  # nobody home while we were down (or somebody came back)
         await self._async_run_schedules()
         await self.covers.async_contacts_changed()  # a window may have been opened while we were away
         self._sample_history(force=True)
@@ -440,6 +535,9 @@ class ClimateManager:
         for cancel in self._retry_timers.values():
             cancel()
         self._retry_timers.clear()
+        if self._away_timer:
+            self._away_timer()
+            self._away_timer = None
         self.covers.stop()
 
     async def async_reconfigure(self) -> None:
@@ -457,6 +555,7 @@ class ClimateManager:
                 await self._async_reconcile(entity_id, immediate=True)
             await self._async_run_schedules()
             await self.covers.async_contacts_changed()
+            await self._async_check_presence()
         self._notify()
 
     async def _async_release_removed(self) -> None:
@@ -479,6 +578,7 @@ class ClimateManager:
     # ------------------------------------------------------------ subscriptions
     def _watched(self) -> list[str]:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
+        watched.extend(self.presence_entities())
         watched.extend(self.covers.watched())
         watched.extend(self._window_entities())
         watched.extend(self.covers.ids())
@@ -998,6 +1098,14 @@ class ClimateManager:
         """Option "keep heating" (default on): outside summer mode a heating thermostat is not left switched off."""
         return bool(self.options.get(CONF_KEEP_HEATING, True))
 
+    def _is_heater(self, entity_id: str) -> bool:
+        """A pure heater: it offers heat and cannot cool (an air conditioner is not touched by away mode)."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN:
+            return False
+        modes = state.attributes.get("hvac_modes") or []
+        return HVACMode.HEAT in modes and HVACMode.COOL not in modes and HVACMode.HEAT_COOL not in modes
+
     def _must_stay_on(self, entity_id: str) -> bool:
         """True for a pure heater (it offers heat and no cooling) while summer mode is off and the option is on.
         An air conditioner (it can cool) may be switched off any time."""
@@ -1102,6 +1210,10 @@ class ClimateManager:
             self._notify()
         if changed == self.vacation_entity():
             await self._async_sync_vacation()
+            await self._async_sync_away()  # vacation ended while nobody is home: away mode starts
+            self._notify()
+        if changed in self.presence_entities():
+            await self._async_check_presence()
             self._notify()
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
@@ -1222,6 +1334,7 @@ class ClimateManager:
             return
         await self._async_run_schedules()
         await self.covers.async_evaluate(_now)
+        await self.monitor.async_evaluate(_now)
         self._sample_history()
         self._notify()
 
@@ -1374,7 +1487,7 @@ class ClimateManager:
 
     async def _async_run_schedules(self) -> None:
         """Switch devices between target and setback temperature when the plan changes."""
-        if self.vacation or self.summer:
+        if self.vacation or self.summer or self.away:
             return
         now = dt_util.now()
         for entity_id in self.entities:
@@ -1449,6 +1562,9 @@ class ClimateManager:
             "windows_tilted": self.window_status()["tilted"],
             "covers_open": self.covers.status()["open"],
             "covers_closed": self.covers.status()["closed"],
+            "problems": [{**p, "text": self.monitor.text(p["entity_id"], p["kind"], p)} for p in self.monitor.active()],
+            "away": self.away,
+            "presence_entities": list(self.options.get(CONF_PRESENCE, [])),
             "workday": self.covers.is_workday(dt_util.now()),
             "workday_entity": self.options.get(CONF_WORKDAY_ENTITY) or None,
         }

@@ -83,6 +83,26 @@ Die Kopfleiste zeigt immer den aktuellen Modus: Der **Wintermodus** ist der norm
 Temperaturen arbeiten wie eingestellt), der **Urlaubsmodus** (kombinierbar mit Winter- oder Sommermodus) hält alle Geräte auf der Absenktemperatur, optional über eine vorhandene Entität gesteuert (Einstellungen), und der
 **Sommermodus** (siehe unten) pausiert alles und hält die Thermostate aus.
 
+## Braucht Aufmerksamkeit
+Das Panel zeigt über den Geräten einen Kasten **„Das braucht Aufmerksamkeit“**, und der Binärsensor **Braucht
+Aufmerksamkeit** (mit der Liste in den Attributen) ist an, solange es ein Problem gibt. Ein Problem gilt, wenn
+- ein Thermostat 10 Minuten **nicht erreichbar** ist,
+- ein Thermostat 10 Minuten lang **keine Befehle annimmt** (die Wiederholungen schlagen fehl),
+- seine **Batterie schwach** ist, oder
+- sein **Ventil 45 Minuten voll offen** ist, der Raum aber nicht wärmer wird, obwohl er mindestens 1 Grad unter dem Soll
+  liegt (Heizkörper kalt: Kessel, Pumpe, Ventil?).
+
+Jedes Problem steht auch im Protokoll und wird als Ereignis gesendet (`climate_assistant_event`, Art `problem`). Unter
+Einstellungen → Allgemein → *Benachrichtigung bei Problemen* wählst du eine Home-Assistant-Benachrichtigung oder einen
+`notify`-Dienst (zum Beispiel dein Handy); gesendet wird einmal beim Auftreten (eine Home-Assistant-Benachrichtigung
+verschwindet, wenn das Problem behoben ist).
+
+## Anwesenheit (Abwesend-Modus)
+Einstellungen → Allgemein → *Anwesenheit*: Personen oder Geräte-Tracker hinzufügen. Ist keine davon für die eingestellte
+Zeit (Standard 10 Minuten) zu Hause, halten alle Thermostate die Temperatur des Profils **Abwesend** (nie höher als ihr
+eigenes Soll), und die Heizungs-Zeitpläne pausieren; die Kopfzeile zeigt „Abwesend“. Kommt jemand heim, gilt sofort wieder
+der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die Funktion aus.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
