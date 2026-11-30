@@ -85,6 +85,7 @@ _LOGGER = logging.getLogger(__name__)
 
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
+_RETRY_DELAYS = (30, 120, 300, 900)  # seconds before trying again after a command to a device failed
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 _WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
@@ -108,7 +109,7 @@ LOG_CATEGORIES = {
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
-    "send": "command", "offset": "command", "valve": "valve", "error": "error",
+    "send": "command", "retry": "command", "retry_gave_up": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
 _MESSAGES = {
@@ -148,6 +149,8 @@ _MESSAGES = {
     "cover_sunset": "Sunset: shutter moves to {position} %",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
+    "retry": "The device did not take the last command, trying again in {delay} s (attempt {attempt})",
+    "retry_gave_up": "Giving up after {attempts} attempts: the device keeps its old state until the next change",
     "error": "Command {service} failed: {error}",
 }
 
@@ -173,6 +176,9 @@ class ClimateManager:
         self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._windows: list[dict[str, list[str]]] = []  # one entry per window device: its contacts and tilt angles
+        self._retry_timers: dict[str, CALLBACK_TYPE] = {}  # device -> timer of its next retry
+        self._retry_count: dict[str, int] = {}  # device -> retries done since the last success
+        self._failures: dict[str, int] = {}  # device -> failed commands so far
         self._started = False
         self.covers = CoverController(self)
 
@@ -420,6 +426,9 @@ class ClimateManager:
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
+        for cancel in self._retry_timers.values():
+            cancel()
+        self._retry_timers.clear()
         self.covers.stop()
 
     async def async_reconfigure(self) -> None:
@@ -973,7 +982,33 @@ class ClimateManager:
             )
         except Exception as err:  # noqa: BLE001 - a broken device must not stop the others
             _LOGGER.debug("Calling %s on %s failed", service, entity_id, exc_info=True)
+            self._failures[entity_id] = self._failures.get(entity_id, 0) + 1
             self._event(entity_id, "error", service=service, error=str(err))
+            self._schedule_retry(entity_id)
+
+    def _schedule_retry(self, entity_id: str) -> None:
+        """A command failed (e.g. a thermostat that was out of radio reach): look again after a while and send what is missing."""
+        if entity_id in self._retry_timers:
+            return
+        attempt = self._retry_count.get(entity_id, 0)
+        if attempt >= len(_RETRY_DELAYS):
+            if attempt == len(_RETRY_DELAYS):  # say it once
+                self._retry_count[entity_id] = attempt + 1
+                self._event(entity_id, "retry_gave_up", attempts=len(_RETRY_DELAYS))
+            return
+        delay = _RETRY_DELAYS[attempt]
+        self._retry_count[entity_id] = attempt + 1
+        self._event(entity_id, "retry", delay=delay, attempt=attempt + 1)
+
+        async def _retry(_now: datetime) -> None:
+            self._retry_timers.pop(entity_id, None)
+            before = self._failures.get(entity_id, 0)
+            await self._async_apply(entity_id)  # sends only what the device does not have yet
+            if self._failures.get(entity_id, 0) == before:
+                self._retry_count.pop(entity_id, None)  # it worked
+            self._notify()
+
+        self._retry_timers[entity_id] = async_call_later(self.hass, delay, _retry)
 
     # --------------------------------------------------------------- events
     async def _async_state_event(self, event: Event) -> None:

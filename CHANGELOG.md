@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-11-30
+
+### Fixed
+- **A thermostat that did not take a command stayed wrong.** If a command to a thermostat failed (for example "Device
+  communication error" with a radio thermostat out of reach), it was only logged: after a plan change, or when the
+  heating resumed after a window was closed, the thermostat could stay on its old, low setpoint for hours. Failed
+  commands are now repeated: after 30 s, 2 min, 5 min and 15 min, each time sending only what the thermostat does not
+  have yet; the log says so ("trying again in 30 s") and, after the last attempt, that it gave up.
+
 ## [0.24.0] - 2026-11-29
 
 ### Added
