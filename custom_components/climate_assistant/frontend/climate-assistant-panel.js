@@ -27,7 +27,7 @@ const I18N = {
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     cvSunset: "Sonnenuntergang", cvSunsetOn: "Bei Sonnenuntergang fahren", cvSunsetPos: "Position bei Sonnenuntergang",
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist.",
-    cvUnitOpen: "% auf", cvStateOpen: "geöffnet", cvStateClosed: "geschlossen", cvStop: "Stopp",
+    cvUnitOpen: "% auf", cvStateOpen: "geöffnet", cvStateClosed: "geschlossen", cvStop: "Stopp", cvNoPlan: "kein Rollladen-Zeitplan", cvNoPlanHint: "Dem Rollladen ist kein Rollladen-Zeitplan zugeordnet (Einstellungen › Zeitpläne, Art Rollladen) und es gibt keine Standardzeiten: Er öffnet und schließt nicht nach der Uhr. Ein Heizungs-Zeitplan gleichen Namens zählt nicht.",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
     overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 %"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
@@ -149,7 +149,7 @@ const I18N = {
     workdayToday: "Today: workday", freeToday: "Today: free day",
     cvSunset: "Sunset", cvSunsetOn: "Move at sunset", cvSunsetPos: "Position at sunset",
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed.",
-    cvUnitOpen: "% open", cvStateOpen: "open", cvStateClosed: "closed", cvStop: "Stop",
+    cvUnitOpen: "% open", cvStateOpen: "open", cvStateClosed: "closed", cvStop: "Stop", cvNoPlan: "no shutter schedule", cvNoPlanHint: "The shutter is in no shutter schedule (Settings › Schedules, kind shutter) and there are no default times: it does not open or close by the clock. A heating schedule of the same name does not count.",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
     overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 %"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
@@ -416,7 +416,17 @@ const CSS = `
         .entry:first-of-type { border-top:0; }
         .entry .days { display:flex; gap:4px; }
         .entry .days button { width:30px; padding:5px 0; justify-content:center; }
-        .entry .tms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; max-width:100%; }
+        .entry .tms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; }
+        .fgrp { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+        .fgrp:first-of-type { border-top:0; padding-top:2px; }
+        .fgrp .chips { margin:0; flex:1; min-width:0; }
+        .fchip { flex:none; min-width:112px; display:inline-flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:9px; cursor:pointer;
+                 font:inherit; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); background:transparent; border:1px dashed var(--tileb); }
+        .fchip small { font-size:11px; letter-spacing:0; font-weight:500; }
+        .fchip:hover { color:var(--text); border-color:rgba(255,255,255,.25); }
+        .fchip.part { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.5); }
+        .fchip.all { color:var(--heat); border-style:solid; border-color:rgba(251,146,60,.55); background:rgba(251,146,60,.1); }
+        @media (max-width:640px) { .fgrp { flex-direction:column; gap:6px; } .fchip { align-self:flex-start; }  .entry input[type=time] { width:108px !important; padding:5px 4px !important; font-size:12px !important; } .entry .tms, .entry .tm { gap:5px; } }
         .entry .days { flex-wrap:wrap; }
         .entry .days button.wide { width:auto; padding:5px 10px; }
         .entry .tm { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--dim); }
@@ -570,6 +580,7 @@ const CSS = `
         .ccard .cpos { font-size:26px; font-weight:600; line-height:1.15; }
         .ccard .cpos small { font-size:12px; font-weight:500; color:var(--dim); margin-left:5px; }
         .ccard .cfoot { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--line); }
+        .ccard .noplan { color:var(--gold, #f7b733); cursor:help; }
         .ccard .ctimes { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ccard .cbtns { display:flex; gap:8px; flex:none; }
         .ccard .rbtn { width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; padding:0; cursor:pointer;
@@ -932,6 +943,7 @@ class ClimateAssistantPanel extends HTMLElement {
         const hasPos = typeof pos === "number";
         const closed = hasPos && Math.round(pos) === 0;
         const times = [c.open_at ? "↑ " + esc(c.open_at) : "", c.sunset_position != null ? "☾ " + Math.round(c.sunset_position) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean);
+        const noPlan = c.daily !== false && !c.open_at && !c.close_at; // no schedule and no default times: it never opens or closes by the clock
         const stop = ((this._hass.states[id].attributes || {}).supported_features ?? 8) & 8;
         const ico = (d, w = 2.4) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
         const btn = (act, label, inner) => `<button class="rbtn" data-cover="${act}" data-id="${esc(id)}" title="${this.t(label)}" aria-label="${this.t(label)}">${inner}</button>`;
@@ -942,7 +954,7 @@ class ClimateAssistantPanel extends HTMLElement {
             ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
-          <div class="cfoot"><span class="ctimes">${times.join(" · ")}</span>
+          <div class="cfoot"><span class="ctimes">${times.join(" · ")}${noPlan ? `<span class="noplan" title="${esc(this.t("cvNoPlanHint"))}">${times.length ? " · " : ""}${this.t("cvNoPlan")}</span>` : ""}</span>
             <span class="cbtns">${btn("open_cover", "cvOpen", ico("M6 15l6-6 6 6"))}${stop ? btn("stop_cover", "cvStop", `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`) : ""}${btn("close_cover", "cvClose", ico("M6 9l6 6 6-6"))}</span></div></div>`;
       }).join("")}</div></section></div>`;
   }
@@ -1795,16 +1807,22 @@ class ClimateAssistantPanel extends HTMLElement {
     const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
         <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>`;
+    // one row per floor: a button for the whole floor (none / some / all of its devices in the plan) and the devices
+    const floorRows = (list) => {
+      const groups = this._floorGroups(list);
+      const showFloors = groups.some((g) => g.key !== "__none");
+      return groups.map((g) => {
+        const n = g.ids.filter((id) => (sc.entities || []).includes(id)).length;
+        const state = n === 0 ? "none" : n === g.ids.length ? "all" : "part";
+        return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
+      }).join("");
+    };
     const heatingEditor = () => `${head}
       <div class="sec"><h4>${this.t("planTemps")}</h4>
         <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
         <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
-        ${(() => {
-          const groups = this._floorGroups(ids);
-          const showFloors = groups.some((g) => g.key !== "__none");
-          return groups.map((g) => `<div class="chips">${showFloors ? `<button class="chip ${g.ids.every((id) => sc.entities.includes(id)) ? "on" : ""}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">▦ ${esc(g.name)}</button>` : ""}${g.ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div>`).join("");
-        })()}</div>
+        ${floorRows(ids)}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days">${this.t("days").map((nm, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
@@ -1819,7 +1837,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const gs = d.cover_settings || {};
       return `${head}
       <div class="sec"><h4>${this.t("scheduleCovers")}</h4>
-        ${covers.length ? this._floorGroups(covers).map((g) => `<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div>`).join("")
+        ${covers.length ? floorRows(covers)
           : `<div class="sub">${this.t("noCoverToAdd")} <button class="chip" data-tab="covers">${this.t("coversTab")}</button></div>`}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
@@ -2138,7 +2156,8 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (ds.floorSched !== undefined) {
       const sc = d.schedules[Number(ds.floorSched)];
-      const group = this._floorGroups(d.entities.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
+      const pool = sc && sc.kind === "cover" ? Object.keys(d.covers || {}) : d.entities;
+      const group = this._floorGroups(pool.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
       if (sc && group) {
         const all = group.ids.every((id) => sc.entities.includes(id));
         sc.entities = all ? sc.entities.filter((id) => !group.ids.includes(id)) : [...new Set([...sc.entities, ...group.ids])];
