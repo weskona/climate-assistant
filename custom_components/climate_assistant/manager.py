@@ -85,8 +85,8 @@ _LOGGER = logging.getLogger(__name__)
 
 _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
-_RETRY_DELAYS = (30, 120, 300, 900)  # seconds before trying again after a command to a device failed
-_SLOW_RETRY = 900  # ...and then every 15 minutes until the device answers
+_RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a command to a device failed
+_SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 _WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
@@ -991,9 +991,9 @@ class ClimateManager:
             self._schedule_retry(entity_id)
 
     def _quiet(self, entity_id: str) -> bool:
-        """During the slow retries only every fourth attempt (once an hour) is written to the log, or it would fill up."""
+        """During the slow retries only every twelfth attempt (once an hour) is written to the log, or it would fill up."""
         attempts = self._retry_count.get(entity_id, 0) - len(_RETRY_DELAYS)
-        return attempts > 0 and attempts % 4 != 0
+        return attempts > 0 and attempts % 12 != 0
 
     def _schedule_retry(self, entity_id: str) -> None:
         """A command failed (e.g. a thermostat that was out of radio reach): look again after a while and send what is missing."""
@@ -1004,11 +1004,11 @@ class ClimateManager:
         if attempt < len(_RETRY_DELAYS):
             delay = _RETRY_DELAYS[attempt]
             self._event(entity_id, "retry", delay=delay, attempt=attempt + 1)
-        else:  # it stays unreachable: go on every 15 minutes until it answers, writing to the log only now and then
+        else:  # it stays unreachable: go on every 5 minutes until it answers, writing to the log only now and then
             delay = _SLOW_RETRY
             slow = attempt - len(_RETRY_DELAYS)
-            if slow % 4 == 0:
-                self._event(entity_id, "retry_slow", hours=slow // 4)
+            if slow % 12 == 0:
+                self._event(entity_id, "retry_slow", hours=slow // 12)
 
         async def _retry(_now: datetime) -> None:
             self._retry_timers.pop(entity_id, None)

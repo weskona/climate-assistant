@@ -1052,18 +1052,18 @@ async def test_a_failed_command_is_retried_until_the_device_takes_it(hass, make_
 
     with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
         await manager.async_set_target(TRV, 21.0)  # 1st command fails
-        assert hass.states.get(TRV).attributes["temperature"] == 16.5 and [d for d, _ in scheduled] == [30]
+        assert hass.states.get(TRV).attributes["temperature"] == 16.5 and [d for d, _ in scheduled] == [15]
         assert "retry" in [e["kind"] for e in manager.log]
         _, retry = scheduled.pop()
         await retry(None)  # 2nd command fails as well
-        assert [d for d, _ in scheduled] == [120]  # the next retry waits longer
+        assert [d for d, _ in scheduled] == [30]  # the next retry waits longer
         _, retry = scheduled.pop()
         await retry(None)  # 3rd command goes through
     assert hass.states.get(TRV).attributes["temperature"] == 21.0
     assert scheduled == [] and TRV not in manager._retry_timers and TRV not in manager._retry_count
 
 
-async def test_retries_go_on_every_15_minutes_and_write_little_to_the_log(hass, make_manager):
+async def test_retries_go_on_every_5_minutes_and_write_little_to_the_log(hass, make_manager):
     trv_state(hass, "heat", target=16.5)
     manager = await make_manager(_plan(), start=False)
     _failing_set_temperature(hass, failures=999)
@@ -1076,14 +1076,14 @@ async def test_retries_go_on_every_15_minutes_and_write_little_to_the_log(hass, 
     delays = []
     with patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
         await manager.async_set_target(TRV, 21.0)
-        for _ in range(20):  # five hours of a thermostat that does not answer
+        for _ in range(70):  # about five hours of a thermostat that does not answer
             delay, retry = scheduled.pop()
             delays.append(delay)
             await retry(None)
-    assert delays[:5] == [30, 120, 300, 900, 900] and set(delays[3:]) == {900}  # never gives up
+    assert delays[:6] == [15, 30, 60, 120, 300, 300] and set(delays[4:]) == {300}  # never gives up
     kinds = [e["kind"] for e in manager.log]
-    assert kinds.count("retry") == 4 and 1 <= kinds.count("retry_slow") <= 6  # about once an hour
-    assert len(manager.log) < 40  # 20 attempts must not fill the log
+    assert kinds.count("retry") == 5 and 1 <= kinds.count("retry_slow") <= 6  # about once an hour
+    assert len(manager.log) < 40  # 70 attempts must not fill the log
 
 
 async def test_the_retries_end_when_the_device_answers_again(hass, make_manager):

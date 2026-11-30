@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Failed commands are retried more often: after 15, 30, 60, 120 and 300 seconds, then every 5 minutes (was 30 s up to every 15 minutes), so a thermostat that was briefly out of radio reach gets its setpoint sooner. The log still only shows about one entry per hour once the retries are slow.
+
 ## [0.25.0] - 2026-11-30
 
 ### Added
