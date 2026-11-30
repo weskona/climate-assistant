@@ -112,6 +112,32 @@ Die Zuordnung kommt aus Home Assistant: Einstellungen → Bereiche, Zonen & Besc
 ordne die Bereiche (Räume) zu; Geräte nehmen den Bereich der Entität oder ihres Geräts. Geräte ohne Etage erscheinen
 unter „Ohne Etage“.
 
+## Einstellungsübersicht
+
+Was allgemein und was pro Gerät eingestellt wird (Einstellungen → Übersicht zeigt dieselbe Liste im Panel). Bleibt ein
+Wert am Gerät leer, gilt der allgemeine.
+
+| Einstellung | Allgemein | Pro Thermostat | Pro Rollladen |
+|---|---|---|---|
+| Profile (Komfort 21, Eco 18, Abwesend 16 °C) | ✔ | | |
+| Plan-Temperaturen: Soll 21, Absenkung 17, Fenster offen (leer = aus) | ✔ | ✔ (eigene Werte) | |
+| Heizkörper nie ausgeschaltet lassen | ✔ | | |
+| Sommer-/Urlaubsmodus-Entität, Workday-Sensor | ✔ | | |
+| Fensterkontakte der Räume automatisch, ignorierte Kontakte, Neigungsschwelle | ✔ | | |
+| Fensterkontakte des Geräts, Raumkontakte an/aus | | ✔ | ✔ (Kontakte des Fensters) |
+| Fenster-Verzögerung Pausieren 30 s / Fortsetzen 60 s | | ✔ | |
+| Externer Temperatursensor, Ventil-Sensor, Vorheizen | | ✔ | |
+| Helligkeitssensor und Schwelle (20000 lx) | ✔ | | |
+| Außentemperatur-Sensor und Minimum (18 °C) | ✔ | | |
+| Beschattung nach 5 Min, Öffnen nach 15 Min, Pause nach Handbewegung 60 Min | ✔ | | |
+| Tageszeiten Öffnen / Schließen (Werktag, freier Tag) und Positionen | ✔ | | ✔ (eigene Zeiten, Folgen an/aus) |
+| Sonnenuntergangs-Position | ✔ | | ✔ |
+| Ausrichtung, Sonnenwinkel links / rechts (80°), Mindest-Elevation (10°), Beschattungs-Position (30 %) | | | ✔ |
+| Lüftungs-Position bei offenem Fenster | | | ✔ |
+| Zeitpläne (Heizung oder Rollladen, Zeitfenster mit Wochentagen oder Werktag / freier Tag) | ✔ | pro Gerät zugeordnet | pro Gerät zugeordnet |
+
+Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.
+
 ## Protokoll
 - **Panel → Listen-Symbol (oben rechts):** jede Entscheidung mit Zeit, Gerät, Kategorie und Klartext, filterbar nach
   Gerät, Kategorie (Fenster, Ventil, Zeitplan, Änderungen, Befehle, System, Fehler) und Freitext.

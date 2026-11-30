@@ -27,6 +27,7 @@ const I18N = {
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist. Leer = nichts.",
     cvUnitOpen: "% auf", cvStateOpen: "geöffnet",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
+    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 % · Sonnenuntergang"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Sonnenuntergangs-Position", "sonst die allgemeine"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen, Schließen, Sonnenuntergang"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
@@ -146,6 +147,7 @@ const I18N = {
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed. Empty = nothing.",
     cvUnitOpen: "% open", cvStateOpen: "open",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
+    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 % · Sunset"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Sunset position", "otherwise the general one"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open, close, sunset"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
@@ -350,6 +352,13 @@ const CSS = `
         .snav { position:sticky; top:76px; display:flex; flex-direction:column; gap:4px; }
         .snb { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px;
                font-weight:600; color:var(--muted); background:none; border:1px solid transparent; border-radius:12px; padding:9px 12px; cursor:pointer; }
+        .ovsec { margin-bottom:14px; padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:#12151b; }
+        .ovsec h3 { margin:0 0 4px; font-size:15px; font-weight:600; }
+        .ovsec .sub { margin:0 0 8px; }
+        .ovrow { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-top:1px solid var(--line); font-size:13px; }
+        .ovrow span { color:var(--muted); }
+        .ovrow b { font-weight:500; text-align:right; }
+        @media (max-width:640px) { .ovrow { flex-direction:column; gap:2px; } .ovrow b { text-align:left; } }
         .snb small { font-size:12px; font-weight:500; color:var(--dim); }
         .snb:hover { background:var(--tile); color:var(--text); }
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
@@ -1195,7 +1204,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "settings";
     this._buildDraft();
     this._selCover = null;
-    if (!["general", "devices", "windows", "schedules", "covers"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "windows", "schedules", "covers", "overview"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._savedNote = false;
@@ -1224,8 +1233,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows() }[this._tab]();
+    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["overview", "overview", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1664,6 +1673,12 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = Number(raw);
     if (Number.isFinite(n)) return n > threshold ? { open: true, label: `${this.t("winTilted")} · ${raw}${st.attributes.unit_of_measurement || "°"}` } : { open: false, label: this.t("winClosed") };
     return { open: null, label: raw };
+  }
+
+  /** Read-only list of what can be set generally and what per device. */
+  _setOverview() {
+    return (this.t("ovData") || []).map(([title, text, rows]) => `<div class="ovsec"><h3>${esc(title)}</h3><div class="sub">${esc(text)}</div>
+      ${rows.map(([name, value]) => `<div class="ovrow"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join("")}</div>`).join("");
   }
 
   _setWindows() {
