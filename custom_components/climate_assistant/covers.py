@@ -595,6 +595,7 @@ class CoverController:
                 {
                     "entity_id": entity_id,
                     "sunset_position": self.sunset_position(entity_id) if daily else None,
+                    "daily": daily,
                     "open_at": opening if daily else None,
                     "close_at": closing if daily else None,
                     "position": self.position(entity_id),

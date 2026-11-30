@@ -907,3 +907,13 @@ async def test_ticked_without_a_position_does_nothing_and_never_uses_a_former_sh
     # a shutter that was never saved with the new settings keeps the shared value until it is saved
     old = await sunset_manager(hass, make_manager)
     assert old.covers.sunset_position(COVER) == 20.0
+
+
+async def test_snapshot_tells_whether_a_shutter_follows_daily_times(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    manager = await manager_with(hass, make_manager)  # no schedule, no default times
+    snap = manager.snapshot()["covers"][0]
+    assert snap["daily"] is True and snap["open_at"] is None and snap["close_at"] is None
+    off = await manager_with(hass, make_manager, **{})
+    off.options["covers"][COVER]["daily"] = False
+    assert off.snapshot()["covers"][0]["daily"] is False
