@@ -1807,20 +1807,22 @@ class ClimateAssistantPanel extends HTMLElement {
     const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
         <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>`;
+    // one row per floor: a button for the whole floor (none / some / all of its devices in the plan) and the devices
+    const floorRows = (list) => {
+      const groups = this._floorGroups(list);
+      const showFloors = groups.some((g) => g.key !== "__none");
+      return groups.map((g) => {
+        const n = g.ids.filter((id) => (sc.entities || []).includes(id)).length;
+        const state = n === 0 ? "none" : n === g.ids.length ? "all" : "part";
+        return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
+      }).join("");
+    };
     const heatingEditor = () => `${head}
       <div class="sec"><h4>${this.t("planTemps")}</h4>
         <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
         <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
-        ${(() => {
-          const groups = this._floorGroups(ids);
-          const showFloors = groups.some((g) => g.key !== "__none");
-          return groups.map((g) => {
-            const n = g.ids.filter((id) => sc.entities.includes(id)).length;
-            const state = n === 0 ? "none" : n === g.ids.length ? "all" : "part";
-            return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${sc.entities.includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
-          }).join("");
-        })()}</div>
+        ${floorRows(ids)}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days">${this.t("days").map((nm, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
@@ -1835,7 +1837,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const gs = d.cover_settings || {};
       return `${head}
       <div class="sec"><h4>${this.t("scheduleCovers")}</h4>
-        ${covers.length ? this._floorGroups(covers).map((g) => `<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div>`).join("")
+        ${covers.length ? floorRows(covers)
           : `<div class="sub">${this.t("noCoverToAdd")} <button class="chip" data-tab="covers">${this.t("coversTab")}</button></div>`}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
@@ -2154,7 +2156,8 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (ds.floorSched !== undefined) {
       const sc = d.schedules[Number(ds.floorSched)];
-      const group = this._floorGroups(d.entities.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
+      const pool = sc && sc.kind === "cover" ? Object.keys(d.covers || {}) : d.entities;
+      const group = this._floorGroups(pool.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
       if (sc && group) {
         const all = group.ids.every((id) => sc.entities.includes(id));
         sc.entities = all ? sc.entities.filter((id) => !group.ids.includes(id)) : [...new Set([...sc.entities, ...group.ids])];
