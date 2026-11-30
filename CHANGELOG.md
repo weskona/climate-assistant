@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-11-30
+
+### Changed
+
+- **Shutter card names are shorter:** a leading "Rollo", "Rollladen" or "Jalousie" is left out ("Rollo Kinderzimmer" becomes "Kinderzimmer"), and a name that is exactly doubled ("Rollo Esszimmer Rollo Esszimmer") is shown once. The state text next to the percentage has a little more space.
+
 ## [0.27.1] - 2026-11-30
 
 ### Fixed

@@ -557,7 +557,7 @@ const CSS = `
         .ccard .cposrow { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:6px; }
         .ccard .cposrow .badge { margin-bottom:4px; }
         .ccard .cpos { font-size:26px; font-weight:600; line-height:1.15; }
-        .ccard .cpos small { font-size:12px; font-weight:500; color:var(--dim); }
+        .ccard .cpos small { font-size:12px; font-weight:500; color:var(--dim); margin-left:5px; }
         .ccard .cfoot { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--line); }
         .ccard .ctimes { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ccard .cbtns { display:flex; gap:8px; flex:none; }
@@ -880,6 +880,15 @@ class ClimateAssistantPanel extends HTMLElement {
     }).join("")}</div>${this._coversSection()}`;
   }
 
+  /** Name of a shutter on its card: no "Rollo" in front (the card says it is a shutter) and no doubled name ("Rollo Esszimmer Rollo Esszimmer"). */
+  _coverTitle(id) {
+    let name = this._name(id).trim();
+    const half = name.length % 2 === 1 ? name.slice(0, (name.length - 1) / 2) : "";
+    if (half && name === `${half} ${half}`) name = half; // exactly twice the same text
+    const short = name.replace(/^(rollos?|roll{1,2}[aä]den|jalousien?|shutters?)\s+/i, "").trim();
+    return short || name;
+  }
+
   /** A small window whose shutter slats come down from the top: the more closed, the more slats. */
   _shutterGraphic(pos) {
     const known = typeof pos === "number";
@@ -914,8 +923,8 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
           <div class="cgfx">${this._shutterGraphic(pos)}</div>
           <div class="cmain">
-            <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._name(id))}</h2></div>
-            ${l.areaName && !this._name(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
+            <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
+            ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
           <div class="cfoot"><span class="ctimes">${times.join(" · ")}</span>
