@@ -79,7 +79,7 @@ const I18N = {
       resume_scheduled: "Läuft in {delay} s weiter, wenn das Fenster zu bleibt", paused: "Pausiert wegen offenem Fenster ({action})",
       resumed: "Fortgesetzt, Fenster wieder zu", plan_active: "Zeitplan aktiv, Ziel {value}", plan_inactive: "Zeitplan inaktiv, Absenkung {value}",
       vacation_on: "Urlaubsmodus an, Absenkung {value}", vacation_off: "Urlaubsmodus aus", target_set: "Soll auf {value} gesetzt",
-      mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}",
+      mode_set: "Betriebsart {value} gesetzt", adopted: "Änderung am Gerät übernommen: {what}", send: "Gesendet: {service} {value}", send_shift: "Gesendet: {service} {value} (Soll {wish}, verschoben wegen externem Sensor)",
       valve: "Ventilposition {value} %",
       retry: "Das Gerät hat den letzten Befehl nicht angenommen, neuer Versuch in {delay} s (Versuch {attempt})",
       retry_slow: "Das Gerät ist immer noch nicht erreichbar (seit {hours} h): neuer Versuch alle 15 Minuten, bis es antwortet",

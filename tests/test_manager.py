@@ -1201,3 +1201,13 @@ async def test_snapshot_marks_a_device_that_does_not_answer(hass, make_manager):
         _, retry = scheduled.pop()
         await retry(None)
     assert manager.snapshot()["devices"][0]["unreachable"] is False
+
+
+async def test_the_log_shows_the_wish_when_the_external_sensor_shifts_the_setpoint(hass, make_manager):
+    hass.states.async_set("sensor.room", "19.0", {"device_class": "temperature"})
+    trv_state(hass, "heat", target=15.0, cur=15.0)
+    manager = await make_manager({**_plan(), "devices": {TRV: {"temp_sensor": "sensor.room"}}}, start=False)
+    manager.log.clear()
+    await manager.async_set_target(TRV, 22.0)
+    sent = [e for e in manager.log if e["kind"] in ("send", "send_shift")]
+    assert sent and sent[-1]["kind"] == "send_shift" and sent[-1]["data"]["value"] == 18.0 and sent[-1]["data"]["wish"] == 22.0

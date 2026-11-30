@@ -110,7 +110,7 @@ LOG_CATEGORIES = {
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "adopted": "user",
-    "send": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
+    "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
 _MESSAGES = {
@@ -138,6 +138,7 @@ _MESSAGES = {
     "mode_set": "Mode set to {value}",
     "adopted": "Change on the device adopted: {what}",
     "send": "Sent {service} {value}",
+    "send_shift": "Sent {service} {value} (wish {wish}, shifted by the external sensor)",
     "offset": "External sensor {ext} vs thermostat {trv}: setpoint {value}",
     "valve": "Valve position {value} %",
     "cover_shade": "Shading: shutter moves to {position} % (was {previous} %)",
@@ -969,16 +970,17 @@ class ClimateManager:
         current = state.attributes.get(ATTR_TEMPERATURE)
         self._last_sent[entity_id] = (monotonic_time.monotonic(), setpoint)
         if current is None or abs(float(current) - setpoint) > 1e-6:
-            await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: setpoint})
+            await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: setpoint}, wish=float(target))
 
-    async def _call(self, entity_id: str, service: str, data: dict[str, Any]) -> None:
+    async def _call(self, entity_id: str, service: str, data: dict[str, Any], wish: float | None = None) -> None:
         self._ignore_until[entity_id] = monotonic_time.monotonic() + _IGNORE_SECONDS
         quiet = self._quiet(entity_id)
         if not quiet:
-            self._event(
-                entity_id, "send", service=service,
-                value=data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE)),
-            )
+            value = data.get(ATTR_TEMPERATURE, data.get(ATTR_HVAC_MODE))
+            if wish is not None and value is not None and abs(float(value) - float(wish)) > 1e-6:
+                self._event(entity_id, "send_shift", service=service, value=value, wish=wish)  # setpoint shifted by the external sensor
+            else:
+                self._event(entity_id, "send", service=service, value=value)
         try:
             await self.hass.services.async_call(
                 CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
