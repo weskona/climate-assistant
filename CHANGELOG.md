@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.27.2] - 2026-11-30
+## [0.28.0] - 2026-11-30
+
+### Added
+
+- **Tolerance time for doors.** A door (contact with the device class door or garage door) has to be open for its own time before the thermostats react, e.g. 60 s, while windows keep their shorter time. Set it generally (Settings → Windows → "Door: tolerance time") and, if needed, per thermostat ("Door open (s)"). Empty = like a window (no change for existing setups). If a window is open as well, the window time applies.
 
 ### Changed
 
