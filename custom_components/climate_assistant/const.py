@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.25.1"
+VERSION = "0.26.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -83,6 +83,7 @@ SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
 SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_IGNORED_CONTACTS = "ignored_contacts"  # contacts that are not picked up automatically for their room
 CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this counts as open/tilted (default 0)
+CONF_KEEP_HEATING = "keep_heating"  # outside summer mode a heating thermostat is never left switched off (default on)
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts
 CONTACT_CLASSES = ("window", "door", "opening", "garage_door")

@@ -56,8 +56,14 @@ async def hass(tmp_path):
 
     hass = HomeAssistant(str(tmp_path))
     hass.set_state(CoreState.running)
-    await er.async_load(hass)
+    from homeassistant import config_entries
+
+    hass.config_entries = config_entries.ConfigEntries(hass, {})  # the registries wait for it (HA 2026.11)
+    await hass.config_entries.async_initialize()
+    if hasattr(dr, "async_setup"):  # newer HA: the device registry is created first, the entity registry needs it
+        dr.async_setup(hass)
     await dr.async_load(hass)
+    await er.async_load(hass)
     await ar.async_load(hass)
     calls: list[tuple[str, dict]] = []
 

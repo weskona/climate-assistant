@@ -114,6 +114,11 @@ target and mode back and the plans apply again.
   For `input_boolean` and `switch` the button in the panel switches that entity; read-only entities are followed only.
 - **Without one:** use the **Summer** button in the panel or the service `climate_assistant.set_summer_mode`.
 
+**Outside summer mode a radiator thermostat is not left switched off.** If it is switched off (service
+`climate_assistant.set_hvac_mode`, panel or on the device) or "off" is still stored as the wish, Climate Assistant sets it back to
+heat and logs "Off ignored outside summer mode". Air conditioners (devices that can cool) are excluded. Switch it off under
+Settings → General → *Never leave radiator thermostats switched off*.
+
 ```yaml
 action: climate_assistant.set_summer_mode
 data:

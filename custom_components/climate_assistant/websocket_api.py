@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     CONF_AREA_WINDOWS,
+    CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -98,6 +99,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "profiles": manager.profiles(),
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
+        "keep_heating": options.get(CONF_KEEP_HEATING, True),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
@@ -291,6 +293,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Required("profiles"): vol.Schema({vol.In(PROFILES): _TEMP}),
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
+        vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("workday_entity"): vol.Any(None, "", _domain_id("binary_sensor")),
@@ -341,6 +344,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_TILT_THRESHOLD, None)
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
+    if "keep_heating" in msg:
+        options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:
         options[CONF_PLAN] = _clean(msg["plan"])
     if "devices" in msg:

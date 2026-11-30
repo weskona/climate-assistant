@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-30
+
+### Added
+
+- **Outside summer mode a radiator thermostat is no longer left switched off.** Until now "off" (service `climate_assistant.set_hvac_mode`, the panel, or the thermostat itself) was kept as a lasting wish, so one stray call switched off the whole house and nothing heated again (seen 2026-11-30: all eight thermostats off for an hour). Now a pure heater (it offers `heat`, no `cool`/`heat_cool`) that is set to "off" while summer mode is off goes back to `heat` at once, also when "off" is still stored at startup or after a config change. The log shows "Off ignored outside summer mode: the thermostat is switched back to heat" (kind `heat_kept`, category plan). Air conditioners are excluded. New option `keep_heating` (default on; panel: Settings → General → "Never leave radiator thermostats switched off (except in summer mode)"; WebSocket `set_config`/`get_config`). Summer mode itself still switches everything off and back on as before.
+
+### Fixed
+
+- The tests no longer fail to start with Home Assistant 2026.11 (the fixture now sets up the device registry and config entries first).
+
 ## [0.25.1] - 2026-11-30
 
 ### Changed
