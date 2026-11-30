@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from unittest.mock import patch
 
+import time
+
 import pytest
 
 from .conftest import EXT, TRV, WINDOW, trv_state
@@ -1110,7 +1112,7 @@ async def test_a_device_that_kept_its_old_setpoint_does_not_change_the_desired_t
     hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 7.0})  # the device has not taken it (a real change: adopted below)
     await hass.async_block_till_done()
     manager._data["devices"][TRV]["target"] = 21.0  # forget that, we only want the situation: desired 21, device on 7
-    manager._last_sent[TRV] = (0.0, 21.0)
+    manager._last_sent[TRV] = (time.monotonic() - 3600, 21.0)
     cur = hass.states.get(TRV)
     hass.states.async_set(TRV, "heat", {**cur.attributes, "current_temperature": 18.4})  # only a new reading
     await hass.async_block_till_done()
@@ -1151,7 +1153,7 @@ async def test_the_temperature_reading_still_updates_the_offset_of_an_external_s
     await manager.async_set_target(TRV, 21)
     assert hass.states.get(TRV).attributes["temperature"] == 25.0  # 21 + (24 - 20)
     manager._ignore_until.clear()
-    manager._last_sent[TRV] = (0.0, 25.0)
+    manager._last_sent[TRV] = (time.monotonic() - 3600, 25.0)  # sent long ago (relative to now, not to the boot of the machine)
     cur = hass.states.get(TRV)
     hass.states.async_set(TRV, "heat", {**cur.attributes, "current_temperature": 22.0})  # the TRV now reads less
     await hass.async_block_till_done()
