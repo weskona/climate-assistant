@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tolerance time for doors.** A door (contact with the device class door or garage door) has to be open for its own time before the thermostats react, e.g. 60 s, while windows keep their shorter time. Set it generally (Settings → Windows → "Door: tolerance time") and, if needed, per thermostat ("Door open (s)"). Empty = like a window (no change for existing setups). If a window is open as well, the window time applies.
 
+### Fixed
+
+- **Layout on phone and tablet.** The schedule settings were wider than the screen on phones (the page scrolled sideways), and the time fields of a time window overflowed on very narrow phones (340 px); both fit now. Shutter cards use the full width on phones like the thermostat cards.
+- **Touch devices:** buttons and tabs get bigger touch targets on tablets and phones (chips, shutter buttons, settings tabs, plus/minus), the save bar respects the safe area at the bottom of the screen, and the header is more compact on very narrow phones.
+
 ### Changed
 
 - **Shutter card names are shorter:** a leading "Rollo", "Rollladen" or "Jalousie" is left out ("Rollo Kinderzimmer" becomes "Kinderzimmer"), and a name that is exactly doubled ("Rollo Esszimmer Rollo Esszimmer") is shown once. The state text next to the percentage has a little more space.
