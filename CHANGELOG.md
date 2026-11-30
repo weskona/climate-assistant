@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-11-30
+
+### Added
+
+- **Settings overview.** New tab "Overview" in the settings (read-only) lists what can be set generally and what per thermostat, shutter, window and schedule, with the default values. The same table is in the README (English and German).
+
 ## [0.26.1] - 2026-11-30
 
 ### Added

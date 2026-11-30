@@ -138,6 +138,32 @@ Floors come from Home Assistant: Settings → Areas, labels & zones. Create floo
 (rooms) to them; a device uses the area of its entity or of its device. Devices without a floor are listed under
 "No floor".
 
+## Settings overview
+
+What is set generally and what per device (Settings → Overview shows the same list in the panel). A value left empty
+on a device falls back to the general one.
+
+| Setting | General | Per thermostat | Per shutter |
+|---|---|---|---|
+| Profiles (comfort 21, eco 18, away 16 °C) | ✔ | | |
+| Plan temperatures: target 21, setback 17, window open (empty = off) | ✔ | ✔ (own values) | |
+| Never leave radiators switched off | ✔ | | |
+| Summer / vacation mode entity, workday sensor | ✔ | | |
+| Window contacts of the rooms automatically, ignored contacts, tilt threshold | ✔ | | |
+| Window contacts of the device, room contacts on/off | | ✔ | ✔ (contacts of the window) |
+| Window delay pause 30 s / resume 60 s | | ✔ | |
+| External temperature sensor, valve sensor, preheating | | ✔ | |
+| Brightness sensor and threshold (20000 lx) | ✔ | | |
+| Outdoor temperature sensor and minimum (18 °C) | ✔ | | |
+| Shading after 5 min, reopening after 15 min, pause after a manual move 60 min | ✔ | | |
+| Daily open / close times (workday, free day) and positions | ✔ | | ✔ (own times, follow on/off) |
+| Sunset position | ✔ | | ✔ |
+| Orientation, sun angle left / right (80°), minimum elevation (10°), shading position (30 %) | | | ✔ |
+| Ventilation position while a window is open | | | ✔ |
+| Schedules (heating or shutter, time windows with weekdays or workday / free day) | ✔ | assigned per device | assigned per device |
+
+Windows have no settings of their own; they act through their contacts.
+
 ## Seeing what happens
 - **Panel → list icon (top right):** every decision with time, device, category and a plain-language
   text. Filter by device, category (window, valve, plan, changes, commands, system, errors) or free text.
