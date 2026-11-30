@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.27.0"
+VERSION = "0.27.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -49,6 +49,7 @@ COVER_RIGHT = "azimuth_right"  # degrees the sun may be right (clockwise) of the
 COVER_MIN_ELEVATION = "min_elevation"  # sun must be at least this high (degrees)
 COVER_SHADE_POSITION = "shade_position"  # position (0 closed .. 100 open) while shading
 COVER_VENT_POSITION = "vent_position"  # position while a window is open (unset = no ventilation position)
+COVER_NO_CONTACTS = "no_contacts"  # this shutter has no contact of its own: it ignores the contacts of its room
 COVER_CONTACTS = "contacts"  # contacts of this cover's window; unset = all contacts of its area
 COVER_OUTDOOR_SENSOR = "outdoor_sensor"  # outdoor temperature (a temperature sensor or a weather entity): shade only when it is warm outside
 COVER_OUTDOOR_MIN = "outdoor_min"  # minimum outdoor temperature for shading

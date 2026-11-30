@@ -249,6 +249,17 @@ async def test_ventilation_uses_the_area_contacts_by_default(hass, make_manager,
     assert hass.states.get(COVER).attributes["current_position"] == 25
 
 
+async def test_a_shutter_without_contact_ignores_the_contacts_of_its_room(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WINDOW, "on")  # the contact of the neighbouring window
+    manager = await manager_with(hass, make_manager, cover={"vent_position": 25, "no_contacts": True})
+    manager._area_contacts = {"room": [WINDOW]}
+    with patch.object(manager.covers, "area", return_value="room"):
+        assert manager.covers.contacts(COVER) == [] and manager.covers.contacts_open(COVER) is None
+        await manager.covers.async_contacts_changed()
+    assert hass.states.get(COVER).attributes["current_position"] == 0  # no ventilation position: the open window is not its own
+
+
 # ------------------------------------------------------------------ daily times
 from datetime import datetime, timezone  # noqa: E402
 

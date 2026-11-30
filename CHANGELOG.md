@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-11-30
+
+### Added
+
+- **A shutter can be set to "no window contact of its own"** (Settings → Shutters → "This shutter has no window contact of its own"). Until now a shutter without a selected contact used all contacts of its room, so in a row of three windows with two shutters, the shutter of the window without a contact reacted to the contact of the neighbouring window. With the new option it ignores the room's contacts: no ventilation position, and it is not held back by an open window next to it.
+
 ## [0.27.0] - 2026-11-30
 
 ### Added

@@ -39,6 +39,7 @@ from .const import (
     CONF_COVERS,
     COVER_AZIMUTH,
     COVER_CONTACTS,
+    COVER_NO_CONTACTS,
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
@@ -297,6 +298,8 @@ class CoverController:
         return self.m._area_of(entry) if entry else None
 
     def contacts(self, entity_id: str) -> list[str]:
+        if self.cfg(entity_id).get(COVER_NO_CONTACTS):
+            return []  # e.g. one window of a row has no contact: the others of the room are not this shutter's business
         own = self.cfg(entity_id).get(COVER_CONTACTS)
         if own:
             return list(own)
