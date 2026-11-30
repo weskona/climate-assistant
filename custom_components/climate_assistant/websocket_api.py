@@ -17,6 +17,8 @@ from .const import (
     CONF_COVERS,
     COVER_AZIMUTH,
     COVER_CONTACTS,
+    COVER_NO_CONTACTS,
+    COVER_SUNSET_FOLLOW,
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
@@ -216,7 +218,9 @@ _COVER = vol.Schema(
         vol.Optional("shade_temp"): _opt(float, 5, 45),  # gone: only the outdoor temperature regulates the shading
         vol.Optional(COVER_VENT_POSITION): _opt(int, 1, 100),
         vol.Optional(COVER_CONTACTS, default=list): [_contact_id],
+        vol.Optional(COVER_NO_CONTACTS): vol.Any(None, "", cv.boolean),
         vol.Optional(COVER_DAILY): cv.boolean,
+        vol.Optional(COVER_SUNSET_FOLLOW): vol.Any(None, "", cv.boolean),
         vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_OPEN_WORKDAY): _OPT_TIME,
         vol.Optional(COVER_CLOSE_WORKDAY): _OPT_TIME,

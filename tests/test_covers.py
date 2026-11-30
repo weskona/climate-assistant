@@ -249,6 +249,17 @@ async def test_ventilation_uses_the_area_contacts_by_default(hass, make_manager,
     assert hass.states.get(COVER).attributes["current_position"] == 25
 
 
+async def test_a_shutter_without_contact_ignores_the_contacts_of_its_room(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WINDOW, "on")  # the contact of the neighbouring window
+    manager = await manager_with(hass, make_manager, cover={"vent_position": 25, "no_contacts": True})
+    manager._area_contacts = {"room": [WINDOW]}
+    with patch.object(manager.covers, "area", return_value="room"):
+        assert manager.covers.contacts(COVER) == [] and manager.covers.contacts_open(COVER) is None
+        await manager.covers.async_contacts_changed()
+    assert hass.states.get(COVER).attributes["current_position"] == 0  # no ventilation position: the open window is not its own
+
+
 # ------------------------------------------------------------------ daily times
 from datetime import datetime, timezone  # noqa: E402
 
@@ -324,7 +335,7 @@ async def test_missed_time_is_caught_up_after_a_restart(hass, make_manager, cove
     cover_state(hass, 0)
     hass.states.async_set(WORKDAY, "on")
     manager = await daily_manager(hass, make_manager)
-    manager._data["covers"] = {COVER: {"daily": "2026-11-29:close"}}  # last done yesterday evening
+    manager._data["covers"] = {COVER: {"daily_done": ["2026-11-29:close:1350"]}}  # last done yesterday evening
     await manager.covers.async_evaluate(at(MON, 7, 15))  # Home Assistant was down at 06:30
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 100})]
 
@@ -347,7 +358,7 @@ async def test_daily_time_wins_over_a_manual_pause_and_shading(hass, make_manage
     cover_state(hass, 60)
     hass.states.async_set(WORKDAY, "on")
     manager = await daily_manager(hass, make_manager)
-    manager._data["covers"] = {COVER: {"daily": "init", "manual_until": at(MON, 23, 0).timestamp(), "mode": "shaded", "shade_prev": 100}}
+    manager._data["covers"] = {COVER: {"daily_done": [], "manual_until": at(MON, 23, 0).timestamp(), "mode": "shaded", "shade_prev": 100}}
     await manager.covers.async_evaluate(at(MON, 6, 30))
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 100})]
     assert manager.snapshot()["covers"][0]["mode"] == ""
@@ -587,7 +598,7 @@ async def test_schedule_closing_with_a_tilted_window_stops_at_ventilation_then_u
     hass.states.async_set(WINDOW, "on")
     entries = [{"days": [0], "start": "07:00", "end": "20:00"}]
     manager = await schedule_manager(hass, make_manager, [cover_schedule(entries, close_position=10)], cover={"vent_position": 40, "contacts": [WINDOW]})
-    manager._data["covers"] = {COVER: {"daily": "init"}}
+    manager._data["covers"] = {COVER: {"daily_done": []}}
     await manager.covers.async_evaluate(at(MON, 7, 0))
     cover_calls.clear()
     await manager.covers.async_evaluate(at(MON, 20, 0))
@@ -814,3 +825,65 @@ async def test_every_resting_position_of_a_shutter_is_logged(hass, make_manager)
     cover_state(hass, 0)  # same position again: nothing new
     await hass.async_block_till_done()
     assert len([e for e in manager.log if e["kind"] == "cover_position"]) == 2
+
+
+async def test_a_shutter_can_be_left_out_of_the_sunset_action(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"sunset_follow": False})
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    await manager.covers.async_evaluate(at(MON, 17, 0))
+    assert cover_calls == [] and manager.covers.sunset_position(COVER) is None  # no sunset move for this one
+    await manager.covers.async_evaluate(at(MON, 21, 0))  # the daily closing still happens
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 0})]
+
+
+async def test_the_log_names_the_time_that_fired_and_the_card_lists_every_closing_time(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    # two schedules act on the same shutter: the earlier closing time is the one that fires first
+    late = cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:30"}])
+    early = {**cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:07"}]), "id": "c2", "name": "Test"}
+    manager = await schedule_manager(hass, make_manager, [late, early])
+    await manager.covers.async_evaluate(at(MON, 22, 0))
+    await manager.covers.async_evaluate(at(MON, 22, 7))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})
+    closing = [e for e in manager.log if e["kind"] == "cover_daily_close"]
+    assert closing and "22:07" in closing[-1]["msg"]
+    assert manager.snapshot()["covers"][0]["close_at"] == "22:07 / 22:30"
+
+
+async def test_moving_the_closing_time_later_still_closes_at_the_new_time(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    schedule = cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:07"}])
+    manager = await schedule_manager(hass, make_manager, [schedule])
+    await manager.covers.async_evaluate(at(MON, 22, 0))
+    await manager.covers.async_evaluate(at(MON, 22, 7))  # the plan said 22:07 (a test)
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 0})]
+    cover_state(hass, 100)  # opened by hand
+    schedule["entries"][0]["end"] = "22:30"  # the plan is put back to 22:30
+    await manager.covers.async_evaluate(at(MON, 22, 8))
+    await manager.covers.async_evaluate(at(MON, 22, 10))  # manual move recognised, automation paused
+    assert len(cover_calls) == 1  # editing the plan did not reopen anything
+    await manager.covers.async_evaluate(at(MON, 22, 30))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0}) and len(cover_calls) == 2
+
+
+async def test_moving_the_closing_time_later_does_not_reopen_a_closed_shutter(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    schedule = cover_schedule([{"daytype": "workday", "start": "07:00", "end": "22:07"}])
+    manager = await schedule_manager(hass, make_manager, [schedule])
+    await manager.covers.async_evaluate(at(MON, 22, 0))
+    await manager.covers.async_evaluate(at(MON, 22, 7))
+    cover_state(hass, 0)  # it closed
+    cover_calls.clear()
+    schedule["entries"][0]["end"] = "22:30"
+    await manager.covers.async_evaluate(at(MON, 22, 8))
+    assert cover_calls == []  # no "opening" because the last event of the day is now the morning one
+    await manager.covers.async_evaluate(at(MON, 22, 30))
+    assert cover_calls == []  # already closed: nothing to do

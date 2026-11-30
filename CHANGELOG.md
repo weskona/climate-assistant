@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-11-30
+
+### Fixed
+
+- **Changing a time in a shutter schedule could reopen a closed shutter.** The automation only remembered the kind of the last daily event (open or close). If the closing time was moved later after the shutter had already closed (for example from 22:07 to 22:30), the morning opening became "the last event of the day" again and the shutter was opened at once. Every event (day, kind, time) is now remembered on its own: events that already happened today are not repeated, and the new closing time still closes at its time. Existing shutters are not moved when updating.
+
+### Changed
+
+- **Daily times are easier to trace:** the log entry of a daily opening or closing names the time that fired it ("Daily time (workday, 22:07): shutter closes to 0 %"), and the shutter card lists every opening and closing time of today ("↓ 22:07 / 22:30") when two schedules or entries act on the same shutter, not only the last one.
+- **Sun protection hint:** the shutter settings explain in a short text how the shading works (sun position, orientation, minimum elevation, outdoor temperature, brightness, delay, once a day, moving back, manual pause).
+- **Shutter cards redesigned:** a small window graphic shows how far the slats are down (amber while shading, blue while ventilating); position, state and the mode badge (shading, ventilation, manual) sit beside it, the daily times below; up, stop and down are round icon buttons (stop only if the shutter supports it). A closed shutter reads "0 % closed", and the room is no longer repeated under the name when the name already contains it.
+
+### Added
+
+- **A shutter can be left out of the sunset action** (Settings → Shutters → "Move at sunset", on by default). Only the shutters you select move to the sunset position; the others only follow the closing time.
+- **A shutter can be set to "no window contact of its own"** (Settings → Shutters → "This shutter has no window contact of its own"). Until now a shutter without a selected contact used all contacts of its room, so in a row of three windows with two shutters, the shutter of the window without a contact reacted to the contact of the neighbouring window. With the new option it ignores the room's contacts: no ventilation position, and it is not held back by an open window next to it.
+
 ## [0.27.0] - 2026-11-30
 
 ### Added
