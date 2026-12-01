@@ -119,7 +119,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -314,7 +314,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    preset: "Preset", avgNote: "Avg current", active: "heating active",
+    outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -412,6 +412,7 @@ const CSS = `
         main { padding:22px; max-width:1400px; margin:0 auto; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
+        .outside { display:inline-flex; align-items:center; gap:5px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
         .summary { margin-left:auto; color:var(--muted); font-size:14px; display:flex; align-items:center; gap:12px; }
         .spark { display:block; width:132px; height:34px; overflow:visible; }
         .spark .area { fill:url(#sparkfill); }
@@ -931,6 +932,19 @@ class ClimateAssistantPanel extends HTMLElement {
       <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[1])}" r="2.4"/></svg>`;
   }
 
+  /** The outdoor temperature (outdoor sensor of the heating, else the one of the shutter settings) for the header. */
+  _outdoorChip() {
+    const ids = [(this._config.heating || {}).outdoor, (this._config.cover_settings || {}).outdoor_sensor].filter(Boolean);
+    for (const id of ids) {
+      const st = this._hass.states[id];
+      if (!st || ["unknown", "unavailable"].includes(st.state)) continue;
+      const v = parseFloat(id.startsWith("weather.") ? st.attributes.temperature : st.state);
+      if (Number.isNaN(v)) continue;
+      return `<span class="outside" title="${esc(this.t("outsideTitle"))}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> ${v.toFixed(1)}${this._hass.config.unit_system.temperature}</span>`;
+    }
+    return "";
+  }
+
   /** Room temperature, wish and valve of one thermostat over the last 24 hours (in the expanded card). */
   _deviceChart(id) {
     const rows = ((this._devHistory || {})[id] || []).filter((r) => r[1] != null || r[2] != null);
@@ -1183,7 +1197,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
       ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
-      <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
+      <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
       this._setHtml(grid, `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`);
