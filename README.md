@@ -62,7 +62,7 @@ recorded by the integration itself every 5 minutes, so no recorder history is ne
 The "Schedules" page (formerly "Heating plans") has two kinds: **heating schedules** (time windows with target,
 setback and window-open temperature) and **shutter schedules** (a shutter is open between "Open" and "Close", on
 selected weekdays or on workdays / free days, with its own open and close positions). A shutter without a
-schedule uses the default times of the shutter settings.
+schedule is not moved by the clock (it still shades and ventilates); give it a schedule.
 
 ## Shutters
 Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
@@ -72,7 +72,7 @@ Choose the shutters in the settings (tab "Shutters"). Per shutter you can set:
   brightness sensor is optional and shared by all shutters. The temperature regulates the shading only by an outdoor temperature (sensor or weather entity): shading does not happen while it is cold outside. Shading happens once per day: clouds do not open the shutter again, it opens when the sun has moved on. The sun position comes from the `sun` integration.
 - **Ventilation:** a position the shutter moves to when its window is opened while it is lower; it returns afterwards.
 
-- **Daily times:** default times to open and close on workdays and on free days (per shutter overridable). Per shutter you can tick "Move at sunset" and give a position: the shutter then moves there at sunset (never opening it). Positions use Home Assistant's scale
+- **Daily times:** come from the shutter schedules (Settings › Schedules). Per shutter you can tick "Move at sunset" and give a position: the shutter then moves there at sunset (never opening it). Positions use Home Assistant's scale
   (0 % = closed, 100 % = open). Choose
   the Workday sensor in the general settings (otherwise Monday to Friday are workdays). If a window is open at closing
   time (e.g. tilted), the shutter only closes down to its ventilation position and finishes once the window is shut.

@@ -480,7 +480,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, "shade_temp")
         options[CONF_COVERS] = {eid: {k: v for k, v in _clean(cfg).items() if k not in gone} for eid, cfg in msg["covers"].items()}
     if "cover_settings" in msg:
-        options[CONF_COVER_SETTINGS] = {k: v for k, v in _clean(msg["cover_settings"]).items() if k != "position_scale"}
+        gone_settings = ("position_scale", COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_OPEN_POSITION, COVER_CLOSE_POSITION)  # default times and positions are gone: shutters follow their schedules
+        options[CONF_COVER_SETTINGS] = {k: v for k, v in _clean(msg["cover_settings"]).items() if k not in gone_settings}
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], _config(_manager(hass)))
 

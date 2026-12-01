@@ -19,10 +19,8 @@ const I18N = {
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvShadeHow: "So funktioniert der Sonnenschutz: Steht die Sonne vor dem Fenster (im Winkelbereich der Ausrichtung und höher als die Mindest-Elevation), ist es draußen warm genug und mit Helligkeitssensor auch hell genug, und das hält die eingestellte Zeit an, fährt der Rollladen auf die Beschattungs-Position. Das gilt einmal pro Tag, Wolken dazwischen beenden es nicht. Ist die Sonne weitergezogen, fährt er nach der eingestellten Zeit zurück. Ohne Ausrichtung am Rollladen wird nicht beschattet, und eine Handbedienung pausiert die Automatik.",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
-    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus den allgemeinen Einstellungen.",
-    cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan fährt der Rollladen nicht nach der Uhr.",
     cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
-    cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
     workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     cvSunset: "Sonnenuntergang", cvSunsetOn: "Bei Sonnenuntergang fahren", cvSunsetPos: "Position bei Sonnenuntergang",
@@ -108,7 +106,7 @@ const I18N = {
     kindHeating: "Heizung", kindCover: "Rollläden", newCoverSchedule: "Neuer Rollladen-Zeitplan", newHeatingSchedule: "Neuer Heizungs-Zeitplan",
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
-    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den allgemeinen Einstellungen (Rollläden). Ende vor Start = über Mitternacht.",
+    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen: öffnen auf 100 %, schließen auf 0 %. Ende vor Start = über Mitternacht.",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     saved: "Gespeichert",
@@ -214,10 +212,8 @@ const I18N = {
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvShadeHow: "How sun protection works: when the sun is in front of the window (within the angle range of its orientation and above the minimum elevation), it is warm enough outside and, with a brightness sensor, bright enough, and this lasts for the set time, the shutter moves to its shading position. This happens once a day, clouds in between do not end it. When the sun has moved on, it moves back after the set time. A shutter without an orientation is not shaded, and a manual move pauses the automation.",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
-    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the general settings apply.",
-    cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the shutter is not moved by the clock.",
     cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
-    cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
     workdayEntity: "Workdays", workdayNone: "None (Monday to Friday)", workdayHint: "Optional: the workday sensor (Workday integration, on = workday). It decides which times apply to the shutters. Without one Monday to Friday count.",
     workdayToday: "Today: workday", freeToday: "Today: free day",
     cvSunset: "Sunset", cvSunsetOn: "Move at sunset", cvSunsetPos: "Position at sunset",
@@ -303,7 +299,7 @@ const I18N = {
     kindHeating: "Heating", kindCover: "Shutters", newCoverSchedule: "New shutter schedule", newHeatingSchedule: "New heating schedule",
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
-    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the general settings (shutters). An end before the start continues past midnight.",
+    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions: open to 100 %, close to 0 %. An end before the start continues past midnight.",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     saved: "Saved",
@@ -2036,10 +2032,6 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Time input with a small label; the label shows the default time if there is one. */
-  _timeIn(label, bind, value, fallback) {
-    return `<label class="in"><span>${label}${fallback ? ` (${this.t("cvDefault")} ${esc(fallback)})` : ""}</span><div class="inw"><input type="time" data-bind="${bind}" value="${esc(value || "")}"></div></label>`;
-  }
-
   _coverGeneral() {
     const cs = this._draft.cover_settings || {};
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
@@ -2052,14 +2044,7 @@ class ClimateAssistantPanel extends HTMLElement {
       .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
     if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
-    const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
-    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
-      <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
-      <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
-      <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvOpenPos"), "cover_settings/open_position", cs.open_position, 100)}
-        ${this._posIn(this.t("cvClosePos"), "cover_settings/close_position", cs.close_position, 0)}</div>
-      <div class="sub">${this.t("cvTimesHint")}</div></div>
-      <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
       <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
       <span class="lbl">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
@@ -2621,9 +2606,6 @@ class ClimateAssistantPanel extends HTMLElement {
           vent_position: c.vent_position ?? "", contacts: c.contacts || [], no_contacts: c.no_contacts ? true : "", daily: c.daily !== false, sunset_follow: c.sunset_follow === true, sunset_position: c.sunset_follow === true ? (c.sunset_position ?? "") : "" }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
-          open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
-          open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
-          open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
           sunset_position: "" }, // the sunset action is set per shutter
       });
       // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
