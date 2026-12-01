@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.35.0"
+VERSION = "0.36.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -85,6 +85,7 @@ SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
 SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_IGNORED_CONTACTS = "ignored_contacts"  # contacts that are not picked up automatically for their room
 CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this counts as open/tilted (default 0)
+CONF_HEATING_APPLY = "heating_apply"  # {allowed, curve_min, curve_max, cutoff_min, cutoff_max, min_flow_min, min_flow_max}: may a recommendation be applied by a button
 CONF_HEATING = "heating"  # entities of the central heating (read-only analysis): outdoor, flow, state, curve, cutoff, min_flow, gas
 CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off
 CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"

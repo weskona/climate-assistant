@@ -167,6 +167,27 @@ Optionally (Settings → Heating) you add the hot water entities (storage temper
 special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
 circulation pump runs per day, how often the storage is recharged and the special functions.
 
+### Rooms: does the heat arrive?
+A section on the heating page lists every room: how long its valve was fully open and, of that time, how long the room was
+more than 1 degree below its target ("too cold with a wide open valve"), with the average shortfall and the outdoor and flow
+temperature at that time. From the last 7 days it tells whether the lack of heat is a problem of **the whole house** (almost
+all rooms; the heating curve may be too low, and "raise the heating curve" is recommended) or of **single rooms** (a local
+reason: air in the radiator, a sticking valve, missing hydraulic balancing, a radiator that is too small; then the
+recommendation is to check these radiators and the curve of the whole house is *not* raised).
+
+### Applying a recommendation (on request only)
+Settings → Heating → *Apply recommendations* (off by default) allows an **Apply** button on a recommendation. It writes
+exactly the suggested value to the **number entity** of your boiler (heating curve or cut-off; a sensor cannot be written),
+after a confirmation, and only if
+- the recommendation is current (the backend checks it again),
+- the value is inside the limits you set (empty = default: curve 0.8-1.6, cut-off 14-19 °C, minimum flow 25-40 °C) and inside
+  what the entity itself allows, and the step is small (curve at most 0.15, cut-off 4 °C),
+- the value was not already changed in the last 24 hours.
+
+Your own values from before the first change are remembered; **Back to my values** puts them back. Every change is in the
+log, and the effect appears under *Changes and effect*. There is no recommendation for the minimum flow temperature yet, so
+nothing can be applied for it. Nothing is ever written without your click.
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous

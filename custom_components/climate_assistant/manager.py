@@ -117,7 +117,7 @@ EVENT_NAME = "climate_assistant_event"
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
     "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "heat_kept": "plan", "check": "system", "config": "system", "device_unavailable": "system",
-    "device_back": "system", "problem": "error", "problem_cleared": "system", "away_on": "plan", "away_off": "plan",
+    "device_back": "system", "problem": "error", "problem_cleared": "system", "heating_apply": "plan", "heating_reset": "plan", "away_on": "plan", "away_off": "plan",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
@@ -132,6 +132,8 @@ _MESSAGES = {
     "summer_on": "Summer mode on ({source}): control paused, thermostats switched off",
     "summer_off": "Summer mode off ({source}): control resumed",
     "problem": "Needs attention: {text}",
+    "heating_apply": "Heating: {param} set from {old} to {new} (recommendation applied)",
+    "heating_reset": "Heating: {param} put back to {new} (your own value)",
     "problem_cleared": "Solved: {text}",
     "away_on": "Nobody home: away mode, {value} °",
     "away_off": "Somebody is home again: away mode off",
