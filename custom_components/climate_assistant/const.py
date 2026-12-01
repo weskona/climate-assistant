@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.40.0"
+VERSION = "0.40.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -71,7 +71,7 @@ COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (
 COVER_SUNSET_POSITION = "sunset_position"  # position (HA scale) at sunset, global default and per shutter override
 COVER_TIME_KEYS = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE)
 DEFAULT_COVER = {
-    COVER_RANGE: 80, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30,
+    COVER_RANGE: 90, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30,
 }
 DEFAULT_COVER_SETTINGS = {
     COVER_LUX_THRESHOLD: 20000, COVER_OUTDOOR_MIN: 18, COVER_SHADE_DELAY: 5, COVER_OPEN_DELAY: 15, COVER_MANUAL_PAUSE: 60,

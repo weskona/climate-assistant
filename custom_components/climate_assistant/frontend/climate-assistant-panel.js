@@ -1656,6 +1656,8 @@ class ClimateAssistantPanel extends HTMLElement {
       }
     }
     this._draft.cover_settings = this._draft.cover_settings || {};
+    const cset = this._draft.cover_settings;
+    if (cset.outdoor_sensor && (cset.outdoor_min === undefined || cset.outdoor_min === "" || cset.outdoor_min === null)) cset.outdoor_min = this._recommendedOutdoorMin(); // the recommended minimum (by latitude) is shown as the value
     this._draft.heating = { ...(this._draft.heating || {}) };
     this._draft.heating_apply = { ...(this._draft.heating_apply || {}) };
     this._draft.heating_integration = this._draft.heating_integration || "";
@@ -1919,7 +1921,8 @@ class ClimateAssistantPanel extends HTMLElement {
         ${Object.keys(d.covers || {}).filter((x) => x !== id && this._hass.states[x]).map((x) => `<option value="${esc(x)}">${esc(this._name(x))}</option>`).join("")}</select></label>
         <div class="sub">${this.t("copyCoverHint")}</div></div>
       <div class="sec"><h4>${this.t("cvShading")}</h4>
-        <div class="inrow">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${this._degIn(this.t("cvLeft"), bind("azimuth_left"), cfg.azimuth_left, { min: 0, max: 180, int: true, placeholder: "80°" })}${this._degIn(this.t("cvRight"), bind("azimuth_right"), cfg.azimuth_right, { min: 0, max: 180, int: true, placeholder: "80°" })}</div>
+        ${(() => { this._sunAuto = this._sunSides(cfg.azimuth, cfg.min_elevation); return ""; })()}
+        <div class="inrow">${this._azimuthIn(this.t("cvAzimuth"), bind("azimuth"), cfg.azimuth)}${this._degIn(this.t("cvLeft"), bind("azimuth_left"), cfg.azimuth_left, { min: 0, max: 180, int: true, placeholder: `${this._sunAuto[0]}°` })}${this._degIn(this.t("cvRight"), bind("azimuth_right"), cfg.azimuth_right, { min: 0, max: 180, int: true, placeholder: `${this._sunAuto[1]}°` })}</div>
         <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_left, cfg.azimuth_right, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAngleHint")}</div>
         <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div></div>
@@ -2006,10 +2009,41 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Explains the shading angles: top view (window direction and the sun range left/right) and side view (minimum sun height). */
+  /**
+   * How far left and right of a window direction the sun can stand in front of it at this location: over the whole year the
+   * sun is above `minElev` only on some compass bearings (at 52 degrees north it never gets far north of north-east). With the
+   * whole half in front of the window (90 degrees to each side) as the limit. Returns [left, right] in degrees.
+   */
+  /** Recommended minimum outdoor temperature for shading: 18 degrees around 50 N, a little warmer further south, cooler further north (a rule of thumb). */
+  _recommendedOutdoorMin() {
+    const lat = this._hass && this._hass.config && this._hass.config.latitude;
+    if (typeof lat !== "number") return 18;
+    return Math.round(Math.max(14, Math.min(22, 18 + (50 - Math.abs(lat)) * 0.15)));
+  }
+
+  _sunSides(azimuth, minElev) {
+    const lat = this._hass && this._hass.config && this._hass.config.latitude;
+    if (typeof azimuth !== "number" || typeof lat !== "number") return [90, 90];
+    const rad = Math.PI / 180, phi = lat * rad, e = (Number.isFinite(Number(minElev)) ? Number(minElev) : 10) * rad;
+    let left = 0, right = 0;
+    for (let k = 0; k <= 40; k++) { // the declination of the sun over the year: -23.44 .. +23.44 degrees
+      const dec = (-23.44 + (46.88 * k) / 40) * rad;
+      for (let h = 0; h < 360; h += 1) { // the hour angle: the sun's way over the day
+        const H = (h - 180) * rad;
+        if (Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)) < e) continue;
+        const a = (Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) / rad + 180 + 360) % 360;
+        const off = ((a - azimuth + 540) % 360) - 180;
+        if (off >= -90 && off <= 90) { if (off < 0) left = Math.max(left, -off); else right = Math.max(right, off); }
+      }
+    }
+    return [Math.round(left), Math.round(right)];
+  }
+
   _azimuthDiagram(azimuth, left, right, elevation) {
     const has = typeof azimuth === "number";
-    const deg = (v) => (v === "" || v === undefined || v === null || !Number.isFinite(Number(v)) ? 80 : Math.max(0, Math.min(180, Number(v))));
-    const lf = deg(left), rt = deg(right);
+    const auto = this._sunSides(azimuth, elevation);
+    const deg = (v, dflt) => (v === "" || v === undefined || v === null || !Number.isFinite(Number(v)) ? dflt : Math.max(0, Math.min(180, Number(v))));
+    const lf = deg(left, auto[0]), rt = deg(right, auto[1]);
     const el = Math.max(0, Math.min(60, Number(elevation ?? 10)));
     const rad = (deg) => (deg * Math.PI) / 180;
     // top view: 0 degrees = north = up, clockwise
@@ -2093,7 +2127,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <span class="lbl">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
-      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: "18" })}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: String(this._recommendedOutdoorMin()) })}</div>
       <div class="sub">${this.t("cvOutdoorHint")}</div>
       <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
@@ -2716,6 +2750,20 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
+      const az = /^covers\/(.+)\/azimuth$/.exec(el.dataset.bind);
+      if (az) { // a direction is set: both sides start with where the sun can stand in front of the window at this location
+        const cfg = (this._draft.covers || {})[az[1]];
+        if (cfg && typeof cfg.azimuth === "number") {
+          const auto = this._sunSides(cfg.azimuth, cfg.min_elevation);
+          ["azimuth_left", "azimuth_right"].forEach((side, n) => {
+            if (cfg[side] === undefined || cfg[side] === "" || cfg[side] === null) {
+              cfg[side] = auto[n];
+              const box = this._root.querySelector(`[data-bind="covers/${az[1]}/${side}"]`);
+              if (box) box.value = `${auto[n]}°`;
+            }
+          });
+        }
+      }
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
       this._updateDirty();
     }
@@ -2809,6 +2857,10 @@ class ClimateAssistantPanel extends HTMLElement {
         this._renderSettings();
       } else if (el.dataset.bind && (el.tagName === "SELECT" || el.type === "checkbox")) {
         this._bind(el);
+        if (el.dataset.bind === "cover_settings/outdoor_sensor" && el.value) { // a sensor is chosen: start with the recommended minimum outdoor temperature
+          const cs = (this._draft.cover_settings = this._draft.cover_settings || {});
+          if (cs.outdoor_min === undefined || cs.outdoor_min === "" || cs.outdoor_min === null) { cs.outdoor_min = this._recommendedOutdoorMin(); this._renderSettings(); }
+        }
         this._updateDirty();
         if (el.dataset.rerender !== undefined) this._renderSettings();
       }
