@@ -137,7 +137,8 @@ summer mode take precedence. Leave the list empty to switch the feature off.
   unsaved, you apply them with Save.
 
 ## Central heating (condensing boiler, read only)
-Settings → Heating: pick the sensors of your boiler (outdoor temperature, flow temperature, boiler state, the gas meter in
+Settings → Heating: choose the **integration of your boiler** (for example myVAILLANT) and the matching entities are filled in
+automatically (you can change each one; the gas meter you pick yourself), or pick the sensors of your boiler (outdoor temperature, flow temperature, boiler state, the gas meter in
 kWh, and optionally heating curve, outdoor cut-off and minimum flow temperature as read-only values). If anything is set, a
 **Heating** button appears next to the mode buttons. The page shows, over 7, 28 or 90 days:
 - gas per day (heating and hot water) and **gas per heating degree day**,

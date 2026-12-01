@@ -307,3 +307,63 @@ class HeatingAnalyzer:
         if len(warm) >= 2:
             hints.append({"kind": "limit", "days": len(warm), "kwh": round(sum(r["heat"] for r in warm)), "cutoff": live.get("cutoff")})
         return hints
+
+
+# ----------------------------------------------------------- recognising entities
+_RULES: dict[str, dict[str, Any]] = {
+    "outdoor": {"domains": ("sensor",), "any": ("outdoor", "outside", "aussen", "außen"), "none": ("min", "cutoff", "threshold", "setpoint", "forecast")},
+    "flow": {"domains": ("sensor",), "any": ("flow_temp", "flow temp", "vorlauf"), "none": ("min", "desired", "target", "setpoint", "return", "ruecklauf", "rücklauf", "cooling")},
+    "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation")},
+    "curve": {"domains": ("number", "sensor"), "any": ("curve", "kurve"), "none": ()},
+    "cutoff": {"domains": ("number", "sensor"), "any": ("cutoff", "cut_off", "cut off", "threshold", "abschalt"), "none": ("cooling", "hot_water", "hotwater", "dhw")},
+    "min_flow": {"domains": ("number", "sensor"), "any": ("min_flow", "min flow", "minimum_flow", "minimum flow", "min_vorlauf", "min. vorlauf"), "none": ()},
+    "gas": {"domains": ("sensor",), "any": ("gas",), "none": ("price", "cost", "preis")},
+}
+
+
+def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
+    """Which entity of an integration is the outdoor temperature, flow temperature ... ? ``rows`` describe the entities
+    (entity_id, name, device_class, unit); the best match per role wins (circuit 0 / the shortest name first)."""
+    found: dict[str, str] = {}
+    for role, rule in _RULES.items():
+        best: tuple[int, int, str] | None = None
+        for row in rows:
+            entity_id = row["entity_id"]
+            if entity_id.split(".")[0] not in rule["domains"]:
+                continue
+            text = f"{entity_id} {row.get('name') or ''}".lower().replace("-", "_")
+            if not any(w in text for w in rule["any"]) or any(w in text for w in rule["none"]):
+                continue
+            if role in ("outdoor", "flow") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
+                continue
+            score = (0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)
+            if best is None or score < best:
+                best = score
+        if best is not None:
+            found[role] = best[2]
+    return found
+
+
+def heating_candidates(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The integrations that provide entities looking like a heating system, each with what could be taken from it."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    out = []
+    for entry in hass.config_entries.async_entries():
+        rows = []
+        for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if ent.disabled_by is not None:
+                continue
+            state = hass.states.get(ent.entity_id)
+            rows.append({
+                "entity_id": ent.entity_id,
+                "name": (state.name if state is not None else None) or ent.name or ent.original_name,
+                "device_class": ent.device_class or ent.original_device_class,
+                "unit": ent.unit_of_measurement,
+            })
+        found = suggest_heating(rows)
+        found.pop("gas", None)  # the gas meter is usually your own, not the boiler's
+        if len(found) >= 2:
+            out.append({"entry_id": entry.entry_id, "title": entry.title, "domain": entry.domain, "suggest": found})
+    return sorted(out, key=lambda c: (-len(c["suggest"]), c["title"].lower()))

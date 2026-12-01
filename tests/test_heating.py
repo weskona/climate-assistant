@@ -125,3 +125,63 @@ async def test_nothing_happens_without_configured_entities(hass, make_manager):
     assert manager.heating.configured() is False
     await manager.heating.async_tick(at(0))
     assert manager.heating.report()["days"] == []
+
+
+# ------------------------------------------------------ recognising a boiler integration
+def row(entity_id, name, device_class=None, unit=None):
+    return {"entity_id": entity_id, "name": name, "device_class": device_class, "unit": unit}
+
+
+MYVAILLANT = [
+    row("sensor.casa_circuit_0_flow_temperature", "Casa Circuit 0 Flow Temperature", "temperature", "°C"),
+    row("sensor.casa_circuit_1_flow_temperature", "Casa Circuit 1 Flow Temperature", "temperature", "°C"),
+    row("sensor.casa_outdoor_temperature", "Casa Outdoor Temperature", "temperature", "°C"),
+    row("sensor.casa_circuit_0_state", "Casa Circuit 0 State"),
+    row("sensor.casa_circuit_0_cooling_state", "Casa Circuit 0 Cooling State"),
+    row("number.casa_circuit_0_heating_curve", "Casa Circuit 0 Heating Curve"),
+    row("number.casa_circuit_0_min_flow_temperature_setpoint", "Casa Circuit 0 Min Flow Temperature Setpoint", None, "°C"),
+    row("number.casa_circuit_0_heating_threshold_outdoor_temperature", "Casa Circuit 0 Heating Threshold Outdoor Temperature", None, "°C"),
+    row("sensor.casa_circuit_0_return_temperature", "Casa Circuit 0 Return Temperature", "temperature", "°C"),
+    row("sensor.casa_water_pressure", "Casa Water Pressure", "pressure", "bar"),
+]
+
+
+def test_a_boiler_integration_is_recognised_by_what_its_entities_are_called():
+    from custom_components.climate_assistant.heating import suggest_heating
+
+    found = suggest_heating(MYVAILLANT)
+    assert found == {
+        "outdoor": "sensor.casa_outdoor_temperature",
+        "flow": "sensor.casa_circuit_0_flow_temperature",  # circuit 0 before circuit 1, never the return temperature
+        "state": "sensor.casa_circuit_0_state",  # not the cooling state
+        "curve": "number.casa_circuit_0_heating_curve",
+        "cutoff": "number.casa_circuit_0_heating_threshold_outdoor_temperature",
+        "min_flow": "number.casa_circuit_0_min_flow_temperature_setpoint",
+    }
+
+
+def test_an_integration_without_heating_entities_gives_nothing():
+    from custom_components.climate_assistant.heating import suggest_heating
+
+    assert suggest_heating([row("sensor.living_room_temperature", "Living room temperature", "temperature", "°C"), row("light.lamp", "Lamp")]) == {}
+
+
+async def test_candidates_list_the_integrations_that_look_like_a_heating(hass, make_manager):
+    from types import SimpleNamespace
+
+    from custom_components.climate_assistant.heating import heating_candidates
+
+    boiler = SimpleNamespace(entry_id="e1", title="myVAILLANT", domain="myskunk")
+    other = SimpleNamespace(entry_id="e2", title="Weather", domain="met")
+    entities = {
+        "e1": [SimpleNamespace(entity_id=r["entity_id"], name=None, original_name=r["name"], device_class=None,
+                               original_device_class=r["device_class"], unit_of_measurement=r["unit"], disabled_by=None) for r in MYVAILLANT],
+        "e2": [SimpleNamespace(entity_id="weather.home", name=None, original_name="Home", device_class=None, original_device_class=None,
+                               unit_of_measurement=None, disabled_by=None)],
+    }
+    with patch.object(hass.config_entries, "async_entries", return_value=[other, boiler]), patch(
+        "homeassistant.helpers.entity_registry.async_entries_for_config_entry", lambda _registry, entry_id: entities[entry_id]
+    ):
+        candidates = heating_candidates(hass)
+    assert [c["title"] for c in candidates] == ["myVAILLANT"]  # the weather integration is no heating
+    assert candidates[0]["suggest"]["flow"] == "sensor.casa_circuit_0_flow_temperature" and "gas" not in candidates[0]["suggest"]
