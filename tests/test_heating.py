@@ -317,13 +317,76 @@ async def test_a_lower_heating_curve_is_suggested_when_the_valves_are_far_from_o
     assert next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")["suggest"] == 1.25
 
 
-async def test_comfort_comes_first_no_lowering_when_rooms_were_short_of_heat(hass, make_manager):
+ROOMS = [TRV, "climate.r2", "climate.r3", "climate.r4"]
+
+
+async def rooms_manager(hass, make_manager):
+    for entity in ROOMS[1:]:
+        trv_state(hass, "heat", target=21, entity_id=entity)
     manager = await curve_manager(hass, make_manager)
-    heating_days(manager, 10, vmax=45.0, short=40)  # 280 minutes in a week with a room clearly below its target
-    kinds = [r["kind"] for r in manager.heating.report()["recommendations"]]
-    assert "curve_down" not in kinds and "curve_up" in kinds
-    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_up")
-    assert rec["suggest"] == 1.40
+    manager.options["entities"] = ROOMS
+    return manager
+
+
+def room_days(manager, short_rooms, n=10, short_min=40.0):
+    """Every room heated 10 hours a day; the given rooms were short of heat for ``short_min`` minutes a day."""
+    for i in range(n):
+        day = manager.heating._days[(at(0) - timedelta(days=i)).date().isoformat()]
+        day["short_min"] = short_min * len(short_rooms)
+        day["rooms"] = {r: {"heated": 600.0, "full": 300.0 if r in short_rooms else 100.0, "short": short_min if r in short_rooms else 0.0,
+                            "deficit": 1.5 * short_min if r in short_rooms else 0.0, "t": 2.0 * short_min, "tn": short_min, "flow": 50.0 * short_min, "fn": short_min}
+                        for r in ROOMS}
+
+
+async def test_comfort_comes_first_no_lowering_when_the_whole_house_was_short_of_heat(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0)
+    room_days(manager, ROOMS)  # every room: 280 minutes in a week clearly below its target with a wide open valve
+    report = manager.heating.report()
+    assert report["diagnosis"]["kind"] == "house"
+    kinds = [r["kind"] for r in report["recommendations"]]
+    assert "curve_down" not in kinds and "curve_up" in kinds and "rooms_tip" not in kinds
+    assert next(r for r in report["recommendations"] if r["kind"] == "curve_up")["suggest"] == 1.40
+
+
+async def test_a_single_cold_room_is_a_radiator_problem_not_a_reason_for_a_higher_curve(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0)
+    room_days(manager, ["climate.r3"])
+    report = manager.heating.report()
+    assert report["diagnosis"] == {"kind": "single", "rooms": ["climate.r3"], "hours": 4.7, "of": 4}
+    kinds = [r["kind"] for r in report["recommendations"]]
+    assert "rooms_tip" in kinds and "curve_up" not in kinds and "curve_down" not in kinds  # comfort first: no lowering either
+    assert report["rooms"][0]["entity_id"] == "climate.r3" and report["rooms"][0]["short_share"] == 6.7
+
+
+async def test_rooms_without_trouble_give_no_diagnosis(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0)
+    room_days(manager, [], short_min=0.0)
+    assert manager.heating.report()["diagnosis"]["kind"] == "none"
+
+
+async def test_every_room_is_measured_with_its_conditions(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    for entity in ROOMS:
+        manager._dev(entity)["target"] = 21.0
+    trv_state(hass, "heat", target=21, cur=19.0)  # r1: 2 degrees too cold
+    for entity in ROOMS[1:]:
+        trv_state(hass, "heat", target=21, cur=20.9, entity_id=entity)
+
+    def valve(entity_id):
+        return {TRV: 100.0, "climate.r2": 100.0, "climate.r3": 40.0}.get(entity_id)  # r4 reports no valve
+
+    with patch.object(manager, "valve_position", side_effect=valve):
+        manager.heating.sample(at(0))
+        manager.heating.sample(at(5))
+    rooms = {r["entity_id"]: r for r in manager.heating.report()["rooms"]}
+    assert set(rooms) == {TRV, "climate.r2", "climate.r3"}  # no valve, no measurement
+    assert rooms[TRV]["full_h"] > 0 and rooms[TRV]["short_h"] > 0 and rooms[TRV]["deficit"] == 2.0
+    assert rooms[TRV]["t_short"] == 3.0 and rooms[TRV]["flow_short"] == 51.5  # outdoor and flow temperature while it lacked heat
+    assert rooms["climate.r2"]["full_h"] > 0 and rooms["climate.r2"]["short_h"] == 0  # a wide open valve, but warm enough
+    assert rooms["climate.r3"]["full_h"] == 0
 
 
 async def test_a_lower_cut_off_is_suggested_for_heating_in_warm_weather(hass, make_manager):

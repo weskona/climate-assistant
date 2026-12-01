@@ -148,6 +148,14 @@ Optional (Einstellungen → Heizung) trägst du die Warmwasser-Entitäten ein (S
 Zirkulationspumpe, Sonderfunktion wie Boost oder Legionellenschutz): Die Seite zeigt dann die Speichertemperatur, die
 Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird und die Sonderfunktionen.
 
+### Räume: kommt die Wärme an?
+Ein Abschnitt auf der Heizungsseite listet jeden Raum: wie lange sein Ventil voll offen war und davon, wie lange der Raum
+mehr als 1 Grad unter Soll lag („zu kalt bei vollem Ventil“), mit durchschnittlichem Fehlbetrag sowie Außen- und
+Vorlauftemperatur in dieser Zeit. Aus den letzten 7 Tagen folgt, ob der Wärmemangel ein Problem **des ganzen Hauses** ist
+(fast alle Räume; die Heizkurve könnte zu niedrig sein, dann wird „Heizkurve erhöhen“ empfohlen) oder **einzelner Räume**
+(ein örtlicher Grund: Luft im Heizkörper, klemmendes Ventil, fehlender hydraulischer Abgleich, zu kleiner Heizkörper; dann
+wird empfohlen, diese Heizkörper zu prüfen, und die Kurve des ganzen Hauses wird *nicht* erhöht).
+
 ### Empfehlung übernehmen (nur auf Knopfdruck)
 Einstellungen → Heizung → *Empfehlungen übernehmen* (standardmäßig aus) erlaubt bei einer Empfehlung den Knopf
 **Übernehmen**. Er schreibt genau den vorgeschlagenen Wert in die **Zahlen-Entität** deiner Therme (Heizkurve oder

@@ -167,6 +167,14 @@ Optionally (Settings → Heating) you add the hot water entities (storage temper
 special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
 circulation pump runs per day, how often the storage is recharged and the special functions.
 
+### Rooms: does the heat arrive?
+A section on the heating page lists every room: how long its valve was fully open and, of that time, how long the room was
+more than 1 degree below its target ("too cold with a wide open valve"), with the average shortfall and the outdoor and flow
+temperature at that time. From the last 7 days it tells whether the lack of heat is a problem of **the whole house** (almost
+all rooms; the heating curve may be too low, and "raise the heating curve" is recommended) or of **single rooms** (a local
+reason: air in the radiator, a sticking valve, missing hydraulic balancing, a radiator that is too small; then the
+recommendation is to check these radiators and the curve of the whole house is *not* raised).
+
 ### Applying a recommendation (on request only)
 Settings → Heating → *Apply recommendations* (off by default) allows an **Apply** button on a recommendation. It writes
 exactly the suggested value to the **number entity** of your boiler (heating curve or cut-off; a sensor cannot be written),

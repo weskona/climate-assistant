@@ -76,6 +76,12 @@ const I18N = {
     applyDone: "Gesetzt: {name} auf {new}. Die Wirkung steht später unter „Änderungen und Wirkung“.", applyFailed: "Nicht möglich",
     applyWait: "Nach einer Änderung erst in {h} h wieder.", applyNotNumber: "Dafür muss die Entität eine Zahlen-Entität (number) sein.",
     applyBase: "Deine Ausgangswerte", heatReset: "Zurück auf meine Werte", resetConfirm: "Alle übernommenen Werte auf deine Ausgangswerte zurücksetzen?", resetDone: "Zurückgesetzt auf deine Ausgangswerte.",
+    roomsTitle: "Räume: kommt die Wärme an?", roomsFull: "Ventil voll offen", roomsShort: "zu kalt bei vollem Ventil", roomsOutside: "außen", roomsFlow: "Vorlauf",
+    roomsDiag_none: "Kein Raum war auffällig lange bei vollem Ventil zu kalt (letzte 7 Tage).",
+    roomsDiag_house: "Fast alle Räume ({n} von {of}) blieben bei vollem Ventil zu kalt: Das Problem liegt eher im Haus als an einzelnen Heizkörpern, die Heizkurve könnte zu niedrig sein.",
+    roomsDiag_single: "Nur {n} von {of} Räumen blieben bei vollem Ventil zu kalt ({names}, zusammen {hours} h in 7 Tagen): Das spricht für einen örtlichen Grund (Luft im Heizkörper, klemmendes Ventil, fehlender hydraulischer Abgleich, zu kleiner Heizkörper), nicht für eine zu niedrige Kurve.",
+    roomsNote: "Der Balken zeigt, wie lange das Ventil voll offen war, der rote Teil davon, wie lange der Raum dabei mehr als 1 Grad unter Soll lag.",
+    recRoomsTip: "Nur {rooms} blieben bei vollem Ventil zu kalt ({hours} h in 7 Tagen). Prüfe dort den Heizkörper (Luft ablassen, Ventil, hydraulischer Abgleich, Größe). Die Heizkurve für das ganze Haus würde ich dafür nicht erhöhen.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
@@ -252,6 +258,12 @@ const I18N = {
     applyDone: "Set: {name} to {new}. The effect appears later under \"Changes and effect\".", applyFailed: "Not possible",
     applyWait: "Only again in {h} h after a change.", applyNotNumber: "The entity has to be a number entity for this.",
     applyBase: "Your own values", heatReset: "Back to my values", resetConfirm: "Put all applied values back to your own values?", resetDone: "Put back to your own values.",
+    roomsTitle: "Rooms: does the heat arrive?", roomsFull: "valve fully open", roomsShort: "too cold with a wide open valve", roomsOutside: "outside", roomsFlow: "flow",
+    roomsDiag_none: "No room was too cold with a wide open valve for a notable time (last 7 days).",
+    roomsDiag_house: "Almost all rooms ({n} of {of}) stayed too cold with a wide open valve: the problem is more likely in the house than in single radiators, the heating curve may be too low.",
+    roomsDiag_single: "Only {n} of {of} rooms stayed too cold with a wide open valve ({names}, {hours} h together in 7 days): this points to a local reason (air in the radiator, a sticking valve, missing hydraulic balancing, a radiator that is too small), not to a curve that is too low.",
+    roomsNote: "The bar shows how long the valve was fully open, the red part how long the room was more than 1 degree below its target meanwhile.",
+    recRoomsTip: "Only {rooms} stayed too cold with a wide open valve ({hours} h in 7 days). Check the radiator there (air, valve, hydraulic balancing, size). I would not raise the heating curve of the whole house for this.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
@@ -576,6 +588,11 @@ const CSS = `
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
         .ht { fill:var(--dim); font-size:9px; }
+        .rtable { display:flex; flex-direction:column; } .rtr { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(80px,1fr) 110px minmax(160px,2fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:13px; }
+        .rtr:first-child { border-top:0; } .rtr .rn { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rtr small { color:var(--dim); font-size:11.5px; }
+        .rtr .rb { position:relative; height:8px; background:var(--tile); border-radius:5px; overflow:hidden; } .rtr .rb i { position:absolute; left:0; top:0; bottom:0; background:rgba(251,146,60,.45); }
+        .rtr .rb i.s { background:#ef4444; } .rtr.bad .rn { color:var(--red, #f87171); } .rtr.bad b { color:var(--red, #f87171); font-weight:600; }
+        @media (max-width:640px) { .rtr { grid-template-columns:1fr 1fr; } .rtr .rb { grid-column:1 / -1; order:2; } }
         .rside { display:flex; flex-direction:column; align-items:flex-end; gap:6px; } .rrec { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
         .rrec:first-of-type { border-top:0; padding-top:0; } .rrec.muted .rtxt { color:var(--muted); }
         .rrec .rval { font-size:15px; white-space:nowrap; } .rrec .rval span { color:var(--dim); } .rrec .rval b { font-size:19px; font-weight:600; color:var(--heat); }
@@ -2107,13 +2124,13 @@ class ClimateAssistantPanel extends HTMLElement {
     };
     const conf = (c) => `<span class="rconf ${c}">${this.t("recConf_" + c)}</span>`;
     const fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, key) => (x[key] === undefined || x[key] === null ? "–" : String(x[key]).replace(/\.0+$/, "")));
-    const recKey = { collecting: "recCollecting", curve_down: "recCurveDown", curve_up: "recCurveUp", cutoff_down: "recCutoffDown", cycles_tip: "recCyclesTip", idle_tip: "recIdleTip", circ_tip: "recCircTip" };
+    const recKey = { collecting: "recCollecting", curve_down: "recCurveDown", curve_up: "recCurveUp", cutoff_down: "recCutoffDown", cycles_tip: "recCyclesTip", idle_tip: "recIdleTip", circ_tip: "recCircTip", rooms_tip: "recRoomsTip" };
     const ap = h.apply || { allowed: false, writable: {}, cooldown: {}, base: {} };
     const baseNames = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff"), min_flow: this.t("heatMinFlow") };
     const baseRows = Object.entries(ap.base || {}).map(([p, v]) => `${esc(baseNames[p] || p)} ${n(v, 2)}`).join(" · ");
     const resetBar = baseRows ? `<div class="hhint">${this.t("applyBase")}: ${baseRows} <button class="chip" data-heat-reset="1" style="margin-left:8px">${this.t("heatReset")}</button></div>` : "";
     const recs = (h.recommendations || []).length
-      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r))}${r.param && !r.can_apply && ap.allowed ? `<div class="sub">${esc(this.t(ap.writable[r.param] ? "applyWait" : "applyNotNumber").replace("{h}", ap.cooldown[r.param]))}</div>` : ""}</div>
+      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r.rooms ? { ...r, rooms: r.rooms.map((id) => this._name(id)).join(", ") } : r))}${r.param && !r.can_apply && ap.allowed ? `<div class="sub">${esc(this.t(ap.writable[r.param] ? "applyWait" : "applyNotNumber").replace("{h}", ap.cooldown[r.param]))}</div>` : ""}</div>
         <div class="rside">${r.confidence ? conf(r.confidence) : ""}${r.can_apply ? `<button class="chip save" data-heat-apply="${r.param}" data-val="${r.suggest}">${this.t("heatApply")}</button>` : ""}</div></div>`).join("")
       : `<div class="sub" style="margin-top:0">${this.t("recNone")}</div>`;
     const paramName = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff") };
@@ -2124,6 +2141,17 @@ class ClimateAssistantPanel extends HTMLElement {
       const weather = e.t_before != null && e.t_after != null && Math.abs(e.t_before - e.t_after) > 4 ? ` ${esc(this.t("effWeather").replace("{a}", n(e.t_before, 1)).replace("{b}", n(e.t_after, 1)))}` : "";
       return `<div class="hhint">${head}: ${esc(this.t("heatPerHdd"))} ${n(e.before, 2)} → <b>${n(e.after, 2)}</b> kWh (${pct > 0 ? "+" : ""}${pct} %).${weather}</div>`;
     }).join("");
+    const diag = h.diagnosis || { kind: "none", rooms: [] };
+    const roomRows = (h.rooms || []).filter((r) => r.full_h > 0 || r.short_h > 0);
+    const maxFull = Math.max(1, ...roomRows.map((r) => r.full_h));
+    const roomsSec = roomRows.length ? `<div class="hsec"><h3>${this.t("roomsTitle")}</h3>
+      <div class="hhint" style="padding-top:0">${esc(this.t("roomsDiag_" + diag.kind).replace("{n}", diag.rooms.length).replace("{of}", diag.of ?? "").replace("{names}", diag.rooms.map((id) => this._name(id)).join(", ")).replace("{hours}", diag.hours ?? ""))}</div>
+      <div class="rtable">${roomRows.map((r) => `<div class="rtr ${r.short_share >= 5 && r.short_h >= 1 ? "bad" : ""}">
+        <span class="rn">${esc(this._name(r.entity_id))}</span>
+        <span class="rb"><i style="width:${(r.full_h / maxFull * 100).toFixed(0)}%"></i><i class="s" style="width:${(r.short_h / maxFull * 100).toFixed(0)}%"></i></span>
+        <span class="rv">${n(r.full_h)} h <small>${this.t("roomsFull")}</small></span>
+        <span class="rv">${r.short_h > 0 ? `<b>${n(r.short_h)} h</b> <small>${this.t("roomsShort")}${r.deficit != null ? `, Ø −${n(r.deficit)} °C` : ""}${r.t_short != null ? `, ${n(r.t_short, 0)} °C ${this.t("roomsOutside")}` : ""}${r.flow_short != null ? `, ${this.t("roomsFlow")} ${n(r.flow_short, 0)} °C` : ""}</small>` : `<small>–</small>`}</span></div>`).join("")}</div>
+      <div class="sub">${this.t("roomsNote")}</div></div>` : "";
     const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
     const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
         ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
@@ -2143,6 +2171,7 @@ class ClimateAssistantPanel extends HTMLElement {
       </div>
       <div class="hsec"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>
       ${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}
+      ${roomsSec}
       ${dhwSec}
       <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
       <div class="hgrid">
