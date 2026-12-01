@@ -2237,6 +2237,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const grid = R.querySelector(".grid");
     if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
     const k = h.kpis || {}, live = h.live || {}, days = h.days || [];
+    // hot water is shown when its sensors are set up (or gas was already booked to hot water)
+    const hasDhw = ["dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active"].some((key) => (h.config || {})[key]) || days.some((r) => r.dhw > 0);
     const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
     // a card with an "i": hover shows the explanation, a tap opens it (a phone has no hover)
     const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}</div>`;
@@ -2258,7 +2260,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const first = days[0].day.slice(5), last = days[days.length - 1].day.slice(5);
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t("heatDaily"))}">${body}<path class="hl1" d="${line}"/>
         <text x="${pad}" y="${H - 3}" class="ht">${esc(first)}</text><text x="${W - pad}" y="${H - 3}" class="ht" text-anchor="end">${esc(last)}</text></svg>
-        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
+        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span>${hasDhw ? `<span style="--c:#38bdf8">${this.t("heatDhw")}</span>` : ""}<span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
     })();
     // value per outdoor temperature (2 degree bins)
     const binChart = (field, unit, guides, max, labelKey) => {
@@ -2319,7 +2321,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub">${this.t("diagHint")}</div>` : ""; };
     const diagSec = h.diagnostics ? `<div class="hsec" data-live="diag">${diagInner()}</div>` : "";
     const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
-    const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
+    const dhwSec = hasDhw && (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
         ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
         ${card(this.t("dhwTarget"), k.dhw_target != null ? `${n(k.dhw_target)} <small>°C</small>` : "–", "")}
         ${card(this.t("dhwCirc"), k.circ_h_7 != null ? `${n(k.circ_h_7)} <small>h</small>` : "–", this.t("dhwPerDay"))}
@@ -2344,7 +2346,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const kpis = `<div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "", "gas")}
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"), "hdd")}
-        ${card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"), "dhw")}
+        ${hasDhw ? card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"), "dhw") : ""}
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"), "cycles")}
         ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"), "idle")}
       </div>`;

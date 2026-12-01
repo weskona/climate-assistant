@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
 
+### Changed (hot water)
+
+- **The hot water parts of the heating page only show when hot water sensors are set up** (storage temperature, target, special function, circulation or "hot water active"), or when gas was already booked to hot water: the "Hot water" tab, the "Hot water share" card and the hot water entry in the legend of the gas chart.
+
 ### Fixed (explanations)
 
 - **A click on the "i" no longer unfolds the card.** The explanation is only shown as a bubble (hover, keyboard focus, or a tap on a phone, which a tap elsewhere closes again); the card keeps its size.
