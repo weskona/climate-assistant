@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Explanations in the panel's design.** The explanations on the heating figures (the "i") no longer use the browser's plain tooltip but a bubble in the style of the panel; it opens on hover or keyboard focus and stays inside the card. On touch screens a tap still opens the explanation in the card.
 
+### Fixed
+
+- **"Only 3 of 0 rooms".** The room diagnosis counted only rooms with at least 10 hours of heating data, so it could name three affected rooms out of "0". It now counts every room that has heating data (never fewer than the ones it names).
+
 ## [0.38.0] - 2026-12-01
 
 ### Changed

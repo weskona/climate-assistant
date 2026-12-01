@@ -317,7 +317,7 @@ class HeatingAnalyzer:
         if not affected:
             return {"kind": "none", "rooms": []}
         house = len(with_data) >= 3 and len(affected) >= max(3, 0.6 * len(with_data))
-        return {"kind": "house" if house else "single", "rooms": [r["entity_id"] for r in affected], "hours": round(sum(r["short_h"] for r in affected), 1), "of": len(with_data)}
+        return {"kind": "house" if house else "single", "rooms": [r["entity_id"] for r in affected], "hours": round(sum(r["short_h"] for r in affected), 1), "of": max(len(table), len(affected))}
 
     def _track_params(self, day_key: str, curve: float | None, cutoff: float | None) -> None:
         for name, value in (("curve", curve), ("cutoff", cutoff)):
