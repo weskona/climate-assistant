@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-02
+
+### Added
+
+- **Radiators and air conditioners are told apart.** Each device has a type: recognised automatically (a device that can cool is an air conditioner, otherwise a radiator thermostat) and changeable per device (Settings › Devices › Device type; a heat pump that only offers "Heat" is set to air conditioner by hand). The card shows a small radiator symbol or, for an air conditioner, a snowflake with the label "Air conditioner"; the filter on the overview has a type filter (Radiators / Air conditioners).
+- **Air conditioners in heating plans.** A heating plan has a section "Air conditioners in this schedule" (shown when the plan contains one): the mode inside the time windows (cool, heat, heat/cool, auto, dry, fan; or "like a radiator" = only the temperature, as before), its own target temperature (empty = the plan's target) and "switch off outside the time windows". Air conditioners can heat, too, so the mode is yours to choose.
+- **"Use for cooling only".** For an air conditioner: in winter mode Climate Assistant switches it off and keeps it off (also when somebody switches it on); in summer mode it leaves it alone. Schedules and away mode do not touch it, and there is no window logic for it.
+
+### Changed
+
+- **Away mode** also lowers an air conditioner that is heating right now, like a radiator; one that cools or is off keeps its target (as before).
+
 ## [0.39.3] - 2026-12-01
 
 ### Changed

@@ -70,6 +70,13 @@ from .const import (
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
+    DEV_COOLING_ONLY,
+    DEV_TYPE,
+    DEVICE_TYPES,
+    AC_MODES,
+    PLAN_AC_MODE,
+    PLAN_AC_OFF,
+    PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
@@ -233,6 +240,8 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_SETBACK_TEMP): _OPT_TEMP,
         vol.Optional(DEV_WINDOW_TEMP): _OPT_TEMP,
         vol.Optional(DEV_PREHEAT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=480))),
+        vol.Optional(DEV_TYPE): vol.Any(None, "", vol.In(list(DEVICE_TYPES))),
+        vol.Optional(DEV_COOLING_ONLY): cv.boolean,
     }
 )
 
@@ -308,6 +317,9 @@ _SCHEDULE = vol.Schema(
         vol.Optional(PLAN_TARGET): _OPT_TEMP,  # temperatures of the plan
         vol.Optional(PLAN_SETBACK): _OPT_TEMP,
         vol.Optional(PLAN_WINDOW): _OPT_TEMP,
+        vol.Optional(PLAN_AC_MODE): vol.Any(None, "", vol.In(list(AC_MODES))),  # air conditioners in this plan
+        vol.Optional(PLAN_AC_TARGET): _OPT_TEMP,
+        vol.Optional(PLAN_AC_OFF): cv.boolean,
     }
 )
 
@@ -473,6 +485,9 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                     schedule.pop(key, None)
             for key in ((PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW) if schedule["kind"] == "cover" else (COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION)):
                 schedule.pop(key, None)  # each kind only keeps its own settings
+            if schedule["kind"] == "cover":
+                for key in (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF):
+                    schedule.pop(key, None)
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:

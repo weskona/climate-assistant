@@ -117,7 +117,10 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
+    devType: "Gerätetyp", devTypeAuto: "Automatisch erkannt", devTypeHint: "Ein Gerät, das kühlen kann, gilt als Klimaanlage, sonst als Heizkörper-Thermostat. Eine Wärmepumpe, die nur „Heizen“ anbietet, stellst du hier auf Klimaanlage. Klimaanlagen dürfen ausgeschaltet bleiben, auch wenn „Heizkörper nie ausschalten“ an ist; heizen sie gerade, setzt sie der Abwesend-Modus wie einen Heizkörper herunter.",
+    acTitle: "Klimaanlagen in diesem Zeitplan", acMode: "Modus im Zeitfenster", acModeSame: "wie Heizkörper (nur die Temperatur)", acTarget: "Zieltemperatur im Zeitfenster", acTargetSame: "wie Soll", acOff: "Außerhalb der Zeitfenster ausschalten",
+    acHint: "Gilt nur für Geräte vom Typ Klimaanlage. Eine Klimaanlage kann kühlen oder heizen: Wähle den Modus, der in den Zeitfenstern laufen soll, und die Zieltemperatur dafür (leer = Soll des Plans). Ohne Modus bekommt sie nur die Temperaturen des Plans wie ein Heizkörper.", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -310,7 +313,10 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
+    devType: "Device type", devTypeAuto: "Recognised automatically", devTypeHint: "A device that can cool counts as an air conditioner, otherwise as a radiator thermostat. Set a heat pump that only offers \"Heat\" to air conditioner here. Air conditioners may stay off even when \"Never switch radiators off\" is on; while they heat, away mode lowers them like a radiator.",
+    acTitle: "Air conditioners in this schedule", acMode: "Mode inside the time windows", acModeSame: "like a radiator (temperature only)", acTarget: "Target inside the time windows", acTargetSame: "like Target", acOff: "Switch off outside the time windows",
+    acHint: "Only for devices of the type air conditioner. An air conditioner can cool or heat: choose the mode that should run inside the time windows and its target temperature (empty = the plan's target). Without a mode it only gets the plan's temperatures, like a radiator.", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -613,6 +619,7 @@ const CSS = `
         .mini { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
         .mini svg { flex:none; }
         .mini.vt.on { color:var(--heat); }
+        .mini.typ { color:var(--dim); font-weight:500; font-size:12px; } .mini.typ.ac { color:var(--cool, #38bdf8); }
         .mini.bat { color:var(--green); }
         .mini.bat.low { color:var(--red); }
         .hhero { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin-bottom:14px; padding:12px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(135deg,#1a1d26,#13161d); }
@@ -1358,7 +1365,7 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   _loadFilter() {
-    const base = { floors: [], area: "", status: "", text: "" };
+    const base = { floors: [], area: "", status: "", type: "", text: "" };
     try { return { ...base, ...JSON.parse(localStorage.getItem("climate_assistant_filter") || "{}"), text: "" }; } catch (e) { return base; }
   }
 
@@ -1368,14 +1375,14 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _filterActive() {
     const f = this._filter || {};
-    return !!((f.floors && f.floors.length) || f.area || f.status || (f.text || "").trim());
+    return !!((f.floors && f.floors.length) || f.area || f.status || f.type || (f.text || "").trim());
   }
 
   _coverMatches(id, f) {
     const l = this._loc(id);
     if (f.floors.length && !f.floors.includes(l.floorId || "__none")) return false;
     if (f.area && l.areaId !== f.area) return false;
-    if (f.status) return false; // the statuses (heating, window open ...) are about thermostats
+    if (f.status || f.type) return false; // the statuses (heating, window open ...) and the device types are about thermostats
     const q = (f.text || "").trim().toLowerCase();
     return !q || `${this._name(id)} ${this._coverTitle(id)} ${l.areaName} ${l.floorName} ${id}`.toLowerCase().includes(q);
   }
@@ -1392,6 +1399,7 @@ class ClimateAssistantPanel extends HTMLElement {
       plan_active: m.plan_active === true, plan_inactive: m.plan_active === false, unavailable,
     };
     if (f.status && !statuses[f.status]) return false;
+    if (f.type && (m.device_type || "radiator") !== f.type) return false;
     const q = (f.text || "").trim().toLowerCase();
     if (q && !`${this._name(id)} ${l.areaName} ${l.floorName} ${id}`.toLowerCase().includes(q)) return false;
     return true;
@@ -1413,8 +1421,8 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     if (f.area && !areaMap.has(f.area)) f.area = "";
     const areas = [...areaMap].sort((a, b) => a[1].localeCompare(b[1]));
-    const extra = !!(this._filterOpen || f.area || f.status);
-    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, this._lang, extra]);
+    const extra = !!(this._filterOpen || f.area || f.status || f.type);
+    const sig = JSON.stringify([groups.map((g) => [g.key, g.name, g.ids.length]), areas, f.floors, f.area, f.status, f.type, this._lang, extra]);
     if (sig === this._filterSig) return;
     if (box.contains(R.activeElement)) return; // keep focus while typing
     this._filterSig = sig;
@@ -1431,6 +1439,8 @@ class ClimateAssistantPanel extends HTMLElement {
       ${extra ? `<div class="frow">
         ${areas.length ? `<select data-fsel="area"><option value="">${this.t("allAreas")}</option>
           ${areas.map(([id, name]) => `<option value="${esc(id)}" ${f.area === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>` : ""}
+        <select data-fsel="type"><option value="">${this.t("typeAll")}</option>
+          <option value="radiator" ${f.type === "radiator" ? "selected" : ""}>${this.t("typeRadiators")}</option><option value="ac" ${f.type === "ac" ? "selected" : ""}>${this.t("typeAcs")}</option></select>
         <select data-fsel="status"><option value="">${this.t("statusAll")}</option>
           ${statuses.map(([k, l]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
       </div>` : ""}`;
@@ -1455,7 +1465,12 @@ class ClimateAssistantPanel extends HTMLElement {
     // icon + percentage in the card's top right corner
     const valveIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3h2v18H6zm5 0h2v18h-2zm5 0h2v18h-2z"/><path d="M2 8h3v8H2zm17 0h3v8h-3z"/></svg>`;
     const batteryIcon = (pct) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="20.5" y="10" width="1.6" height="4" rx=".6" fill="currentColor"/><rect x="4.2" y="8.7" width="${Math.max(0, Math.min(100, pct)) * 0.136}" height="6.6" rx="1" fill="currentColor"/></svg>`;
+    const isAc = m.device_type === "ac";
+    const typeIcon = isAc
+      ? `<span class="mini typ ac" title="${esc(this.t("typeAc"))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17"/></svg>${this.t("typeAc")}</span>`
+      : `<span class="mini typ" title="${esc(this.t("typeRadiator"))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 4h2v16H6zm5 0h2v16h-2zm5 0h2v16h-2z"/></svg></span>`;
     const badges = [
+      m.device_type ? typeIcon : "",
       m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
@@ -1817,6 +1832,12 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sec" style="grid-column:1/-1"><label class="in"><span>${this.t("copyFrom")}</span><select data-copy-dev="${esc(id)}"><option value="">${this.t("copyPick")}</option>
         ${d.entities.filter((x) => x !== id && this._hass.states[x]).map((x) => `<option value="${esc(x)}">${esc(this._name(x))}</option>`).join("")}</select></label>
         <div class="sub">${this.t("copyDevHint")}</div></div>
+      <div class="sec"><h4>${this.t("devType")}</h4>
+        <select data-bind="${bind("device_type")}"><option value="" ${cfg.device_type ? "" : "selected"}>${this.t("devTypeAuto")} (${this.t(m.device_type === "ac" ? "typeAc" : "typeRadiator")})</option>
+          <option value="radiator" ${cfg.device_type === "radiator" ? "selected" : ""}>${this.t("typeRadiator")}</option><option value="ac" ${cfg.device_type === "ac" ? "selected" : ""}>${this.t("typeAc")}</option></select>
+        <div class="sub">${this.t("devTypeHint")}</div>
+        ${(cfg.device_type || m.device_type) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
+          <div class="sub">${this.t("coolingOnlyHint")}</div>` : ""}</div>
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
         ${plans.length ? `<div class="chips">${plans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
@@ -2511,6 +2532,12 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("planTempsHint")}</div></div>
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${floorRows(ids)}</div>
+      ${ids.some((x) => ((d.devices[x] || {}).device_type || (this._managed[x] || {}).device_type) === "ac") ? `<div class="sec"><h4>${this.t("acTitle")}</h4>
+        <div class="in2"><label class="in"><span>${this.t("acMode")}</span><select data-bind="schedules/${i}/ac_mode"><option value="" ${sc.ac_mode ? "" : "selected"}>${this.t("acModeSame")}</option>
+          ${["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((x) => `<option value="${x}" ${sc.ac_mode === x ? "selected" : ""}>${this.t(x)}</option>`).join("")}</select></label>
+          ${this._numIn(this.t("acTarget"), `schedules/${i}/ac_target`, sc.ac_target, { placeholder: this.t("acTargetSame") })}</div>
+        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/ac_off" ${sc.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
+        <div class="sub">${this.t("acHint")}</div></div>` : ""}
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
@@ -2620,7 +2647,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: sc.kind === "cover" ? "cover" : "heating",
-      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "",
+      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "", ac_mode: sc.ac_mode ?? "", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false,
       open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
@@ -2633,6 +2660,8 @@ class ClimateAssistantPanel extends HTMLElement {
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
       devices[id].door_open_delay = c.door_open_delay ?? "";
       devices[id].preheat_minutes = c.preheat_minutes ?? "";
+      devices[id].device_type = c.device_type || "";
+      devices[id].cooling_only = !!c.cooling_only;
       for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {
@@ -2866,7 +2895,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (el.dataset.cover) { this._hass.callService("cover", el.dataset.cover, { entity_id: el.dataset.id }); return; }
     if (el.dataset.ftoggle !== undefined) { this._filterOpen = !this._filterOpen; this._filterSig = ""; this._render(); return; }
     if (el.dataset.freset !== undefined) {
-      this._filter = { floors: [], area: "", status: "", text: "" };
+      this._filter = { floors: [], area: "", status: "", type: "", text: "" };
       this._saveFilter(); this._filterSig = ""; this._render(); return;
     }
     const card = el.closest(".card");

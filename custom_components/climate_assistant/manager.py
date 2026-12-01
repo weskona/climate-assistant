@@ -72,6 +72,12 @@ from .const import (
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
+    DEV_COOLING_ONLY,
+    DEV_TYPE,
+    DEVICE_TYPES,
+    PLAN_AC_MODE,
+    PLAN_AC_OFF,
+    PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_TEMP_SENSOR,
@@ -378,8 +384,12 @@ class ClimateManager:
         for entity_id in self.entities:
             dev = self._dev(entity_id)
             if enabled:
-                if not self._is_heater(entity_id, unknown=True):  # an unreachable thermostat gets the away temperature, too, when it comes back
-                    continue  # an air conditioner keeps its target
+                if self.cooling_only(entity_id):
+                    continue  # off in winter, its own business in summer
+                state = self.hass.states.get(entity_id)
+                heating_now = state is not None and state.state == HVACMode.HEAT  # an air conditioner that heats is lowered, too
+                if not (self._is_heater(entity_id, unknown=True) or heating_now):  # an unreachable thermostat gets the away temperature, too, when it comes back
+                    continue  # an air conditioner that cools or is off keeps its target
                 dev["away_prev"] = dev.get("target")
                 if away_temp is not None and dev.get("mode") != HVACMode.OFF:
                     current = dev.get("target")
@@ -965,6 +975,9 @@ class ClimateManager:
 
     async def _async_reconcile(self, entity_id: str, immediate: bool) -> None:
         """Bring the device in line with the current window state."""
+        if self.cooling_only(entity_id):
+            await self._async_apply(entity_id)  # no window logic for it: off in winter, left alone in summer
+            return
         cfg = self.device_cfg(entity_id)
         is_open = self.window_open(entity_id)
         dev = self._dev(entity_id)
@@ -1148,6 +1161,28 @@ class ClimateManager:
         modes = state.attributes.get("hvac_modes") or []
         return HVACMode.HEAT in modes and HVACMode.COOL not in modes and HVACMode.HEAT_COOL not in modes
 
+    def device_type(self, entity_id: str) -> str:
+        """"radiator" or "ac": what the device was set to, else recognised from its modes (a device that can cool is an air
+        conditioner; a heat pump that only offers heating is set by hand). An unreachable device counts as a radiator."""
+        chosen = self.device_cfg(entity_id).get(DEV_TYPE)
+        if chosen in DEVICE_TYPES:
+            return chosen
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN:
+            return "radiator"
+        modes = state.attributes.get("hvac_modes") or []
+        return "ac" if (HVACMode.COOL in modes or HVACMode.HEAT_COOL in modes) else "radiator"
+
+    def cooling_only(self, entity_id: str) -> bool:
+        """An air conditioner that is only used for cooling: switched off while summer mode is off (winter), left alone in summer."""
+        return bool(self.device_cfg(entity_id).get(DEV_COOLING_ONLY)) and self.device_type(entity_id) == "ac"
+
+    def _ac_plan(self, entity_id: str, plans: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """The first plan among ``plans`` that says what an air conditioner does in it (None: it behaves like a radiator)."""
+        if self.device_type(entity_id) != "ac":
+            return None
+        return next((sc for sc in plans if sc.get(PLAN_AC_MODE)), None)
+
     def _must_stay_on(self, entity_id: str) -> bool:
         """True for a pure heater (it offers heat and no cooling) while summer mode is off and the option is on.
         An air conditioner (it can cool) may be switched off any time."""
@@ -1161,6 +1196,10 @@ class ClimateManager:
 
     async def _async_apply(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
+        if self.cooling_only(entity_id):
+            if not self.summer:
+                await self._async_switch_off(entity_id)  # winter: a cooling-only air conditioner stays off
+            return  # summer: not ours, whoever runs it
         if self.summer:
             await self._async_switch_off(entity_id)
             return
@@ -1312,6 +1351,10 @@ class ClimateManager:
         if monotonic_time.monotonic() < self._ignore_until.get(entity_id, 0):
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
             return
+        if self.cooling_only(entity_id):
+            if not self.summer and new.state != HVACMode.OFF:
+                await self._async_switch_off(entity_id)  # winter: whoever switched it on, it goes off again
+            return  # summer: its owner decides
         if self.summer:
             await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
             return
@@ -1610,7 +1653,7 @@ class ClimateManager:
         now = dt_util.now()
         for entity_id in self.entities:
             schedules = self._schedules_for(entity_id)
-            if not schedules:
+            if not schedules or self.cooling_only(entity_id):
                 continue
             active_plans = self._active_schedules(entity_id, now)
             active = bool(active_plans)
@@ -1628,6 +1671,14 @@ class ClimateManager:
                 else self.plan_temp(entity_id, PLAN_SETBACK, schedules)
             )
             self._event(entity_id, "plan_active" if active else "plan_inactive", value=temperature)
+            ac = self._ac_plan(entity_id, active_plans if active else schedules)
+            if ac is not None:  # an air conditioner has its own mode (and target) in the plan; it may heat or cool
+                if active:
+                    temperature = float(ac[PLAN_AC_TARGET]) if ac.get(PLAN_AC_TARGET) not in (None, "") else temperature
+                    self._dev(entity_id)["mode"] = ac[PLAN_AC_MODE]
+                elif ac.get(PLAN_AC_OFF, True):
+                    self._dev(entity_id)["mode"] = HVACMode.OFF
+                    temperature = None
             if temperature is not None:
                 self._dev(entity_id)["target"] = temperature
             self._save()
@@ -1659,6 +1710,8 @@ class ClimateManager:
                     "current": ext if ext is not None else trv,
                     "plan_active": self.plan_active(entity_id),
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
+                    "device_type": self.device_type(entity_id),
+                    "cooling_only": self.cooling_only(entity_id),
                     "active_plans": [sc.get("name") or str(sc.get("id")) for sc in self._active_schedules(entity_id, dt_util.now())],
                     "valve": self.valve_position(entity_id),
                     "valve_source": self.valve_entity(entity_id),

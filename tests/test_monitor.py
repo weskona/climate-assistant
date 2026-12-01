@@ -326,3 +326,122 @@ async def test_unimportant_changes_are_saved_in_one_go(hass, make_manager):
     assert first is not None and manager._slow_save is first  # one pending write, not one per change
     await manager.async_stop()
     assert manager._slow_save is None
+
+
+# ------------------------------------------------ radiators and air conditioners
+AC = "climate.ac"
+
+
+def _ac_plan(**extra):
+    return {"id": "p1", "name": "Büro", "kind": "heating", "enabled": True, "entities": [AC, TRV], "target": 21.0, "setback": 17.0,
+            "entries": [{"days": [0, 1, 2, 3, 4, 5, 6], "start": "00:00", "end": "23:59"}], **extra}
+
+
+async def test_the_device_type_is_recognised_and_can_be_chosen(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    hass.states.async_set("climate.pump", "heat", {"hvac_modes": ["off", "heat"], "temperature": 22, "current_temperature": 20})
+    manager = await make_manager({"entities": [TRV, AC, "climate.pump"], "devices": {"climate.pump": {"device_type": "ac"}}})
+    assert (manager.device_type(TRV), manager.device_type(AC), manager.device_type("climate.pump")) == ("radiator", "ac", "ac")  # a heat pump is chosen by hand
+    manager.options["devices"][AC] = {"device_type": "radiator"}
+    assert manager.device_type(AC) == "radiator"  # the choice wins
+    snap = {d["entity_id"]: d["device_type"] for d in manager.snapshot()["devices"]}
+    assert snap[TRV] == "radiator" and snap[AC] == "radiator"
+
+
+async def test_an_air_conditioner_follows_its_own_mode_in_the_plan_and_may_heat(hass, make_manager):
+    from datetime import datetime, timezone
+    from unittest.mock import patch as _patch
+
+    trv_state(hass, "heat", target=21)
+    trv_state(hass, "off", target=24, modes=("off", "cool", "heat", "heat_cool"), entity_id=AC)
+    manager = await make_manager({"entities": [TRV, AC], "schedules": [_ac_plan(ac_mode="heat", ac_target=23.0)]}, start=False)
+    sent = []
+
+    async def set_mode(call):
+        sent.append(("mode", call.data["entity_id"], call.data["hvac_mode"]))
+        cur = hass.states.get(call.data["entity_id"])
+        hass.states.async_set(call.data["entity_id"], call.data["hvac_mode"], dict(cur.attributes))
+
+    async def set_temp(call):
+        sent.append(("temp", call.data["entity_id"], call.data["temperature"]))
+        cur = hass.states.get(call.data["entity_id"])
+        hass.states.async_set(call.data["entity_id"], cur.state, {**cur.attributes, "temperature": call.data["temperature"]})
+
+    hass.services.async_register("climate", "set_hvac_mode", set_mode)
+    hass.services.async_remove("climate", "set_temperature")
+    hass.services.async_register("climate", "set_temperature", set_temp)
+    manager._started = True
+    await manager._async_run_schedules()  # Monday noon (the test clock): the plan is active
+    assert ("mode", AC, "heat") in sent and ("temp", AC, 23.0) in sent  # the air conditioner heats to its own target
+    assert ("temp", TRV, 21.0) not in [x for x in sent if x[1] == AC]  # the radiator keeps the plan's target (21 is what it has)
+    # outside the windows it goes off (default), the radiator goes to the setback
+    manager.options["schedules"] = [_ac_plan(ac_mode="heat", ac_target=23.0, entries=[{"days": [6], "start": "00:00", "end": "01:00"}])]
+    manager._data["applied"].clear()
+    sent.clear()
+    await manager._async_run_schedules()
+    assert ("mode", AC, "off") in sent and manager._dev(TRV)["target"] == 17.0
+
+
+async def test_a_plan_without_an_air_conditioner_mode_treats_it_like_a_radiator(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    manager = await make_manager({"entities": [AC], "schedules": [_ac_plan(entities=[AC])]}, start=False)
+    manager._started = True
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["target"] == 21.0 and manager._dev(AC).get("mode") != "off"
+
+
+async def test_an_air_conditioner_that_heats_is_lowered_in_away_mode_one_that_cools_is_not(hass, make_manager):
+    hass.states.async_set(PERSON, "home")
+    trv_state(hass, "heat", target=22, modes=("off", "cool", "heat"), entity_id="climate.ac_heat")
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    manager = await make_manager({"entities": ["climate.ac_heat", AC], "presence_entities": [PERSON], "away_delay": 0, "profiles": {"comfort": 21, "eco": 18, "away": 16}})
+    manager._dev("climate.ac_heat")["target"] = 22.0
+    manager._dev(AC)["target"] = 24.0
+    hass.states.async_set(PERSON, "not_home")
+    await hass.async_block_till_done()
+    assert manager._dev("climate.ac_heat")["target"] == 16.0 and manager._dev(AC)["target"] == 24.0
+
+
+async def _service_log(hass):
+    sent = []
+
+    async def set_mode(call):
+        sent.append((call.data["entity_id"], call.data["hvac_mode"]))
+        cur = hass.states.get(call.data["entity_id"])
+        hass.states.async_set(call.data["entity_id"], call.data["hvac_mode"], dict(cur.attributes))
+
+    hass.services.async_remove("climate", "set_hvac_mode")
+    hass.services.async_register("climate", "set_hvac_mode", set_mode)
+    return sent
+
+
+async def test_a_cooling_only_air_conditioner_is_off_in_winter_and_left_alone_in_summer(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    sent = await _service_log(hass)
+    manager = await make_manager({"entities": [TRV, AC], "devices": {AC: {"cooling_only": True}}, "schedules": [_ac_plan(ac_mode="cool")]})
+    assert (AC, "off") in sent and hass.states.get(AC).state == "off"  # winter: switched off at the start
+    assert not any(x[0] == TRV for x in sent)  # the radiator is not touched
+    assert next(d for d in manager.snapshot()["devices"] if d["entity_id"] == AC)["cooling_only"] is True
+    # somebody switches it on in winter: it goes off again
+    sent.clear()
+    manager._ignore_until.clear()
+    hass.states.async_set(AC, "cool", dict(hass.states.get(AC).attributes))
+    await hass.async_block_till_done()
+    assert (AC, "off") in sent
+    # summer: Climate Assistant does not switch it off, and a manual start stays
+    await manager.async_set_summer(True)
+    sent.clear()
+    manager._ignore_until.clear()
+    hass.states.async_set(AC, "cool", dict(hass.states.get(AC).attributes))
+    await hass.async_block_till_done()
+    assert (AC, "off") not in sent and hass.states.get(AC).state == "cool"
+    # the plan does not touch it, and away mode neither
+    assert manager._dev(AC).get("mode") != "heat"
+
+
+async def test_cooling_only_needs_an_air_conditioner(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"entities": [TRV], "devices": {TRV: {"cooling_only": True}}})
+    assert manager.cooling_only(TRV) is False  # a radiator thermostat is never "cooling only"
