@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Settings overview with tabs.** The overview of what can be set is split into tabs (General, Per thermostat, Per shutter, Windows, Schedules) instead of one long page; the rows about the removed default times are gone.
 - **Windows page redesigned.** The settings (use the contacts of the room, tilt sensor threshold, door tolerance time, window warning) are tiles in a row with the field and an "i" that shows the long explanation as a bubble; the contacts card has its title, count (and how many are open right now), search and "All / None" in one line and lists the contacts in several columns on a wide screen.
 - **The settings use the full screen width, too** (the panel now uses the whole width everywhere). Single selection and number fields keep a sensible width.
 
