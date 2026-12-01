@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-01
+
+### Changed
+
+- **Simpler setup.** The setup (and "Configure" of the integration) has one field: the thermostats, and one is enough to start. The profile temperatures are no longer asked there (comfort 21, eco 18, away 16 are the defaults; they are changed in the panel together with everything else: more devices, heating plans, windows and doors, shutters, heating analysis). The form points to the panel. A form without a thermostat shows an error instead of creating an empty setup. Nothing is preselected any more (before, all climate devices were). Existing settings, also profile temperatures, are kept.
+
 ## [0.38.4] - 2026-12-01
 
 ### Fixed

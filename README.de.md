@@ -249,6 +249,7 @@ Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.
 1. HACS → Benutzerdefinierte Repositories → Repository als *Integration* hinzufügen
 2. „Climate Assistant“ installieren, Home Assistant neu starten
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**
+4. **Ein Thermostat** auswählen – mehr fragt die Einrichtung nicht. Dann in der Seitenleiste **Climate Assistant** öffnen und dort alles Weitere einstellen: weitere Geräte, Profil-Temperaturen, Heizpläne, Fenster und Türen, Rollläden, Heizungsanalyse.
 
 Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
 

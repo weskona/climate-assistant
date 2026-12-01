@@ -277,6 +277,7 @@ Windows have no settings of their own; they act through their contacts.
 1. HACS → Custom repositories → add this repository as *Integration*
 2. Install "Climate Assistant" and restart Home Assistant
 3. Settings → Devices & services → Add integration → **Climate Assistant**
+4. Choose **one thermostat** – that is all the setup asks for. Open **Climate Assistant** in the sidebar and do the rest there: more devices, profile temperatures, heating plans, windows and doors, shutters, heating analysis.
 
 Manual: copy `custom_components/climate_assistant` to `<config>/custom_components/`.
 

@@ -3,31 +3,37 @@
     "step": {
       "user": {
         "title": "Climate Assistant",
-        "description": "Choose the devices to control and the profile temperatures.",
+        "description": "One thermostat is enough to start. Everything else (more devices, profile temperatures, heating plans, windows and doors, shutters, heating analysis) is set up afterwards in the [Climate Assistant panel]({panel}) in the sidebar.",
         "data": {
-          "entities": "Climate devices / thermostats",
-          "comfort": "Comfort (°C)",
-          "eco": "Eco (°C)",
-          "away": "Away (°C)"
+          "entities": "Thermostats (at least one)"
+        },
+        "data_description": {
+          "entities": "You can add or remove devices later, here or in the panel."
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Only one instance allowed."
+    },
+    "error": {
+      "no_device": "Choose at least one thermostat."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Climate Assistant",
-        "description": "Choose the devices to control and the profile temperatures.",
+        "description": "Add or remove thermostats here. Everything else is set in the [Climate Assistant panel]({panel}) in the sidebar.",
         "data": {
-          "entities": "Climate devices / thermostats",
-          "comfort": "Comfort (°C)",
-          "eco": "Eco (°C)",
-          "away": "Away (°C)"
+          "entities": "Thermostats (at least one)"
+        },
+        "data_description": {
+          "entities": "Profile temperatures, plans and the rest: in the panel."
         }
       }
+    },
+    "error": {
+      "no_device": "Choose at least one thermostat."
     }
   },
   "selector": {
