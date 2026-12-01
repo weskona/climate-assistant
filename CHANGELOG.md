@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-01
+
+### Added
+
+- **Apply a recommendation by button (off by default).** Settings → Heating → "Apply recommendations" allows an "Apply" button on the heating curve and cut-off recommendations. It writes exactly the suggested value to the boiler's number entity after a confirmation, only if the recommendation is still current, inside your limits (and those of the entity), in a small step and not changed within the last 24 hours. The values from before the first change are remembered and "Back to my values" restores them. Every change is logged. Nothing is ever written without your click. There is no recommendation for the minimum flow temperature yet.
+
 ## [0.35.0] - 2026-12-01
 
 ### Added

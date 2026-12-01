@@ -8,6 +8,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
@@ -15,6 +16,7 @@ from .const import (
     CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
     CONF_HEATING,
+    CONF_HEATING_APPLY,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -95,6 +97,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_history)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
+    websocket_api.async_register_command(hass, ws_apply_heating)
+    websocket_api.async_register_command(hass, ws_reset_heating)
     hass.data[DOMAIN]["ws_registered"] = True
 
 
@@ -122,6 +126,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "window_alert": options.get(CONF_WINDOW_ALERT, ""),
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
+        "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -319,6 +324,10 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("heating_apply"): vol.Schema({
+            vol.Optional("allowed"): cv.boolean,
+            **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
+        }),
         vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
@@ -387,6 +396,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING] = heating
         else:
             options.pop(CONF_HEATING, None)
+    if "heating_apply" in msg:
+        apply = {k: v for k, v in msg["heating_apply"].items() if v not in (None, "", False)}
+        if apply:
+            options[CONF_HEATING_APPLY] = apply
+        else:
+            options.pop(CONF_HEATING_APPLY, None)
     if "window_alert" in msg:
         if msg["window_alert"] in (None, "", 0):
             options.pop(CONF_WINDOW_ALERT, None)
@@ -463,6 +478,40 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/apply_heating", vol.Required("param"): vol.In(["curve", "cutoff", "min_flow"]), vol.Required("value"): vol.Coerce(float)})
+@websocket_api.async_response
+async def ws_apply_heating(hass: HomeAssistant, connection, msg) -> None:
+    """Apply a value the heating page recommends (only if allowed in the settings, within the limits, once a day)."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    try:
+        await manager.heating.async_apply(msg["param"], msg["value"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "apply_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/reset_heating"})
+@websocket_api.async_response
+async def ws_reset_heating(hass: HomeAssistant, connection, msg) -> None:
+    """Put the user's own values back that were there before the first applied recommendation."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    try:
+        restored = await manager.heating.async_reset()
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "reset_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"restored": restored})
 
 
 @websocket_api.require_admin

@@ -18,7 +18,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_HEATING, DOMAIN
+from homeassistant.exceptions import HomeAssistantError
+
+from .const import CONF_HEATING, CONF_HEATING_APPLY, DOMAIN
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -38,6 +40,10 @@ DHW_WORDS = ("dhw", "water", "wasser", "hot")
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
 ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
+# what a recommendation may write: parameter -> (largest step in one go, default lowest, default highest)
+APPLY_PARAMS = {"curve": (0.15, 0.8, 1.6), "cutoff": (4.0, 14.0, 19.0), "min_flow": (6.0, 25.0, 40.0)}
+APPLY_COOLDOWN = 24 * 3600  # one change per value and day
+RECOMMENDS = {"curve_down": "curve", "curve_up": "curve", "cutoff_down": "cutoff"}  # which recommendation changes which value
 
 
 def _empty_day() -> dict[str, Any]:
@@ -60,6 +66,8 @@ class HeatingAnalyzer:
         self._last: dict[str, Any] | None = None  # the last sample: timestamp and gas meter
         self._params: dict[str, float] = {}  # the last seen heating curve / cut-off
         self._changes: list[dict[str, Any]] = []  # when they were changed (to judge the effect)
+        self._base: dict[str, float] = {}  # the user's own values before the first applied recommendation
+        self._applied: dict[str, float] = {}  # when a value was last applied (timestamp)
         self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
         self._cycle: dict[str, Any] | None = None  # the burner run in progress
         self._power: float | None = None  # kW over the last sample interval
@@ -103,13 +111,15 @@ class HeatingAnalyzer:
         self._last = data.get("last")
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
+        self._base = dict(data.get("base", {}))
+        self._applied = dict(data.get("applied", {}))
         await self.async_refresh_energy()
 
     def _save(self) -> None:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -378,11 +388,93 @@ class HeatingAnalyzer:
             "circulation": self._circulating(),
         }
         hints = self._hints(rows, table, kpis, live)
+        recommendations = self._recommendations(rows, table, kpis, live, hints)
+        apply = self._apply_info()
+        for rec in recommendations:
+            param = RECOMMENDS.get(rec["kind"])
+            if param:
+                rec["param"] = param
+                rec["can_apply"] = bool(apply["allowed"] and apply["writable"][param] and apply["cooldown"][param] <= 0)
         return {
             "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
-            "recommendations": self._recommendations(rows, table, kpis, live, hints),
-            "effects": self._effects(every),
+            "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
         }
+
+    # ------------------------------------------------- applying a recommendation
+    def apply_config(self) -> dict[str, Any]:
+        raw = self.m.options.get(CONF_HEATING_APPLY) or {}
+        limits = {}
+        for param, (_, low, high) in APPLY_PARAMS.items():
+            try:
+                limits[param] = (float(raw.get(f"{param}_min", low)), float(raw.get(f"{param}_max", high)))
+            except (TypeError, ValueError):
+                limits[param] = (low, high)
+        return {"allowed": bool(raw.get("allowed")), "limits": limits}
+
+    def _writable(self, param: str) -> bool:
+        entity_id = self.config()[param]
+        return bool(entity_id) and entity_id.split(".")[0] == "number" and self._number(entity_id) is not None
+
+    def _apply_info(self) -> dict[str, Any]:
+        cfg = self.apply_config()
+        now = dt_util.utcnow().timestamp()
+        return {
+            "allowed": cfg["allowed"],
+            "limits": {p: list(v) for p, v in cfg["limits"].items()},
+            "writable": {p: self._writable(p) for p in APPLY_PARAMS},
+            "base": dict(self._base),
+            "cooldown": {p: round(max(0.0, APPLY_COOLDOWN - (now - self._applied.get(p, 0))) / 3600, 1) if p in self._applied else 0.0 for p in APPLY_PARAMS},
+        }
+
+    async def _write(self, param: str, value: float) -> None:
+        entity_id = self.config()[param]
+        await self.hass.services.async_call("number", "set_value", {"entity_id": entity_id, "value": value}, blocking=True)
+
+    async def async_apply(self, param: str, value: float) -> None:
+        """Write a value that the heating page currently recommends (and nothing else) to the boiler's number entity."""
+        cfg = self.apply_config()
+        if not cfg["allowed"]:
+            raise HomeAssistantError("Applying recommendations is not allowed (Settings > Heating)")
+        if param not in APPLY_PARAMS or not self._writable(param):
+            raise HomeAssistantError(f"{param} is not set up as a number entity that can be written")
+        recommended = next((r for r in self.report()["recommendations"] if RECOMMENDS.get(r["kind"]) == param and abs(r["suggest"] - value) < 1e-6), None)
+        if recommended is None:
+            raise HomeAssistantError("This is not a current recommendation")
+        entity_id = self.config()[param]
+        state = self._state(entity_id)
+        current = self._number(entity_id)
+        step, _, _ = APPLY_PARAMS[param]
+        low, high = cfg["limits"][param]
+        entity_min, entity_max = state.attributes.get("min"), state.attributes.get("max")  # what the entity itself allows
+        if isinstance(entity_min, (int, float)):
+            low = max(low, float(entity_min))
+        if isinstance(entity_max, (int, float)):
+            high = min(high, float(entity_max))
+        if not low <= value <= high:
+            raise HomeAssistantError(f"{value} is outside the allowed range {low} to {high}")
+        if abs(value - current) > step + 1e-9:
+            raise HomeAssistantError(f"The change is larger than {step} in one go")
+        if dt_util.utcnow().timestamp() - self._applied.get(param, 0) < APPLY_COOLDOWN:
+            raise HomeAssistantError("This value was already changed in the last 24 hours")
+        self._base.setdefault(param, current)
+        await self._write(param, value)
+        self._applied[param] = dt_util.utcnow().timestamp()
+        self._save()
+        self.m._event(None, "heating_apply", param=param, old=current, new=value)
+
+    async def async_reset(self) -> dict[str, float]:
+        """Put the values back that were there before the first applied recommendation."""
+        restored: dict[str, float] = {}
+        for param, base in list(self._base.items()):
+            if not self._writable(param):
+                continue
+            await self._write(param, base)
+            self.m._event(None, "heating_reset", param=param, old=self._number(self.config()[param]), new=base)
+            restored[param] = base
+        self._base.clear()
+        self._applied.clear()
+        self._save()
+        return restored
 
     # ------------------------------------------------------- recommendations
     @staticmethod

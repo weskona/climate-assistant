@@ -360,3 +360,88 @@ async def test_a_change_of_the_heating_curve_is_remembered_and_its_effect_judged
     fill(manager, [(i, 5.0, 40.0, 5.0, 50.0) for i in range(1, 10)])  # after: 2.67
     [effect] = manager.heating.report()["effects"]
     assert effect["before"] == 3.0 and effect["after"] == 2.67 and effect["param"] == "curve"
+
+
+# --------------------------------------------- applying a recommendation (only on request)
+async def apply_manager(hass, make_manager, allowed=True, **limits):
+    """Heating curve 1.35 as a number entity and ten heating days with far-from-open valves: 'lower to 1.30' is recommended."""
+    writes = []
+
+    async def set_value(call):
+        writes.append((call.data["entity_id"], call.data["value"]))
+        hass.states.async_set(call.data["entity_id"], str(call.data["value"]), {"min": 0.2, "max": 3.5, "step": 0.05})
+
+    hass.services.async_register("number", "set_value", set_value)
+    hass.states.async_set("number.curve", "1.35", {"min": 0.2, "max": 3.5, "step": 0.05})
+    hass.states.async_set("number.cutoff", "19", {"min": 10, "max": 30, "step": 0.5})
+    manager = await heating_manager(hass, make_manager)
+    manager.options["heating"].update({"curve": "number.curve", "cutoff": "number.cutoff"})
+    manager.options["heating_apply"] = {"allowed": allowed, **limits} if allowed else {}
+    heating_days(manager, 10, vmax=45.0)
+    return manager, writes
+
+
+async def test_a_recommendation_can_be_applied_with_the_button_and_the_user_value_is_kept(hass, make_manager):
+    manager, writes = await apply_manager(hass, make_manager)
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")
+    assert rec["param"] == "curve" and rec["can_apply"] is True
+    await manager.heating.async_apply("curve", rec["suggest"])
+    assert writes == [("number.curve", 1.3)]
+    assert manager.heating._base == {"curve": 1.35} and "heating_apply" in [e["kind"] for e in manager.log]
+    info = manager.heating.report()["apply"]
+    assert info["base"] == {"curve": 1.35} and info["cooldown"]["curve"] > 23
+    # restoring: the values from before come back
+    restored = await manager.heating.async_reset()
+    assert restored == {"curve": 1.35} and writes[-1] == ("number.curve", 1.35) and manager.heating._base == {}
+
+
+async def test_nothing_is_written_unless_applying_is_allowed(hass, make_manager):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+
+    manager, writes = await apply_manager(hass, make_manager, allowed=False)
+    assert next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")["can_apply"] is False
+    with pytest.raises(HomeAssistantError):
+        await manager.heating.async_apply("curve", 1.3)
+    assert writes == []
+
+
+async def test_only_the_current_recommendation_can_be_applied(hass, make_manager):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+
+    manager, writes = await apply_manager(hass, make_manager)
+    for param, value in (("curve", 1.0), ("curve", 1.31), ("cutoff", 16.0), ("min_flow", 28.0), ("nonsense", 1.0)):  # other values, no recommendation, not set up
+        with pytest.raises(HomeAssistantError):
+            await manager.heating.async_apply(param, value)
+    assert writes == []
+
+
+async def test_the_limits_and_the_day_pause_hold(hass, make_manager):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+
+    manager, writes = await apply_manager(hass, make_manager, curve_min=1.33)  # the suggested 1.30 is below the user's lowest value
+    with pytest.raises(HomeAssistantError, match="outside"):
+        await manager.heating.async_apply("curve", 1.3)
+    manager.options["heating_apply"]["curve_min"] = 1.0
+    await manager.heating.async_apply("curve", 1.3)
+    heating_days(manager, 10, vmax=45.0)
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")
+    assert rec["suggest"] == 1.25 and rec["can_apply"] is False  # applied today: one change a day
+    with pytest.raises(HomeAssistantError, match="24 hours"):
+        await manager.heating.async_apply("curve", 1.25)
+    assert writes == [("number.curve", 1.3)]
+
+
+async def test_a_sensor_cannot_be_written(hass, make_manager):
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+
+    manager, writes = await apply_manager(hass, make_manager)
+    hass.states.async_set("sensor.curve", "1.35")
+    manager.options["heating"]["curve"] = "sensor.curve"  # a read-only entity
+    assert manager.heating.report()["apply"]["writable"]["curve"] is False
+    with pytest.raises(HomeAssistantError):
+        await manager.heating.async_apply("curve", 1.3)
+    assert writes == []

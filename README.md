@@ -167,6 +167,19 @@ Optionally (Settings → Heating) you add the hot water entities (storage temper
 special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
 circulation pump runs per day, how often the storage is recharged and the special functions.
 
+### Applying a recommendation (on request only)
+Settings → Heating → *Apply recommendations* (off by default) allows an **Apply** button on a recommendation. It writes
+exactly the suggested value to the **number entity** of your boiler (heating curve or cut-off; a sensor cannot be written),
+after a confirmation, and only if
+- the recommendation is current (the backend checks it again),
+- the value is inside the limits you set (empty = default: curve 0.8-1.6, cut-off 14-19 °C, minimum flow 25-40 °C) and inside
+  what the entity itself allows, and the step is small (curve at most 0.15, cut-off 4 °C),
+- the value was not already changed in the last 24 hours.
+
+Your own values from before the first change are remembered; **Back to my values** puts them back. Every change is in the
+log, and the effect appears under *Changes and effect*. There is no recommendation for the minimum flow temperature yet, so
+nothing can be applied for it. Nothing is ever written without your click.
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous

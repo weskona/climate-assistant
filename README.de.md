@@ -148,6 +148,19 @@ Optional (Einstellungen → Heizung) trägst du die Warmwasser-Entitäten ein (S
 Zirkulationspumpe, Sonderfunktion wie Boost oder Legionellenschutz): Die Seite zeigt dann die Speichertemperatur, die
 Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird und die Sonderfunktionen.
 
+### Empfehlung übernehmen (nur auf Knopfdruck)
+Einstellungen → Heizung → *Empfehlungen übernehmen* (standardmäßig aus) erlaubt bei einer Empfehlung den Knopf
+**Übernehmen**. Er schreibt genau den vorgeschlagenen Wert in die **Zahlen-Entität** deiner Therme (Heizkurve oder
+Abschaltgrenze; ein Sensor lässt sich nicht beschreiben), nach einer Bestätigung und nur wenn
+- die Empfehlung aktuell ist (das Backend prüft es noch einmal),
+- der Wert in deinen Grenzen liegt (leer = Standard: Kurve 0,8-1,6, Abschaltgrenze 14-19 °C, Min. Vorlauf 25-40 °C) und in
+  dem, was die Entität selbst erlaubt, und der Schritt klein ist (Kurve höchstens 0,15, Abschaltgrenze 4 °C),
+- der Wert nicht schon in den letzten 24 Stunden geändert wurde.
+
+Deine eigenen Werte von vor der ersten Änderung werden gemerkt; **Zurück auf meine Werte** stellt sie wieder her. Jede
+Änderung steht im Protokoll, die Wirkung unter *Änderungen und Wirkung*. Für die Min. Vorlauftemperatur gibt es noch keine
+Empfehlung, dafür lässt sich also nichts übernehmen. Ohne deinen Klick wird nie etwas geschrieben.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät

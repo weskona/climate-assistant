@@ -38,14 +38,14 @@ const I18N = {
     backupTitle: "Sicherung", backupExport: "Einstellungen exportieren", backupImport: "Einstellungen importieren", importError: "Die Datei ist keine Sicherung von Climate Assistant.",
     backupHint: "Exportiert alle Einstellungen als Datei. Beim Importieren landen sie zunächst nur ungespeichert in den Einstellungen; erst „Speichern“ übernimmt sie.",
     heatingTitle: "Heizung", heatingTab: "Heizung", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Heizung die Sensoren aus.",
-    heatingSetHint: "Nur lesen: Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht. Alle Felder sind optional.",
+    heatingSetHint: "Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht von selbst. Alle Felder sind optional; nur mit der Erlaubnis unten kann ein Knopf bei einer Empfehlung einen Wert setzen.",
     heatingSetHint2: "Die folgenden drei Werte werden nur angezeigt (später könnten sie für Empfehlungen dienen).",
     heatIntegration: "Integration der Heizung", heatIntegrationPick: "Integration wählen…",
     heatIntegrationHint: "Wählst du die Integration deiner Therme (zum Beispiel myVAILLANT), werden die passenden Entitäten unten eingetragen. Du kannst jede einzeln ändern; gespeichert wird mit „Speichern“. Den Gaszähler wählst du selbst.",
     heatIntegrationNone: "Keine Integration mit passenden Heizungs-Entitäten gefunden. Wähle die Entitäten unten selbst.",
     heatOutdoor: "Außentemperatur", heatFlow: "Vorlauftemperatur", heatState: "Zustand der Therme", heatGas: "Gaszähler (kWh, aufsummierend)", heatGasEnergy: "Aus dem Energie-Dashboard", heatGasEnergyNone: "Energie-Dashboard (keine Gasquelle eingerichtet)",
     heatCurve: "Heizkurve", heatCutoff: "Außentemperatur-Abschaltgrenze", heatMinFlow: "Min. Vorlauftemperatur",
-    heatReadOnly: "Nur lesen, es wird nichts gesteuert.", heatToday: "Gas heute", heatPerHdd: "Gas je Gradtag", heatPerHddSub: "Heizen, letzte 7 Tage",
+    heatReadOnly: "Nur lesen, es wird nichts gesteuert.", heatReadOnlyApply: "Werte ändern sich nur, wenn du bei einer Empfehlung auf „Übernehmen“ klickst.", heatToday: "Gas heute", heatPerHdd: "Gas je Gradtag", heatPerHddSub: "Heizen, letzte 7 Tage",
     heatDhwShare: "Warmwasser-Anteil", last7: "letzte 7 Tage", heatCycles: "Brennerläufe pro Tag", heatIdle: "Brennt bei zu Ventilen", heatIdleSub: "Anteil der Heizzeit, 14 Tage",
     heatHints: "Beobachtungen", heatNoHints: "Keine Auffälligkeiten. Oder noch zu wenig Daten (gesammelt: {n} Tage). Beobachtungen sind keine Anweisungen.",
     heatHintMild: "Bei 4 bis 14 °C draußen ist das offenste Ventil im Schnitt nur zu {vmax} % geöffnet, bei einem Vorlauf von etwa {flow} °C. Die Heizkurve könnte dort niedriger sein.",
@@ -70,6 +70,12 @@ const I18N = {
     recIdleTip: "Der Kessel brennt in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen.",
     recCircTip: "Die Zirkulationspumpe läuft im Schnitt {hours} h pro Tag. Ein Zeitprogramm, das sie nur zu Nutzungszeiten laufen lässt, spart Wärmeverlust.",
     effTitle: "Änderungen und Wirkung", effNone: "zu wenig Heiztage zum Vergleich (danach: {n} Tage).", effWeather: "Das Wetter war unterschiedlich (vorher Ø {a} °C, danach {b} °C): Vergleich mit Vorsicht lesen.",
+    applyTitle: "Empfehlungen übernehmen", applyAllow: "Übernehmen per Knopf erlauben",
+    applyHint: "Erlaubt den Knopf „Übernehmen“ bei Empfehlungen. Er schreibt nur genau den vorgeschlagenen Wert in die Zahlen-Entität deiner Therme, nur innerhalb der Grenzen unten (leer = Standard), höchstens einmal pro Tag und Wert. Deine Ausgangswerte werden gemerkt und lassen sich wiederherstellen.",
+    heatApply: "Übernehmen", applyConfirm: "{name} von {old} auf {new} setzen? Climate Assistant schreibt den Wert in deine Therme. Du kannst jederzeit auf deine Ausgangswerte zurück.",
+    applyDone: "Gesetzt: {name} auf {new}. Die Wirkung steht später unter „Änderungen und Wirkung“.", applyFailed: "Nicht möglich",
+    applyWait: "Nach einer Änderung erst in {h} h wieder.", applyNotNumber: "Dafür muss die Entität eine Zahlen-Entität (number) sein.",
+    applyBase: "Deine Ausgangswerte", heatReset: "Zurück auf meine Werte", resetConfirm: "Alle übernommenen Werte auf deine Ausgangswerte zurücksetzen?", resetDone: "Zurückgesetzt auf deine Ausgangswerte.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
@@ -136,6 +142,7 @@ const I18N = {
       cover_vent: "Fenster offen: Rollladen fährt auf Lüftungsposition {position} % (war {previous} %)", cover_vent_end: "Fenster zu: Rollladen fährt zurück auf {position} %",
       cover_daily_open: "Tageszeit ({daytype}, {at}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}, {at}): Rollladen schließt auf {position} %",
       cover_daily_vent: "Tageszeit ({daytype}, {at}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
+      heating_apply: "Heizung: {param} von {old} auf {new} gesetzt (Empfehlung übernommen)", heating_reset: "Heizung: {param} wieder auf {new} gesetzt (deine eigenen Werte)",
       cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %", cover_position: "Rollladen steht jetzt auf {position} % (vorher {previous} %)",
       cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
       cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",
@@ -207,14 +214,14 @@ const I18N = {
     backupTitle: "Backup", backupExport: "Export settings", backupImport: "Import settings", importError: "The file is not a Climate Assistant backup.",
     backupHint: "Exports all settings as a file. Importing only puts them into the settings unsaved; they are applied when you press Save.",
     heatingTitle: "Heating", heatingTab: "Heating", heatNoData: "No heating data yet. Pick the sensors under Settings › Heating.",
-    heatingSetHint: "Read only: Climate Assistant analyses the heating system and does not control it. All fields are optional.",
+    heatingSetHint: "Climate Assistant analyses the heating system and does not control it by itself. All fields are optional; only with the permission below can a button on a recommendation set a value.",
     heatingSetHint2: "The next three values are only shown (they could feed recommendations later).",
     heatIntegration: "Heating integration", heatIntegrationPick: "Choose an integration…",
     heatIntegrationHint: "If you choose the integration of your boiler (for example myVAILLANT), the matching entities are filled in below. You can change each one; nothing is stored until you press Save. You pick the gas meter yourself.",
     heatIntegrationNone: "No integration with matching heating entities found. Pick the entities below yourself.",
     heatOutdoor: "Outdoor temperature", heatFlow: "Flow temperature", heatState: "Boiler state", heatGas: "Gas meter (kWh, increasing)", heatGasEnergy: "From the Energy dashboard", heatGasEnergyNone: "Energy dashboard (no gas source set up)",
     heatCurve: "Heating curve", heatCutoff: "Outdoor cut-off temperature", heatMinFlow: "Min. flow temperature",
-    heatReadOnly: "Read only, nothing is controlled.", heatToday: "Gas today", heatPerHdd: "Gas per degree day", heatPerHddSub: "heating, last 7 days",
+    heatReadOnly: "Read only, nothing is controlled.", heatReadOnlyApply: "Values change only when you press \"Apply\" on a recommendation.", heatToday: "Gas today", heatPerHdd: "Gas per degree day", heatPerHddSub: "heating, last 7 days",
     heatDhwShare: "Hot water share", last7: "last 7 days", heatCycles: "Burner runs per day", heatIdle: "Burning with shut valves", heatIdleSub: "share of heating time, 14 days",
     heatHints: "Observations", heatNoHints: "Nothing unusual, or not enough data yet (collected: {n} days). Observations are not instructions.",
     heatHintMild: "At 4 to 14 °C outside the most open valve is only {vmax} % open on average, with a flow of about {flow} °C. The heating curve could be lower there.",
@@ -239,6 +246,12 @@ const I18N = {
     recIdleTip: "The boiler burns for {share} % of the heating time with nearly shut valves: check the heating curve and the cut-off.",
     recCircTip: "The circulation pump runs {hours} h a day on average. A time program that lets it run only at times of use saves heat loss.",
     effTitle: "Changes and effect", effNone: "too few heating days to compare (since: {n} days).", effWeather: "The weather differed (before mean {a} °C, after {b} °C): read the comparison with care.",
+    applyTitle: "Apply recommendations", applyAllow: "Allow applying by button",
+    applyHint: "Allows the \"Apply\" button on recommendations. It writes exactly the suggested value to the number entity of your boiler, only within the limits below (empty = default), at most once a day per value. Your own values are remembered and can be restored.",
+    heatApply: "Apply", applyConfirm: "Set {name} from {old} to {new}? Climate Assistant writes the value to your boiler. You can go back to your own values at any time.",
+    applyDone: "Set: {name} to {new}. The effect appears later under \"Changes and effect\".", applyFailed: "Not possible",
+    applyWait: "Only again in {h} h after a change.", applyNotNumber: "The entity has to be a number entity for this.",
+    applyBase: "Your own values", heatReset: "Back to my values", resetConfirm: "Put all applied values back to your own values?", resetDone: "Put back to your own values.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
@@ -563,7 +576,7 @@ const CSS = `
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
         .ht { fill:var(--dim); font-size:9px; }
-        .rrec { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+        .rside { display:flex; flex-direction:column; align-items:flex-end; gap:6px; } .rrec { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
         .rrec:first-of-type { border-top:0; padding-top:0; } .rrec.muted .rtxt { color:var(--muted); }
         .rrec .rval { font-size:15px; white-space:nowrap; } .rrec .rval span { color:var(--dim); } .rrec .rval b { font-size:19px; font-weight:600; color:var(--heat); }
         .rrec .rtxt { font-size:13px; line-height:1.45; } .rrec.noval .rtxt { grid-column:1 / 3; }
@@ -1485,6 +1498,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     this._draft.cover_settings = this._draft.cover_settings || {};
     this._draft.heating = { ...(this._draft.heating || {}) };
+    this._draft.heating_apply = { ...(this._draft.heating_apply || {}) };
     // the sunset action is a setting of each shutter (tick + position): take over what its schedule or the general settings said
     for (const [id, c] of Object.entries(this._draft.covers)) {
       if (c.sunset_follow !== undefined) continue;
@@ -1988,7 +2002,13 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
       ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint3")}</div>
-      ${pick("dhw_temp", "heatDhwTemp", ["sensor"])}${pick("dhw_target", "heatDhwTarget", ["sensor", "number"])}${pick("dhw_circ", "heatDhwCirc", ["binary_sensor", "sensor"])}${pick("dhw_special", "heatDhwSpecial", ["sensor"])}</div>`;
+      ${pick("dhw_temp", "heatDhwTemp", ["sensor"])}${pick("dhw_target", "heatDhwTarget", ["sensor", "number"])}${pick("dhw_circ", "heatDhwCirc", ["binary_sensor", "sensor"])}${pick("dhw_special", "heatDhwSpecial", ["sensor"])}</div>
+      <div class="scard"><h3>${this.t("applyTitle")}</h3>
+        <label class="row"><input type="checkbox" data-type="bool" data-bind="heating_apply/allowed" ${(d.heating_apply || {}).allowed ? "checked" : ""}> ${this.t("applyAllow")}</label>
+        <div class="sub">${this.t("applyHint")}</div>
+        <div class="in2" style="margin-top:10px">${this._numIn(this.t("heatCurve") + " min", "heating_apply/curve_min", (d.heating_apply || {}).curve_min, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "0.8" })}${this._numIn(this.t("heatCurve") + " max", "heating_apply/curve_max", (d.heating_apply || {}).curve_max, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "1.6" })}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatCutoff") + " min", "heating_apply/cutoff_min", (d.heating_apply || {}).cutoff_min, { min: 5, max: 30, step: 0.5, placeholder: "14" })}${this._numIn(this.t("heatCutoff") + " max", "heating_apply/cutoff_max", (d.heating_apply || {}).cutoff_max, { min: 5, max: 30, step: 0.5, placeholder: "19" })}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatMinFlow") + " min", "heating_apply/min_flow_min", (d.heating_apply || {}).min_flow_min, { min: 15, max: 60, step: 1, placeholder: "25" })}${this._numIn(this.t("heatMinFlow") + " max", "heating_apply/min_flow_max", (d.heating_apply || {}).min_flow_max, { min: 15, max: 60, step: 1, placeholder: "40" })}</div></div>`;
   }
 
   async _loadHeatCandidates() {
@@ -1999,6 +2019,31 @@ class ClimateAssistantPanel extends HTMLElement {
       this._heatCands = [];
     }
     if (this._view === "settings" && this._tab === "heating") this._renderSettings();
+  }
+
+  /** Apply a recommended value to the boiler (only after a confirmation; the backend checks it once more). */
+  async _heatApply(param, value) {
+    const names = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff"), min_flow: this.t("heatMinFlow") };
+    const old = ((this._heat || {}).live || {})[param];
+    if (!window.confirm(this.t("applyConfirm").replace("{name}", names[param]).replace("{old}", old ?? "–").replace("{new}", value))) return;
+    try {
+      await this._hass.callWS({ type: "climate_assistant/apply_heating", param, value });
+      this._heatMsg = this.t("applyDone").replace("{name}", names[param]).replace("{new}", value);
+    } catch (e) {
+      this._heatMsg = `${this.t("applyFailed")}: ${e.message || ""}`;
+    }
+    this._openHeating();
+  }
+
+  async _heatReset() {
+    if (!window.confirm(this.t("resetConfirm"))) return;
+    try {
+      await this._hass.callWS({ type: "climate_assistant/reset_heating" });
+      this._heatMsg = this.t("resetDone");
+    } catch (e) {
+      this._heatMsg = `${this.t("applyFailed")}: ${e.message || ""}`;
+    }
+    this._openHeating();
   }
 
   async _openHeating() {
@@ -2063,8 +2108,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const conf = (c) => `<span class="rconf ${c}">${this.t("recConf_" + c)}</span>`;
     const fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, key) => (x[key] === undefined || x[key] === null ? "–" : String(x[key]).replace(/\.0+$/, "")));
     const recKey = { collecting: "recCollecting", curve_down: "recCurveDown", curve_up: "recCurveUp", cutoff_down: "recCutoffDown", cycles_tip: "recCyclesTip", idle_tip: "recIdleTip", circ_tip: "recCircTip" };
+    const ap = h.apply || { allowed: false, writable: {}, cooldown: {}, base: {} };
+    const baseNames = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff"), min_flow: this.t("heatMinFlow") };
+    const baseRows = Object.entries(ap.base || {}).map(([p, v]) => `${esc(baseNames[p] || p)} ${n(v, 2)}`).join(" · ");
+    const resetBar = baseRows ? `<div class="hhint">${this.t("applyBase")}: ${baseRows} <button class="chip" data-heat-reset="1" style="margin-left:8px">${this.t("heatReset")}</button></div>` : "";
     const recs = (h.recommendations || []).length
-      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r))}</div>${r.confidence ? conf(r.confidence) : ""}</div>`).join("")
+      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r))}${r.param && !r.can_apply && ap.allowed ? `<div class="sub">${esc(this.t(ap.writable[r.param] ? "applyWait" : "applyNotNumber").replace("{h}", ap.cooldown[r.param]))}</div>` : ""}</div>
+        <div class="rside">${r.confidence ? conf(r.confidence) : ""}${r.can_apply ? `<button class="chip save" data-heat-apply="${r.param}" data-val="${r.suggest}">${this.t("heatApply")}</button>` : ""}</div></div>`).join("")
       : `<div class="sub" style="margin-top:0">${this.t("recNone")}</div>`;
     const paramName = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff") };
     const effects = (h.effects || []).map((e) => {
@@ -2083,7 +2133,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${special ? `<div class="sub">${this.t("dhwSpecial")}: ${special} (${this.t("last7")})</div>` : ""}</div>` : "";
     const range = [7, 28, 90].map((d) => `<button class="chip ${(this._heatDays || 28) === d ? "on" : ""}" data-heat-days="${d}">${d} ${this.t("heatDaysUnit")}</button>`).join("");
     grid.innerHTML = `<div class="heatwrap">
-      <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t("heatReadOnly")}</span></div>
+      <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t(ap.allowed ? "heatReadOnlyApply" : "heatReadOnly")}</span></div>
       <div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "")}
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"))}
@@ -2091,7 +2141,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"))}
         ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"))}
       </div>
-      <div class="hsec"><h3>${this.t("recTitle")}</h3>${recs}<div class="sub">${this.t("recNote")}</div></div>
+      <div class="hsec"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>
       ${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}
       ${dhwSec}
       <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
@@ -2321,7 +2371,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -2503,7 +2553,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
-    if (this._view === "heating") { if (el.dataset.act === "back") this._goMain(); else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); } return; }
+    if (this._view === "heating") {
+      if (el.dataset.act === "back") this._goMain();
+      else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); }
+      else if (el.dataset.heatApply) this._heatApply(el.dataset.heatApply, Number(el.dataset.val));
+      else if (el.dataset.heatReset !== undefined) this._heatReset();
+      return;
+    }
     if (el.dataset.act === "heating") { this._openHeating(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
