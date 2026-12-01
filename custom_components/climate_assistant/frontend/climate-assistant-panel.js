@@ -409,7 +409,7 @@ const CSS = `
         header button:hover { border-color:rgba(255,255,255,.18); }
         header button.on { border-color:rgba(251,146,60,.5); color:var(--heat); }
         .bartitle { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-left:4px; }
-        main { padding:22px; max-width:1400px; margin:0 auto; }
+        main { padding:22px; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
         .outside { display:inline-flex; align-items:center; gap:5px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -618,7 +618,7 @@ const CSS = `
         .hrange { display:flex; gap:6px; } .hnote { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
         .hmain { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:12px; align-items:start; } @media (max-width:860px) { .hmain { grid-template-columns:1fr; } }
         .hrecs { border-color:rgba(251,146,60,.35); }
-        .heatwrap { grid-column:1/-1; max-width:1120px; }
+        .heatwrap { grid-column:1/-1; }
         .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
         .hcard { position:relative; }
