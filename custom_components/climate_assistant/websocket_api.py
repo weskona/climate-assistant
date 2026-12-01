@@ -94,6 +94,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_log)
     websocket_api.async_register_command(hass, ws_get_history)
     websocket_api.async_register_command(hass, ws_get_heating)
+    websocket_api.async_register_command(hass, ws_get_heating_candidates)
     hass.data[DOMAIN]["ws_registered"] = True
 
 
@@ -461,6 +462,16 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_candidates"})
+@callback
+def ws_get_heating_candidates(hass: HomeAssistant, connection, msg) -> None:
+    """Integrations that look like a heating system, with the entities that can be taken from each."""
+    from .heating import heating_candidates
+
+    connection.send_result(msg["id"], {"candidates": heating_candidates(hass)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})

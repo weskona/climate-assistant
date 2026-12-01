@@ -40,6 +40,9 @@ const I18N = {
     heatingTitle: "Heizung", heatingTab: "Heizung", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Heizung die Sensoren aus.",
     heatingSetHint: "Nur lesen: Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht. Alle Felder sind optional.",
     heatingSetHint2: "Die folgenden drei Werte werden nur angezeigt (später könnten sie für Empfehlungen dienen).",
+    heatIntegration: "Integration der Heizung", heatIntegrationPick: "Integration wählen…",
+    heatIntegrationHint: "Wählst du die Integration deiner Therme (zum Beispiel myVAILLANT), werden die passenden Entitäten unten eingetragen. Du kannst jede einzeln ändern; gespeichert wird mit „Speichern“. Den Gaszähler wählst du selbst.",
+    heatIntegrationNone: "Keine Integration mit passenden Heizungs-Entitäten gefunden. Wähle die Entitäten unten selbst.",
     heatOutdoor: "Außentemperatur", heatFlow: "Vorlauftemperatur", heatState: "Zustand der Therme", heatGas: "Gaszähler (kWh, aufsummierend)",
     heatCurve: "Heizkurve", heatCutoff: "Außentemperatur-Abschaltgrenze", heatMinFlow: "Min. Vorlauftemperatur",
     heatReadOnly: "Nur lesen, es wird nichts gesteuert.", heatToday: "Gas heute", heatPerHdd: "Gas je Gradtag", heatPerHddSub: "Heizen, letzte 7 Tage",
@@ -192,6 +195,9 @@ const I18N = {
     heatingTitle: "Heating", heatingTab: "Heating", heatNoData: "No heating data yet. Pick the sensors under Settings › Heating.",
     heatingSetHint: "Read only: Climate Assistant analyses the heating system and does not control it. All fields are optional.",
     heatingSetHint2: "The next three values are only shown (they could feed recommendations later).",
+    heatIntegration: "Heating integration", heatIntegrationPick: "Choose an integration…",
+    heatIntegrationHint: "If you choose the integration of your boiler (for example myVAILLANT), the matching entities are filled in below. You can change each one; nothing is stored until you press Save. You pick the gas meter yourself.",
+    heatIntegrationNone: "No integration with matching heating entities found. Pick the entities below yourself.",
     heatOutdoor: "Outdoor temperature", heatFlow: "Flow temperature", heatState: "Boiler state", heatGas: "Gas meter (kWh, increasing)",
     heatCurve: "Heating curve", heatCutoff: "Outdoor cut-off temperature", heatMinFlow: "Min. flow temperature",
     heatReadOnly: "Read only, nothing is controlled.", heatToday: "Gas today", heatPerHdd: "Gas per degree day", heatPerHddSub: "heating, last 7 days",
@@ -1924,10 +1930,26 @@ class ClimateAssistantPanel extends HTMLElement {
       return `<label class="in" style="margin-top:14px"><span>${this.t(label)}</span><select data-bind="heating/${key}"><option value="">${this.t("none")}</option>
         ${ids.map((x) => `<option value="${esc(x)}" ${h[key] === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select></label>`;
     };
+    const cands = this._heatCands;
+    if (cands === undefined) this._loadHeatCandidates();
+    const integ = `<label class="in" style="margin-top:10px"><span>${this.t("heatIntegration")}</span><select data-heat-integ="1"><option value="">${this.t("heatIntegrationPick")}</option>
+        ${(cands || []).map((c) => `<option value="${esc(c.entry_id)}" ${this._heatInteg === c.entry_id ? "selected" : ""}>${esc(c.title)} (${esc(c.domain)}) · ${Object.keys(c.suggest).length}</option>`).join("")}</select></label>
+      <div class="sub">${cands === undefined ? "…" : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
     return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
+      ${integ}
       ${pick("outdoor", "heatOutdoor", ["sensor"])}${pick("flow", "heatFlow", ["sensor"])}${pick("state", "heatState", ["sensor"])}${pick("gas", "heatGas", ["sensor"])}
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
       ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}</div>`;
+  }
+
+  async _loadHeatCandidates() {
+    this._heatCands = null; // loading: asked only once
+    try {
+      this._heatCands = (await this._hass.callWS({ type: "climate_assistant/get_heating_candidates" })).candidates || [];
+    } catch (e) {
+      this._heatCands = [];
+    }
+    if (this._view === "settings" && this._tab === "heating") this._renderSettings();
   }
 
   async _openHeating() {
@@ -2330,6 +2352,14 @@ class ClimateAssistantPanel extends HTMLElement {
         this._renderSettings();
       } else if (el.dataset.addCoverContact !== undefined) {
         if (el.value) { this._toggle(`covers/${el.dataset.addCoverContact}/contacts`, el.value); this._renderSettings(); }
+      } else if (el.dataset.heatInteg !== undefined) {
+        const c = (this._heatCands || []).find((x) => x.entry_id === el.value);
+        this._heatInteg = el.value;
+        if (c) {
+          const h = this._draft.heating || (this._draft.heating = {});
+          for (const [role, entity] of Object.entries(c.suggest)) h[role] = entity; // the gas meter stays as it is
+        }
+        this._renderSettings();
       } else if (el.dataset.copyDev !== undefined) {
         const src = (this._draft.devices || {})[el.value] || {};
         if (el.value) {

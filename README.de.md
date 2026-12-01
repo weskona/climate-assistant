@@ -117,7 +117,8 @@ der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die
   landen sie ungespeichert in den Einstellungen und werden mit „Speichern“ übernommen.
 
 ## Zentralheizung (Brennwerttherme, nur lesen)
-Einstellungen → Heizung: Wähle die Sensoren deiner Therme (Außentemperatur, Vorlauftemperatur, Zustand der Therme, den
+Einstellungen → Heizung: Wähle die **Integration deiner Therme** (zum Beispiel myVAILLANT), dann werden die passenden Entitäten
+automatisch eingetragen (jede lässt sich ändern; den Gaszähler wählst du selbst), oder wähle die Sensoren deiner Therme (Außentemperatur, Vorlauftemperatur, Zustand der Therme, den
 Gaszähler in kWh und optional Heizkurve, Außentemperatur-Abschaltgrenze und Min. Vorlauftemperatur als reine Anzeige). Ist
 etwas gesetzt, erscheint neben den Modus-Knöpfen ein Knopf **Heizung**. Die Seite zeigt über 7, 28 oder 90 Tage:
 - Gas pro Tag (Heizen und Warmwasser) und **Gas je Gradtag**,

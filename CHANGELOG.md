@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-01
+
+### Added
+
+- **Choose the heating integration.** Settings → Heating lists the integrations that provide entities looking like a heating system (for example myVAILLANT, recognised by names like flow temperature, outdoor temperature, heating curve, cut-off, minimum flow temperature, circuit state; circuit 0 is preferred, return temperature and cooling state are ignored). Choosing one fills in the entities below; each can still be changed and nothing is stored until you save. The gas meter is picked separately.
+
 ## [0.32.0] - 2026-12-01
 
 ### Added
