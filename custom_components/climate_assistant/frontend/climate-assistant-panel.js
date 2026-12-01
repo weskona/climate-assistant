@@ -37,8 +37,8 @@ const I18N = {
     copyCoverHint: "Übernimmt Winkel, Elevation, Positionen, Lüften und Sonnenuntergang des gewählten Rollladens. Ausrichtung und Kontakte bleiben. Gespeichert wird erst mit „Speichern“.",
     backupTitle: "Sicherung", backupExport: "Einstellungen exportieren", backupImport: "Einstellungen importieren", importError: "Die Datei ist keine Sicherung von Climate Assistant.",
     backupHint: "Exportiert alle Einstellungen als Datei. Beim Importieren landen sie zunächst nur ungespeichert in den Einstellungen; erst „Speichern“ übernimmt sie.",
-    heatGasPulse: "Gas-Impulssensor (Ein/Aus bei jedem Impuls)", heatPulseKwh: "Energie je Impuls", heatDhwActive: "Warmwasser aktiv",
-    heatPulseHint: "Hat dein Gaszähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt und Brennerläufe genau erkennt. 0,01 m³ je Impuls sind etwa 0,103 kWh (m³ × Brennwert × Zustandszahl, steht auf deiner Gasrechnung). Hat Vorrang vor dem Gaszähler oben.",
+    heatGasPulse: "Gas-Impulssensor (Ein/Aus bei jedem Impuls)", heatPulseM3: "Gas je Impuls", heatKwhPerM3: "Energie je m³", heatPulseResult: "Energie je Impuls", heatDhwActive: "Warmwasser aktiv",
+    heatPulseHint: "Hat dein Gaszähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt und Brennerläufe genau erkennt. Gas je Impuls in m³ (meist 0,01) und Energie je m³ (Brennwert × Zustandszahl, steht auf deiner Gasrechnung, etwa 10,3). Hat Vorrang vor dem Gaszähler oben.",
     diagTitle: "Diagnose", diagNow: "Therme tut gerade", diagOther: "sonstiges", diagGas: "Gaszähler", diagPulses: "Impulse", diagChanges: "Änderungen", diagToday: "heute", diagEvery: "etwa alle", diagStep: "Schritt", diagLast: "zuletzt vor", diagKwhToday: "Gas heute nach Art", diagRuns: "Brennerläufe",
     diagChanged: "geändert vor", diagSensor: "Sensor",
     diagHint: "Zeigt, was die Auswertung gerade sieht. Prüfe: Meldet der Zähler heute Änderungen? Passt der Schritt zu deinem Zähler? Springt „Therme tut gerade“ auf Warmwasser, wenn der Speicher geladen wird? Sonst ist der gewählte Zustand oder „Warmwasser aktiv“ der falsche Sensor.",
@@ -226,8 +226,8 @@ const I18N = {
     copyCoverHint: "Takes over angles, elevation, positions, ventilation and sunset of the chosen shutter. Orientation and contacts stay. Nothing is stored until you press Save.",
     backupTitle: "Backup", backupExport: "Export settings", backupImport: "Import settings", importError: "The file is not a Climate Assistant backup.",
     backupHint: "Exports all settings as a file. Importing only puts them into the settings unsaved; they are applied when you press Save.",
-    heatGasPulse: "Gas pulse sensor (on/off on every pulse)", heatPulseKwh: "Energy per pulse", heatDhwActive: "Hot water active",
-    heatPulseHint: "If your gas meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter from them: it never falls back to zero and recognises burner runs exactly. 0.01 m³ per pulse is about 0.103 kWh (m³ × calorific value × conversion factor, printed on your gas bill). Takes precedence over the gas meter above.",
+    heatGasPulse: "Gas pulse sensor (on/off on every pulse)", heatPulseM3: "Gas per pulse", heatKwhPerM3: "Energy per m³", heatPulseResult: "Energy per pulse", heatDhwActive: "Hot water active",
+    heatPulseHint: "If your gas meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter from them: it never falls back to zero and recognises burner runs exactly. Gas per pulse in m³ (usually 0.01) and energy per m³ (calorific value × conversion factor, printed on your gas bill, about 10.3). Takes precedence over the gas meter above.",
     diagTitle: "Diagnostics", diagNow: "Boiler is doing", diagOther: "other", diagGas: "Gas meter", diagPulses: "pulses", diagChanges: "changes", diagToday: "today", diagEvery: "about every", diagStep: "step", diagLast: "last", diagKwhToday: "Gas today by kind", diagRuns: "burner runs",
     diagChanged: "changed", diagSensor: "Sensor",
     diagHint: "Shows what the analysis sees right now. Check: does the meter report changes today? Does the step match your meter? Does \"Boiler is doing\" switch to hot water while the storage is charged? If not, the chosen state or \"Hot water active\" is the wrong sensor.",
@@ -2068,7 +2068,8 @@ class ClimateAssistantPanel extends HTMLElement {
     return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
       ${integ}
       ${pick("outdoor")}${pick("flow")}${pick("state")}${pick("gas")}
-      ${pick("gas_pulse")}<div class="in2" style="margin-top:8px">${this._numIn(this.t("heatPulseKwh"), "heating_pulse_kwh", d.heating_pulse_kwh, { min: 0.001, max: 10, step: 0.001, unit: "kWh", placeholder: "0.103" })}</div><div class="sub">${this.t("heatPulseHint")}</div>
+      ${pick("gas_pulse")}<div class="in2" style="margin-top:8px">${this._numIn(this.t("heatPulseM3"), "heating_pulse_m3", d.heating_pulse_m3, { min: 0.0001, max: 10, step: 0.001, unit: "m³", placeholder: "0.01" })}${this._numIn(this.t("heatKwhPerM3"), "heating_kwh_per_m3", d.heating_kwh_per_m3, { min: 1, max: 20, step: 0.1, unit: "kWh/m³", placeholder: "10.3" })}</div>
+        <div class="sub">${this.t("heatPulseHint")} <b>${this.t("heatPulseResult")}: ${(((Number(d.heating_pulse_m3) || 0.01) * (Number(d.heating_kwh_per_m3) || 10.3))).toFixed(3)} kWh</b></div>
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
       ${pick("curve")}${pick("cutoff")}${pick("min_flow")}
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint3")}</div>
@@ -2463,7 +2464,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_kwh: d.heating_pulse_kwh ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import CONF_HEATING, CONF_HEATING_APPLY, CONF_HEATING_PULSE_KWH, DEFAULT_PULSE_KWH, DOMAIN
+from .const import CONF_HEATING, CONF_HEATING_APPLY, CONF_HEATING_KWH_PER_M3, CONF_HEATING_PULSE_M3, DEFAULT_KWH_PER_M3, DEFAULT_PULSE_M3, DOMAIN
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -91,10 +91,13 @@ class HeatingAnalyzer:
         return (self.energy_gas or "") if gas == ENERGY else gas
 
     def pulse_kwh(self) -> float:
+        """Energy of one pulse: cubic metres per pulse times kWh per cubic metre (0.01 x 10.3 = 0.103 kWh)."""
         try:
-            return float(self.m.options.get(CONF_HEATING_PULSE_KWH) or DEFAULT_PULSE_KWH)
+            m3 = float(self.m.options.get(CONF_HEATING_PULSE_M3) or DEFAULT_PULSE_M3)
+            factor = float(self.m.options.get(CONF_HEATING_KWH_PER_M3) or DEFAULT_KWH_PER_M3)
         except (TypeError, ValueError):
-            return DEFAULT_PULSE_KWH
+            return round(DEFAULT_PULSE_M3 * DEFAULT_KWH_PER_M3, 5)
+        return round(m3 * factor, 5)
 
     def watched(self) -> list[str]:
         out = [e for e in (self.gas_entity(), self.config()["gas_pulse"]) if e]
@@ -140,6 +143,9 @@ class HeatingAnalyzer:
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self._days = dict(data.get("days", {}))
+        for day in self._days.values():  # rows of older versions get the fields that were added later
+            for field, value in _empty_day().items():
+                day.setdefault(field, value)
         self._last = data.get("last")
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
@@ -293,6 +299,8 @@ class HeatingAnalyzer:
             day = self._days[key] = _empty_day()
             for old in sorted(self._days)[:-KEEP_DAYS]:
                 self._days.pop(old, None)
+        for field, value in _empty_day().items():  # a row written by an older version lacks the newer fields
+            day.setdefault(field, value)
         return day
 
     # ---------------------------------------------------------------- sampling

@@ -169,8 +169,8 @@ circulation pump runs per day, how often the storage is recharged and the specia
 
 ### Gas pulse sensor, hot water active and diagnostics
 - **Pulse sensor:** If your gas meter has a pulse sensor (a binary sensor that switches on/off on every pulse, for example
-  "Live pulse" of an ESPHome gas meter), choose it under *Gas pulse sensor* and give the energy per pulse (0.01 m³ per pulse
-  is about 0.103 kWh: m³ x calorific value x conversion factor, see your gas bill). Climate Assistant counts the pulses
+  "Live pulse" of an ESPHome gas meter), choose it under *Gas pulse sensor* and give the gas per pulse (usually 0.01 m³) and the
+  energy per m³ (calorific value x conversion factor, see your gas bill, about 10.3 kWh/m³: 0.103 kWh per pulse). Climate Assistant counts the pulses
   itself and keeps its own kWh meter, which **never falls back to zero** (an ESPHome total does after an update) and
   recognises burner runs exactly; it takes precedence over a kWh meter. Every pulse is attributed to what the boiler does at that moment (heating or hot water, from the boiler state), so short hot water runs count correctly. Pulses while Home Assistant is down are missed.
 - **Hot water active:** an optional entity that is on while hot water is being heated (for example "Domestic Hot Water 0").
