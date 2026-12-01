@@ -119,7 +119,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -314,7 +314,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -1471,7 +1471,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="row3">
           <div class="modes">
             ${modes.filter((x) => !(x === "off" && this._mustStayOn(s))).map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
-              ${unavailable ? "disabled" : ""} ${x === "heat" && mode === "heat" && (m.active_plans || []).length ? `title="${esc(this.t("heat"))}"` : ""}>${x === "heat" && mode === "heat" && (m.active_plans || []).length ? esc(m.active_plans.join(" + ")) : this.t(x)}</button>`).join("")}
+              ${unavailable ? "disabled" : ""} ${x === "heat" && mode === "heat" ? `title="${esc(this.t("heat"))}"` : ""}>${x === "heat" && mode === "heat" ? ((m.active_plans || []).length ? esc(m.active_plans.join(" + ")) : this.t("noHeatPlan")) : this.t(x)}</button>`).join("")}
           </div>
           ${badge}
         </div>

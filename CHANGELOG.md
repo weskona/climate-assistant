@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (plan pill)
 
-- **The "Heat" pill on a thermostat card shows the active heating plan** (its name; several active plans joined by "+") while the device is in heating mode and a plan is active. Outside the plan's windows, or without a plan, it still says "Heat". The pill still switches to heating mode when clicked.
+- **The "Heat" pill on a thermostat card shows the active heating plan** (its name; several active plans joined by "+") while the device is in heating mode and a plan is active. Outside the plan's windows, or without a plan, it says "No heating plan". The pill still switches to heating mode when clicked (its tooltip says "Heat").
 
 ### Changed (width)
 
