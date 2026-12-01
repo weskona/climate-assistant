@@ -1681,7 +1681,7 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["overview", "overview", ""], ["heating", "heatingTab", ""]];
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""]];
     const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
