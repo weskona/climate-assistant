@@ -117,7 +117,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -310,7 +310,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -517,6 +517,19 @@ const CSS = `
         .snb:hover { background:var(--tile); color:var(--text); }
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
         .sbody { min-width:0; }
+        .wins > .scard { grid-column:1/-1; }
+        .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 18px; align-items:start; }
+        .stile { position:relative; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); }
+        .stile .in { margin:0; } .stile .inw { max-width:220px; }
+        .stoggle .swrow { display:flex; align-items:center; gap:10px; font-weight:600; font-size:14px; cursor:pointer; } .stoggle .sub { margin-top:8px; }
+        .chd { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:6px; }
+        .chd h3 { margin:0; position:relative; } .chd .cnt { color:var(--dim); font-size:12px; font-weight:500; margin:0 6px; text-transform:none; letter-spacing:0; white-space:nowrap; }
+        .chd .msearch { flex:1 1 320px; max-width:560px; margin:0; display:flex; gap:8px; }
+        .chd .tipbtn::after { left:auto; right:auto; width:min(420px,80vw); }
+        .wins .wlist { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); column-gap:28px; }
+        .wins .wlist .listhd { grid-column:1/-1; }
+        .wins .wrow:first-child { border-top:1px solid var(--line); }
+        .wins .wlist .listhd + .wrow { border-top:1px solid var(--line); }
         .scard .sec select, .scard .sec .inw { max-width:520px; } /* the page is full width, single fields are not */
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
@@ -2422,20 +2435,22 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${made ? esc(made) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
         <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
     }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
-    return `<div class="cards2">
+    // a setting as a tile: label, the field and an "i" with the long explanation (a bubble, like on the heating page)
+    const tipBtn = (hint) => `<button type="button" class="tipbtn" data-tip="1" data-text="${esc(hint)}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>`;
+    const tile = (label, hint, input) => `<div class="stile">${input(`${esc(label)} ${tipBtn(hint)}`)}</div>`;
+    const nowOpen = contacts.filter((id) => this._contactState(id).open).length;
+    return `<div class="cards2 wins">
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
-        <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
-        <div class="sub">${this.t("areaHint")}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
-        <div class="sub">${this.t("tiltHint")}</div>
-        <div class="in2" style="margin-top:12px">${this._numIn(this.t("doorDelay"), "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "", placeholder: this.t("lblDoorDefault") })}</div>
-        <div class="sub">${this.t("doorDelayHint")}</div>
-        <div class="in2" style="margin-top:12px">${this._numIn(this.t("windowAlert"), "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: this.t("stateOff") })}</div>
-        <div class="sub">${this.t("windowAlertHint")}</div></div>
-      <div class="scard" style="grid-column:1/-1"><h3>${this.t("winContacts")}</h3>
-        <div class="sub" style="margin:0 0 6px">${this.t("winContactsHint")} ${this.t("winContactsHint2")}</div>
-        ${contacts.length ? `<div class="msearch" style="margin:6px 0 4px"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
-          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}
+        <div class="sgrid">
+          <div class="stile stoggle"><label class="swrow"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}><span>${this.t("areaWindows")}</span></label>
+            <div class="sub">${this.t("areaHint")}</div></div>
+          ${tile(this.t("tiltThreshold"), this.t("tiltHint"), (lbl) => this._numIn(lbl, "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" }))}
+          ${tile(this.t("doorDelay"), this.t("doorDelayHint"), (lbl) => this._numIn(lbl, "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "s", placeholder: this.t("lblDoorDefault") }))}
+          ${tile(this.t("windowAlert"), this.t("windowAlertHint"), (lbl) => this._numIn(lbl, "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: this.t("stateOff") }))}
+        </div></div>
+      <div class="scard"><div class="chd"><h3>${this.t("winContacts")} <small class="cnt">${contacts.length}${nowOpen ? ` · ${nowOpen} ${this.t("winOpenNow")}` : ""}</small> ${tipBtn(`${this.t("winContactsHint")} ${this.t("winContactsHint2")}`)}</h3>
+        ${contacts.length ? `<div class="msearch"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
+          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}</div>
         <div class="wlist">${list}</div></div>
     </div>`;
   }
@@ -2784,6 +2799,14 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _onClick(e) {
     if (this._bulkOpen && !e.target.closest(".bulkwrap")) { this._bulkOpen = false; this._render(); } // click outside closes the menu
+    const tipEl = e.target.closest(".tipbtn");
+    if (tipEl && this._view !== "heating") { // explanation bubble in the settings
+      const was = tipEl.classList.contains("open");
+      this._root.querySelectorAll(".tipbtn.open").forEach((x) => x.classList.remove("open"));
+      if (!was) tipEl.classList.add("open");
+      e.preventDefault();
+      return;
+    }
     if (!e.target.closest(".tipbtn")) this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open")); // a click elsewhere hides an open explanation
     const el = e.target.closest("button, h2");
     if (!el) return;
