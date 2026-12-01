@@ -1232,7 +1232,7 @@ class ClimateManager:
             await self._async_check_presence()
             self._notify()
         if changed in self.heating.watched():
-            self.heating.on_gas_state(new)
+            self.heating.on_state(changed, new, old)
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()

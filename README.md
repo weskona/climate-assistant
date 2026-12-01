@@ -167,6 +167,19 @@ Optionally (Settings → Heating) you add the hot water entities (storage temper
 special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
 circulation pump runs per day, how often the storage is recharged and the special functions.
 
+### Gas pulse sensor, hot water active and diagnostics
+- **Pulse sensor:** If your gas meter has a pulse sensor (a binary sensor that switches on/off on every pulse, for example
+  "Live pulse" of an ESPHome gas meter), choose it under *Gas pulse sensor* and give the energy per pulse (0.01 m³ per pulse
+  is about 0.103 kWh: m³ x calorific value x conversion factor, see your gas bill). Climate Assistant counts the pulses
+  itself and keeps its own kWh meter, which **never falls back to zero** (an ESPHome total does after an update) and
+  recognises burner runs exactly; it takes precedence over a kWh meter. Pulses while Home Assistant is down are missed.
+- **Hot water active:** an optional entity that is on while hot water is being heated (for example "Domestic Hot Water 0").
+  It takes precedence over the words of the boiler state, so hot water gas is no longer counted as heating when the chosen
+  state is only the state of the heating circuit.
+- **Diagnostics:** a card on the heating page shows what the analysis sees: what the boiler is doing now (heating / hot
+  water), the gas meter (pulses today, time between pulses and the power derived from it, last change), the gas of today by
+  kind and every chosen sensor with its value and how long ago it changed.
+
 ### Rooms: does the heat arrive?
 A section on the heating page lists every room: how long its valve was fully open and, of that time, how long the room was
 more than 1 degree below its target ("too cold with a wide open valve"), with the average shortfall and the outdoor and flow

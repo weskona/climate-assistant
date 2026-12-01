@@ -37,6 +37,11 @@ const I18N = {
     copyCoverHint: "Übernimmt Winkel, Elevation, Positionen, Lüften und Sonnenuntergang des gewählten Rollladens. Ausrichtung und Kontakte bleiben. Gespeichert wird erst mit „Speichern“.",
     backupTitle: "Sicherung", backupExport: "Einstellungen exportieren", backupImport: "Einstellungen importieren", importError: "Die Datei ist keine Sicherung von Climate Assistant.",
     backupHint: "Exportiert alle Einstellungen als Datei. Beim Importieren landen sie zunächst nur ungespeichert in den Einstellungen; erst „Speichern“ übernimmt sie.",
+    heatGasPulse: "Gas-Impulssensor (Ein/Aus bei jedem Impuls)", heatPulseKwh: "Energie je Impuls", heatDhwActive: "Warmwasser aktiv",
+    heatPulseHint: "Hat dein Gaszähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt und Brennerläufe genau erkennt. 0,01 m³ je Impuls sind etwa 0,103 kWh (m³ × Brennwert × Zustandszahl, steht auf deiner Gasrechnung). Hat Vorrang vor dem Gaszähler oben.",
+    diagTitle: "Diagnose", diagNow: "Therme tut gerade", diagOther: "sonstiges", diagGas: "Gaszähler", diagPulses: "Impulse", diagChanges: "Änderungen", diagToday: "heute", diagEvery: "etwa alle", diagStep: "Schritt", diagLast: "zuletzt vor", diagKwhToday: "Gas heute nach Art", diagRuns: "Brennerläufe",
+    diagChanged: "geändert vor", diagSensor: "Sensor",
+    diagHint: "Zeigt, was die Auswertung gerade sieht. Prüfe: Meldet der Zähler heute Änderungen? Passt der Schritt zu deinem Zähler? Springt „Therme tut gerade“ auf Warmwasser, wenn der Speicher geladen wird? Sonst ist der gewählte Zustand oder „Warmwasser aktiv“ der falsche Sensor.",
     heatingTitle: "Heizung", heatingTab: "Heizung", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Heizung die Sensoren aus.",
     heatingSetHint: "Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht von selbst. Alle Felder sind optional; nur mit der Erlaubnis unten kann ein Knopf bei einer Empfehlung einen Wert setzen.",
     heatingSetHint2: "Die folgenden drei Werte werden nur angezeigt (später könnten sie für Empfehlungen dienen).",
@@ -219,6 +224,11 @@ const I18N = {
     copyCoverHint: "Takes over angles, elevation, positions, ventilation and sunset of the chosen shutter. Orientation and contacts stay. Nothing is stored until you press Save.",
     backupTitle: "Backup", backupExport: "Export settings", backupImport: "Import settings", importError: "The file is not a Climate Assistant backup.",
     backupHint: "Exports all settings as a file. Importing only puts them into the settings unsaved; they are applied when you press Save.",
+    heatGasPulse: "Gas pulse sensor (on/off on every pulse)", heatPulseKwh: "Energy per pulse", heatDhwActive: "Hot water active",
+    heatPulseHint: "If your gas meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter from them: it never falls back to zero and recognises burner runs exactly. 0.01 m³ per pulse is about 0.103 kWh (m³ × calorific value × conversion factor, printed on your gas bill). Takes precedence over the gas meter above.",
+    diagTitle: "Diagnostics", diagNow: "Boiler is doing", diagOther: "other", diagGas: "Gas meter", diagPulses: "pulses", diagChanges: "changes", diagToday: "today", diagEvery: "about every", diagStep: "step", diagLast: "last", diagKwhToday: "Gas today by kind", diagRuns: "burner runs",
+    diagChanged: "changed", diagSensor: "Sensor",
+    diagHint: "Shows what the analysis sees right now. Check: does the meter report changes today? Does the step match your meter? Does \"Boiler is doing\" switch to hot water while the storage is charged? If not, the chosen state or \"Hot water active\" is the wrong sensor.",
     heatingTitle: "Heating", heatingTab: "Heating", heatNoData: "No heating data yet. Pick the sensors under Settings › Heating.",
     heatingSetHint: "Climate Assistant analyses the heating system and does not control it by itself. All fields are optional; only with the permission below can a button on a recommendation set a value.",
     heatingSetHint2: "The next three values are only shown (they could feed recommendations later).",
@@ -2016,10 +2026,11 @@ class ClimateAssistantPanel extends HTMLElement {
     return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
       ${integ}
       ${pick("outdoor", "heatOutdoor", ["sensor"])}${pick("flow", "heatFlow", ["sensor"])}${pick("state", "heatState", ["sensor"])}${pick("gas", "heatGas", ["sensor"])}
+      ${pick("gas_pulse", "heatGasPulse", ["binary_sensor"])}<div class="in2" style="margin-top:8px">${this._numIn(this.t("heatPulseKwh"), "heating_pulse_kwh", d.heating_pulse_kwh, { min: 0.001, max: 10, step: 0.001, unit: "kWh", placeholder: "0.103" })}</div><div class="sub">${this.t("heatPulseHint")}</div>
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
       ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint3")}</div>
-      ${pick("dhw_temp", "heatDhwTemp", ["sensor"])}${pick("dhw_target", "heatDhwTarget", ["sensor", "number"])}${pick("dhw_circ", "heatDhwCirc", ["binary_sensor", "sensor"])}${pick("dhw_special", "heatDhwSpecial", ["sensor"])}</div>
+      ${pick("dhw_active", "heatDhwActive", ["binary_sensor", "sensor"])}${pick("dhw_temp", "heatDhwTemp", ["sensor"])}${pick("dhw_target", "heatDhwTarget", ["sensor", "number"])}${pick("dhw_circ", "heatDhwCirc", ["binary_sensor", "sensor"])}${pick("dhw_special", "heatDhwSpecial", ["sensor"])}</div>
       <div class="scard"><h3>${this.t("applyTitle")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="heating_apply/allowed" ${(d.heating_apply || {}).allowed ? "checked" : ""}> ${this.t("applyAllow")}</label>
         <div class="sub">${this.t("applyHint")}</div>
@@ -2152,6 +2163,15 @@ class ClimateAssistantPanel extends HTMLElement {
         <span class="rv">${n(r.full_h)} h <small>${this.t("roomsFull")}</small></span>
         <span class="rv">${r.short_h > 0 ? `<b>${n(r.short_h)} h</b> <small>${this.t("roomsShort")}${r.deficit != null ? `, Ø −${n(r.deficit)} °C` : ""}${r.t_short != null ? `, ${n(r.t_short, 0)} °C ${this.t("roomsOutside")}` : ""}${r.flow_short != null ? `, ${this.t("roomsFlow")} ${n(r.flow_short, 0)} °C` : ""}</small>` : `<small>–</small>`}</span></div>`).join("")}</div>
       <div class="sub">${this.t("roomsNote")}</div></div>` : "";
+    const dg = h.diagnostics;
+    const age = (m) => (m === null || m === undefined ? "–" : m < 1 ? "<1 min" : m < 120 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
+    const roleName = { outdoor: "heatOutdoor", flow: "heatFlow", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_special: "heatDhwSpecial", dhw_circ: "heatDhwCirc", dhw_active: "heatDhwActive" };
+    const diagSec = dg ? `<div class="hsec"><h3>${this.t("diagTitle")}</h3>
+      <div class="ovrow"><span>${this.t("diagNow")}</span><b>${esc({ heat: this.t("heatKpiHeat"), dhw: this.t("heatDhw"), other: this.t("diagOther") }[dg.category] || dg.category)}${dg.state_text ? ` (${esc(dg.state_text)})` : ""}</b></div>
+      ${dg.gas && dg.gas.entity_id ? `<div class="ovrow"><span>${this.t("diagGas")}</span><b>${dg.gas.source === "pulse" ? `${this.t("diagPulses")}: ${dg.gas.events_today} ${this.t("diagToday")}${dg.gas.interval_s ? `, ${this.t("diagEvery")} ${n(dg.gas.interval_s, 0)} s` : ""}${dg.gas.power_kw ? `, ≈ ${n(dg.gas.power_kw)} kW` : ""}` : `${this.t("diagChanges")}: ${dg.gas.events_today} ${this.t("diagToday")}${dg.gas.step != null ? `, ${this.t("diagStep")} ${n(dg.gas.step, 3)} kWh` : ""}`}${dg.gas.since_change_min != null ? `, ${this.t("diagLast")} ${age(dg.gas.since_change_min)}` : ""}</b></div>
+      <div class="ovrow"><span>${this.t("diagKwhToday")}</span><b>${this.t("heatKpiHeat")} ${n(dg.gas.kwh_today.heat, 2)} · ${this.t("heatDhw")} ${n(dg.gas.kwh_today.dhw, 2)} · ${this.t("diagOther")} ${n(dg.gas.kwh_today.other, 2)} kWh · ${dg.gas.cycles_today} ${this.t("diagRuns")}</b></div>` : ""}
+      ${(dg.sensors || []).map((s) => `<div class="ovrow"><span>${esc(this.t(roleName[s.role] || "diagSensor"))}<br><small style="color:var(--dim)">${esc(s.entity_id)}</small></span><b>${s.available ? `${esc(s.state)}${s.unit ? " " + esc(s.unit) : ""} <small style="color:var(--dim)">(${this.t("diagChanged")} ${age(s.age_min)})</small>` : `<span style="color:var(--red,#f87171)">${this.t("unavailable")}</span>`}</b></div>`).join("")}
+      <div class="sub">${this.t("diagHint")}</div></div>` : "";
     const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
     const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
         ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
@@ -2172,6 +2192,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="hsec"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>
       ${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}
       ${roomsSec}
+      ${diagSec}
       ${dhwSec}
       <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
       <div class="hgrid">
@@ -2400,7 +2421,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_pulse_kwh: d.heating_pulse_kwh ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

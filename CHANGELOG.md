@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-01
+
+### Added
+
+- **Gas pulse sensor.** Settings → Heating → "Gas pulse sensor" (a binary sensor that switches on/off on every pulse of the gas meter) plus the energy per pulse (default 0.103 kWh for 0.01 m³). Climate Assistant counts the pulses itself into its own kWh meter, which never falls back to zero and recognises burner runs exactly; it takes precedence over a kWh meter entity.
+- **Hot water active.** An optional entity that is on while hot water is being heated. It takes precedence over the words of the boiler state when gas is attributed to heating and hot water.
+- **Diagnostics card** on the heating page: what the boiler is doing now, the gas meter (pulses today, time between pulses, derived power, last change), the gas of today by kind and every chosen sensor with its value and age.
+
 ## [0.36.0] - 2026-12-01
 
 ### Added
