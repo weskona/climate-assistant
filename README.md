@@ -136,6 +136,22 @@ summer mode take precedence. Leave the list empty to switch the feature off.
 - **Backup:** *Settings → General → Backup* exports all settings as a JSON file; importing puts them into the settings
   unsaved, you apply them with Save.
 
+## Central heating (condensing boiler, read only)
+Settings → Heating: pick the sensors of your boiler (outdoor temperature, flow temperature, boiler state, the gas meter in
+kWh, and optionally heating curve, outdoor cut-off and minimum flow temperature as read-only values). If anything is set, a
+**Heating** button appears next to the mode buttons. The page shows, over 7, 28 or 90 days:
+- gas per day (heating and hot water) and **gas per heating degree day**,
+- the share of hot water, **burner runs** per day and their length (from the pulses of the gas meter), and the share of the
+  heating time the boiler burns **while all valves are shut**,
+- the **most open valve against the outdoor temperature** and the **flow temperature against the outdoor temperature**:
+  if the most open valve stays far below 50 % in mild weather, no room needs the high flow temperature,
+- observations in plain words (for example "heating in warm weather"). They are observations, not instructions.
+
+Nothing is controlled: Climate Assistant only reads. The data is kept for 400 days in its own file
+(`.storage/climate_assistant_heating`). Notes: the gas meter has to count up (kWh; cubic metres are converted with a
+typical factor and are only an estimate); short burner runs under about two minutes are missed because the meter only
+reports every pulse; hot water and heating are told apart by the words in the boiler state ("heat..." / "dhw", "water").
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous

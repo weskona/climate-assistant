@@ -1,0 +1,309 @@
+"""The central heating (a condensing boiler): what it burns, how it cycles and whether the flow temperature is higher than needed.
+
+Read-only. Every five minutes the analyzer records the outdoor temperature, the flow temperature, the boiler state, the gas
+meter and how far the thermostat valves are open. From that it builds daily figures (gas per heating degree day, the share of
+hot water, burner runs, burning while all valves are shut) and a table "valve opening against outdoor temperature" that shows
+whether the heating curve is higher than the rooms need. Nothing is controlled here.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import CONF_HEATING, DOMAIN
+
+if TYPE_CHECKING:
+    from .manager import ClimateManager
+
+_LOGGER = logging.getLogger(__name__)
+_UNKNOWN = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
+
+SAMPLE_MINUTES = 5
+KEEP_DAYS = 400
+HDD_BASE = 20.0  # heating degree days (20/15): room temperature 20, no heating needed from a daily mean of 15
+HEATING_LIMIT = 15.0
+CYCLE_GAP = 10 * 60  # seconds without a gas pulse that end a burner run
+IDLE_VALVE = 20.0  # percent: "all valves (almost) shut"
+M3_TO_KWH = 10.3  # only if the gas meter reports cubic metres (an estimate)
+HEAT_WORDS = ("heat", "heiz")
+DHW_WORDS = ("dhw", "water", "wasser", "hot")
+BIN_WIDTH = 2  # degrees of outdoor temperature per bin
+ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas")
+
+
+def _empty_day() -> dict[str, Any]:
+    return {
+        "kwh": 0.0, "kwh_heat": 0.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "heat_min": 0.0, "idle_min": 0.0,
+        "t_sum": 0.0, "t_n": 0, "flow_sum": 0.0, "flow_n": 0, "vmax_sum": 0.0, "vmax_n": 0,
+        "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {},
+    }
+
+
+class HeatingAnalyzer:
+    """Collects the heating data and turns it into a report."""
+
+    def __init__(self, manager: ClimateManager) -> None:
+        self.m = manager
+        self.hass: HomeAssistant = manager.hass
+        self._store: Store = Store(self.hass, 1, f"{DOMAIN}_heating")
+        self._days: dict[str, dict[str, Any]] = {}
+        self._last: dict[str, Any] | None = None  # the last sample: timestamp and gas meter
+        self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
+        self._cycle: dict[str, Any] | None = None  # the burner run in progress
+        self._power: float | None = None  # kW over the last sample interval
+
+    # ------------------------------------------------------------------ setup
+    def config(self) -> dict[str, str]:
+        raw = self.m.options.get(CONF_HEATING) or {}
+        return {k: str(raw.get(k) or "") for k in ENTITY_KEYS}
+
+    def configured(self) -> bool:
+        return any(self.config().values())
+
+    def watched(self) -> list[str]:
+        gas = self.config()["gas"]
+        return [gas] if gas else []
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load() or {}
+        self._days = dict(data.get("days", {}))
+        self._last = data.get("last")
+
+    def _save(self) -> None:
+        self._store.async_delay_save(lambda: {"days": self._days, "last": self._last}, 60)
+
+    async def async_stop(self) -> None:
+        await self._store.async_save({"days": self._days, "last": self._last})
+
+    # ---------------------------------------------------------------- readings
+    def _state(self, entity_id: str):
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return None if state is None or state.state in _UNKNOWN else state
+
+    def _number(self, entity_id: str) -> float | None:
+        state = self._state(entity_id)
+        if state is None:
+            return None
+        try:
+            return float(state.state)
+        except ValueError:
+            return None
+
+    def _gas(self) -> float | None:
+        """The gas meter in kWh (cubic metres are converted with a typical factor)."""
+        entity_id = self.config()["gas"]
+        value = self._number(entity_id)
+        state = self._state(entity_id)
+        if value is None or state is None:
+            return None
+        return value * M3_TO_KWH if state.attributes.get("unit_of_measurement") in ("m³", "m3") else value
+
+    @staticmethod
+    def _category(text: str | None) -> str:
+        low = (text or "").lower()
+        if any(w in low for w in DHW_WORDS):
+            return "dhw"
+        if any(w in low for w in HEAT_WORDS):
+            return "heat"
+        return "other"
+
+    def _valves(self) -> tuple[float | None, float | None]:
+        """Largest and mean valve opening of the rooms that are being heated."""
+        values = []
+        for entity_id in self.m.entities:
+            dev = self.m._dev(entity_id)
+            if dev.get("mode") == "off" or dev.get("paused"):
+                continue
+            valve = self.m.valve_position(entity_id)
+            if valve is not None:
+                values.append(valve)
+        if not values:
+            return None, None
+        return max(values), sum(values) / len(values)
+
+    def _day(self, local: datetime) -> dict[str, Any]:
+        key = local.date().isoformat()
+        day = self._days.get(key)
+        if day is None:
+            day = self._days[key] = _empty_day()
+            for old in sorted(self._days)[:-KEEP_DAYS]:
+                self._days.pop(old, None)
+        return day
+
+    # ---------------------------------------------------------------- sampling
+    def on_gas_state(self, state) -> None:
+        """Every pulse of the gas meter: pulses close together make one burner run."""
+        if state is None or state.state in _UNKNOWN:
+            return
+        value = self._gas()
+        if value is None:
+            return
+        previous, self._gas_prev = self._gas_prev, value
+        if previous is None or value <= previous or value - previous > 5:
+            return
+        now = dt_util.utcnow().timestamp()
+        if self._cycle is None:
+            self._cycle = {"start": now, "last": now, "category": self._category(self._state_text())}
+        self._cycle["last"] = now
+        self._cycle["category"] = self._category(self._state_text())
+
+    def _state_text(self) -> str | None:
+        state = self._state(self.config()["state"])
+        return state.state if state is not None else None
+
+    def _close_cycle(self, now: datetime) -> None:
+        run = self._cycle
+        if run is None or now.timestamp() - run["last"] < CYCLE_GAP:
+            return
+        self._cycle = None
+        day = self._day(dt_util.as_local(dt_util.utc_from_timestamp(run["last"])))
+        day["cycles"] += 1
+        day["cycles_heat"] += 1 if run["category"] == "heat" else 0
+        day["cycle_min"] += max(1.0, (run["last"] - run["start"]) / 60 + 1)
+        self._save()
+
+    async def async_tick(self, now: datetime) -> None:
+        """Once a minute: close burner runs, every few minutes take a sample."""
+        if not self.configured():
+            return
+        self._close_cycle(now)
+        if now.minute % SAMPLE_MINUTES:
+            return
+        self.sample(now)
+
+    def sample(self, now: datetime) -> None:
+        cfg = self.config()
+        ts = now.timestamp()
+        day = self._day(dt_util.as_local(now))
+        outdoor, flow = self._number(cfg["outdoor"]), self._number(cfg["flow"])
+        vmax, _ = self._valves()
+        category = self._category(self._state_text())
+        gas = self._gas()
+        kwh = 0.0
+        minutes = float(SAMPLE_MINUTES)
+        last = self._last
+        if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 15 * 60:
+            minutes = (ts - last["ts"]) / 60
+            delta = gas - last["gas"]
+            if 0 <= delta <= 50 * minutes / 60:  # a jump or a reset of the meter is not consumption
+                kwh = delta
+        self._power = kwh * 60 / minutes if gas is not None and last else None
+        if kwh > 0:
+            day["kwh"] += kwh
+            day[f"kwh_{category}"] += kwh
+            if category == "heat":
+                day["heat_min"] += minutes
+                if vmax is not None and vmax < IDLE_VALVE:
+                    day["idle_min"] += minutes  # burning for heating while every valve is (almost) shut
+        if outdoor is not None:
+            day["t_sum"] += outdoor
+            day["t_n"] += 1
+        if flow is not None:
+            day["flow_sum"] += flow
+            day["flow_n"] += 1
+        if vmax is not None:
+            day["vmax_sum"] += vmax
+            day["vmax_n"] += 1
+        if outdoor is not None and (vmax is not None or flow is not None):
+            key = str(int(math.floor(outdoor / BIN_WIDTH)) * BIN_WIDTH)
+            entry = day["bins"].setdefault(key, {"n": 0, "vm": 0.0, "vn": 0, "fl": 0.0, "fn": 0})
+            entry["n"] += 1
+            if vmax is not None:
+                entry["vm"] += vmax
+                entry["vn"] += 1
+            if flow is not None:
+                entry["fl"] += flow
+                entry["fn"] += 1
+        self._last = {"ts": ts, "gas": gas}
+        self._save()
+
+    # ------------------------------------------------------------------ report
+    @staticmethod
+    def _hdd(day: dict[str, Any]) -> float | None:
+        if not day["t_n"]:
+            return None
+        mean = day["t_sum"] / day["t_n"]
+        return round(HDD_BASE - mean, 1) if mean < HEATING_LIMIT else 0.0
+
+    def report(self, days: int = 28) -> dict[str, Any]:
+        keys = sorted(self._days)[-days:]
+        rows = []
+        for key in keys:
+            d = self._days[key]
+            mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
+            rows.append({
+                "day": key, "kwh": round(d["kwh"], 1), "heat": round(d["kwh_heat"], 1), "dhw": round(d["kwh_dhw"], 1),
+                "other": round(d["kwh_other"], 1), "t": None if mean is None else round(mean, 1), "hdd": self._hdd(d),
+                "cycles": d["cycles"], "cycle_min": round(d["cycle_min"] / d["cycles"], 1) if d["cycles"] else None,
+                "idle_min": round(d["idle_min"]), "heat_min": round(d["heat_min"]),
+                "flow": round(d["flow_sum"] / d["flow_n"], 1) if d["flow_n"] else None,
+                "vmax": round(d["vmax_sum"] / d["vmax_n"], 1) if d["vmax_n"] else None,
+            })
+        bins: dict[int, dict[str, float]] = {}
+        for key in keys:
+            for b, e in self._days[key]["bins"].items():
+                agg = bins.setdefault(int(b), {"n": 0, "vm": 0.0, "vn": 0, "fl": 0.0, "fn": 0})
+                for field in ("n", "vm", "vn", "fl", "fn"):
+                    agg[field] += e[field]
+        table = [
+            {"t": b, "n": a["n"], "vmax": round(a["vm"] / a["vn"], 1) if a["vn"] else None, "flow": round(a["fl"] / a["fn"], 1) if a["fn"] else None}
+            for b, a in sorted(bins.items())
+        ]
+        week = rows[-7:]
+        heat7 = sum(r["heat"] for r in week)
+        hdd7 = sum(r["hdd"] or 0 for r in week)
+        total7 = sum(r["kwh"] for r in week)
+        cycles7 = sum(r["cycles"] for r in week)
+        cyc_min7 = sum((r["cycle_min"] or 0) * r["cycles"] for r in week)
+        kpis = {
+            "days": len(rows),
+            "today_kwh": rows[-1]["kwh"] if rows else None,
+            "kwh_per_hdd_7": round(heat7 / hdd7, 2) if hdd7 >= 5 else None,
+            "dhw_share_7": round(sum(r["dhw"] for r in week) / total7 * 100) if total7 > 1 else None,
+            "cycles_per_day_7": round(cycles7 / len(week), 1) if week else None,
+            "cycle_minutes_7": round(cyc_min7 / cycles7, 1) if cycles7 else None,
+            "idle_share_14": self._idle_share(rows[-14:]),
+        }
+        cfg = self.config()
+        live = {
+            "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "state": self._state_text(),
+            "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
+            "power": None if self._power is None else round(self._power, 1), "valve_max": self._valves()[0],
+        }
+        return {"days": rows, "bins": table, "kpis": kpis, "live": live, "hints": self._hints(rows, table, kpis, live)}
+
+    @staticmethod
+    def _idle_share(rows: list[dict[str, Any]]) -> float | None:
+        heat = sum(r["heat_min"] for r in rows)
+        return round(sum(r["idle_min"] for r in rows) / heat * 100) if heat >= 120 else None
+
+    @staticmethod
+    def _hints(rows, table, kpis, live) -> list[dict[str, Any]]:
+        """Observations, not instructions: what the data suggests about the heating curve, the cut-off and the cycling."""
+        hints: list[dict[str, Any]] = []
+        mild = [b for b in table if 4 <= b["t"] < 14 and b["vmax"] is not None]
+        samples = sum(b["n"] for b in mild)
+        if samples >= 24:  # at least two hours of data in mild weather
+            vmax = sum(b["vmax"] * b["n"] for b in mild) / samples
+            flows = [b for b in mild if b["flow"] is not None]
+            flow = sum(b["flow"] * b["n"] for b in flows) / sum(b["n"] for b in flows) if flows else None
+            if vmax < 50:
+                hints.append({"kind": "mild_valves", "vmax": round(vmax), "flow": None if flow is None else round(flow)})
+        idle = kpis["idle_share_14"]
+        if idle is not None and idle >= 10:
+            hints.append({"kind": "idle", "share": idle})
+        perday, minutes = kpis["cycles_per_day_7"], kpis["cycle_minutes_7"]
+        if perday is not None and minutes is not None and perday >= 25 and minutes < 10:
+            hints.append({"kind": "cycles", "perday": perday, "minutes": minutes})
+        warm = [r for r in rows[-14:] if r["t"] is not None and r["t"] >= HEATING_LIMIT and r["heat"] > 3]
+        if len(warm) >= 2:
+            hints.append({"kind": "limit", "days": len(warm), "kwh": round(sum(r["heat"] for r in warm)), "cutoff": live.get("cutoff")})
+        return hints

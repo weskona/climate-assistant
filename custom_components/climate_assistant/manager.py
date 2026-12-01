@@ -41,11 +41,13 @@ from homeassistant.util import dt as dt_util
 
 from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
+from .heating import HeatingAnalyzer
 from .monitor import ProblemMonitor
 from .const import (
     CONF_AREA_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
+    CONF_HEATING,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
@@ -201,6 +203,7 @@ class ClimateManager:
         self._started = False
         self.covers = CoverController(self)
         self.monitor = ProblemMonitor(self)
+        self.heating = HeatingAnalyzer(self)
         self._away_timer: CALLBACK_TYPE | None = None
         self._learning: dict[str, dict[str, Any]] = {}  # device -> a heat-up that is being observed
 
@@ -489,6 +492,7 @@ class ClimateManager:
             }
         if migrated:
             self._event(None, "migrated")
+        await self.heating.async_load()
         self._rebuild_areas()
         for registry_event in (
             er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED,
@@ -545,6 +549,7 @@ class ClimateManager:
         if self._away_timer:
             self._away_timer()
             self._away_timer = None
+        await self.heating.async_stop()
         self.covers.stop()
 
     async def async_reconfigure(self) -> None:
@@ -586,6 +591,7 @@ class ClimateManager:
     def _watched(self) -> list[str]:
         watched: list[str] = [e for e in (self.summer_entity(), self.vacation_entity()) if e]
         watched.extend(self.presence_entities())
+        watched.extend(self.heating.watched())
         watched.extend(self.covers.watched())
         watched.extend(self._window_entities())
         watched.extend(self.covers.ids())
@@ -1222,6 +1228,8 @@ class ClimateManager:
         if changed in self.presence_entities():
             await self._async_check_presence()
             self._notify()
+        if changed in self.heating.watched():
+            self.heating.on_gas_state(new)
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
@@ -1342,6 +1350,7 @@ class ClimateManager:
         await self._async_run_schedules()
         await self.covers.async_evaluate(_now)
         await self.monitor.async_evaluate(_now)
+        await self.heating.async_tick(_now)
         self._learn_tick(dt_util.utcnow())
         self._sample_history()
         self._notify()
