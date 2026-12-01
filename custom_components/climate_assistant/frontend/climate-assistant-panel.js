@@ -838,6 +838,8 @@ class ClimateAssistantPanel extends HTMLElement {
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
     clearInterval(this._historyTimer);
     this._historyTimer = null;
+    clearInterval(this._heatTimer);
+    this._heatTimer = null;
   }
 
   /** The house temperature of the last 24 hours (recorded by the backend), refreshed every few minutes. */
@@ -2128,7 +2130,7 @@ class ClimateAssistantPanel extends HTMLElement {
     } catch (e) {
       this._heat = null;
     }
-    if (this._view === "heating") this._renderHeating();
+    if (this._view === "heating") { this._renderHeating(); this._startHeatLive(); }
   }
 
   _renderHeating() {
@@ -2209,12 +2211,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const dg = h.diagnostics;
     const age = (m) => (m === null || m === undefined ? "–" : m < 1 ? "<1 min" : m < 120 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
     const roleName = { outdoor: "heatOutdoor", flow: "heatFlow", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_special: "heatDhwSpecial", dhw_circ: "heatDhwCirc", dhw_active: "heatDhwActive" };
-    const diagSec = dg ? `<div class="hsec"><h3>${this.t("diagTitle")}</h3>
+    const diagInner = () => { const dg = h.diagnostics; return dg ? `<h3>${this.t("diagTitle")}</h3>
       <div class="ovrow"><span>${this.t("diagNow")}</span><b>${esc({ heat: this.t("heatKpiHeat"), dhw: this.t("heatDhw"), other: this.t("diagOther") }[dg.category] || dg.category)}${dg.state_text ? ` (${esc(dg.state_text)})` : ""}</b></div>
       ${dg.gas && dg.gas.entity_id ? `<div class="ovrow"><span>${this.t("diagGas")}</span><b>${dg.gas.source === "pulse" ? `${this.t("diagPulses")}: ${dg.gas.events_today} ${this.t("diagToday")}${dg.gas.interval_s ? `, ${this.t("diagEvery")} ${n(dg.gas.interval_s, 0)} s` : ""}${dg.gas.power_kw ? `, ≈ ${n(dg.gas.power_kw)} kW` : ""}` : `${this.t("diagChanges")}: ${dg.gas.events_today} ${this.t("diagToday")}${dg.gas.step != null ? `, ${this.t("diagStep")} ${n(dg.gas.step, 3)} kWh` : ""}`}${dg.gas.since_change_min != null ? `, ${this.t("diagLast")} ${age(dg.gas.since_change_min)}` : ""}</b></div>
       <div class="ovrow"><span>${this.t("diagKwhToday")}</span><b>${this.t("heatKpiHeat")} ${n(dg.gas.kwh_today.heat, 2)} · ${this.t("heatDhw")} ${n(dg.gas.kwh_today.dhw, 2)} · ${this.t("diagOther")} ${n(dg.gas.kwh_today.other, 2)} kWh · ${dg.gas.cycles_today} ${this.t("diagRuns")}</b></div>` : ""}
       ${(dg.sensors || []).map((s) => `<div class="ovrow"><span>${esc(this.t(roleName[s.role] || "diagSensor"))}<br><small style="color:var(--dim)">${esc(s.entity_id)}</small></span><b>${s.available ? `${esc(s.state)}${s.unit ? " " + esc(s.unit) : ""} <small style="color:var(--dim)">(${this.t("diagChanged")} ${age(s.age_min)})</small>` : `<span style="color:var(--red,#f87171)">${this.t("unavailable")}</span>`}</b></div>`).join("")}
-      <div class="sub">${this.t("diagHint")}</div></div>` : "";
+      <div class="sub">${this.t("diagHint")}</div>` : ""; };
+    const diagSec = h.diagnostics ? `<div class="hsec" data-live="diag">${diagInner()}</div>` : "";
     const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
     const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
         ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
@@ -2223,7 +2226,13 @@ class ClimateAssistantPanel extends HTMLElement {
         ${card(this.t("dhwCharges"), k.charges_7 != null ? `${n(k.charges_7)}` : "–", this.t("dhwPerDay"))}</div>
         ${special ? `<div class="sub">${this.t("dhwSpecial")}: ${special} (${this.t("last7")})</div>` : ""}</div>` : "";
     const range = [7, 28, 90].map((d) => `<button class="chip ${(this._heatDays || 28) === d ? "on" : ""}" data-heat-days="${d}">${d} ${this.t("heatDaysUnit")}</button>`).join("");
-    grid.innerHTML = `<div class="heatwrap">
+    const nowInner = () => { const live = h.live || {}; return `<h3>${this.t("heatNow")}</h3>
+          ${liveRow(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${liveRow(this.t("heatFlow"), n(live.flow, 1, " °C"))}${liveRow(this.t("heatState"), live.state ?? "–")}
+          ${liveRow(this.t("heatPower"), n(live.power, 1, " kW"))}${liveRow(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
+          ${live.dhw_temp != null ? liveRow(this.t("dhwTemp"), `${n(live.dhw_temp, 1)} °C${live.dhw_target != null ? ` → ${n(live.dhw_target, 1)} °C` : ""}`) : ""}${live.dhw_special != null ? liveRow(this.t("dhwSpecialShort"), live.dhw_special) : ""}${live.circulation != null ? liveRow(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}
+          ${liveRow(this.t("heatCurve"), n(live.curve, 2))}${liveRow(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${liveRow(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}</div>`; };
+    this._heatLive = { diag: diagInner, now: nowInner };
+    this._setHtml(grid, `<div class="heatwrap">
       <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t(ap.allowed ? "heatReadOnlyApply" : "heatReadOnly")}</span></div>
       <div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "")}
@@ -2242,12 +2251,37 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div>
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
         <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.max(60, ...((h.bins || []).map((b) => b.flow || 0))), "heatFlowChart")}</div>
-        <div class="hsec"><h3>${this.t("heatNow")}</h3>
-          ${liveRow(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${liveRow(this.t("heatFlow"), n(live.flow, 1, " °C"))}${liveRow(this.t("heatState"), live.state ?? "–")}
-          ${liveRow(this.t("heatPower"), n(live.power, 1, " kW"))}${liveRow(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
-          ${live.dhw_temp != null ? liveRow(this.t("dhwTemp"), `${n(live.dhw_temp, 1)} °C${live.dhw_target != null ? ` → ${n(live.dhw_target, 1)} °C` : ""}`) : ""}${live.dhw_special != null ? liveRow(this.t("dhwSpecialShort"), live.dhw_special) : ""}${live.circulation != null ? liveRow(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}
-          ${liveRow(this.t("heatCurve"), n(live.curve, 2))}${liveRow(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${liveRow(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}</div>
-      </div></div>`;
+        <div class="hsec" data-live="now">${nowInner()}</div>
+      </div></div>`);
+  }
+
+  /** While the heating page is open: the diagnostics and the current values follow live, the whole page is refreshed once a minute. */
+  _startHeatLive() {
+    clearInterval(this._heatTimer);
+    this._heatFull = Date.now();
+    this._heatTimer = setInterval(() => this._heatLiveTick(), 4000);
+  }
+
+  async _heatLiveTick() {
+    if (this._view !== "heating" || !this._heat) { clearInterval(this._heatTimer); this._heatTimer = null; return; }
+    try {
+      if (Date.now() - this._heatFull > 60000) {
+        this._heat = await this._hass.callWS({ type: "climate_assistant/get_heating", days: this._heatDays || 28 });
+        this._heatFull = Date.now();
+        if (this._view === "heating") this._renderHeating();
+        return;
+      }
+      const res = await this._hass.callWS({ type: "climate_assistant/get_heating_live" });
+      if (this._view !== "heating" || !this._heat) return;
+      this._heat.diagnostics = res.diagnostics;
+      this._heat.live = res.live;
+      const grid = this._root.querySelector(".grid");
+      for (const key of ["diag", "now"]) {
+        const el = grid.querySelector(`[data-live="${key}"]`);
+        if (el && this._heatLive && this._heatLive[key]) this._setHtml(el, this._heatLive[key]());
+      }
+      grid._html = null; // the live parts changed: the next full render must not be skipped as "unchanged"
+    } catch (e) { /* the next tick tries again */ }
   }
 
   /** Read-only list of what can be set generally and what per device. */

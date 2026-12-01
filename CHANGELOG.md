@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.3] - 2026-12-01
+
+### Fixed
+
+- **The diagnostics and the current values of the heating page follow live.** They were loaded once when the page was opened and then stood still (the pulse counter did not count up, the sensors did not switch on/off). While the page is open they are refreshed every few seconds (only these parts, the rest of the page stays untouched), the whole page once a minute; leaving the page stops it. The power shown under "Now" comes from the pulses when a pulse sensor is used.
+
 ## [0.37.2] - 2026-12-01
 
 ### Fixed
