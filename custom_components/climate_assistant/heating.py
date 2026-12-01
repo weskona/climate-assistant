@@ -673,7 +673,6 @@ class HeatingAnalyzer:
         if recommended is None:
             raise HomeAssistantError("This is not a current recommendation")
         entity_id = self.config()[param]
-        state = self._state(entity_id)
         current = self._number(entity_id)
         step, _, _ = APPLY_PARAMS[param]
         low, high = self._limits(param)
