@@ -936,13 +936,17 @@ class ClimateAssistantPanel extends HTMLElement {
     const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
     const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
     let d = "", prev = null, first = null;
+    const segs = []; // continuous pieces: a gap in the data breaks the line and the filled area under it
     for (const r of rows) {
       const t = r[0], v = r[col];
       if (t < start) continue;
-      d += prev === null || t - prev > 20 * 60 ? `M${x(t)} ${y(v)}` : `L${x(t)} ${y(v)}`; // gaps break the line
+      if (prev === null || t - prev > 20 * 60) segs.push([]);
+      segs[segs.length - 1].push([x(t), y(v)]);
+      d += prev === null || t - prev > 20 * 60 ? `M${x(t)} ${y(v)}` : `L${x(t)} ${y(v)}`;
       if (first === null) first = t;
       prev = t;
     }
+    const area = segs.filter((sg) => sg.length > 1).map((sg) => `M${sg[0][0]} ${H - pad} ${sg.map((q) => `L${q[0]} ${q[1]}`).join(" ")} L${sg[sg.length - 1][0]} ${H - pad} Z`).join(" ");
     const last = rows[rows.length - 1];
     const anchors = cls ? [4, 15, 24, 30] : [16, 19.5, 23, 26]; // outdoor and indoor have different "comfortable"
     const stops = Array.from({ length: 10 }, (_, i) => { const v = lo + ((hi - lo) * i) / 9; return `<stop offset="${(i / 9).toFixed(2)}" stop-color="${this._tempColor(v, anchors)}"/>`; }).join("");
@@ -953,7 +957,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const title = `${this.t(cls ? "outsideTitle" : "historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
     return `<svg class="spark ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
       <defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${H - pad}" x2="0" y2="${pad}">${stops}</linearGradient></defs>
-      <path class="area" style="fill:url(#${gid}); fill-opacity:.16" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
+      <path class="area" style="fill:url(#${gid}); fill-opacity:.16" d="${area}"/>
       <path class="line" style="stroke:url(#${gid})" d="${d}"/><circle class="now" style="fill:${this._tempColor(last[col], anchors)}" cx="${x(last[0])}" cy="${y(last[col])}" r="2.4"/></svg>`;
   }
 

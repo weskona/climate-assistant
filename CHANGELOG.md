@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.2] - 2026-12-01
+
+### Fixed
+
+- **Gap in the header curves.** Where the history has a hole (Home Assistant was down, a sensor was gone) the line was already interrupted, but the filled area under it ran across the hole as a slanted band. The area is now interrupted, too, so a hole looks like a hole.
+
 ## [0.39.1] - 2026-12-01
 
 ### Removed
