@@ -414,7 +414,10 @@ class CoverController:
 
         def side(key: str) -> float:
             value = cfg.get(key)
-            return float(cfg[COVER_RANGE] if value in (None, "") else value)
+            if value in (None, ""):
+                result = float(cfg[COVER_RANGE])
+                return 89.99 if result == 90.0 else result  # the whole half in front of the window; a sun exactly at 90 degrees only grazes it
+            return float(value)
 
         return side(COVER_LEFT), side(COVER_RIGHT)
 
