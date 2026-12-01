@@ -1195,10 +1195,6 @@ class ClimateAssistantPanel extends HTMLElement {
           <button class="bi" role="menuitem" data-bulk-pick="mode:heat"><span>${this.t("heat")}</span></button>
         </div>` : ""}
       </div>
-      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}" ${this._vacationControllable === false ? "disabled" : ""}
-        title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
-      <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
-        title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
       ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
       <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
@@ -2818,11 +2814,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
-    if (el.dataset.summer !== undefined) {
-      this._hass.callService("climate_assistant", "set_summer_mode", { enabled: el.dataset.summer === "1" });
-    } else if (el.dataset.vacation !== undefined) {
-      this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
-    } else if (el.dataset.mode && id) {
+    if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
       const s = this._hass.states[id];

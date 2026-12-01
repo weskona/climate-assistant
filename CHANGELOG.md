@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Outdoor temperature in the header**, left of the temperature curve and the house average. It comes from the outdoor sensor of the heating or, without one, from the outdoor sensor of the shutter settings (a weather entity works, too). A small blue curve of the last 24 hours shows how it developed (the history now records the outdoor temperature as well; the curve builds up from the update on).
 
+### Removed
+
+- **The "Vacation" and "Summer" buttons** in the toolbar of the overview. Summer and vacation mode are still switched by their entities (Settings) and by the services `climate_assistant.set_summer_mode` / `set_vacation`; the mode pill in the header keeps showing the current mode.
+
 ### Changed
 
 - **The plus / minus buttons on the cards always move in half degrees** (1 degree in °F), also for thermostats that report a finer step.
