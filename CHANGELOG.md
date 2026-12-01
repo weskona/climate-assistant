@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.4] - 2026-12-01
+
+### Fixed
+
+- **The logo in the README (and so in HACS) is readable in a dark Home Assistant.** The name was dark grey on a transparent background and almost vanished on a dark page; the browser cannot tell the Home Assistant theme, so the light/dark switch did not help. The README now uses one logo (`docs/logo.svg`) whose lettering is a mid grey that reads on light and dark backgrounds.
+
 ## [0.38.3] - 2026-12-01
 
 ### Added

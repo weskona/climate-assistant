@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo-light.svg" alt="Climate Assistant" width="400">
-  </picture>
+  <img src="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo.svg" alt="Climate Assistant" width="400">
 </p>
 
 # Climate Assistant
