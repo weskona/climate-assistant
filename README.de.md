@@ -129,8 +129,9 @@ etwas gesetzt, erscheint neben den Modus-Knöpfen ein Knopf **Heizung**. Die Sei
 - Beobachtungen in einfachen Worten (zum Beispiel „Heizen bei warmem Wetter“). Das sind Beobachtungen, keine Anweisungen.
 
 Es wird nichts gesteuert: Climate Assistant liest nur. Die Daten liegen 400 Tage in einer eigenen Datei
-(`.storage/climate_assistant_heating`). Hinweise: Der Gaszähler muss aufsummieren (kWh; Kubikmeter werden mit einem
-üblichen Faktor umgerechnet und sind nur eine Schätzung); sehr kurze Brennerläufe unter etwa zwei Minuten gehen verloren, weil
+(`.storage/climate_assistant_heating`). Hinweise: Der Gaszähler kann die Gasquelle des **Energie-Dashboards** sein (Einstellungen → Heizung → Gaszähler) oder ein eigener Sensor;
+erzählt in kWh (Kubikmeter werden mit einem üblichen Faktor umgerechnet und sind nur eine Schätzung) und **darf auf null zurückfallen**
+(zum Beispiel ein ESPHome-Zähler nach einem Update): Was er nach dem Reset anzeigt, zählt als Verbrauch seit dem Reset; sehr kurze Brennerläufe unter etwa zwei Minuten gehen verloren, weil
 der Zähler nur bei jedem Impuls meldet; Heizen und Warmwasser werden an den Wörtern im Zustand der Therme erkannt
 („heat…“ / „dhw“, „water“).
 

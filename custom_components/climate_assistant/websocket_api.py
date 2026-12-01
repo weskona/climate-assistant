@@ -121,6 +121,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "notify_service": options.get(CONF_NOTIFY_SERVICE, ""),
         "window_alert": options.get(CONF_WINDOW_ALERT, ""),
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
+        "energy_gas": manager.heating.energy_gas or "",
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -318,7 +319,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas"]): vol.Any(None, "", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
@@ -461,7 +462,7 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), **manager.heating.report(msg["days"])})
+    connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), **manager.heating.report(msg["days"])})
 
 
 @websocket_api.require_admin

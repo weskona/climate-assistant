@@ -42,14 +42,30 @@ async def test_gas_between_two_samples_is_attributed_to_the_boiler_state(hass, m
     assert manager.heating.report()["kpis"]["dhw_share_7"] == 60
 
 
-async def test_a_jump_or_reset_of_the_meter_is_not_consumption(hass, make_manager):
+async def test_a_jump_of_the_meter_is_not_consumption(hass, make_manager):
     manager = await heating_manager(hass, make_manager)
     manager.heating.sample(at(0))
     gas(hass, 5000.0)  # replaced meter / jump
     manager.heating.sample(at(5))
-    gas(hass, 10.0)  # reset
-    manager.heating.sample(at(10))
     assert manager.heating.report()["days"][-1]["kwh"] == 0.0
+
+
+async def test_a_counter_that_falls_back_to_zero_loses_nothing(hass, make_manager):
+    """ESPHome counters start at zero again after an update or a reboot of the sensor."""
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    gas(hass, 1000.6)
+    manager.heating.sample(at(5))
+    gas(hass, 0.3)  # reset, and 0.3 kWh were counted since
+    manager.heating.sample(at(10))
+    gas(hass, 0.9)
+    manager.heating.sample(at(15))
+    assert manager.heating.report()["days"][-1]["kwh"] == 1.5  # 0.6 + 0.3 + 0.6
+    # the pulses after a reset still make a burner run
+    manager.heating._gas_prev = 1000.0
+    gas(hass, 0.1)
+    manager.heating.on_gas_state(hass.states.get(GAS))
+    assert manager.heating._cycle is not None
 
 
 async def test_burning_for_heating_with_every_valve_shut_counts_as_idle(hass, make_manager):
@@ -185,3 +201,35 @@ async def test_candidates_list_the_integrations_that_look_like_a_heating(hass, m
         candidates = heating_candidates(hass)
     assert [c["title"] for c in candidates] == ["myVAILLANT"]  # the weather integration is no heating
     assert candidates[0]["suggest"]["flow"] == "sensor.casa_circuit_0_flow_temperature" and "gas" not in candidates[0]["suggest"]
+
+
+# ------------------------------------------------ gas meter from the Energy dashboard
+class _FakeEnergy:
+    def __init__(self, sources):
+        self.data = {"energy_sources": sources}
+
+
+async def test_the_gas_meter_can_come_from_the_energy_dashboard(hass, make_manager):
+    sources = [{"type": "grid", "flow_from": []}, {"type": "gas", "stat_energy_from": GAS, "entity_energy_price": None}]
+
+    async def fake_manager(_hass):
+        return _FakeEnergy(sources)
+
+    with patch("homeassistant.components.energy.data.async_get_manager", fake_manager):
+        gas(hass, 1000.0)
+        hass.states.async_set(OUT, "3")
+        trv_state(hass, "heat", target=21)
+        manager = await make_manager({"heating": {"gas": "__energy__", "outdoor": OUT}})
+        await manager.heating.async_refresh_energy()
+        assert manager.heating.energy_gas == GAS and manager.heating.gas_entity() == GAS and manager.heating.watched() == [GAS]
+        manager.heating.sample(at(0))
+        gas(hass, 1000.5)
+        manager.heating.sample(at(5))
+        assert manager.heating.report()["days"][-1]["kwh"] == 0.5
+        # an own choice wins; without any gas meter nothing is read
+        manager.options["heating"]["gas"] = "sensor.my_own"
+        assert manager.heating.gas_entity() == "sensor.my_own"
+        sources.clear()
+        manager.options["heating"]["gas"] = "__energy__"
+        await manager.heating.async_refresh_energy()
+        assert manager.heating.gas_entity() == "" and manager.heating.watched() == []

@@ -37,6 +37,7 @@ HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
 ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas")
+ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
 
 
 def _empty_day() -> dict[str, Any]:
@@ -59,6 +60,7 @@ class HeatingAnalyzer:
         self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
         self._cycle: dict[str, Any] | None = None  # the burner run in progress
         self._power: float | None = None  # kW over the last sample interval
+        self.energy_gas: str | None = None  # the gas source of the Energy dashboard, if there is one
 
     # ------------------------------------------------------------------ setup
     def config(self) -> dict[str, str]:
@@ -68,14 +70,35 @@ class HeatingAnalyzer:
     def configured(self) -> bool:
         return any(self.config().values())
 
-    def watched(self) -> list[str]:
+    def gas_entity(self) -> str:
+        """The gas meter: the one chosen here, or the gas source of the Energy dashboard."""
         gas = self.config()["gas"]
+        return (self.energy_gas or "") if gas == ENERGY else gas
+
+    def watched(self) -> list[str]:
+        gas = self.gas_entity()
         return [gas] if gas else []
+
+    async def async_refresh_energy(self) -> None:
+        """Look up the gas source of the Energy dashboard (the first one that is set up)."""
+        found = None
+        try:
+            from homeassistant.components.energy.data import async_get_manager
+
+            manager = await async_get_manager(self.hass)
+            for source in (manager.data or {}).get("energy_sources", []):
+                if source.get("type") == "gas" and source.get("stat_energy_from"):
+                    found = source["stat_energy_from"]
+                    break
+        except Exception:  # noqa: BLE001 - no Energy dashboard: just no source
+            _LOGGER.debug("Reading the Energy dashboard failed", exc_info=True)
+        self.energy_gas = found
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self._days = dict(data.get("days", {}))
         self._last = data.get("last")
+        await self.async_refresh_energy()
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: {"days": self._days, "last": self._last}, 60)
@@ -99,7 +122,7 @@ class HeatingAnalyzer:
 
     def _gas(self) -> float | None:
         """The gas meter in kWh (cubic metres are converted with a typical factor)."""
-        entity_id = self.config()["gas"]
+        entity_id = self.gas_entity()
         value = self._number(entity_id)
         state = self._state(entity_id)
         if value is None or state is None:
@@ -147,6 +170,8 @@ class HeatingAnalyzer:
         if value is None:
             return
         previous, self._gas_prev = self._gas_prev, value
+        if previous is not None and value < previous:
+            previous = 0.0  # reset: the pulses since then count
         if previous is None or value <= previous or value - previous > 5:
             return
         now = dt_util.utcnow().timestamp()
@@ -174,6 +199,11 @@ class HeatingAnalyzer:
         """Once a minute: close burner runs, every few minutes take a sample."""
         if not self.configured():
             return
+        if now.minute == 0:
+            old = self.energy_gas
+            await self.async_refresh_energy()
+            if self.energy_gas != old:
+                self.m._resubscribe_state()  # another gas meter to watch
         self._close_cycle(now)
         if now.minute % SAMPLE_MINUTES:
             return
@@ -193,7 +223,9 @@ class HeatingAnalyzer:
         if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 15 * 60:
             minutes = (ts - last["ts"]) / 60
             delta = gas - last["gas"]
-            if 0 <= delta <= 50 * minutes / 60:  # a jump or a reset of the meter is not consumption
+            if delta < 0:  # the counter fell back (an update or reboot of the sensor): what it shows now was counted since the reset
+                delta = gas
+            if 0 <= delta <= 50 * minutes / 60:  # a jump is not consumption
                 kwh = delta
         self._power = kwh * 60 / minutes if gas is not None and last else None
         if kwh > 0:
