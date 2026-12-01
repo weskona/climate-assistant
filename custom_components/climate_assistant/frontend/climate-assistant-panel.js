@@ -1657,7 +1657,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     this._draft.cover_settings = this._draft.cover_settings || {};
     const cset = this._draft.cover_settings;
-    if (cset.outdoor_sensor && (cset.outdoor_min === undefined || cset.outdoor_min === "" || cset.outdoor_min === null)) cset.outdoor_min = 18; // the recommended minimum is shown as the value
+    if (cset.outdoor_sensor && (cset.outdoor_min === undefined || cset.outdoor_min === "" || cset.outdoor_min === null)) cset.outdoor_min = this._recommendedOutdoorMin(); // the recommended minimum (by latitude) is shown as the value
     this._draft.heating = { ...(this._draft.heating || {}) };
     this._draft.heating_apply = { ...(this._draft.heating_apply || {}) };
     this._draft.heating_integration = this._draft.heating_integration || "";
@@ -2014,6 +2014,13 @@ class ClimateAssistantPanel extends HTMLElement {
    * sun is above `minElev` only on some compass bearings (at 52 degrees north it never gets far north of north-east). With the
    * whole half in front of the window (90 degrees to each side) as the limit. Returns [left, right] in degrees.
    */
+  /** Recommended minimum outdoor temperature for shading: 18 degrees around 50 N, a little warmer further south, cooler further north (a rule of thumb). */
+  _recommendedOutdoorMin() {
+    const lat = this._hass && this._hass.config && this._hass.config.latitude;
+    if (typeof lat !== "number") return 18;
+    return Math.round(Math.max(14, Math.min(22, 18 + (50 - Math.abs(lat)) * 0.15)));
+  }
+
   _sunSides(azimuth, minElev) {
     const lat = this._hass && this._hass.config && this._hass.config.latitude;
     if (typeof azimuth !== "number" || typeof lat !== "number") return [90, 90];
@@ -2120,7 +2127,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <span class="lbl">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
-      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: "18" })}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: String(this._recommendedOutdoorMin()) })}</div>
       <div class="sub">${this.t("cvOutdoorHint")}</div>
       <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
@@ -2852,7 +2859,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._bind(el);
         if (el.dataset.bind === "cover_settings/outdoor_sensor" && el.value) { // a sensor is chosen: start with the recommended minimum outdoor temperature
           const cs = (this._draft.cover_settings = this._draft.cover_settings || {});
-          if (cs.outdoor_min === undefined || cs.outdoor_min === "" || cs.outdoor_min === null) { cs.outdoor_min = 18; this._renderSettings(); }
+          if (cs.outdoor_min === undefined || cs.outdoor_min === "" || cs.outdoor_min === null) { cs.outdoor_min = this._recommendedOutdoorMin(); this._renderSettings(); }
         }
         this._updateDirty();
         if (el.dataset.rerender !== undefined) this._renderSettings();

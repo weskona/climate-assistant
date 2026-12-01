@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Sun left / right of the window is filled in from the location.** When you enter the direction of a window, "Azimuth left" and "Azimuth right" are filled in with where the sun can actually stand in front of the window at the location of your Home Assistant (latitude of the house, the sun's way over the whole year, above the minimum elevation, never more than 90 degrees to a side). Example at 52.5 degrees north: a window to the west-north-west (293 degrees) gets 90 on the left and 2 on the right, because the sun does not get further north than that. Fields that are empty show the same values as a hint, the diagram uses them, and you can still change them. Without a stored value the default is now 90 degrees (the whole half in front of the window; a sun exactly at 90 degrees only grazes it) instead of 80; sun positions that never happen at your location are irrelevant anyway because the minimum elevation already excludes them.
-- **The minimum outdoor temperature for shading is filled in** (18 °C) as soon as an outdoor sensor is chosen (a stored value is kept).
+- **The minimum outdoor temperature for shading is filled in** as soon as an outdoor sensor is chosen (a stored value is kept). It depends on the latitude of your Home Assistant, as a rule of thumb: 18 °C around 50 degrees north, a bit warmer further south (20 °C at 40 degrees, 22 °C at 25 degrees), cooler further north (16 °C at 65 degrees). The empty field shows the same value as a hint.
 
 ## [0.40.0] - 2026-12-02
 
