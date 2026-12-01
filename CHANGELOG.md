@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.5] - 2026-12-01
+
+### Added
+
+- **Explanations on the heating page.** Every figure card (gas today, gas per degree day, hot water share, burner runs, burning with shut valves) has a small "i": hover shows how the value is calculated, a tap opens the explanation in the card (a phone has no hover). The "degree days" explanation (20 °C minus the mean outdoor temperature, only below 15 °C) is also on the legend of the daily gas chart.
+
 ## [0.37.4] - 2026-12-01
 
 ### Changed
