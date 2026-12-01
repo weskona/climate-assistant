@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-01
+
+### Removed
+
+- **The "Default times" box in the shutter settings** (open / close on workdays and free days, positions when opening / closing). Shutters follow their schedules (Settings › Schedules); a shutter without a schedule is not moved by the clock (shading and ventilation still work). Stored default times and positions are dropped the next time the settings are saved; empty positions in a schedule mean open 100 % / closed 0 %. If you used the default times, put them into a shutter schedule ("Workdays" / "Free days").
+
+### Changed
+
+- **Order of the settings pages:** Overview, General, Schedules, Devices (thermostats), Shutters, Windows, Heating. The tabs of the overview follow the same order and are named like the sidebar entries (General, Schedules, Devices, Shutters, Windows).
+- **Settings overview with tabs.** The overview of what can be set is split into tabs (General, Per thermostat, Per shutter, Windows, Schedules) instead of one long page; the rows about the removed default times are gone.
+- **Windows page redesigned.** The settings (use the contacts of the room, tilt sensor threshold, door tolerance time, window warning) are tiles in a row with the field and an "i" that shows the long explanation as a bubble; the contacts card has its title, count (and how many are open right now), search and "All / None" in one line and lists the contacts in several columns on a wide screen.
+- **The settings use the full screen width, too** (the panel now uses the whole width everywhere). Single selection and number fields keep a sensible width.
+
+## [0.39.0] - 2026-12-01
+
+### Changed
+
+- **Simpler setup.** The setup (and "Configure" of the integration) has one field: the thermostats, and one is enough to start. The profile temperatures are no longer asked there (comfort 21, eco 18, away 16 are the defaults; they are changed in the panel together with everything else: more devices, heating plans, windows and doors, shutters, heating analysis). The form points to the panel. A form without a thermostat shows an error instead of creating an empty setup. Nothing is preselected any more (before, all climate devices were). Existing settings, also profile temperatures, are kept.
+
 ## [0.38.4] - 2026-12-01
 
 ### Fixed

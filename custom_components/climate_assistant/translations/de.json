@@ -3,31 +3,37 @@
     "step": {
       "user": {
         "title": "Climate Assistant",
-        "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
+        "description": "Zum Start genügt ein Thermostat. Alles Weitere (weitere Geräte, Profil-Temperaturen, Heizpläne, Fenster und Türen, Rollläden, Heizungsanalyse) stellst du danach im [Climate-Assistant-Panel]({panel}) in der Seitenleiste ein.",
         "data": {
-          "entities": "Klimageräte / Thermostate",
-          "comfort": "Komfort (°C)",
-          "eco": "Eco (°C)",
-          "away": "Abwesend (°C)"
+          "entities": "Thermostate (mindestens eines)"
+        },
+        "data_description": {
+          "entities": "Geräte kannst du später hier oder im Panel hinzufügen und entfernen."
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Nur eine Instanz erlaubt."
+    },
+    "error": {
+      "no_device": "Wähle mindestens ein Thermostat."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Climate Assistant",
-        "description": "Wähle die zu steuernden Geräte und die Profil-Temperaturen.",
+        "description": "Hier fügst du Thermostate hinzu oder entfernst sie. Alles Weitere stellst du im [Climate-Assistant-Panel]({panel}) in der Seitenleiste ein.",
         "data": {
-          "entities": "Klimageräte / Thermostate",
-          "comfort": "Komfort (°C)",
-          "eco": "Eco (°C)",
-          "away": "Abwesend (°C)"
+          "entities": "Thermostate (mindestens eines)"
+        },
+        "data_description": {
+          "entities": "Profil-Temperaturen, Pläne und der Rest: im Panel."
         }
       }
+    },
+    "error": {
+      "no_device": "Wähle mindestens ein Thermostat."
     }
   },
   "selector": {

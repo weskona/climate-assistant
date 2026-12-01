@@ -20,6 +20,7 @@ from .const import (
     DEFAULT_PROFILES,
     DOMAIN,
     LEGACY_DOMAIN,
+    PANEL_URL_PATH,
     PROFILE_AWAY,
     PROFILE_COMFORT,
     PROFILE_ECO,
@@ -32,21 +33,13 @@ def legacy_options(hass: HomeAssistant) -> dict[str, Any] | None:
     return dict(entries[0].options) if entries else None
 
 
-def _schema(entities: list[str], profiles: dict[str, float]) -> vol.Schema:
-    temp = selector.NumberSelector(
-        selector.NumberSelectorConfig(
-            min=5, max=30, step=0.5, unit_of_measurement="°C",
-            mode=selector.NumberSelectorMode.BOX,
-        )
-    )
+def _schema(entities: list[str]) -> vol.Schema:
+    """One field: the thermostats. Everything else (profile temperatures, plans, windows, shutters ...) is set in the panel."""
     return vol.Schema(
         {
             vol.Required(CONF_ENTITIES, default=entities): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="climate", multiple=True)
             ),
-            vol.Required(PROFILE_COMFORT, default=profiles[PROFILE_COMFORT]): temp,
-            vol.Required(PROFILE_ECO, default=profiles[PROFILE_ECO]): temp,
-            vol.Required(PROFILE_AWAY, default=profiles[PROFILE_AWAY]): temp,
         }
     )
 
@@ -54,13 +47,15 @@ def _schema(entities: list[str], profiles: dict[str, float]) -> vol.Schema:
 def _to_options(
     user_input: dict[str, Any], existing: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    """The chosen thermostats; profile temperatures only if the input has them (older forms did), else the existing or the defaults."""
+    profiles = {**DEFAULT_PROFILES, **((existing or {}).get(CONF_PROFILES) or {})}
+    for profile in (PROFILE_COMFORT, PROFILE_ECO, PROFILE_AWAY):
+        if profile in user_input:
+            profiles[profile] = float(user_input[profile])
     return {
         **(existing or {}),
-        CONF_ENTITIES: user_input[CONF_ENTITIES],
-        CONF_PROFILES: {
-            p: float(user_input[p])
-            for p in (PROFILE_COMFORT, PROFILE_ECO, PROFILE_AWAY)
-        },
+        CONF_ENTITIES: list(user_input[CONF_ENTITIES]),
+        CONF_PROFILES: profiles,
     }
 
 
@@ -73,19 +68,20 @@ class ClimateAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         legacy = legacy_options(self.hass)  # settings of the pre-rename installation, if any
+        errors: dict[str, str] = {}
         if user_input is not None:
-            # devices, schedules and plan temperatures are carried over from the old entry
-            return self.async_create_entry(
-                title="Climate Assistant", data={}, options=_to_options(user_input, legacy)
-            )
-        if legacy:
-            entities = list(legacy.get(CONF_ENTITIES, []))
-            profiles = {**DEFAULT_PROFILES, **legacy.get(CONF_PROFILES, {})}
-        else:
-            entities = self.hass.states.async_entity_ids("climate")
-            profiles = DEFAULT_PROFILES
+            if user_input.get(CONF_ENTITIES):
+                # devices, schedules and plan temperatures are carried over from the old entry
+                return self.async_create_entry(
+                    title="Climate Assistant", data={}, options=_to_options(user_input, legacy)
+                )
+            errors[CONF_ENTITIES] = "no_device"
+        entities = list(user_input[CONF_ENTITIES]) if user_input else (list(legacy.get(CONF_ENTITIES, [])) if legacy else [])
         return self.async_show_form(
-            step_id="user", data_schema=_schema(entities, profiles)
+            step_id="user",
+            data_schema=_schema(entities),
+            errors=errors,
+            description_placeholders={"panel": f"/{PANEL_URL_PATH}"},
         )
 
     @staticmethod
@@ -95,18 +91,23 @@ class ClimateAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ClimateAssistantOptionsFlow(OptionsFlow):
-    """Edit entities and profiles."""
+    """Add or remove thermostats; everything else is in the panel."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(
-                data=_to_options(user_input, dict(self.config_entry.options))
-            )
+            if user_input.get(CONF_ENTITIES):
+                return self.async_create_entry(
+                    data=_to_options(user_input, dict(self.config_entry.options))
+                )
+            errors[CONF_ENTITIES] = "no_device"
         opts = self.config_entry.options
-        profiles = {**DEFAULT_PROFILES, **opts.get(CONF_PROFILES, {})}
+        entities = list(user_input[CONF_ENTITIES]) if user_input else list(opts.get(CONF_ENTITIES, []))
         return self.async_show_form(
             step_id="init",
-            data_schema=_schema(list(opts.get(CONF_ENTITIES, [])), profiles),
+            data_schema=_schema(entities),
+            errors=errors,
+            description_placeholders={"panel": f"/{PANEL_URL_PATH}"},
         )

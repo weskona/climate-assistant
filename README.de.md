@@ -36,7 +36,7 @@ die Integration selbst alle 5 Minuten auf, die Recorder-Historie wird nicht ben�
 ## Zeitpläne
 Die Seite „Zeitpläne“ (früher „Heizpläne“) kennt zwei Arten: **Heizungs-Zeitpläne** (Zeitfenster mit Ziel-, Absenk- und
 Fenster-offen-Temperatur) und **Rollladen-Zeitpläne** (ein Rollladen ist zwischen „Öffnen“ und „Schließen“ offen, an
-gewählten Wochentagen oder an Werktagen / freien Tagen, mit eigenen Positionen fürs Öffnen und Schließen). Ein Rollladen ohne Zeitplan nutzt die Standardzeiten aus den Rollladen-Einstellungen.
+gewählten Wochentagen oder an Werktagen / freien Tagen, mit eigenen Positionen fürs Öffnen und Schließen). Ein Rollladen ohne Zeitplan fährt nicht nach der Uhr (Beschattung und Lüften bleiben); gib ihm einen Zeitplan.
 
 ## Rollläden
 Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Rollladen stellst du ein:
@@ -49,8 +49,7 @@ Die Rollläden wählst du in den Einstellungen (Reiter „Rollläden“). Pro Ro
 
 - **Sonnenuntergang:** Pro Rollladen stellst du den Haken „Bei Sonnenuntergang fahren“ und eine Position ein; dann fährt er zum Sonnenuntergang dorthin (nie weiter auf). Die
   Prozentangabe folgt Home Assistant (0 % = zu, 100 % = auf).
-- **Tageszeiten:** Standardzeiten zum Öffnen und Schließen an Werktagen und an freien Tagen (pro Rollladen
-  überschreibbar). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
+- **Tageszeiten:** kommen aus den Rollladen-Zeitplänen (Einstellungen › Zeitpläne). Den Werktags-Sensor wählst du in den allgemeinen Einstellungen (sonst gelten Montag bis Freitag).
   Ist zur Schließzeit ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach
   ganz, sobald das Fenster zu ist.
 
@@ -249,6 +248,7 @@ Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.
 1. HACS → Benutzerdefinierte Repositories → Repository als *Integration* hinzufügen
 2. „Climate Assistant“ installieren, Home Assistant neu starten
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**
+4. **Ein Thermostat** auswählen – mehr fragt die Einrichtung nicht. Dann in der Seitenleiste **Climate Assistant** öffnen und dort alles Weitere einstellen: weitere Geräte, Profil-Temperaturen, Heizpläne, Fenster und Türen, Rollläden, Heizungsanalyse.
 
 Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
 

@@ -19,15 +19,13 @@ const I18N = {
     cvOpenDelay: "Wieder öffnen nach (min)", cvManualPause: "Pause nach Handbedienung (min)",
     cvShadeHow: "So funktioniert der Sonnenschutz: Steht die Sonne vor dem Fenster (im Winkelbereich der Ausrichtung und höher als die Mindest-Elevation), ist es draußen warm genug und mit Helligkeitssensor auch hell genug, und das hält die eingestellte Zeit an, fährt der Rollladen auf die Beschattungs-Position. Das gilt einmal pro Tag, Wolken dazwischen beenden es nicht. Ist die Sonne weitergezogen, fährt er nach der eingestellten Zeit zurück. Ohne Ausrichtung am Rollladen wird nicht beschattet, und eine Handbedienung pausiert die Automatik.",
     cvGeneralHint: "Der Sonnenstand kommt von der Integration „Sun“ (sun.sun). Bei offenem Fenster oder offener Tür wird nie beschattet.",
-    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan gelten die Standardzeiten aus den allgemeinen Einstellungen.",
-    cvTimes: "Standardzeiten", cvOpenWork: "Öffnen an Werktagen", cvCloseWork: "Schließen an Werktagen", cvOpenFree: "Öffnen an freien Tagen", cvCloseFree: "Schließen an freien Tagen",
+    cvDaily: "Tägliches Öffnen und Schließen", cvDailyOn: "Tageszeiten für diesen Rollladen verwenden", cvDailyHint: "Die Zeiten legst du in Zeitplänen fest (Seite „Zeitpläne“). Ohne Zeitplan fährt der Rollladen nicht nach der Uhr.",
     cvOpenPos: "Position beim Öffnen", cvClosePos: "Position beim Schließen", cvDefault: "Standard",
-    cvTimesHint: "Standardzeiten für Rollläden ohne Zeitplan. Leer = nicht automatisch. Ist beim Schließen ein Fenster offen (z. B. gekippt), schließt der Rollladen nur bis zur Lüftungsposition und danach ganz. Ohne Lüftungsposition wartet er.",
     workdayEntity: "Werktage", workdayNone: "Keine (Montag bis Freitag)", workdayHint: "Optional: der Werktags-Sensor (Integration „Workday“, an = Werktag). Er bestimmt, welche Zeiten für die Rollläden gelten. Ohne Auswahl zählen Montag bis Freitag.",
     workdayToday: "Heute: Werktag", freeToday: "Heute: freier Tag",
     cvSunset: "Sonnenuntergang", cvSunsetOn: "Bei Sonnenuntergang fahren", cvSunsetPos: "Position bei Sonnenuntergang",
     cvSunsetHint: "Zum Sonnenuntergang fährt der Rollladen auf diese Position, aber nur, wenn er offener steht (nie weiter auf) und solange die Schließzeit noch nicht vorbei ist.",
-    cvUnitOpen: "% auf", cvStateOpen: "geöffnet", cvStateClosed: "geschlossen", cvStop: "Stopp", cvNoPlan: "kein Rollladen-Zeitplan", cvNoPlanHint: "Dem Rollladen ist kein Rollladen-Zeitplan zugeordnet (Einstellungen › Zeitpläne, Art Rollladen) und es gibt keine Standardzeiten: Er öffnet und schließt nicht nach der Uhr. Ein Heizungs-Zeitplan gleichen Namens zählt nicht.",
+    cvUnitOpen: "% auf", cvStateOpen: "geöffnet", cvStateClosed: "geschlossen", cvStop: "Stopp", cvNoPlan: "kein Rollladen-Zeitplan", cvNoPlanHint: "Dem Rollladen ist kein Rollladen-Zeitplan zugeordnet (Einstellungen › Zeitpläne, Art Rollladen): Er öffnet und schließt nicht nach der Uhr. Ein Heizungs-Zeitplan gleichen Namens zählt nicht.",
     tiltGroup: "Neigungssensoren", tiltThreshold: "Neigungssensor: offen ab", tiltHint: "Hat das Gerät eines Fenster- oder Türkontakts auch einen Neigungswinkel (Einheit „°“, 0 = zu, z. B. 10 = gekippt), gehört er automatisch zu diesem Kontakt. Ein Wert über dieser Schwelle gilt als gekippt. Ein Neigungssensor ohne ein solches Gerät ist kein Fensterkontakt.",
     windowAlert: "Fenster-Warnung nach (min)", windowAlertHint: "Meldet ein Fenster, das so lange offen ist, dass die Heizung pausiert (zählt ab dem Pausieren). Leer = aus. Erscheint wie die anderen Probleme im Kasten oben und als Benachrichtigung.",
     learnNone: "Noch keine Aufheizphase beobachtet. Das Gerät lernt nur passiv mit: es misst, wie lange der Raum bis zur Zieltemperatur braucht, und ändert nichts.",
@@ -101,14 +99,14 @@ const I18N = {
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
-    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Heizung (Sensoren der Therme)", "Einstellungen › Heizung, nur lesen"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 %"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]]],
+    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Heizung (Sensoren der Therme)", "Einstellungen › Heizung, nur lesen"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]], ["Geräte", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Rollläden", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
     kindHeating: "Heizung", kindCover: "Rollläden", newCoverSchedule: "Neuer Rollladen-Zeitplan", newHeatingSchedule: "Neuer Heizungs-Zeitplan",
     scheduleCovers: "Rollläden", noCoverToAdd: "Wähle zuerst im Reiter „Rollläden“ die Rollläden aus, die automatisch gesteuert werden sollen.",
     dayWork: "Werktage", dayFree: "Freie Tage", openAt: "Öffnen um", closeAt: "Schließen um", coverPositions: "Positionen",
-    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen nehmen die Werte aus den allgemeinen Einstellungen (Rollläden). Ende vor Start = über Mitternacht.",
+    coverScheduleHint: "Der Rollladen ist zwischen „Öffnen“ und „Schließen“ offen. Werktage und freie Tage richten sich nach dem Werktags-Sensor (Einstellungen › Allgemein), sonst gelten Montag bis Freitag. Leere Positionen: öffnen auf 100 %, schließen auf 0 %. Ende vor Start = über Mitternacht.",
     winUse: "Automatisch für den Raum verwenden", winIgnored: "ignoriert", winFilter: "Kontakte filtern…",
     winContactsHint2: "Kontakte ohne Bereich werden nicht gefunden und hier nicht angezeigt (weise ihnen in Home Assistant einen Bereich zu). Mit dem Häkchen entscheidest du, ob ein Kontakt automatisch für alle Geräte und Rollläden seines Raums gilt (z. B. Haustür oder Garagentor abwählen). Von Hand zugewiesene Kontakte bleiben davon unberührt.",
     saved: "Gespeichert",
@@ -119,7 +117,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -214,15 +212,13 @@ const I18N = {
     cvOpenDelay: "Open again after (min)", cvManualPause: "Pause after manual use (min)",
     cvShadeHow: "How sun protection works: when the sun is in front of the window (within the angle range of its orientation and above the minimum elevation), it is warm enough outside and, with a brightness sensor, bright enough, and this lasts for the set time, the shutter moves to its shading position. This happens once a day, clouds in between do not end it. When the sun has moved on, it moves back after the set time. A shutter without an orientation is not shaded, and a manual move pauses the automation.",
     cvGeneralHint: "The sun position comes from the Sun integration (sun.sun). A shutter is never shaded while a window or door is open.",
-    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the default times of the general settings apply.",
-    cvTimes: "Default times", cvOpenWork: "Open on workdays", cvCloseWork: "Close on workdays", cvOpenFree: "Open on free days", cvCloseFree: "Close on free days",
+    cvDaily: "Daily opening and closing", cvDailyOn: "Use the daily times for this shutter", cvDailyHint: "Set the times in schedules (Schedules page). Without a schedule the shutter is not moved by the clock.",
     cvOpenPos: "Position when opening", cvClosePos: "Position when closing", cvDefault: "default",
-    cvTimesHint: "Empty = not automatic. If a window is open when closing (e.g. tilted), the shutter only closes down to its ventilation position and fully afterwards. Without a ventilation position it waits.",
     workdayEntity: "Workdays", workdayNone: "None (Monday to Friday)", workdayHint: "Optional: the workday sensor (Workday integration, on = workday). It decides which times apply to the shutters. Without one Monday to Friday count.",
     workdayToday: "Today: workday", freeToday: "Today: free day",
     cvSunset: "Sunset", cvSunsetOn: "Move at sunset", cvSunsetPos: "Position at sunset",
     cvSunsetHint: "At sunset the shutter moves to this position, but only if it is more open (never further open) and while the closing time has not passed.",
-    cvUnitOpen: "% open", cvStateOpen: "open", cvStateClosed: "closed", cvStop: "Stop", cvNoPlan: "no shutter schedule", cvNoPlanHint: "The shutter is in no shutter schedule (Settings › Schedules, kind shutter) and there are no default times: it does not open or close by the clock. A heating schedule of the same name does not count.",
+    cvUnitOpen: "% open", cvStateOpen: "open", cvStateClosed: "closed", cvStop: "Stop", cvNoPlan: "no shutter schedule", cvNoPlanHint: "The shutter is in no shutter schedule (Settings › Schedules, kind shutter): it does not open or close by the clock. A heating schedule of the same name does not count.",
     tiltGroup: "Tilt sensors", tiltThreshold: "Tilt sensor: open from", tiltHint: "If the device of a window or door contact also reports a tilt angle (unit “°”, 0 = closed, e.g. 10 = tilted), it belongs to that contact automatically. A value above this threshold counts as tilted. A tilt sensor without such a device is not a window contact.",
     windowAlert: "Window alert after (min)", windowAlertHint: "Reports a window that has been open so long that the heating pauses (counted from the pause). Empty = off. Shown like the other problems in the box above and as a notification.",
     learnNone: "No heat-up observed yet. The device only learns passively: it measures how long the room takes to reach the target temperature and changes nothing.",
@@ -296,14 +292,14 @@ const I18N = {
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
-    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Heating (boiler sensors)", "Settings › Heating, read only"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 %"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]]],
+    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Heating (boiler sensors)", "Settings › Heating, read only"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]], ["Devices", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Shutters", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
     kindHeating: "Heating", kindCover: "Shutters", newCoverSchedule: "New shutter schedule", newHeatingSchedule: "New heating schedule",
     scheduleCovers: "Shutters", noCoverToAdd: "First choose the shutters to control automatically in the \"Shutters\" tab.",
     dayWork: "Workdays", dayFree: "Free days", openAt: "Open at", closeAt: "Close at", coverPositions: "Positions",
-    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions use the values of the general settings (shutters). An end before the start continues past midnight.",
+    coverScheduleHint: "The shutter is open between \"Open\" and \"Close\". Workdays and free days follow the Workday sensor (Settings › General), otherwise Monday to Friday count. Empty positions: open to 100 %, close to 0 %. An end before the start continues past midnight.",
     winUse: "Use automatically for the room", winIgnored: "ignored", winFilter: "Filter contacts…",
     winContactsHint2: "Contacts without an area are not found and not shown here (assign them an area in Home Assistant). The checkbox decides whether a contact counts automatically for all devices and shutters in its room (e.g. untick the front door or the garage door). Contacts assigned by hand are not affected.",
     saved: "Saved",
@@ -314,7 +310,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -505,7 +501,7 @@ const CSS = `
         .lgroup[hidden] { display:none; }
         /* ---- settings: navigation on the left, lists and details side by side ---- */
         .setwrap { grid-column:1/-1; }
-        .set { display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; max-width:1120px; margin:0 auto; align-items:start; }
+        .set { display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; align-items:start; }
         .snav { position:sticky; top:76px; display:flex; flex-direction:column; gap:4px; }
         .snb { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px;
                font-weight:600; color:var(--muted); background:none; border:1px solid transparent; border-radius:12px; padding:9px 12px; cursor:pointer; }
@@ -521,6 +517,20 @@ const CSS = `
         .snb:hover { background:var(--tile); color:var(--text); }
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
         .sbody { min-width:0; }
+        .wins > .scard { grid-column:1/-1; }
+        .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 18px; align-items:start; }
+        .stile { position:relative; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); }
+        .stile .in { margin:0; } .stile .inw { max-width:220px; }
+        .stoggle .swrow { display:flex; align-items:center; gap:10px; font-weight:600; font-size:14px; cursor:pointer; } .stoggle .sub { margin-top:8px; }
+        .chd { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:6px; }
+        .chd h3 { margin:0; position:relative; } .chd .cnt { color:var(--dim); font-size:12px; font-weight:500; margin:0 6px; text-transform:none; letter-spacing:0; white-space:nowrap; }
+        .chd .msearch { flex:1 1 320px; max-width:560px; margin:0; display:flex; gap:8px; }
+        .chd .tipbtn::after { left:auto; right:auto; width:min(420px,80vw); }
+        .wins .wlist { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); column-gap:28px; }
+        .wins .wlist .listhd { grid-column:1/-1; }
+        .wins .wrow:first-child { border-top:1px solid var(--line); }
+        .wins .wlist .listhd + .wrow { border-top:1px solid var(--line); }
+        .scard .sec select, .scard .sec .inw { max-width:520px; } /* the page is full width, single fields are not */
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .cards2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
@@ -1671,7 +1681,7 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["overview", "overview", ""], ["heating", "heatingTab", ""]];
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""]];
     const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
@@ -2036,10 +2046,6 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Time input with a small label; the label shows the default time if there is one. */
-  _timeIn(label, bind, value, fallback) {
-    return `<label class="in"><span>${label}${fallback ? ` (${this.t("cvDefault")} ${esc(fallback)})` : ""}</span><div class="inw"><input type="time" data-bind="${bind}" value="${esc(value || "")}"></div></label>`;
-  }
-
   _coverGeneral() {
     const cs = this._draft.cover_settings || {};
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
@@ -2052,14 +2058,7 @@ class ClimateAssistantPanel extends HTMLElement {
       .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
     if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
-    const tg = (label, key) => this._timeIn(this.t(label), `cover_settings/${key}`, cs[key], "");
-    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvTimes")}</h4>
-      <div class="in2">${tg("cvOpenWork", "open_workday")}${tg("cvCloseWork", "close_workday")}</div>
-      <div class="in2" style="margin-top:8px">${tg("cvOpenFree", "open_free")}${tg("cvCloseFree", "close_free")}</div>
-      <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvOpenPos"), "cover_settings/open_position", cs.open_position, 100)}
-        ${this._posIn(this.t("cvClosePos"), "cover_settings/close_position", cs.close_position, 0)}</div>
-      <div class="sub">${this.t("cvTimesHint")}</div></div>
-      <div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
       <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
       <span class="lbl">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
@@ -2399,8 +2398,13 @@ class ClimateAssistantPanel extends HTMLElement {
 
   /** Read-only list of what can be set generally and what per device. */
   _setOverview() {
-    return (this.t("ovData") || []).map(([title, text, rows]) => `<div class="ovsec"><h3>${esc(title)}</h3><div class="sub">${esc(text)}</div>
-      ${rows.map(([name, value]) => `<div class="ovrow"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join("")}</div>`).join("");
+    const data = this.t("ovData") || [];
+    const at = Math.min(this._ovTab || 0, Math.max(0, data.length - 1));
+    const tabs = data.map(([title], i) => `<button role="tab" aria-selected="${at === i}" class="htab ${at === i ? "on" : ""}" data-ov-tab="${i}">${esc(title)}</button>`).join("");
+    const [title, text, rows] = data[at] || ["", "", []];
+    return `<div class="htabs" role="tablist" style="margin-bottom:12px">${tabs}</div>
+      <div class="ovsec"><h3>${esc(title)}</h3><div class="sub">${esc(text)}</div>
+      ${rows.map(([name, value]) => `<div class="ovrow"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
   }
 
   _setWindows() {
@@ -2436,20 +2440,22 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${made ? esc(made) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
         <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
     }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
-    return `<div class="cards2">
+    // a setting as a tile: label, the field and an "i" with the long explanation (a bubble, like on the heating page)
+    const tipBtn = (hint) => `<button type="button" class="tipbtn" data-tip="1" data-text="${esc(hint)}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>`;
+    const tile = (label, hint, input) => `<div class="stile">${input(`${esc(label)} ${tipBtn(hint)}`)}</div>`;
+    const nowOpen = contacts.filter((id) => this._contactState(id).open).length;
+    return `<div class="cards2 wins">
       <div class="scard"><h3>${this.t("windowsSection")}</h3>
-        <label class="row"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}> ${this.t("areaWindows")}</label>
-        <div class="sub">${this.t("areaHint")}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("tiltThreshold"), "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" })}</div>
-        <div class="sub">${this.t("tiltHint")}</div>
-        <div class="in2" style="margin-top:12px">${this._numIn(this.t("doorDelay"), "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "", placeholder: this.t("lblDoorDefault") })}</div>
-        <div class="sub">${this.t("doorDelayHint")}</div>
-        <div class="in2" style="margin-top:12px">${this._numIn(this.t("windowAlert"), "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: this.t("stateOff") })}</div>
-        <div class="sub">${this.t("windowAlertHint")}</div></div>
-      <div class="scard" style="grid-column:1/-1"><h3>${this.t("winContacts")}</h3>
-        <div class="sub" style="margin:0 0 6px">${this.t("winContactsHint")} ${this.t("winContactsHint2")}</div>
-        ${contacts.length ? `<div class="msearch" style="margin:6px 0 4px"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
-          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}
+        <div class="sgrid">
+          <div class="stile stoggle"><label class="swrow"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}><span>${this.t("areaWindows")}</span></label>
+            <div class="sub">${this.t("areaHint")}</div></div>
+          ${tile(this.t("tiltThreshold"), this.t("tiltHint"), (lbl) => this._numIn(lbl, "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" }))}
+          ${tile(this.t("doorDelay"), this.t("doorDelayHint"), (lbl) => this._numIn(lbl, "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "s", placeholder: this.t("lblDoorDefault") }))}
+          ${tile(this.t("windowAlert"), this.t("windowAlertHint"), (lbl) => this._numIn(lbl, "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: this.t("stateOff") }))}
+        </div></div>
+      <div class="scard"><div class="chd"><h3>${this.t("winContacts")} <small class="cnt">${contacts.length}${nowOpen ? ` · ${nowOpen} ${this.t("winOpenNow")}` : ""}</small> ${tipBtn(`${this.t("winContactsHint")} ${this.t("winContactsHint2")}`)}</h3>
+        ${contacts.length ? `<div class="msearch"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
+          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}</div>
         <div class="wlist">${list}</div></div>
     </div>`;
   }
@@ -2621,9 +2627,6 @@ class ClimateAssistantPanel extends HTMLElement {
           vent_position: c.vent_position ?? "", contacts: c.contacts || [], no_contacts: c.no_contacts ? true : "", daily: c.daily !== false, sunset_follow: c.sunset_follow === true, sunset_position: c.sunset_follow === true ? (c.sunset_position ?? "") : "" }])),
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "",
-          open_workday: (d.cover_settings || {}).open_workday ?? "", close_workday: (d.cover_settings || {}).close_workday ?? "",
-          open_free: (d.cover_settings || {}).open_free ?? "", close_free: (d.cover_settings || {}).close_free ?? "",
-          open_position: (d.cover_settings || {}).open_position ?? "", close_position: (d.cover_settings || {}).close_position ?? "",
           sunset_position: "" }, // the sunset action is set per shutter
       });
       // stay on the settings page: take over what was saved (new ids...), clear the "unsaved" mark and say so
@@ -2801,6 +2804,14 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _onClick(e) {
     if (this._bulkOpen && !e.target.closest(".bulkwrap")) { this._bulkOpen = false; this._render(); } // click outside closes the menu
+    const tipEl = e.target.closest(".tipbtn");
+    if (tipEl && this._view !== "heating") { // explanation bubble in the settings
+      const was = tipEl.classList.contains("open");
+      this._root.querySelectorAll(".tipbtn.open").forEach((x) => x.classList.remove("open"));
+      if (!was) tipEl.classList.add("open");
+      e.preventDefault();
+      return;
+    }
     if (!e.target.closest(".tipbtn")) this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open")); // a click elsewhere hides an open explanation
     const el = e.target.closest("button, h2");
     if (!el) return;
@@ -2941,6 +2952,7 @@ class ClimateAssistantPanel extends HTMLElement {
       this._selPlan = d.schedules.length - 1;
       return this._renderSettings();
     }
+    if (ds.ovTab !== undefined) { this._ovTab = Number(ds.ovTab); return this._renderSettings(); }
     if (ds.entryDaytype !== undefined) { // shutter schedules: workdays / free days instead of weekdays
       const [i, j, type] = ds.entryDaytype.split(".");
       const e = d.schedules[Number(i)].entries[Number(j)];
