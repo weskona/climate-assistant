@@ -689,3 +689,23 @@ async def test_the_live_values_are_cheap_and_show_the_power_of_the_pulses(hass, 
     live = manager.heating.live()
     assert live["power"] == 5.9 and live["outdoor"] == 3.0 and live["state"] == "HEATING"  # 0.103 kWh every 63 seconds
     assert manager.heating.diagnostics()["gas"]["events_today"] == 4
+
+
+async def test_a_burning_boiler_while_the_heating_circuit_is_in_standby_heats_hot_water(hass, make_manager):
+    """Someone chose the state of the heating circuit (HEATING / STANDBY) instead of the boiler's overall state."""
+    manager = await pulse_manager(hass, make_manager)
+    hass.states.async_set(STATE, "STANDBY")
+    assert manager.heating.diagnostics()["category"] == "other"  # resting: not claimed to be hot water without burning
+    base = at(0).timestamp()
+    manager.heating.sample(at(0))
+    for i in range(3):
+        pulse(hass, manager, at_ts=base + 60 + i * 60)
+    manager.heating.sample(at(5))
+    day = manager.heating.report()["days"][-1]
+    assert (day["dhw"], day["heat"], day["other"]) == (0.3, 0.0, 0.0) and day["charges"] == 1
+    hass.states.async_set(STATE, "HEATING")
+    pulse(hass, manager, at_ts=base + 400)
+    manager.heating.sample(at(10))
+    assert manager.heating.report()["days"][-1]["heat"] == 0.1  # heating again: heating gas
+    manager.heating._close_cycle(at(40))
+    assert manager.heating.report()["days"][-1]["cycles"] == 1

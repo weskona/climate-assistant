@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.4] - 2026-12-01
+
+### Changed
+
+- **The state of a heating circuit works as a boiler state, too.** When the chosen state is the one of a heating circuit (HEATING / STANDBY) instead of the boiler's overall state, gas that is burnt while the circuit is in STANDBY is counted as hot water (a boiler that burns while the heating circuit rests heats hot water). Without burning, STANDBY stays "other". The overall state ("Energy Manager State": HEATING / DHW) is still the better choice.
+
 ## [0.37.3] - 2026-12-01
 
 ### Fixed

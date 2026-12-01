@@ -37,6 +37,7 @@ IDLE_VALVE = 20.0  # percent: "all valves (almost) shut"
 M3_TO_KWH = 10.3  # only if the gas meter reports cubic metres (an estimate)
 HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
+STANDBY_WORDS = ("standby", "stand-by", "stand_by", "bereitschaft")  # the heating circuit rests: a burning boiler then heats hot water
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
 ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
@@ -120,7 +121,7 @@ class HeatingAnalyzer:
         self._pulse_times = [*self._pulse_times[-29:], dt_util.utcnow().timestamp()]
         # every pulse is attributed to what the boiler does at this moment: a hot water run of four minutes is shorter than a sample interval
         day = self._day(dt_util.as_local(dt_util.utcnow()))
-        category = self._category_now()
+        category = self._burning_category()
         day["kwh"] += self.pulse_kwh()
         day[f"kwh_{category}"] += self.pulse_kwh()
         self.on_gas_state(new)  # the burner-run logic works on the increase of the meter
@@ -203,6 +204,13 @@ class HeatingAnalyzer:
         if any(w in low for w in HEAT_WORDS):
             return "heat"
         return "other"
+
+    def _burning_category(self) -> str:
+        """The kind of a burning moment: like the state says, but a boiler that burns while the heating circuit is in standby heats hot water."""
+        category = self._category_now()
+        if category == "other" and any(w in (self._state_text() or "").lower() for w in STANDBY_WORDS):
+            return "dhw"
+        return category
 
     def _circulating(self) -> bool | None:
         state = self._state(self.config()["dhw_circ"])
@@ -323,9 +331,9 @@ class HeatingAnalyzer:
             return
         now = dt_util.utcnow().timestamp()
         if self._cycle is None:
-            self._cycle = {"start": now, "last": now, "category": self._category_now()}
+            self._cycle = {"start": now, "last": now, "category": self._burning_category()}
         self._cycle["last"] = now
-        self._cycle["category"] = self._category_now()
+        self._cycle["category"] = self._burning_category()
 
     def _state_text(self) -> str | None:
         state = self._state(self.config()["state"])
@@ -375,6 +383,8 @@ class HeatingAnalyzer:
             if 0 <= delta <= 50 * minutes / 60:  # a jump is not consumption
                 kwh = delta
         self._power = kwh * 60 / minutes if gas is not None and last else None
+        if kwh > 0:
+            category = self._burning_category()  # burning while the heating circuit is in standby: hot water
         if kwh > 0:
             if not cfg["gas_pulse"]:  # with the pulse sensor every pulse was attributed when it came
                 day["kwh"] += kwh
