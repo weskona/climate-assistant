@@ -418,8 +418,7 @@ const CSS = `
         .spark .area { fill:url(#sparkfill); }
         .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
         .spark .now { fill:var(--heat); }
-        .spark.out { width:84px; } .spark.out .line { stroke:var(--cool, #38bdf8); } .spark.out .now { fill:var(--cool, #38bdf8); }
-        .spark.out stop { stop-color:#38bdf8; }
+        .spark.out { width:84px; }
         .spark .lbl { fill:var(--muted); font-size:9px; }
         @media (max-width:640px) { .spark { width:92px; } .spark.out { width:56px; } }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:14px; align-items:start; }
@@ -906,6 +905,22 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Small line chart of the house temperature; hover shows min, max and the span. */
+  /** Colour of a temperature: blue cold, green comfortable, red hot (anchors in °C: cold, comfortable from, comfortable to, hot). */
+  _tempColor(value, anchors) {
+    const f = this._hass.config.unit_system.temperature === "°F";
+    const v = f ? (value - 32) * 5 / 9 : value;
+    const [cold, lo, hi, hot] = anchors;
+    const pts = [[cold, [56, 189, 248]], [lo, [52, 211, 153]], [hi, [52, 211, 153]], [hot, [239, 68, 68]]];
+    if (v <= pts[0][0]) return `rgb(${pts[0][1]})`;
+    for (let i = 1; i < pts.length; i++) {
+      if (v <= pts[i][0]) {
+        const [a, ca] = pts[i - 1], [b, cb] = pts[i], k = b === a ? 1 : (v - a) / (b - a);
+        return `rgb(${ca.map((c, n) => Math.round(c + (cb[n] - c) * k)).join(",")})`;
+      }
+    }
+    return `rgb(${pts[3][1]})`;
+  }
+
   _spark(col = 1, cls = "") {
     const rows = (this._history || []).filter((r) => typeof r[col] === "number");
     if (rows.length < 2) return "";
@@ -925,14 +940,17 @@ class ClimateAssistantPanel extends HTMLElement {
       prev = t;
     }
     const last = rows[rows.length - 1];
+    const anchors = cls ? [4, 15, 24, 30] : [16, 19.5, 23, 26]; // outdoor and indoor have different "comfortable"
+    const stops = Array.from({ length: 10 }, (_, i) => { const v = lo + ((hi - lo) * i) / 9; return `<stop offset="${(i / 9).toFixed(2)}" stop-color="${this._tempColor(v, anchors)}"/>`; }).join("");
+    const gid = `sg${col}`;
     const unit = this._hass.config.unit_system.temperature;
     const min = Math.min(...temps).toFixed(1), max = Math.max(...temps).toFixed(1);
     const hours = Math.max(1, Math.round((end - first) / 3600));
     const title = `${this.t(cls ? "outsideTitle" : "historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
     return `<svg class="spark ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
-      <defs><linearGradient id="sparkfill${cls}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".28"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
-      <path class="area" style="fill:url(#sparkfill${cls})" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
-      <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[col])}" r="2.4"/></svg>`;
+      <defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${H - pad}" x2="0" y2="${pad}">${stops}</linearGradient></defs>
+      <path class="area" style="fill:url(#${gid}); fill-opacity:.16" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
+      <path class="line" style="stroke:url(#${gid})" d="${d}"/><circle class="now" style="fill:${this._tempColor(last[col], anchors)}" cx="${x(last[0])}" cy="${y(last[col])}" r="2.4"/></svg>`;
   }
 
   /** The outdoor temperature (outdoor sensor of the heating, else the one of the shutter settings) for the header. */

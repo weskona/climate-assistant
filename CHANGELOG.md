@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Heating plans: workdays and free days.** Like the shutter plans, a time window of a heating plan can now be for "Workdays" or "Free days" (following the Workday sensor from the settings; without one, Monday to Friday count) instead of single weekdays. Existing plans are unchanged.
 
-- **Outdoor temperature in the header**, left of the temperature curve and the house average. It comes from the outdoor sensor of the heating or, without one, from the outdoor sensor of the shutter settings (a weather entity works, too). A small blue curve of the last 24 hours shows how it developed (the history now records the outdoor temperature as well; the curve builds up from the update on).
+- **Outdoor temperature in the header**, left of the temperature curve and the house average. It comes from the outdoor sensor of the heating or, without one, from the outdoor sensor of the shutter settings (a weather entity works, too). A small blue curve of the last 24 hours shows how it developed (the history now records the outdoor temperature as well; the curve builds up from the update on). Both curves in the header are coloured by temperature: blue cold, green comfortable, red hot (indoors from about 19.5 to 23 °C is green, outdoors from 15 to 24 °C).
 
 ### Removed
 
