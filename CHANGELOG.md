@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Outdoor temperature in the header**, left of the temperature curve and the house average. It comes from the outdoor sensor of the heating or, without one, from the outdoor sensor of the shutter settings (a weather entity works, too). A small blue curve of the last 24 hours shows how it developed (the history now records the outdoor temperature as well; the curve builds up from the update on). Both curves in the header are coloured by temperature: blue cold, green comfortable, red hot (indoors from about 19.5 to 23 °C is green, outdoors from 15 to 24 °C).
 
+### Fixed (search)
+
+- **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
+
 ### Removed
 
 - **The "Vacation" and "Summer" buttons** in the toolbar of the overview. Summer and vacation mode are still switched by their entities (Settings) and by the services `climate_assistant.set_summer_mode` / `set_vacation`; the mode pill in the header keeps showing the current mode.

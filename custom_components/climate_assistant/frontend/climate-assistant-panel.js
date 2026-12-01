@@ -1217,7 +1217,8 @@ class ClimateAssistantPanel extends HTMLElement {
       <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
-      this._setHtml(grid, `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`);
+      const shutters = this._coversSection();
+      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}`); // a search that only finds shutters needs no "no devices" message
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
@@ -1259,7 +1260,8 @@ class ClimateAssistantPanel extends HTMLElement {
 
   /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
   _coversSection() {
-    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id]);
+    const f = this._filter || (this._filter = this._loadFilter());
+    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id] && this._coverMatches(c.entity_id, f)); // the search and floor filters apply to the shutters, too
     if (!covers.length) return "";
     const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
     const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
@@ -1357,6 +1359,15 @@ class ClimateAssistantPanel extends HTMLElement {
   _filterActive() {
     const f = this._filter || {};
     return !!((f.floors && f.floors.length) || f.area || f.status || (f.text || "").trim());
+  }
+
+  _coverMatches(id, f) {
+    const l = this._loc(id);
+    if (f.floors.length && !f.floors.includes(l.floorId || "__none")) return false;
+    if (f.area && l.areaId !== f.area) return false;
+    if (f.status) return false; // the statuses (heating, window open ...) are about thermostats
+    const q = (f.text || "").trim().toLowerCase();
+    return !q || `${this._name(id)} ${this._coverTitle(id)} ${l.areaName} ${l.floorName} ${id}`.toLowerCase().includes(q);
   }
 
   _matches(s, f) {
