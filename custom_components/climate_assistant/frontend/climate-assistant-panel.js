@@ -623,15 +623,12 @@ const CSS = `
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
         .hcard { position:relative; }
         .tipbtn::after, .hlegtip::after { content:attr(data-text); position:absolute; z-index:20; left:0; right:0; top:calc(100% + 8px); padding:10px 12px; border-radius:12px; background:#1d212b; border:1px solid var(--tileb); box-shadow:0 10px 30px rgba(0,0,0,.5); color:var(--text); font:inherit; font-size:12px; font-weight:400; line-height:1.5; letter-spacing:0; text-transform:none; text-align:left; white-space:normal; display:none; pointer-events:none; min-width:220px; max-width:min(320px,calc(100vw - 48px)); }
-        .tipbtn:hover::after, .tipbtn:focus-visible::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { display:block; }
+        .tipbtn:hover::after, .tipbtn:focus-visible::after, .tipbtn.open::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { display:block; }
         .hlegtip { cursor:help; outline:0; } .hleg { position:relative; } .hlegtip::before { display:none !important; }
-        @media (hover:none) { .tipbtn::after { display:none; } }
-        @media (hover:hover) { .htip { display:none; } }
         .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
         .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
         .tipbtn { background:none; border:0; padding:0 2px; margin-left:2px; color:var(--dim); font:inherit; font-size:13px; cursor:pointer; line-height:1; } .tipbtn:hover { color:var(--text); }
-        .htip { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted); }
         .hcard .hs { font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hsec { margin-bottom:12px; } .hsec h3 { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; align-items:start; }
@@ -2241,9 +2238,8 @@ class ClimateAssistantPanel extends HTMLElement {
     if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
     const k = h.kpis || {}, live = h.live || {}, days = h.days || [];
     const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
-    const tips = this._heatTips = this._heatTips || {};
     // a card with an "i": hover shows the explanation, a tap opens it (a phone has no hover)
-    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}${tip && tips[tip] ? `<div class="htip">${esc(this.t("tip_" + tip))}</div>` : ""}</div>`;
+    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}</div>`;
     const liveRow = (label, value) => `<div class="ovrow"><span>${label}</span><b>${value}</b></div>`;
     const tip = (arr) => arr.join(" · ");
     // daily gas: stacked bars heating / hot water, heating degree days as dots
@@ -2803,6 +2799,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _onClick(e) {
     if (this._bulkOpen && !e.target.closest(".bulkwrap")) { this._bulkOpen = false; this._render(); } // click outside closes the menu
+    if (!e.target.closest(".tipbtn")) this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open")); // a click elsewhere hides an open explanation
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
@@ -2812,7 +2809,11 @@ class ClimateAssistantPanel extends HTMLElement {
       else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); }
       else if (el.dataset.heatApply) this._heatApply(el.dataset.heatApply, Number(el.dataset.val));
       else if (el.dataset.heatReset !== undefined) this._heatReset();
-      else if (el.dataset.tip) { const t = (this._heatTips = this._heatTips || {}); t[el.dataset.tip] = !t[el.dataset.tip]; this._renderHeating(); }
+      else if (el.dataset.tip) { // a tap (no hover on a phone) shows the bubble, another tap hides it; the card does not change
+        const was = el.classList.contains("open");
+        this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open"));
+        if (!was) el.classList.add("open");
+      }
       return;
     }
     if (el.dataset.act === "heating") { this._openHeating(); return; }

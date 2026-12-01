@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
 
+### Fixed (explanations)
+
+- **A click on the "i" no longer unfolds the card.** The explanation is only shown as a bubble (hover, keyboard focus, or a tap on a phone, which a tap elsewhere closes again); the card keeps its size.
+
 ### Removed (title click)
 
 - **A click on the name of a thermostat or shutter card no longer opens the Home Assistant dialog.** (The rows of the expanded device data still open the dialog of their entity.)
@@ -70,7 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Explanations in the panel's design.** The explanations on the heating figures (the "i") no longer use the browser's plain tooltip but a bubble in the style of the panel; it opens on hover or keyboard focus and stays inside the card. On touch screens a tap still opens the explanation in the card.
+- **Explanations in the panel's design.** The explanations on the heating figures (the "i") no longer use the browser's plain tooltip but a bubble in the style of the panel; it opens on hover or keyboard focus and stays inside the card. On touch screens a tap shows or hides the bubble.
 
 ### Fixed
 
