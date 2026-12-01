@@ -1659,6 +1659,7 @@ class ClimateManager:
                     "current": ext if ext is not None else trv,
                     "plan_active": self.plan_active(entity_id),
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
+                    "active_plans": [sc.get("name") or str(sc.get("id")) for sc in self._active_schedules(entity_id, dt_util.now())],
                     "valve": self.valve_position(entity_id),
                     "valve_source": self.valve_entity(entity_id),
                     "battery": self.battery_level(entity_id),

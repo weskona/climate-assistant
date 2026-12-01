@@ -96,3 +96,12 @@ async def test_a_heating_window_can_be_for_workdays_or_free_days(hass, make_mana
     assert manager.schedule_state(schedule, at(MON, 7))[0] is False  # the free-day window starts at 08:00
     assert manager.schedule_state(schedule, at(MON, 9))[0] is True
     assert manager._active_schedules(TRV, at(MON, 9)) == [schedule] and manager._active_schedules(TRV, at(MON, 7)) == []
+
+
+async def test_the_snapshot_names_the_active_heating_plans(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"schedules": [heating(entries=[{"days": [0, 1, 2, 3, 4, 5, 6], "start": "00:00", "end": "23:59"}])]}, start=False)
+    device = next(d for d in manager.snapshot()["devices"] if d["entity_id"] == TRV)
+    assert device["active_plans"] == ["Wochenplan"]
+    manager.options["schedules"] = [heating(entries=[])]
+    assert next(d for d in manager.snapshot()["devices"] if d["entity_id"] == TRV)["active_plans"] == []

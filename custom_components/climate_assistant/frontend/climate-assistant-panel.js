@@ -1471,7 +1471,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="row3">
           <div class="modes">
             ${modes.filter((x) => !(x === "off" && this._mustStayOn(s))).map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
-              ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
+              ${unavailable ? "disabled" : ""} ${x === "heat" && mode === "heat" && (m.active_plans || []).length ? `title="${esc(this.t("heat"))}"` : ""}>${x === "heat" && mode === "heat" && (m.active_plans || []).length ? esc(m.active_plans.join(" + ")) : this.t(x)}</button>`).join("")}
           </div>
           ${badge}
         </div>

@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
 
+### Changed (plan pill)
+
+- **The "Heat" pill on a thermostat card shows the active heating plan** (its name; several active plans joined by "+") while the device is in heating mode and a plan is active. Outside the plan's windows, or without a plan, it still says "Heat". The pill still switches to heating mode when clicked.
+
 ### Changed (width)
 
 - **The panel uses the full screen width.** The overview and the heating page are no longer limited to a centred column (1400 / 1120 px); on a wide screen more cards sit side by side and the content lines up with the header. The settings keep their reading width.
