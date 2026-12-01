@@ -319,7 +319,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),

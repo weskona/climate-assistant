@@ -36,7 +36,7 @@ M3_TO_KWH = 10.3  # only if the gas meter reports cubic metres (an estimate)
 HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
-ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas")
+ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
 
 
@@ -44,7 +44,8 @@ def _empty_day() -> dict[str, Any]:
     return {
         "kwh": 0.0, "kwh_heat": 0.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "heat_min": 0.0, "idle_min": 0.0,
         "t_sum": 0.0, "t_n": 0, "flow_sum": 0.0, "flow_n": 0, "vmax_sum": 0.0, "vmax_n": 0,
-        "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {},
+        "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {}, "short_min": 0.0,
+        "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {},
     }
 
 
@@ -57,6 +58,8 @@ class HeatingAnalyzer:
         self._store: Store = Store(self.hass, 1, f"{DOMAIN}_heating")
         self._days: dict[str, dict[str, Any]] = {}
         self._last: dict[str, Any] | None = None  # the last sample: timestamp and gas meter
+        self._params: dict[str, float] = {}  # the last seen heating curve / cut-off
+        self._changes: list[dict[str, Any]] = []  # when they were changed (to judge the effect)
         self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
         self._cycle: dict[str, Any] | None = None  # the burner run in progress
         self._power: float | None = None  # kW over the last sample interval
@@ -98,13 +101,18 @@ class HeatingAnalyzer:
         data = await self._store.async_load() or {}
         self._days = dict(data.get("days", {}))
         self._last = data.get("last")
+        self._params = dict(data.get("params", {}))
+        self._changes = list(data.get("changes", []))
         await self.async_refresh_energy()
 
     def _save(self) -> None:
-        self._store.async_delay_save(lambda: {"days": self._days, "last": self._last}, 60)
+        self._store.async_delay_save(self._payload, 60)
+
+    def _payload(self) -> dict[str, Any]:
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes}
 
     async def async_stop(self) -> None:
-        await self._store.async_save({"days": self._days, "last": self._last})
+        await self._store.async_save(self._payload())
 
     # ---------------------------------------------------------------- readings
     def _state(self, entity_id: str):
@@ -137,6 +145,35 @@ class HeatingAnalyzer:
         if any(w in low for w in HEAT_WORDS):
             return "heat"
         return "other"
+
+    def _circulating(self) -> bool | None:
+        state = self._state(self.config()["dhw_circ"])
+        if state is None:
+            return None
+        return str(state.state).lower() in ("on", "true", "1", "ein", "running", "active")
+
+    def _supply_short(self) -> bool:
+        """A heated room is clearly below its target although its valve is wide open: the heating cannot deliver more."""
+        for entity_id in self.m.entities:
+            dev = self.m._dev(entity_id)
+            target = dev.get("target")
+            room = self.m._current_temperature(entity_id)
+            valve = self.m.valve_position(entity_id)
+            if dev.get("paused") or dev.get("mode") == "off" or target is None or room is None or valve is None:
+                continue
+            if float(target) - room >= 1.0 and valve >= 90:
+                return True
+        return False
+
+    def _track_params(self, day_key: str, curve: float | None, cutoff: float | None) -> None:
+        for name, value in (("curve", curve), ("cutoff", cutoff)):
+            if value is None:
+                continue
+            previous = self._params.get(name)
+            if previous is not None and abs(previous - value) > 1e-6:
+                self._changes.append({"day": day_key, "param": name, "old": previous, "new": value})
+                del self._changes[:-20]
+            self._params[name] = value
 
     def _valves(self) -> tuple[float | None, float | None]:
         """Largest and mean valve opening of the rooms that are being heated."""
@@ -254,7 +291,24 @@ class HeatingAnalyzer:
             if flow is not None:
                 entry["fl"] += flow
                 entry["fn"] += 1
-        self._last = {"ts": ts, "gas": gas}
+        if self._supply_short():
+            day["short_min"] += minutes
+        self._track_params(dt_util.as_local(now).date().isoformat(), self._number(cfg["curve"]), self._number(cfg["cutoff"]))
+        # hot water: storage temperature, target, circulation pump, special functions, new runs of hot water heating
+        storage, target = self._number(cfg["dhw_temp"]), self._number(cfg["dhw_target"])
+        if storage is not None:
+            day["dhw_t_sum"] += storage
+            day["dhw_t_n"] += 1
+        if target is not None:
+            day["dhw_target"] = target
+        if self._circulating():
+            day["circ_min"] += minutes
+        special = self._state(cfg["dhw_special"])
+        if special is not None and str(special.state).strip().lower() not in ("none", "off", "", "normal"):
+            day["special"][str(special.state)] = round(day["special"].get(str(special.state), 0) + minutes, 1)
+        if category == "dhw" and (last or {}).get("cat") != "dhw":
+            day["dhw_charges"] += 1
+        self._last = {"ts": ts, "gas": gas, "cat": category}
         self._save()
 
     # ------------------------------------------------------------------ report
@@ -265,20 +319,24 @@ class HeatingAnalyzer:
         mean = day["t_sum"] / day["t_n"]
         return round(HDD_BASE - mean, 1) if mean < HEATING_LIMIT else 0.0
 
+    def _row(self, key: str) -> dict[str, Any]:
+        d = self._days[key]
+        mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
+        return {
+            "day": key, "kwh": round(d["kwh"], 1), "heat": round(d["kwh_heat"], 1), "dhw": round(d["kwh_dhw"], 1),
+            "other": round(d["kwh_other"], 1), "t": None if mean is None else round(mean, 1), "hdd": self._hdd(d),
+            "cycles": d["cycles"], "cycle_min": round(d["cycle_min"] / d["cycles"], 1) if d["cycles"] else None,
+            "idle_min": round(d["idle_min"]), "heat_min": round(d["heat_min"]), "short_min": round(d.get("short_min", 0)),
+            "flow": round(d["flow_sum"] / d["flow_n"], 1) if d["flow_n"] else None,
+            "vmax": round(d["vmax_sum"] / d["vmax_n"], 1) if d["vmax_n"] else None,
+            "dhw_t": round(d["dhw_t_sum"] / d["dhw_t_n"], 1) if d.get("dhw_t_n") else None, "dhw_target": d.get("dhw_target"),
+            "circ_h": round(d.get("circ_min", 0) / 60, 1), "charges": d.get("dhw_charges", 0), "special": dict(d.get("special", {})),
+        }
+
     def report(self, days: int = 28) -> dict[str, Any]:
-        keys = sorted(self._days)[-days:]
-        rows = []
-        for key in keys:
-            d = self._days[key]
-            mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
-            rows.append({
-                "day": key, "kwh": round(d["kwh"], 1), "heat": round(d["kwh_heat"], 1), "dhw": round(d["kwh_dhw"], 1),
-                "other": round(d["kwh_other"], 1), "t": None if mean is None else round(mean, 1), "hdd": self._hdd(d),
-                "cycles": d["cycles"], "cycle_min": round(d["cycle_min"] / d["cycles"], 1) if d["cycles"] else None,
-                "idle_min": round(d["idle_min"]), "heat_min": round(d["heat_min"]),
-                "flow": round(d["flow_sum"] / d["flow_n"], 1) if d["flow_n"] else None,
-                "vmax": round(d["vmax_sum"] / d["vmax_n"], 1) if d["vmax_n"] else None,
-            })
+        every = [self._row(k) for k in sorted(self._days)]
+        rows = every[-days:]
+        keys = [r["day"] for r in rows]
         bins: dict[int, dict[str, float]] = {}
         for key in keys:
             for b, e in self._days[key]["bins"].items():
@@ -295,6 +353,7 @@ class HeatingAnalyzer:
         total7 = sum(r["kwh"] for r in week)
         cycles7 = sum(r["cycles"] for r in week)
         cyc_min7 = sum((r["cycle_min"] or 0) * r["cycles"] for r in week)
+        cfg = self.config()
         kpis = {
             "days": len(rows),
             "today_kwh": rows[-1]["kwh"] if rows else None,
@@ -303,14 +362,97 @@ class HeatingAnalyzer:
             "cycles_per_day_7": round(cycles7 / len(week), 1) if week else None,
             "cycle_minutes_7": round(cyc_min7 / cycles7, 1) if cycles7 else None,
             "idle_share_14": self._idle_share(rows[-14:]),
+            "short_min_7": sum(r["short_min"] for r in week),
+            "dhw_temp_7": self._mean([r["dhw_t"] for r in week]),
+            "dhw_target": next((r["dhw_target"] for r in reversed(rows) if r["dhw_target"] is not None), None),
+            "circ_h_7": round(sum(r["circ_h"] for r in week) / len(week), 1) if week and cfg["dhw_circ"] else None,
+            "charges_7": round(sum(r["charges"] for r in week) / len(week), 1) if week and (cfg["dhw_temp"] or cfg["state"]) else None,
+            "special_7": self._special_sum(week),
         }
-        cfg = self.config()
         live = {
             "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "state": self._state_text(),
             "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
             "power": None if self._power is None else round(self._power, 1), "valve_max": self._valves()[0],
+            "dhw_temp": self._number(cfg["dhw_temp"]), "dhw_target": self._number(cfg["dhw_target"]),
+            "dhw_special": (self._state(cfg["dhw_special"]).state if self._state(cfg["dhw_special"]) is not None else None),
+            "circulation": self._circulating(),
         }
-        return {"days": rows, "bins": table, "kpis": kpis, "live": live, "hints": self._hints(rows, table, kpis, live)}
+        hints = self._hints(rows, table, kpis, live)
+        return {
+            "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
+            "recommendations": self._recommendations(rows, table, kpis, live, hints),
+            "effects": self._effects(every),
+        }
+
+    # ------------------------------------------------------- recommendations
+    @staticmethod
+    def _recommendations(rows, table, kpis, live, hints) -> list[dict[str, Any]]:
+        """Concrete suggestions with a value and the reasons. Comfort comes first: nothing is suggested to lower while rooms
+        were short of heat, and with too little data nothing is suggested at all. They are suggestions for you to try."""
+        heating_days = len([r for r in rows if (r["hdd"] or 0) > 0 and r["kwh"] > 0])
+        out: list[dict[str, Any]] = []
+        confidence = "low" if heating_days < 14 else "medium" if heating_days < 28 else "high"
+        short = kpis.get("short_min_7") or 0
+        comfort_ok, comfort_bad = short <= 30, short >= 120
+        if heating_days < 7:
+            return [{"kind": "collecting", "days": heating_days, "need": 7}]
+        cold = [b for b in table if b["t"] < 15 and b["vmax"] is not None and b["n"] >= 12]
+        samples = sum(b["n"] for b in cold)
+        vmax = sum(b["vmax"] * b["n"] for b in cold) / samples if samples >= 36 else None
+        curve = live.get("curve")
+        if curve is not None and vmax is not None:
+            if comfort_bad:
+                out.append({"kind": "curve_up", "current": curve, "suggest": round(curve + 0.05, 2), "short": short, "confidence": confidence})
+            elif comfort_ok and vmax < 60:
+                step = 0.10 if vmax < 40 else 0.05
+                suggest = round(max(0.6, curve - step), 2)
+                if suggest < curve:
+                    out.append({"kind": "curve_down", "current": curve, "suggest": suggest, "vmax": round(vmax), "short": short, "confidence": confidence})
+        limit = next((h for h in hints if h["kind"] == "limit"), None)
+        cutoff = live.get("cutoff")
+        if limit is not None and cutoff is not None and cutoff > 16 and comfort_ok:
+            out.append({"kind": "cutoff_down", "current": cutoff, "suggest": 16.0, "days": limit["days"], "kwh": limit["kwh"], "confidence": confidence})
+        for kind in ("cycles", "idle"):
+            hint = next((h for h in hints if h["kind"] == kind), None)
+            if hint is not None:
+                out.append({"kind": f"{kind}_tip", **{k: v for k, v in hint.items() if k != "kind"}, "confidence": confidence})
+        circ = next((h for h in hints if h["kind"] == "circ"), None)
+        if circ is not None:
+            out.append({"kind": "circ_tip", "hours": circ["hours"], "confidence": confidence})
+        return out
+
+    def _effects(self, every: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """For each change of the heating curve or the cut-off: gas per degree day in the week before and in the following weeks."""
+        from datetime import date, timedelta
+
+        out = []
+        for change in self._changes[-6:]:
+            try:
+                day = date.fromisoformat(change["day"])
+            except ValueError:
+                continue
+            before = [r for r in every if day - timedelta(days=7) <= date.fromisoformat(r["day"]) < day]
+            after = [r for r in every if day < date.fromisoformat(r["day"]) <= day + timedelta(days=14)]
+            hb, ha = sum(r["hdd"] or 0 for r in before), sum(r["hdd"] or 0 for r in after)
+            entry = {**change, "before": None, "after": None, "days_after": len(after), "t_before": self._mean([r["t"] for r in before]), "t_after": self._mean([r["t"] for r in after])}
+            if hb >= 5 and ha >= 5:
+                entry["before"] = round(sum(r["heat"] for r in before) / hb, 2)
+                entry["after"] = round(sum(r["heat"] for r in after) / ha, 2)
+            out.append(entry)
+        return out
+
+    @staticmethod
+    def _mean(values: list[float | None]) -> float | None:
+        known = [v for v in values if v is not None]
+        return round(sum(known) / len(known), 1) if known else None
+
+    @staticmethod
+    def _special_sum(rows: list[dict[str, Any]]) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for r in rows:
+            for key, minutes in r["special"].items():
+                out[key] = round(out.get(key, 0) + minutes, 1)
+        return out
 
     @staticmethod
     def _idle_share(rows: list[dict[str, Any]]) -> float | None:
@@ -335,6 +477,12 @@ class HeatingAnalyzer:
         perday, minutes = kpis["cycles_per_day_7"], kpis["cycle_minutes_7"]
         if perday is not None and minutes is not None and perday >= 25 and minutes < 10:
             hints.append({"kind": "cycles", "perday": perday, "minutes": minutes})
+        circ = kpis.get("circ_h_7")
+        if circ is not None and circ >= 12:
+            hints.append({"kind": "circ", "hours": circ})
+        charges = kpis.get("charges_7")
+        if charges is not None and charges >= 10:
+            hints.append({"kind": "charges", "perday": charges})
         warm = [r for r in rows[-14:] if r["t"] is not None and r["t"] >= HEATING_LIMIT and r["heat"] > 3]
         if len(warm) >= 2:
             hints.append({"kind": "limit", "days": len(warm), "kwh": round(sum(r["heat"] for r in warm)), "cutoff": live.get("cutoff")})
@@ -350,6 +498,12 @@ _RULES: dict[str, dict[str, Any]] = {
     "cutoff": {"domains": ("number", "sensor"), "any": ("cutoff", "cut_off", "cut off", "threshold", "abschalt"), "none": ("cooling", "hot_water", "hotwater", "dhw")},
     "min_flow": {"domains": ("number", "sensor"), "any": ("min_flow", "min flow", "minimum_flow", "minimum flow", "min_vorlauf", "min. vorlauf"), "none": ()},
     "gas": {"domains": ("sensor",), "any": ("gas",), "none": ("price", "cost", "preis")},
+    "dhw_temp": {"domains": ("sensor",), "any": ("tank_temp", "tank temp", "storage_temp", "storage temp", "speicher temp", "dhw_temp", "hot_water_temp", "hot water temp"),
+                 "none": ("target", "desired", "ziel", "setpoint", "legionella", "special")},
+    "dhw_target": {"domains": ("sensor", "number"), "any": ("target", "desired", "ziel", "setpoint"), "need": ("tank", "storage", "speicher", "dhw", "hot_water", "hot water", "domestic"),
+                   "none": ("legionella", "circulation", "min_flow", "flow_temp")},
+    "dhw_special": {"domains": ("sensor",), "any": ("special_function", "special function", "sonderfunktion"), "none": ()},
+    "dhw_circ": {"domains": ("binary_sensor", "sensor"), "any": ("circulat", "zirkulation"), "none": ("pressure",)},
 }
 
 
@@ -365,6 +519,8 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
                 continue
             text = f"{entity_id} {row.get('name') or ''}".lower().replace("-", "_")
             if not any(w in text for w in rule["any"]) or any(w in text for w in rule["none"]):
+                continue
+            if rule.get("need") and not any(w in text for w in rule["need"]):
                 continue
             if role in ("outdoor", "flow") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
                 continue

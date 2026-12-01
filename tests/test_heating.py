@@ -233,3 +233,130 @@ async def test_the_gas_meter_can_come_from_the_energy_dashboard(hass, make_manag
         manager.options["heating"]["gas"] = "__energy__"
         await manager.heating.async_refresh_energy()
         assert manager.heating.gas_entity() == "" and manager.heating.watched() == []
+
+
+# ------------------------------------------------------------------ hot water
+async def test_hot_water_storage_circulation_and_special_functions_are_recorded(hass, make_manager):
+    gas(hass, 1000.0)
+    for entity, state in (("sensor.tank", "47.5"), ("sensor.tank_target", "53"), ("binary_sensor.circulation", "on"), ("sensor.special", "LEGIONELLA_PROTECTION")):
+        hass.states.async_set(entity, state)
+    hass.states.async_set(STATE, "DHW")
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"heating": {"gas": GAS, "state": STATE, "dhw_temp": "sensor.tank", "dhw_target": "sensor.tank_target",
+                                              "dhw_circ": "binary_sensor.circulation", "dhw_special": "sensor.special"}})
+    manager.heating.sample(at(0))
+    manager.heating.sample(at(5))
+    hass.states.async_set(STATE, "HEATING")
+    manager.heating.sample(at(10))
+    hass.states.async_set(STATE, "DHW")  # a new run of hot water heating
+    manager.heating.sample(at(15))
+    day = manager.heating.report()["days"][-1]
+    assert day["dhw_t"] == 47.5 and day["dhw_target"] == 53 and day["charges"] == 2 and day["circ_h"] >= 0.3
+    assert "LEGIONELLA_PROTECTION" in day["special"]
+    kpis = manager.heating.report()["kpis"]
+    assert kpis["dhw_temp_7"] == 47.5 and kpis["dhw_target"] == 53 and "LEGIONELLA_PROTECTION" in kpis["special_7"]
+    hass.states.async_set("sensor.special", "None")  # no special function: nothing to record
+    before = dict(day["special"])
+    manager.heating.sample(at(20))
+    assert manager.heating.report()["days"][-1]["special"].keys() == before.keys()
+
+
+def test_the_hot_water_entities_of_a_boiler_integration_are_recognised():
+    from custom_components.climate_assistant.heating import suggest_heating
+
+    rows = MYVAILLANT + [
+        row("sensor.casa_domestic_hot_water_0_tank_temperature", "Speicher Temperatur", "temperature", "°C"),
+        row("sensor.casa_domestic_hot_water_0_tank_target_temperature", "Speicher Zieltemperatur", "temperature", "°C"),
+        row("binary_sensor.casa_circulating_water", "Circulating Water in Casa Domestic Hot Water 0"),
+        row("sensor.casa_current_special_function", "Current Special Function"),
+    ]
+    found = suggest_heating(rows)
+    assert found["dhw_temp"] == "sensor.casa_domestic_hot_water_0_tank_temperature"
+    assert found["dhw_target"] == "sensor.casa_domestic_hot_water_0_tank_target_temperature"
+    assert found["dhw_circ"] == "binary_sensor.casa_circulating_water" and found["dhw_special"] == "sensor.casa_current_special_function"
+
+
+async def test_a_long_circulation_is_pointed_out(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.options["heating"]["dhw_circ"] = "binary_sensor.circulation"
+    for i in range(7):
+        key = (at(0) - timedelta(days=i)).date().isoformat()
+        day = manager.heating._days.setdefault(key, _empty_day())
+        day.update({"circ_min": 16 * 60, "t_sum": 50, "t_n": 10})
+    hint = next(h for h in manager.heating.report()["hints"] if h["kind"] == "circ")
+    assert hint["hours"] == 16.0
+
+
+# ------------------------------------------------------------- recommendations
+def heating_days(manager, n, temp=5.0, vmax=40.0, heat=40.0, short=0):
+    fill(manager, [(i, temp, heat, 5.0, vmax) for i in range(n)])
+    for i in range(n):
+        manager.heating._days[(at(0) - timedelta(days=i)).date().isoformat()]["short_min"] = short
+
+
+async def curve_manager(hass, make_manager, curve=1.35, cutoff=19.0):
+    hass.states.async_set("sensor.curve", str(curve))
+    hass.states.async_set("sensor.cutoff", str(cutoff))
+    manager = await heating_manager(hass, make_manager)
+    manager.options["heating"].update({"curve": "sensor.curve", "cutoff": "sensor.cutoff"})
+    return manager
+
+
+async def test_nothing_is_recommended_before_there_is_enough_data(hass, make_manager):
+    manager = await curve_manager(hass, make_manager)
+    heating_days(manager, 4)
+    assert [r["kind"] for r in manager.heating.report()["recommendations"]] == ["collecting"]
+
+
+async def test_a_lower_heating_curve_is_suggested_when_the_valves_are_far_from_open_and_the_rooms_are_warm(hass, make_manager):
+    manager = await curve_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0)
+    [rec] = [r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down"]
+    assert rec["current"] == 1.35 and rec["suggest"] == 1.30 and rec["vmax"] == 45 and rec["confidence"] == "low"
+    heating_days(manager, 10, vmax=30.0)  # very closed valves: a bigger step
+    assert next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")["suggest"] == 1.25
+
+
+async def test_comfort_comes_first_no_lowering_when_rooms_were_short_of_heat(hass, make_manager):
+    manager = await curve_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0, short=40)  # 280 minutes in a week with a room clearly below its target
+    kinds = [r["kind"] for r in manager.heating.report()["recommendations"]]
+    assert "curve_down" not in kinds and "curve_up" in kinds
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_up")
+    assert rec["suggest"] == 1.40
+
+
+async def test_a_lower_cut_off_is_suggested_for_heating_in_warm_weather(hass, make_manager):
+    manager = await curve_manager(hass, make_manager, cutoff=19.0)
+    heating_days(manager, 10, vmax=80.0)
+    fill(manager, [(0, 16.5, 6.0, 4.0, 10.0), (1, 17.0, 5.0, 4.0, 10.0)])
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "cutoff_down")
+    assert rec["current"] == 19.0 and rec["suggest"] == 16.0 and rec["days"] == 2
+
+
+async def test_a_room_short_of_heat_with_a_wide_open_valve_counts_as_missing_comfort(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager._dev(TRV)["target"] = 21.0
+    trv_state(hass, "heat", target=21, cur=19.0)
+    with patch.object(manager, "valve_position", return_value=100.0):
+        manager.heating.sample(at(0))
+        manager.heating.sample(at(5))
+    assert manager.heating.report()["days"][-1]["short_min"] >= 5
+    with patch.object(manager, "valve_position", return_value=40.0):  # not at its limit: the supply is not the problem
+        manager.heating.sample(at(10))
+    assert manager.heating.report()["days"][-1]["short_min"] < 15
+
+
+async def test_a_change_of_the_heating_curve_is_remembered_and_its_effect_judged(hass, make_manager):
+    manager = await curve_manager(hass, make_manager, curve=1.35)
+    manager.heating.sample(at(0))  # remembers 1.35
+    hass.states.async_set("sensor.curve", "1.3")
+    manager.heating.sample(at(5))
+    [change] = manager.heating._changes
+    assert (change["param"], change["old"], change["new"]) == ("curve", 1.35, 1.3)
+    change["day"] = (at(0) - timedelta(days=10)).date().isoformat()
+    manager.heating._days.pop(at(0).date().isoformat(), None)  # today's row of this test holds no real consumption
+    fill(manager, [(i, 5.0, 45.0, 5.0, 50.0) for i in range(11, 17)])  # before: 3.0 kWh per degree day
+    fill(manager, [(i, 5.0, 40.0, 5.0, 50.0) for i in range(1, 10)])  # after: 2.67
+    [effect] = manager.heating.report()["effects"]
+    assert effect["before"] == 3.0 and effect["after"] == 2.67 and effect["param"] == "curve"

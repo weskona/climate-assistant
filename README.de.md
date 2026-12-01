@@ -135,6 +135,19 @@ erzählt in kWh (Kubikmeter werden mit einem üblichen Faktor umgerechnet und si
 der Zähler nur bei jedem Impuls meldet; Heizen und Warmwasser werden an den Wörtern im Zustand der Therme erkannt
 („heat…“ / „dhw“, „water“).
 
+### Empfehlungen und Warmwasser (weiter nur lesend)
+Die Seite zeigt außerdem **Empfehlungen zum Ausprobieren**: einen konkreten Wert mit Begründung und der Datenlage, zum
+Beispiel „Heizkurve von 1,35 auf 1,30 senken“ (das offenste Ventil bleibt bei Heizwetter weit unter 60 % und kein Raum war
+zu kalt), „erhöhen“ (ein Raum lag eine Weile mehr als 1 Grad unter Soll, obwohl sein Ventil fast ganz offen war - Komfort geht
+vor), „Abschaltgrenze von 19 auf 16 °C senken“ (Heizen an milden Tagen), dazu Hinweise zum Takten und zur Zirkulationspumpe.
+Mit weniger als 7 Heiztagen wird nichts vorgeschlagen. Climate Assistant ändert **nichts** an der Therme: Du stellst einen Wert
+selbst, wartest 7 bis 14 Tage und liest das Ergebnis unter **Änderungen und Wirkung** (Gas je Gradtag vorher und nachher, mit
+Warnung bei stark unterschiedlichem Wetter).
+
+Optional (Einstellungen → Heizung) trägst du die Warmwasser-Entitäten ein (Speichertemperatur, Zieltemperatur,
+Zirkulationspumpe, Sonderfunktion wie Boost oder Legionellenschutz): Die Seite zeigt dann die Speichertemperatur, die
+Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird und die Sonderfunktionen.
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät

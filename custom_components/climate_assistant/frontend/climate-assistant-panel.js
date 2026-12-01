@@ -56,6 +56,20 @@ const I18N = {
     heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Außentemperatur in °C (2-Grad-Stufen); blasse Balken = wenig Daten",
     heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
     heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
+    heatingSetHint3: "Warmwasser (optional): Speichertemperatur, Zieltemperatur, Zirkulationspumpe und Sonderfunktion (Boost, Legionellenschutz).",
+    heatDhwTemp: "Speichertemperatur", heatDhwTarget: "Speicher-Zieltemperatur", heatDhwCirc: "Zirkulationspumpe", heatDhwSpecial: "Sonderfunktion",
+    dhwTitle: "Warmwasser", dhwTemp: "Speicher", dhwTarget: "Zieltemperatur", dhwCirc: "Zirkulation", dhwCharges: "Nachladungen", dhwPerDay: "pro Tag, 7 Tage Ø", dhwSpecial: "Sonderfunktionen", dhwSpecialShort: "Sonderfunktion",
+    heatHintCirc: "Die Zirkulationspumpe läuft im Schnitt {hours} h pro Tag.", heatHintCharges: "Der Speicher wird im Schnitt {perday}-mal am Tag nachgeladen.",
+    recTitle: "Empfehlungen zum Ausprobieren", recNote: "Das sind Vorschläge. Climate Assistant ändert nichts an deiner Therme: Stelle jeweils nur einen Wert, warte 7 bis 14 Tage und schau dann unter „Änderungen und Wirkung“.",
+    recNone: "Im Moment gibt es nichts vorzuschlagen.", recConf_low: "wenig Daten", recConf_medium: "mittlere Datenlage", recConf_high: "gute Datenlage",
+    recCollecting: "Noch zu wenig Daten für Empfehlungen: {days} von {need} Heiztagen gesammelt.",
+    recCurveDown: "Heizkurve (Steilheit) von {current} auf {suggest} senken. Das offenste Ventil ist bei Heizwetter im Schnitt nur zu {vmax} % offen, und in den letzten 7 Tagen war nur {short} min ein Raum trotz vollem Ventil zu kalt.",
+    recCurveUp: "Heizkurve (Steilheit) von {current} auf {suggest} erhöhen. In den letzten 7 Tagen war {short} min lang ein Raum mehr als 1 Grad unter Soll, obwohl sein Ventil fast ganz offen war. Komfort geht vor.",
+    recCutoffDown: "Außentemperatur-Abschaltgrenze von {current} auf {suggest} °C senken. An {days} Tagen mit mildem Tagesmittel (ab 15 °C) wurden {kwh} kWh zum Heizen verbraucht.",
+    recCyclesTip: "Viel Takten ({perday} Läufe pro Tag zu je etwa {minutes} min): Heizkurve vorsichtig senken (siehe oben) oder, falls vorhanden, die Brennersperrzeit prüfen.",
+    recIdleTip: "Der Kessel brennt in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen.",
+    recCircTip: "Die Zirkulationspumpe läuft im Schnitt {hours} h pro Tag. Ein Zeitprogramm, das sie nur zu Nutzungszeiten laufen lässt, spart Wärmeverlust.",
+    effTitle: "Änderungen und Wirkung", effNone: "zu wenig Heiztage zum Vergleich (danach: {n} Tage).", effWeather: "Das Wetter war unterschiedlich (vorher Ø {a} °C, danach {b} °C): Vergleich mit Vorsicht lesen.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
@@ -211,6 +225,20 @@ const I18N = {
     heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Outdoor temperature in °C (2 degree steps); pale bars = little data",
     heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
     heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
+    heatingSetHint3: "Hot water (optional): storage temperature, target temperature, circulation pump and special function (boost, legionella protection).",
+    heatDhwTemp: "Storage temperature", heatDhwTarget: "Storage target temperature", heatDhwCirc: "Circulation pump", heatDhwSpecial: "Special function",
+    dhwTitle: "Hot water", dhwTemp: "Storage", dhwTarget: "Target temperature", dhwCirc: "Circulation", dhwCharges: "Recharges", dhwPerDay: "per day, 7 day mean", dhwSpecial: "Special functions", dhwSpecialShort: "Special function",
+    heatHintCirc: "The circulation pump runs {hours} h a day on average.", heatHintCharges: "The storage is recharged {perday} times a day on average.",
+    recTitle: "Recommendations to try", recNote: "These are suggestions. Climate Assistant does not change anything on your boiler: change only one value, wait 7 to 14 days and then look at \"Changes and effect\".",
+    recNone: "Nothing to suggest at the moment.", recConf_low: "little data", recConf_medium: "fair amount of data", recConf_high: "good data",
+    recCollecting: "Not enough data for recommendations yet: {days} of {need} heating days collected.",
+    recCurveDown: "Lower the heating curve (steepness) from {current} to {suggest}. The most open valve is only {vmax} % open on average in heating weather, and in the last 7 days a room was too cold with a wide open valve for only {short} min.",
+    recCurveUp: "Raise the heating curve (steepness) from {current} to {suggest}. In the last 7 days a room was more than 1 degree below its target for {short} min although its valve was almost fully open. Comfort comes first.",
+    recCutoffDown: "Lower the outdoor cut-off temperature from {current} to {suggest} °C. On {days} days with a mild daily mean (15 °C or more) {kwh} kWh were used for heating.",
+    recCyclesTip: "A lot of cycling ({perday} runs a day of about {minutes} min each): lower the heating curve carefully (see above) or, if there is one, check the burner lock time.",
+    recIdleTip: "The boiler burns for {share} % of the heating time with nearly shut valves: check the heating curve and the cut-off.",
+    recCircTip: "The circulation pump runs {hours} h a day on average. A time program that lets it run only at times of use saves heat loss.",
+    effTitle: "Changes and effect", effNone: "too few heating days to compare (since: {n} days).", effWeather: "The weather differed (before mean {a} °C, after {b} °C): read the comparison with care.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
@@ -535,6 +563,13 @@ const CSS = `
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
         .ht { fill:var(--dim); font-size:9px; }
+        .rrec { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+        .rrec:first-of-type { border-top:0; padding-top:0; } .rrec.muted .rtxt { color:var(--muted); }
+        .rrec .rval { font-size:15px; white-space:nowrap; } .rrec .rval span { color:var(--dim); } .rrec .rval b { font-size:19px; font-weight:600; color:var(--heat); }
+        .rrec .rtxt { font-size:13px; line-height:1.45; } .rrec.noval .rtxt { grid-column:1 / 3; }
+        .rconf { font-size:11px; padding:2px 8px; border-radius:9px; border:1px solid var(--tileb); color:var(--dim); white-space:nowrap; }
+        .rconf.medium { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); } .rconf.high { color:var(--green, #34d399); border-color:rgba(52,211,153,.4); }
+        @media (max-width:640px) { .rrec { grid-template-columns:1fr; } }
         .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
         .hsec .sub { color:var(--muted); font-size:12.5px; margin-top:8px; }
         .hleg { display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--dim); margin-top:2px; }
@@ -1951,7 +1986,9 @@ class ClimateAssistantPanel extends HTMLElement {
       ${integ}
       ${pick("outdoor", "heatOutdoor", ["sensor"])}${pick("flow", "heatFlow", ["sensor"])}${pick("state", "heatState", ["sensor"])}${pick("gas", "heatGas", ["sensor"])}
       <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
-      ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}</div>`;
+      ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}
+      <div class="sub" style="margin-top:14px">${this.t("heatingSetHint3")}</div>
+      ${pick("dhw_temp", "heatDhwTemp", ["sensor"])}${pick("dhw_target", "heatDhwTarget", ["sensor", "number"])}${pick("dhw_circ", "heatDhwCirc", ["binary_sensor", "sensor"])}${pick("dhw_special", "heatDhwSpecial", ["sensor"])}</div>`;
   }
 
   async _loadHeatCandidates() {
@@ -2020,9 +2057,30 @@ class ClimateAssistantPanel extends HTMLElement {
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t(labelKey))}">${g}${body}</svg><div class="sub" style="margin-top:2px">${this.t("heatXaxis")}</div>`;
     };
     const hint = (x) => {
-      const key = { mild_valves: "heatHintMild", idle: "heatHintIdle", cycles: "heatHintCycles", limit: "heatHintLimit" }[x.kind];
-      return `<div class="hhint">${esc(this.t(key).replace("{vmax}", x.vmax).replace("{flow}", x.flow ?? "–").replace("{share}", x.share).replace("{perday}", x.perday).replace("{minutes}", x.minutes).replace("{days}", x.days).replace("{kwh}", x.kwh).replace("{cutoff}", x.cutoff ?? "–"))}</div>`;
+      const key = { mild_valves: "heatHintMild", idle: "heatHintIdle", cycles: "heatHintCycles", limit: "heatHintLimit", circ: "heatHintCirc", charges: "heatHintCharges" }[x.kind];
+      return `<div class="hhint">${esc(this.t(key).replace("{vmax}", x.vmax).replace("{flow}", x.flow ?? "–").replace("{share}", x.share).replace("{perday}", x.perday).replace("{minutes}", x.minutes).replace("{days}", x.days).replace("{kwh}", x.kwh).replace("{cutoff}", x.cutoff ?? "–").replace("{hours}", x.hours).replace("{perday}", x.perday))}</div>`;
     };
+    const conf = (c) => `<span class="rconf ${c}">${this.t("recConf_" + c)}</span>`;
+    const fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, key) => (x[key] === undefined || x[key] === null ? "–" : String(x[key]).replace(/\.0+$/, "")));
+    const recKey = { collecting: "recCollecting", curve_down: "recCurveDown", curve_up: "recCurveUp", cutoff_down: "recCutoffDown", cycles_tip: "recCyclesTip", idle_tip: "recIdleTip", circ_tip: "recCircTip" };
+    const recs = (h.recommendations || []).length
+      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r))}</div>${r.confidence ? conf(r.confidence) : ""}</div>`).join("")
+      : `<div class="sub" style="margin-top:0">${this.t("recNone")}</div>`;
+    const paramName = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff") };
+    const effects = (h.effects || []).map((e) => {
+      const head = `${esc(paramName[e.param] || e.param)} ${n(e.old, 2)} → ${n(e.new, 2)} (${esc(e.day)})`;
+      if (e.before == null || e.after == null) return `<div class="hhint">${head}: ${esc(this.t("effNone").replace("{n}", e.days_after))}</div>`;
+      const pct = Math.round((e.after / e.before - 1) * 100);
+      const weather = e.t_before != null && e.t_after != null && Math.abs(e.t_before - e.t_after) > 4 ? ` ${esc(this.t("effWeather").replace("{a}", n(e.t_before, 1)).replace("{b}", n(e.t_after, 1)))}` : "";
+      return `<div class="hhint">${head}: ${esc(this.t("heatPerHdd"))} ${n(e.before, 2)} → <b>${n(e.after, 2)}</b> kWh (${pct > 0 ? "+" : ""}${pct} %).${weather}</div>`;
+    }).join("");
+    const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
+    const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
+        ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
+        ${card(this.t("dhwTarget"), k.dhw_target != null ? `${n(k.dhw_target)} <small>°C</small>` : "–", "")}
+        ${card(this.t("dhwCirc"), k.circ_h_7 != null ? `${n(k.circ_h_7)} <small>h</small>` : "–", this.t("dhwPerDay"))}
+        ${card(this.t("dhwCharges"), k.charges_7 != null ? `${n(k.charges_7)}` : "–", this.t("dhwPerDay"))}</div>
+        ${special ? `<div class="sub">${this.t("dhwSpecial")}: ${special} (${this.t("last7")})</div>` : ""}</div>` : "";
     const range = [7, 28, 90].map((d) => `<button class="chip ${(this._heatDays || 28) === d ? "on" : ""}" data-heat-days="${d}">${d} ${this.t("heatDaysUnit")}</button>`).join("");
     grid.innerHTML = `<div class="heatwrap">
       <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t("heatReadOnly")}</span></div>
@@ -2033,6 +2091,9 @@ class ClimateAssistantPanel extends HTMLElement {
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"))}
         ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"))}
       </div>
+      <div class="hsec"><h3>${this.t("recTitle")}</h3>${recs}<div class="sub">${this.t("recNote")}</div></div>
+      ${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}
+      ${dhwSec}
       <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
       <div class="hgrid">
         <div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div>
@@ -2041,6 +2102,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="hsec"><h3>${this.t("heatNow")}</h3>
           ${liveRow(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${liveRow(this.t("heatFlow"), n(live.flow, 1, " °C"))}${liveRow(this.t("heatState"), live.state ?? "–")}
           ${liveRow(this.t("heatPower"), n(live.power, 1, " kW"))}${liveRow(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
+          ${live.dhw_temp != null ? liveRow(this.t("dhwTemp"), `${n(live.dhw_temp, 1)} °C${live.dhw_target != null ? ` → ${n(live.dhw_target, 1)} °C` : ""}`) : ""}${live.dhw_special != null ? liveRow(this.t("dhwSpecialShort"), live.dhw_special) : ""}${live.circulation != null ? liveRow(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}
           ${liveRow(this.t("heatCurve"), n(live.curve, 2))}${liveRow(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${liveRow(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}</div>
       </div></div>`;
   }

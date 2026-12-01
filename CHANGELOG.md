@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-01
+
+### Added
+
+- **Recommendations to try (heating page).** A concrete value with the reasons and the data situation: lower the heating curve (valves far from open in heating weather, no room short of heat), raise it (a room clearly below target with a wide open valve: comfort first), lower the outdoor cut-off (heating on mild days), tips on cycling, burning with shut valves and the circulation pump. Nothing is suggested with fewer than 7 heating days. Climate Assistant still changes nothing on the boiler.
+- **Changes and effect.** A change of the heating curve or the cut-off is noticed, and the page shows gas per heating degree day in the week before and in the following two weeks, with a warning if the weather differed a lot.
+- **Hot water.** Optional entities (storage temperature, target temperature, circulation pump, special function; recognised from the chosen integration): storage temperature, circulation hours per day, recharges per day and the special functions (boost, legionella protection) of the last 7 days, plus observations for a long-running circulation pump.
+
 ## [0.34.1] - 2026-12-01
 
 ### Fixed
