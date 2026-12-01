@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.38.3] - 2026-12-01
 
+### Added
+
+- **Heating plans: workdays and free days.** Like the shutter plans, a time window of a heating plan can now be for "Workdays" or "Free days" (following the Workday sensor from the settings; without one, Monday to Friday count) instead of single weekdays. Existing plans are unchanged.
+
+### Changed
+
+- **The plus / minus buttons on the cards always move in half degrees** (1 degree in °F), also for thermostats that report a finer step.
+
 ### Fixed
 
 - **Shutters:** the daily close (and sunset) waits while a door contact of the shutter does not answer, instead of treating it as closed; a shutter must not close in front of an open terrace door.
@@ -18,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Writes to the storage:** log lines and the temperature history are collected and written every half minute instead of at every change (easier on SD cards); important changes are still saved at once and everything is written when the integration stops.
 - **Heating sensors** are removed again when the heating is taken out of the settings (no dead "unknown" entities).
 - **Burner run at a restart:** a run that was going on is kept and counted when it ends.
-- **Panel:** the heating page and its data are for administrators only; labels for the remove buttons and the expand button, the device title works with the keyboard (Enter / Space); the temperature you set with the plus / minus buttons stays shown when the page refreshes meanwhile, and it is sent without rounding errors (21.7, not 21.700000000000003).
+- **Panel:** the heating page and its data are for administrators only; labels for the remove buttons and the expand button, the device title works with the keyboard (Enter / Space); the temperature you set with the plus / minus buttons stays shown when the page refreshes meanwhile, and it is sent without rounding errors.
 
 ## [0.38.2] - 2026-12-01
 

@@ -133,7 +133,7 @@ const I18N = {
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
     profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Zeitplan", name: "Name", enabled: "Aktiv",
     addEntry: "Zeitpunkt hinzufügen", remove: "Entfernen", scheduleDevices: "Geräte", temperature: "Temperatur",
-    profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht.",
+    profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.",
     planTemps: "Temperaturen des Zeitplans", targetTemp: "Zieltemperatur (Zeitplan aktiv)",
     setbackTemp: "Absenktemperatur (Zeitplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
     windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
@@ -328,7 +328,7 @@ const I18N = {
     devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
     profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
     addEntry: "Add time slot", remove: "Remove", scheduleDevices: "Devices", temperature: "Temperature",
-    profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight.",
+    profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.",
     planTemps: "Schedule temperatures", targetTemp: "Target temperature (plan active)",
     setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
     windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
@@ -1388,7 +1388,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const a = s.attributes;
     const m = this._managed[s.entity_id] || {};
     const unavailable = s.state === "unavailable" || s.state === "unknown";
-    const step = a.target_temp_step || (unit === "°F" ? 1 : 0.5);
+    const step = unit === "°F" ? 1 : 0.5; // the buttons always move in half degrees (a device with 0.1 steps would need many clicks)
     const target = m.target ?? a.temperature;
     const mode = m.mode ?? s.state;
     // while a window is open the device holds the window temperature (or is off); the wish comes back afterwards
@@ -2453,7 +2453,9 @@ class ClimateAssistantPanel extends HTMLElement {
         ${floorRows(ids)}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
-          <div class="days">${this.t("days").map((nm, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
+          <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
+            <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
+            ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
             <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>

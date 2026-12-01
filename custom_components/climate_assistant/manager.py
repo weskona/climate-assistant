@@ -78,7 +78,6 @@ from .const import (
     DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
     DEV_WINDOW_TEMP,
-    ENTRY_DAYS,
     ENTRY_END,
     ENTRY_START,
     PLAN_SETBACK,
@@ -99,7 +98,6 @@ _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
 _SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
-_WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
 _VALVE_LOG_STEP = 10  # log valve position changes of at least this many percent points
@@ -1529,20 +1527,24 @@ class ClimateManager:
             return None
         return hour * 60 + minute
 
-    @classmethod
-    def _entry_active(cls, entry: dict[str, Any], now: datetime, preheat: int = 0) -> bool:
-        """True if ``now`` lies in the window of ``entry`` (starting ``preheat`` min early)."""
-        start = cls._minutes(entry.get(ENTRY_START, ""))
-        end = cls._minutes(entry.get(ENTRY_END, ""))
+    def _entry_active(self, entry: dict[str, Any], now: datetime, preheat: int = 0) -> bool:
+        """True if ``now`` lies in the window of ``entry`` (starting ``preheat`` min early).
+
+        An entry is for weekdays or for workdays / free days (the Workday sensor knows today; other days count Monday to Friday).
+        """
+        start = self._minutes(entry.get(ENTRY_START, ""))
+        end = self._minutes(entry.get(ENTRY_END, ""))
         if start is None or end is None:
             return False
         length = (end - start) % (24 * 60) or 24 * 60  # end <= start continues past midnight
-        position = now.weekday() * 24 * 60 + now.hour * 60 + now.minute
-        for day in entry.get(ENTRY_DAYS, []):
-            begin = day * 24 * 60 + start - preheat
-            for shift in (-_WEEK, 0, _WEEK):  # windows wrap around the end of the week
-                if begin + shift <= position < begin + shift + preheat + length:
-                    return True
+        workday = self.covers.is_workday(now)
+        for offset in (-1, 0, 1):  # a window may have started yesterday, or start early (preheating) before tomorrow
+            day = (now + timedelta(days=offset)).date()
+            if not self.covers._applies(entry, day, workday if offset == 0 else None):
+                continue
+            begin = datetime.combine(day, dtime(start // 60, start % 60), tzinfo=now.tzinfo) - timedelta(minutes=preheat)
+            if begin <= now < begin + timedelta(minutes=preheat + length):
+                return True
         return False
 
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
@@ -1570,7 +1572,6 @@ class ClimateManager:
         now = now or dt_util.now()
         if not schedule.get("enabled", True):
             return False, None
-        cover = schedule.get("kind") == "cover"
         workday = self.covers.is_workday(now)
         active, change = False, None
         for offset in range(-1, 8):
@@ -1579,11 +1580,7 @@ class ClimateManager:
                 start, end = self._minutes(entry.get(ENTRY_START, "")), self._minutes(entry.get(ENTRY_END, ""))
                 if start is None or end is None:
                     continue
-                if cover:
-                    applies = self.covers._applies(entry, day, workday if offset == 0 else None)
-                else:
-                    applies = day.weekday() in entry.get(ENTRY_DAYS, [])
-                if not applies:
+                if not self.covers._applies(entry, day, workday if offset == 0 else None):
                     continue
                 begin = datetime.combine(day, dtime(start // 60, start % 60), tzinfo=now.tzinfo)
                 finish = begin + timedelta(minutes=(end - start) % (24 * 60) or 24 * 60)  # end <= start runs past midnight
