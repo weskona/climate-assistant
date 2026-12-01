@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-01
+
+### Fixed
+
+- **Buttons and filters of the main page did not react in a busy Home Assistant.** The panel rebuilt the button bar and all cards on every state change of the whole house (Home Assistant hands over a new `hass` object each time). With many sensors that change constantly (energy meter, boiler, cloud) the button under the mouse was swapped between pressing and releasing, so the click was lost. The panel now renders at most every 350 ms and leaves the elements alone when their content did not change. Reproduced with a simulated update every 40 ms: 0 of 10 clicks arrived before, 10 of 10 now.
+
 ## [0.34.0] - 2026-12-01
 
 ### Added
