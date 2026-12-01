@@ -212,6 +212,11 @@ class CoverController:
                     st["pending"], st["pending_pos"] = "sunset", None
         pending = st.get("pending")
         if pending in ("close", "sunset"):
+            if self.contacts_open(entity_id) is not True and self.door_unreachable(entity_id) and st.get("mode") != "vent":
+                if not st.get("postponed"):  # we cannot know whether the door is open: wait until the contact answers again
+                    st["postponed"] = True
+                    self.m._event(entity_id, "cover_postponed")
+                return False
             if self.contacts_open(entity_id) is True or st.get("mode") == "vent":
                 return await self._async_close_with_open_window(entity_id, position, workday, pending)
             override = st.pop("pending_pos", None)
@@ -334,6 +339,21 @@ class CoverController:
             if is_open:
                 return True
         return False if known else None
+
+    def door_unreachable(self, entity_id: str) -> bool:
+        """A door contact of this shutter that does not answer: nobody knows whether the door is open, so the shutter
+        must not close in front of it (a window may just as well wait: it is the door that can be open to the terrace)."""
+        for sensor in self.contacts(entity_id):
+            state = self.hass.states.get(sensor)
+            if contact_open(state, self.m.tilt_threshold()) is not None:
+                continue
+            klass = (state.attributes.get("device_class") if state is not None else None) or ""
+            if not klass:
+                entry = er.async_get(self.hass).async_get(sensor)
+                klass = (entry.device_class or entry.original_device_class or "") if entry else ""
+            if klass in ("door", "garage_door", "opening"):
+                return True
+        return False
 
     def position(self, entity_id: str) -> float | None:
         """0 = closed .. 100 = open; None if unknown."""

@@ -841,6 +841,9 @@ class ClimateAssistantPanel extends HTMLElement {
       if (this._view !== "main") this._goMain();
     };
     this._root.addEventListener("click", (e) => this._onClick(e));
+    this._root.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches('h2[data-more]')) { e.preventDefault(); e.target.click(); }
+    });
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
   }
@@ -1179,7 +1182,7 @@ class ClimateAssistantPanel extends HTMLElement {
         title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
-      ${Object.values(this._config.heating || {}).some(Boolean) ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
+      ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
       <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
@@ -1244,7 +1247,7 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
           <div class="cgfx">${this._shutterGraphic(pos)}</div>
           <div class="cmain">
-            <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
+            <div class="chead"><h2 data-more="${esc(id)}" role="button" tabindex="0" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
             ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode && badge[c.mode] ? `<span class="badge ${esc(c.mode)}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
@@ -1416,8 +1419,8 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
-          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
+        <div class="chead"><h2 data-more="${id}" role="button" tabindex="0" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
+          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" aria-expanded="${expanded ? "true" : "false"}" aria-label="${this.t("more")}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
@@ -1425,7 +1428,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="setpoint ${holding ? "holding" : ""}" ${holding ? `title="${esc(this.t("holdTitle").replace("{temp}", fmt(target)))}"` : ""}>
             <button class="round" aria-label="−" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
             <div class="mid"><div class="lbl">${this.t("target")}</div>
-              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(target)}</div></div>
+              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(this._pending && this._pending[id] !== undefined ? this._pending[id] : target)}</div></div>
             <button class="round" aria-label="+" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
           </div>
         </div>
@@ -1687,7 +1690,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
       <div class="scard"><h3>${this.t("presenceTitle")}</h3>
-        <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-presence="1"><option value="">${this.t("presenceAdd")}</option>
           ${Object.keys(this._hass.states).filter((x) => (x.startsWith("person.") || x.startsWith("device_tracker.")) && !(d.presence_entities || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("awayDelay"), "away_delay", d.away_delay, { type: "int", min: 0, max: 240, step: 5, unit: "", placeholder: "10" })}</div>
@@ -1775,7 +1778,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sec"><h4>${this.t("windowContacts")}</h4>
         ${areaContacts.length ? `<label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("use_area_windows")}" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label>
           <div class="sub" style="margin:0 0 6px">${areaContacts.map((c) => esc(this._name(c))).join(", ")}</div>` : ""}
-        <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}<button data-rm-contact="${esc(id)}" data-val="${esc(s)}">×</button></span>`).join("")}</div>
+        <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}<button data-rm-contact="${esc(id)}" data-val="${esc(s)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           ${this._tiltSensors(sensors).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(sensors).sort(sortName).map(opt).join("")}</optgroup>` : ""}
@@ -1849,7 +1852,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvVentHint")}</div>
         <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-rerender="1" data-bind="${bind("no_contacts")}" ${cfg.no_contacts ? "checked" : ""}> ${this.t("cvNoContacts")}</label>
         ${cfg.no_contacts ? `<div class="sub">${this.t("cvNoContactsHint")}</div>` : `<span class="lbl" style="margin-top:8px">${this.t("cvContacts")}</span>
-        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-cover-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           ${this._tiltSensors(contacts).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(contacts).sort(sortName).map(opt).join("")}</optgroup>` : ""}
@@ -2454,7 +2457,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="tms">
             <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
             <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>
-            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
+            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
         <div class="sub">${this.t("scheduleHint")}</div></div>`;
     const coverEditor = () => {
@@ -2472,7 +2475,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="tms">
             <span class="tm"><span>${this.t("openAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:30")}"></span>
             <span class="tm"><span>${this.t("closeAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "21:00")}"></span>
-            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
+            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button></div>
       <div class="sec"><h4>${this.t("coverPositions")}</h4>
         <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}</div>
@@ -2807,16 +2810,17 @@ class ClimateAssistantPanel extends HTMLElement {
       const m = this._managed[id] || {};
       const step = parseFloat(card.dataset.step);
       const a = s.attributes;
-      const base = card.dataset.pending ? parseFloat(card.dataset.pending) : (m.target ?? a.temperature ?? 0);
+      const pend = (this._pending = this._pending || {});
+      const base = pend[id] !== undefined ? pend[id] : (m.target ?? a.temperature ?? 0);
       let v = base + step * parseInt(el.dataset.stepDir, 10);
       v = Math.min(a.max_temp ?? 35, Math.max(a.min_temp ?? 5, v));
-      v = Math.round(v / step) * step;
+      v = +(Math.round(v / step) * step).toFixed(2); // no 21.700000000000003
       this._debounce = this._debounce || {};
       clearTimeout(this._debounce[id]);
       card.querySelector(".val").textContent = `${v.toFixed(1)}${this._hass.config.unit_system.temperature}`;
-      card.dataset.pending = v;
+      pend[id] = v;
       this._debounce[id] = setTimeout(() => {
-        delete card.dataset.pending;
+        delete pend[id];
         this._hass.callService("climate_assistant", "set_temperature", { entity_id: id, temperature: v });
       }, 600);
     } else if (el.dataset.more) {

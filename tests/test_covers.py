@@ -917,3 +917,17 @@ async def test_snapshot_tells_whether_a_shutter_follows_daily_times(hass, make_m
     off = await manager_with(hass, make_manager, **{})
     off.options["covers"][COVER]["daily"] = False
     assert off.snapshot()["covers"][0]["daily"] is False
+
+
+async def test_the_daily_close_waits_while_a_door_contact_does_not_answer(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    door = "binary_sensor.terrace_door"
+    hass.states.async_set(WORKDAY, "on")
+    hass.states.async_set(door, "unavailable", {"device_class": "door"})
+    manager = await daily_manager(hass, make_manager, cover={"contacts": [door]})
+    await manager.covers.async_evaluate(at(MON, 12, 0))
+    await manager.covers.async_evaluate(at(MON, 21, 0))
+    assert cover_calls == []  # nobody knows whether the door is open
+    hass.states.async_set(door, "off", {"device_class": "door"})
+    await manager.covers.async_evaluate(at(MON, 21, 1))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})

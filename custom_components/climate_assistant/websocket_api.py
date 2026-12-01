@@ -501,6 +501,7 @@ def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/get_heating", vol.Optional("days", default=28): vol.All(vol.Coerce(int), vol.Range(min=1, max=400))}
 )
+@websocket_api.require_admin
 @callback
 def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
     """The analysis of the central heating (gas, cycling, flow temperature against the valves)."""
@@ -512,6 +513,7 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_live"})
+@websocket_api.require_admin
 @callback
 def ws_get_heating_live(hass: HomeAssistant, connection, msg) -> None:
     """The diagnostics and the current values of the heating page (asked for every few seconds while it is open)."""
