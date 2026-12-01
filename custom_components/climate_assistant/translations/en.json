@@ -125,6 +125,30 @@
       },
       "closed_covers": {
         "name": "Closed shutters"
+      },
+      "gas_total": {
+        "name": "Gas consumption"
+      },
+      "gas_heating_total": {
+        "name": "Gas consumption heating"
+      },
+      "gas_hot_water_total": {
+        "name": "Gas consumption hot water"
+      },
+      "gas_power": {
+        "name": "Gas power"
+      },
+      "gas_today": {
+        "name": "Gas today"
+      },
+      "gas_per_degree_day": {
+        "name": "Gas per degree day"
+      },
+      "hot_water_share": {
+        "name": "Hot water share"
+      },
+      "burner_cycles": {
+        "name": "Burner runs today"
       }
     },
     "binary_sensor": {
@@ -133,6 +157,12 @@
       },
       "problems": {
         "name": "Needs attention"
+      },
+      "burner": {
+        "name": "Burner running"
+      },
+      "hot_water_heating": {
+        "name": "Hot water heating"
       }
     }
   }

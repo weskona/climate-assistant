@@ -1236,6 +1236,7 @@ class ClimateManager:
                 self.heating.on_state(changed, new, old)
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("The heating analysis failed on a pulse")
+            self._notify()  # the heating sensors follow every pulse
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()

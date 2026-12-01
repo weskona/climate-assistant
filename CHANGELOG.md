@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-01
+
+### Changed
+
+- **Heating page redesigned.** A status strip at the top shows what the boiler does right now (coloured dot: heating / hot water), outdoor and flow temperature, power, the most open valve and the boiler settings (curve, cut-off, minimum flow). Below, tabs split the page: *Overview* (key figures, recommendations, effects, gas per day), *Rooms & analysis* (rooms, valve and flow charts, observations), *Hot water* and *Diagnostics*. Recommendations are highlighted; on a phone everything stacks.
+
+### Added
+
+- **Heating sensors in Home Assistant.** As soon as a heating is set up, Climate Assistant provides: *Gas consumption*, *Gas consumption heating* and *Gas consumption hot water* (kWh, `total_increasing`, they never fall back to zero and can be used as a gas source in the Energy dashboard), *Gas power* (kW), *Gas today* (kWh), *Gas per degree day* (kWh/Gt, 7 days), *Hot water share* (%), *Burner runs today*, and the binary sensors *Burner running* and *Hot water heating*. The sums are counted from when this version is installed on; earlier data is not added to them.
+
+## [0.37.5] - 2026-12-01
+
+### Added
+
+- **Explanations on the heating page.** Every figure card (gas today, gas per degree day, hot water share, burner runs, burning with shut valves) has a small "i": hover shows how the value is calculated, a tap opens the explanation in the card (a phone has no hover). The "degree days" explanation (20 °C minus the mean outdoor temperature, only below 15 °C) is also on the legend of the daily gas chart.
+
 ## [0.37.4] - 2026-12-01
 
 ### Changed

@@ -29,6 +29,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     async_add_entities([ProblemSensor(manager, entry)])
     _add_schedules()
+    heating_done = False
+
+    @callback
+    def _add_heating() -> None:
+        nonlocal heating_done
+        if manager.heating.configured() and not heating_done:
+            heating_done = True
+            async_add_entities([BurnerSensor(manager, entry), HotWaterHeatingSensor(manager, entry)])
+
+    _add_heating()
+    entry.async_on_unload(manager.async_add_listener(_add_heating))
     entry.async_on_unload(manager.async_add_listener(_add_schedules))
 
 
@@ -135,3 +146,45 @@ class ScheduleSensor(BinarySensorEntity):
             return
         self._attr_translation_placeholders = {"name": self._name()}  # follows a renamed schedule
         self.async_write_ha_state()
+
+
+class _HeatingBinary(BinarySensorEntity):
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    key = ""
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        self._manager = manager
+        self._attr_translation_key = self.key
+        self._attr_unique_id = f"{entry.entry_id}_heating_{self.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}, name="Climate Assistant", entry_type=DeviceEntryType.SERVICE
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._manager.async_add_listener(self._changed))
+
+    @callback
+    def _changed(self) -> None:
+        self.async_write_ha_state()
+
+
+class BurnerSensor(_HeatingBinary):
+    """On while the burner runs (gas pulses are coming in)."""
+
+    key = "burner"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self._manager.heating.burning()
+
+
+class HotWaterHeatingSensor(_HeatingBinary):
+    """On while the boiler heats the hot water storage."""
+
+    key = "hot_water_heating"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self._manager.heating.heating_hot_water()

@@ -125,6 +125,30 @@
       },
       "closed_covers": {
         "name": "Geschlossene Rollläden"
+      },
+      "gas_total": {
+        "name": "Gasverbrauch"
+      },
+      "gas_heating_total": {
+        "name": "Gasverbrauch Heizen"
+      },
+      "gas_hot_water_total": {
+        "name": "Gasverbrauch Warmwasser"
+      },
+      "gas_power": {
+        "name": "Gasleistung"
+      },
+      "gas_today": {
+        "name": "Gas heute"
+      },
+      "gas_per_degree_day": {
+        "name": "Gas je Gradtag"
+      },
+      "hot_water_share": {
+        "name": "Warmwasser-Anteil"
+      },
+      "burner_cycles": {
+        "name": "Brennerläufe heute"
       }
     },
     "binary_sensor": {
@@ -133,6 +157,12 @@
       },
       "problems": {
         "name": "Braucht Aufmerksamkeit"
+      },
+      "burner": {
+        "name": "Brenner läuft"
+      },
+      "hot_water_heating": {
+        "name": "Warmwasser wird geladen"
       }
     }
   }

@@ -28,6 +28,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     @callback
     def _add_groups() -> None:
         new: list[SensorEntity] = []
+        if manager.heating.configured() and "heating" not in known:
+            known.add("heating")
+            new.extend(cls(manager, entry) for cls in HEATING_SENSORS)
         for area in manager.areas():
             if f"area:{area}" not in known:
                 known.add(f"area:{area}")
@@ -239,3 +242,118 @@ class FloorTemperatureSensor(_TemperatureSensor):
     def _changed(self) -> None:
         self._attr_translation_placeholders = {"floor": self._floor_name()}  # follows a renamed floor
         super()._changed()
+
+
+class _HeatingSensor(_BaseSensor):
+    """A figure of the heating analysis (only there while a heating is set up)."""
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, key: str) -> None:
+        super().__init__(manager, entry)
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{entry.entry_id}_heating_{key}"
+
+
+class _GasTotalSensor(_HeatingSensor):
+    """Gas energy counted by Climate Assistant; it never falls back, so the Energy dashboard can use it."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_suggested_display_precision = 1
+    part = "kwh"
+
+    @property
+    def native_value(self) -> float | None:
+        if not self._manager.heating.configured():
+            return None
+        return self._manager.heating.totals()[self.part]
+
+
+class GasTotalSensor(_GasTotalSensor):
+    part = "kwh"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_total")
+
+
+class GasHeatingTotalSensor(_GasTotalSensor):
+    part = "heat"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_heating_total")
+
+
+class GasHotWaterTotalSensor(_GasTotalSensor):
+    part = "dhw"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_hot_water_total")
+
+
+class GasPowerSensor(_HeatingSensor):
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "kW"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_power")
+
+    @property
+    def native_value(self) -> float | None:
+        return self._manager.heating.power_kw()
+
+
+class _KpiSensor(_HeatingSensor):
+    """A figure of the report (needs some days of data for most of them)."""
+
+    field = ""
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float | None:
+        if not self._manager.heating.configured():
+            return None
+        value = self._manager.heating.kpis().get(self.field)
+        return value if isinstance(value, (int, float)) else None
+
+
+class GasTodaySensor(_KpiSensor):
+    field = "today_kwh"
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_today")
+
+
+class GasPerDegreeDaySensor(_KpiSensor):
+    field = "kwh_per_hdd_7"
+    _attr_native_unit_of_measurement = "kWh/Gt"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "gas_per_degree_day")
+
+
+class HotWaterShareSensor(_KpiSensor):
+    field = "dhw_share_7"
+    _attr_native_unit_of_measurement = "%"
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "hot_water_share")
+
+
+class BurnerCyclesSensor(_HeatingSensor):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry) -> None:
+        super().__init__(manager, entry, "burner_cycles")
+
+    @property
+    def native_value(self) -> int | None:
+        if not self._manager.heating.configured():
+            return None
+        return self._manager.heating.cycles_today()
+
+
+HEATING_SENSORS = (GasTotalSensor, GasHeatingTotalSensor, GasHotWaterTotalSensor, GasPowerSensor, GasTodaySensor,
+                   GasPerDegreeDaySensor, HotWaterShareSensor, BurnerCyclesSensor)

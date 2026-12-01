@@ -60,7 +60,7 @@ const I18N = {
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
     heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Außentemperatur in °C (2-Grad-Stufen); blasse Balken = wenig Daten",
     heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
-    heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
+    heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
     heatingSetHint3: "Warmwasser (optional): Speichertemperatur, Zieltemperatur, Zirkulationspumpe und Sonderfunktion (Boost, Legionellenschutz).",
     heatDhwTemp: "Speichertemperatur", heatDhwTarget: "Speicher-Zieltemperatur", heatDhwCirc: "Zirkulationspumpe", heatDhwSpecial: "Sonderfunktion",
     dhwTitle: "Warmwasser", dhwTemp: "Speicher", dhwTarget: "Zieltemperatur", dhwCirc: "Zirkulation", dhwCharges: "Nachladungen", dhwPerDay: "pro Tag, 7 Tage Ø", dhwSpecial: "Sonderfunktionen", dhwSpecialShort: "Sonderfunktion",
@@ -89,6 +89,12 @@ const I18N = {
     recRoomsTip: "Nur {rooms} blieben bei vollem Ventil zu kalt ({hours} h in 7 Tagen). Prüfe dort den Heizkörper (Luft ablassen, Ventil, hydraulischer Abgleich, Größe). Die Heizkurve für das ganze Haus würde ich dafür nicht erhöhen.",
     pickLikely: "Wahrscheinlich", pickOthers: "Weitere passende", pickAll: "Alle", pickShowAll: "Alle anzeigen…",
     pickHouse: "Aus dem ganzen Haus…", heatIntegrationChosen: "Die Listen unten zeigen zuerst nur Entitäten dieser Integration ({n}). Eigene Sensoren (zum Beispiel den Gaszähler) findest du über „Aus dem ganzen Haus…“ am Ende jeder Liste.",
+    tipWhat: "Erklärung anzeigen",
+    tip_gas: "Zählerzuwachs seit Mitternacht: Heizen, Warmwasser und Sonstiges zusammen. Bei einem Impulssensor zählt jeder Impuls mit der eingestellten Energie. Fällt ein kWh-Zähler auf null zurück, zählt der neue Stand als Verbrauch seit dem Reset.",
+    tip_hdd: "Gradtage zeigen, wie kalt es draußen war und wie viel geheizt werden musste. Für jeden Tag: 20 °C minus mittlere Außentemperatur, aber nur wenn das Tagesmittel unter 15 °C liegt, sonst 0 (Beispiele: 5 °C = 15 Gradtage, 0 °C = 20, 16 °C = 0). Gas je Gradtag = Heiz-Gas der letzten 7 Tage geteilt durch deren Gradtage, erst ab 5 Gradtagen. Damit sind Verbräuche bei verschiedenem Wetter vergleichbar; Warmwasser ist nicht enthalten, Sonne und Wind auch nicht.",
+    tip_dhw: "Gas in den Zeiten, in denen die Therme Warmwasser macht (Zustand „DHW“, „Warmwasser aktiv“ oder Brennen bei Heizkreis-Bereitschaft), geteilt durch das gesamte Gas der letzten 7 Tage.",
+    tip_cycles: "Brennerläufe pro Tag, Schnitt der letzten 7 Tage. Ein Lauf sind Gas-Impulse, die weniger als 10 Minuten auseinander liegen. Nach 10 Minuten ohne Impuls ist der Lauf zu Ende. Viele kurze Läufe bedeuten Takten.",
+    tip_idle: "Anteil der Heizzeit der letzten 14 Tage, in der der Kessel brannte, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin. Erst ab zwei Stunden Heizzeit angezeigt.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
@@ -249,7 +255,7 @@ const I18N = {
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
     heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Outdoor temperature in °C (2 degree steps); pale bars = little data",
     heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
-    heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
+    heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
     heatingSetHint3: "Hot water (optional): storage temperature, target temperature, circulation pump and special function (boost, legionella protection).",
     heatDhwTemp: "Storage temperature", heatDhwTarget: "Storage target temperature", heatDhwCirc: "Circulation pump", heatDhwSpecial: "Special function",
     dhwTitle: "Hot water", dhwTemp: "Storage", dhwTarget: "Target temperature", dhwCirc: "Circulation", dhwCharges: "Recharges", dhwPerDay: "per day, 7 day mean", dhwSpecial: "Special functions", dhwSpecialShort: "Special function",
@@ -278,6 +284,12 @@ const I18N = {
     recRoomsTip: "Only {rooms} stayed too cold with a wide open valve ({hours} h in 7 days). Check the radiator there (air, valve, hydraulic balancing, size). I would not raise the heating curve of the whole house for this.",
     pickLikely: "Likely", pickOthers: "Other suitable ones", pickAll: "All", pickShowAll: "Show all…",
     pickHouse: "From the whole house…", heatIntegrationChosen: "The lists below show only entities of this integration first ({n}). Your own sensors (for example the gas meter) are under \"From the whole house...\" at the end of each list.",
+    tipWhat: "Show explanation",
+    tip_gas: "Increase of the meter since midnight: heating, hot water and other together. With a pulse sensor every pulse counts with the energy you set. If a kWh meter falls back to zero, the new reading counts as consumption since the reset.",
+    tip_hdd: "Degree days show how cold it was outside and how much heating was needed. For each day: 20 °C minus the mean outdoor temperature, but only if the daily mean is below 15 °C, otherwise 0 (examples: 5 °C = 15 degree days, 0 °C = 20, 16 °C = 0). Gas per degree day = heating gas of the last 7 days divided by their degree days, only from 5 degree days. This makes consumption comparable in different weather; hot water is not included, nor are sun and wind.",
+    tip_dhw: "Gas while the boiler makes hot water (state \"DHW\", \"hot water active\" or burning while the heating circuit is in standby) divided by all gas of the last 7 days.",
+    tip_cycles: "Burner runs per day, mean of the last 7 days. A run is gas pulses less than 10 minutes apart. After 10 minutes without a pulse the run is over. Many short runs mean cycling.",
+    tip_idle: "Share of the heating time of the last 14 days in which the boiler burned while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high. Shown only from two hours of heating time.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
@@ -589,12 +601,29 @@ const CSS = `
         .mini.vt.on { color:var(--heat); }
         .mini.bat { color:var(--green); }
         .mini.bat.low { color:var(--red); }
+        .hhero { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin-bottom:14px; padding:12px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(135deg,#1a1d26,#13161d); }
+        .hstate { display:flex; align-items:center; gap:12px; padding:6px 16px 6px 12px; border-radius:14px; background:var(--tile); min-width:170px; }
+        .hstate i { width:12px; height:12px; border-radius:50%; background:var(--dim); flex:none; }
+        .hstate.heat i { background:#fb923c; box-shadow:0 0 0 4px rgba(251,146,60,.2); } .hstate.dhw i { background:#38bdf8; box-shadow:0 0 0 4px rgba(56,189,248,.2); }
+        .hstate span, .htile span { display:block; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); } .hstate b { font-size:17px; font-weight:600; }
+        .htiles { display:flex; flex-wrap:wrap; gap:8px; flex:1 1 360px; } .htile { flex:1 1 110px; padding:6px 12px; border-radius:12px; background:var(--tile); }
+        .htile b { display:block; font-size:19px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums; } .htile small { font-size:12px; color:var(--dim); font-weight:500; }
+        .hchips { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px; } .hchip { font-size:12px; color:var(--muted); padding:3px 10px; border:1px solid var(--line); border-radius:999px; } .hchip b { color:var(--text); font-weight:600; margin-left:3px; }
+        .hbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+        .htabs { display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:14px; background:var(--tile); }
+        .htab { border:0; background:none; color:var(--muted); font:inherit; font-size:13.5px; font-weight:500; padding:7px 16px; border-radius:10px; cursor:pointer; } .htab:hover { color:var(--text); }
+        .htab.on { background:var(--heat, #fb923c); color:#1a1209; font-weight:600; }
+        .hrange { display:flex; gap:6px; } .hnote { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
+        .hmain { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:12px; align-items:start; } @media (max-width:860px) { .hmain { grid-template-columns:1fr; } }
+        .hrecs { border-color:rgba(251,146,60,.35); }
         .heatwrap { grid-column:1/-1; max-width:1120px; }
         .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
         .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
         .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
+        .tipbtn { background:none; border:0; padding:0 2px; margin-left:2px; color:var(--dim); font:inherit; font-size:13px; cursor:pointer; line-height:1; } .tipbtn:hover { color:var(--text); }
+        .htip { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted); }
         .hcard .hs { font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hsec { margin-bottom:12px; } .hsec h3 { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; align-items:start; }
@@ -2139,7 +2168,9 @@ class ClimateAssistantPanel extends HTMLElement {
     if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
     const k = h.kpis || {}, live = h.live || {}, days = h.days || [];
     const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
-    const card = (label, value, sub) => `<div class="hcard"><div class="hl">${label}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}</div>`;
+    const tips = this._heatTips = this._heatTips || {};
+    // a card with an "i": hover shows the explanation, a tap opens it (a phone has no hover)
+    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" title="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}${tip && tips[tip] ? `<div class="htip">${esc(this.t("tip_" + tip))}</div>` : ""}</div>`;
     const liveRow = (label, value) => `<div class="ovrow"><span>${label}</span><b>${value}</b></div>`;
     const tip = (arr) => arr.join(" · ");
     // daily gas: stacked bars heating / hot water, heating degree days as dots
@@ -2158,7 +2189,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const first = days[0].day.slice(5), last = days[days.length - 1].day.slice(5);
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t("heatDaily"))}">${body}<path class="hl1" d="${line}"/>
         <text x="${pad}" y="${H - 3}" class="ht">${esc(first)}</text><text x="${W - pad}" y="${H - 3}" class="ht" text-anchor="end">${esc(last)}</text></svg>
-        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb">${this.t("heatHdd")}</span></div>`;
+        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb" title="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
     })();
     // value per outdoor temperature (2 degree bins)
     const binChart = (field, unit, guides, max, labelKey) => {
@@ -2226,33 +2257,42 @@ class ClimateAssistantPanel extends HTMLElement {
         ${card(this.t("dhwCharges"), k.charges_7 != null ? `${n(k.charges_7)}` : "–", this.t("dhwPerDay"))}</div>
         ${special ? `<div class="sub">${this.t("dhwSpecial")}: ${special} (${this.t("last7")})</div>` : ""}</div>` : "";
     const range = [7, 28, 90].map((d) => `<button class="chip ${(this._heatDays || 28) === d ? "on" : ""}" data-heat-days="${d}">${d} ${this.t("heatDaysUnit")}</button>`).join("");
-    const nowInner = () => { const live = h.live || {}; return `<h3>${this.t("heatNow")}</h3>
-          ${liveRow(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${liveRow(this.t("heatFlow"), n(live.flow, 1, " °C"))}${liveRow(this.t("heatState"), live.state ?? "–")}
-          ${liveRow(this.t("heatPower"), n(live.power, 1, " kW"))}${liveRow(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
-          ${live.dhw_temp != null ? liveRow(this.t("dhwTemp"), `${n(live.dhw_temp, 1)} °C${live.dhw_target != null ? ` → ${n(live.dhw_target, 1)} °C` : ""}`) : ""}${live.dhw_special != null ? liveRow(this.t("dhwSpecialShort"), live.dhw_special) : ""}${live.circulation != null ? liveRow(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}
-          ${liveRow(this.t("heatCurve"), n(live.curve, 2))}${liveRow(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${liveRow(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}</div>`; };
+    const nowInner = () => {
+      const live = h.live || {}, cat = (h.diagnostics || {}).category || "other";
+      const tile = (label, value, cls = "") => `<div class="htile ${cls}"><span>${label}</span><b>${value}</b></div>`;
+      const chip = (label, value) => `<span class="hchip">${label} <b>${value}</b></span>`;
+      return `<div class="hstate ${cat}"><i></i><div><span>${this.t("heatState")}</span><b>${esc(live.state ?? "–")}</b></div></div>
+        <div class="htiles">${tile(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${tile(this.t("heatFlow"), n(live.flow, 1, " °C"))}${tile(this.t("heatPower"), n(live.power, 1, " kW"))}${tile(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
+          ${live.dhw_temp != null ? tile(this.t("dhwTemp"), `${n(live.dhw_temp, 1)} °C${live.dhw_target != null ? ` <small>→ ${n(live.dhw_target, 1)}</small>` : ""}`) : ""}</div>
+        <div class="hchips">${chip(this.t("heatCurve"), n(live.curve, 2))}${chip(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${chip(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}
+          ${live.circulation != null ? chip(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}${live.dhw_special != null && !/^(none|off|normal)$/i.test(live.dhw_special) ? chip(this.t("dhwSpecialShort"), esc(live.dhw_special)) : ""}</div>`; };
     this._heatLive = { diag: diagInner, now: nowInner };
-    this._setHtml(grid, `<div class="heatwrap">
-      <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t(ap.allowed ? "heatReadOnlyApply" : "heatReadOnly")}</span></div>
-      <div class="hcards">
-        ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "")}
-        ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"))}
-        ${card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"))}
-        ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"))}
-        ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"))}
-      </div>
-      <div class="hsec"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>
-      ${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}
-      ${roomsSec}
-      ${diagSec}
-      ${dhwSec}
-      <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
-      <div class="hgrid">
-        <div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div>
+    const tab = this._heatTab = ["overview", "analysis", "dhw", "diag"].includes(this._heatTab) ? this._heatTab : "overview";
+    const tabs = [["overview", this.t("heatTabOverview")], ["analysis", this.t("heatTabAnalysis")], ["dhw", this.t("dhwTitle")], ["diag", this.t("diagTitle")]]
+      .filter(([id]) => (id !== "diag" || h.diagnostics) && (id !== "dhw" || dhwSec)).map(([id, label]) => `<button class="htab ${tab === id ? "on" : ""}" data-heat-tab="${id}">${esc(label)}</button>`).join("");
+    const kpis = `<div class="hcards">
+        ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "", "gas")}
+        ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"), "hdd")}
+        ${card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"), "dhw")}
+        ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"), "cycles")}
+        ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"), "idle")}
+      </div>`;
+    const recSec = `<div class="hsec hrecs"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>`;
+    const hintSec = `<div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>`;
+    const views = {
+      overview: `${kpis}<div class="hmain"><div>${recSec}${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}</div>
+        <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
+      analysis: `${roomsSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
-        <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.max(60, ...((h.bins || []).map((b) => b.flow || 0))), "heatFlowChart")}</div>
-        <div class="hsec" data-live="now">${nowInner()}</div>
-      </div></div>`);
+        <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.max(60, ...((h.bins || []).map((b) => b.flow || 0))), "heatFlowChart")}</div></div>${hintSec}`,
+      dhw: dhwSec,
+      diag: diagSec,
+    };
+    this._setHtml(grid, `<div class="heatwrap">
+      <div class="hhero" data-live="now">${nowInner()}</div>
+      <div class="hbar"><div class="htabs">${tabs}</div><div class="hrange">${range}</div></div>
+      <div class="sub hnote">${this.t(ap.allowed ? "heatReadOnlyApply" : "heatReadOnly")}</div>
+      ${views[tab]}</div>`);
   }
 
   /** While the heating page is open: the diagnostics and the current values follow live, the whole page is refreshed once a minute. */
@@ -2690,9 +2730,11 @@ class ClimateAssistantPanel extends HTMLElement {
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
     if (this._view === "heating") {
       if (el.dataset.act === "back") this._goMain();
+      else if (el.dataset.heatTab) { this._heatTab = el.dataset.heatTab; this._renderHeating(); }
       else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); }
       else if (el.dataset.heatApply) this._heatApply(el.dataset.heatApply, Number(el.dataset.val));
       else if (el.dataset.heatReset !== undefined) this._heatReset();
+      else if (el.dataset.tip) { const t = (this._heatTips = this._heatTips || {}); t[el.dataset.tip] = !t[el.dataset.tip]; this._renderHeating(); }
       return;
     }
     if (el.dataset.act === "heating") { this._openHeating(); return; }

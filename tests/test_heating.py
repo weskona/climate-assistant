@@ -709,3 +709,65 @@ async def test_a_burning_boiler_while_the_heating_circuit_is_in_standby_heats_ho
     assert manager.heating.report()["days"][-1]["heat"] == 0.1  # heating again: heating gas
     manager.heating._close_cycle(at(40))
     assert manager.heating.report()["days"][-1]["cycles"] == 1
+
+
+async def _heating_entities(hass, manager):
+    from types import SimpleNamespace
+
+    from custom_components.climate_assistant import binary_sensor, sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    entry = SimpleNamespace(entry_id="abc", async_on_unload=lambda cb: None)
+    hass.data[DOMAIN] = {"abc": manager}
+    added = []
+    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    await binary_sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    return {e.unique_id: e for e in added}
+
+
+async def test_heating_sensors_exist_only_with_a_heating_and_the_totals_never_decrease(hass, make_manager):
+    plain = await make_manager({})
+    assert not [k for k in await _heating_entities(hass, plain) if "_heating_" in k]
+
+    manager = await heating_manager(hass, make_manager)
+    entities = await _heating_entities(hass, manager)
+    assert {k.removeprefix("abc_heating_") for k in entities if k.startswith("abc_heating_")} == {
+        "gas_total", "gas_heating_total", "gas_hot_water_total", "gas_power", "gas_today", "gas_per_degree_day",
+        "hot_water_share", "burner_cycles", "burner", "hot_water_heating"}
+    manager.heating.sample(at(0))
+    gas(hass, 1001.0)
+    manager.heating.sample(at(5))
+    hass.states.async_set(STATE, "DHW")
+    gas(hass, 1002.5)
+    manager.heating.sample(at(10))
+    total, heat, dhw = (entities[f"abc_heating_{k}"].native_value for k in ("gas_total", "gas_heating_total", "gas_hot_water_total"))
+    assert (total, heat, dhw) == (2.5, 1.0, 1.5)
+    gas(hass, 3.0)  # the meter fell back to zero: the totals keep what was counted
+    manager.heating.sample(at(15))
+    assert entities["abc_heating_gas_total"].native_value >= 2.5
+    assert entities["abc_heating_gas_total"]._attr_state_class == "total_increasing"
+    assert entities["abc_heating_hot_water_heating"].is_on is True
+    assert entities["abc_heating_gas_today"].native_value is not None
+
+
+async def test_the_totals_survive_a_restart_and_burner_follows_the_pulses(hass, make_manager):
+    from homeassistant.core import State
+
+    hass.states.async_set("binary_sensor.pulse", "off")
+    manager = await make_manager({"heating": {"gas_pulse": "binary_sensor.pulse", "state": STATE, "outdoor": OUT}})
+    hass.states.async_set(STATE, "HEATING")
+    entities = await _heating_entities(hass, manager)
+    assert entities["abc_heating_burner"].is_on is False
+    manager.heating.on_pulse(State("binary_sensor.pulse", "on"), State("binary_sensor.pulse", "off"))
+    assert entities["abc_heating_burner"].is_on is True
+    assert entities["abc_heating_gas_heating_total"].native_value == manager.heating.pulse_kwh()
+    payload = manager.heating._payload()
+    assert payload["totals"]["kwh"] == manager.heating.pulse_kwh()
+    manager.heating._totals = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}
+    manager.heating._store.async_load = lambda: _async_value(payload)
+    await manager.heating.async_load()
+    assert manager.heating.totals()["kwh"] == manager.heating.pulse_kwh()
+
+
+async def _async_value(value):
+    return value

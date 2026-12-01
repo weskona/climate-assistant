@@ -180,6 +180,8 @@ circulation pump runs per day, how often the storage is recharged and the specia
   water), the gas meter (pulses today, time between pulses and the power derived from it, last change), the gas of today by
   kind and every chosen sensor with its value and how long ago it changed.
 
+**Sensors.** With a heating set up, Climate Assistant adds sensors to its device: *Gas consumption*, *Gas consumption heating* and *Gas consumption hot water* (kWh, `total_increasing`, never falling back to zero, so they can be added to the Energy dashboard), *Gas power*, *Gas today*, *Gas per degree day*, *Hot water share*, *Burner runs today* and the binary sensors *Burner running* and *Hot water heating*. The sums start counting when you update to this version.
+
 ### Rooms: does the heat arrive?
 A section on the heating page lists every room: how long its valve was fully open and, of that time, how long the room was
 more than 1 degree below its target ("too cold with a wide open valve"), with the average shortfall and the outdoor and flow
