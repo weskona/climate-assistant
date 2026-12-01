@@ -37,13 +37,29 @@ const I18N = {
     copyCoverHint: "Übernimmt Winkel, Elevation, Positionen, Lüften und Sonnenuntergang des gewählten Rollladens. Ausrichtung und Kontakte bleiben. Gespeichert wird erst mit „Speichern“.",
     backupTitle: "Sicherung", backupExport: "Einstellungen exportieren", backupImport: "Einstellungen importieren", importError: "Die Datei ist keine Sicherung von Climate Assistant.",
     backupHint: "Exportiert alle Einstellungen als Datei. Beim Importieren landen sie zunächst nur ungespeichert in den Einstellungen; erst „Speichern“ übernimmt sie.",
+    heatingTitle: "Heizung", heatingTab: "Heizung", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Heizung die Sensoren aus.",
+    heatingSetHint: "Nur lesen: Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht. Alle Felder sind optional.",
+    heatingSetHint2: "Die folgenden drei Werte werden nur angezeigt (später könnten sie für Empfehlungen dienen).",
+    heatOutdoor: "Außentemperatur", heatFlow: "Vorlauftemperatur", heatState: "Zustand der Therme", heatGas: "Gaszähler (kWh, aufsummierend)",
+    heatCurve: "Heizkurve", heatCutoff: "Außentemperatur-Abschaltgrenze", heatMinFlow: "Min. Vorlauftemperatur",
+    heatReadOnly: "Nur lesen, es wird nichts gesteuert.", heatToday: "Gas heute", heatPerHdd: "Gas je Gradtag", heatPerHddSub: "Heizen, letzte 7 Tage",
+    heatDhwShare: "Warmwasser-Anteil", last7: "letzte 7 Tage", heatCycles: "Brennerläufe pro Tag", heatIdle: "Brennt bei zu Ventilen", heatIdleSub: "Anteil der Heizzeit, 14 Tage",
+    heatHints: "Beobachtungen", heatNoHints: "Keine Auffälligkeiten. Oder noch zu wenig Daten (gesammelt: {n} Tage). Beobachtungen sind keine Anweisungen.",
+    heatHintMild: "Bei 4 bis 14 °C draußen ist das offenste Ventil im Schnitt nur zu {vmax} % geöffnet, bei einem Vorlauf von etwa {flow} °C. Die Heizkurve könnte dort niedriger sein.",
+    heatHintIdle: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.",
+    heatHintCycles: "Im Schnitt {perday} Brennerläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.",
+    heatHintLimit: "An {days} Tagen lag das Tagesmittel bei 15 °C oder wärmer, trotzdem wurden {kwh} kWh zum Heizen verbraucht (Abschaltgrenze: {cutoff} °C).",
+    heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
+    heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Außentemperatur in °C (2-Grad-Stufen); blasse Balken = wenig Daten",
+    heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
+    heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
-    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 %"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]]],
+    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Heizung (Sensoren der Therme)", "Einstellungen › Heizung, nur lesen"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"], ["Rollläden: Tageszeiten (Werktag, freier Tag) und Positionen", "Öffnen 100 % · Schließen 0 %"]]], ["Pro Thermostat", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Pro Rollladen", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Eigene Zeiten Öffnen / Schließen (Werktag, freier Tag)", "sonst die allgemeinen Zeiten"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
@@ -173,13 +189,29 @@ const I18N = {
     copyCoverHint: "Takes over angles, elevation, positions, ventilation and sunset of the chosen shutter. Orientation and contacts stay. Nothing is stored until you press Save.",
     backupTitle: "Backup", backupExport: "Export settings", backupImport: "Import settings", importError: "The file is not a Climate Assistant backup.",
     backupHint: "Exports all settings as a file. Importing only puts them into the settings unsaved; they are applied when you press Save.",
+    heatingTitle: "Heating", heatingTab: "Heating", heatNoData: "No heating data yet. Pick the sensors under Settings › Heating.",
+    heatingSetHint: "Read only: Climate Assistant analyses the heating system and does not control it. All fields are optional.",
+    heatingSetHint2: "The next three values are only shown (they could feed recommendations later).",
+    heatOutdoor: "Outdoor temperature", heatFlow: "Flow temperature", heatState: "Boiler state", heatGas: "Gas meter (kWh, increasing)",
+    heatCurve: "Heating curve", heatCutoff: "Outdoor cut-off temperature", heatMinFlow: "Min. flow temperature",
+    heatReadOnly: "Read only, nothing is controlled.", heatToday: "Gas today", heatPerHdd: "Gas per degree day", heatPerHddSub: "heating, last 7 days",
+    heatDhwShare: "Hot water share", last7: "last 7 days", heatCycles: "Burner runs per day", heatIdle: "Burning with shut valves", heatIdleSub: "share of heating time, 14 days",
+    heatHints: "Observations", heatNoHints: "Nothing unusual, or not enough data yet (collected: {n} days). Observations are not instructions.",
+    heatHintMild: "At 4 to 14 °C outside the most open valve is only {vmax} % open on average, with a flow of about {flow} °C. The heating curve could be lower there.",
+    heatHintIdle: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Possible cause: curve or cut-off too high.",
+    heatHintCycles: "On average {perday} burner runs a day, each only about {minutes} min: a lot of cycling.",
+    heatHintLimit: "On {days} days the daily mean was 15 °C or warmer, yet {kwh} kWh were used for heating (cut-off: {cutoff} °C).",
+    heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
+    heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Outdoor temperature in °C (2 degree steps); pale bars = little data",
+    heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
+    heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
-    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 %"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]]],
+    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Heating (boiler sensors)", "Settings › Heating, read only"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"], ["Shutters: daily times (workday, free day) and positions", "Open 100 % · Close 0 %"]]], ["Per thermostat", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Per shutter", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Own open / close times (workday, free day)", "otherwise the general times"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
@@ -484,6 +516,23 @@ const CSS = `
         .mini.vt.on { color:var(--heat); }
         .mini.bat { color:var(--green); }
         .mini.bat.low { color:var(--red); }
+        .heatwrap { grid-column:1/-1; max-width:1120px; }
+        .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+        .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+        .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
+        .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+        .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
+        .hcard .hs { font-size:11.5px; color:var(--dim); margin-top:2px; }
+        .hsec { margin-bottom:12px; } .hsec h3 { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+        .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; align-items:start; }
+        .hsvg { width:100%; height:auto; display:block; }
+        .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
+        .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
+        .ht { fill:var(--dim); font-size:9px; }
+        .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
+        .hsec .sub { color:var(--muted); font-size:12.5px; margin-top:8px; }
+        .hleg { display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--dim); margin-top:2px; }
+        .hleg span::before { content:""; display:inline-block; width:12px; height:0; border-top:2px solid var(--c); margin-right:5px; vertical-align:middle; }
         .dchart { margin:10px 0 4px; }
         .dchart svg { width:100%; height:auto; display:block; }
         .dchart .dg { stroke:var(--line); stroke-width:1; }
@@ -988,6 +1037,7 @@ class ClimateAssistantPanel extends HTMLElement {
         title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
+      ${Object.values(this._config.heating || {}).some(Boolean) ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
       <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
     const grid = R.querySelector(".grid");
     if (!list.length) {
@@ -1382,6 +1432,7 @@ class ClimateAssistantPanel extends HTMLElement {
       }
     }
     this._draft.cover_settings = this._draft.cover_settings || {};
+    this._draft.heating = { ...(this._draft.heating || {}) };
     // the sunset action is a setting of each shutter (tick + position): take over what its schedule or the general settings said
     for (const [id, c] of Object.entries(this._draft.covers)) {
       if (c.sunset_follow !== undefined) continue;
@@ -1397,7 +1448,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "settings";
     this._buildDraft();
     this._selCover = null;
-    if (!["general", "devices", "windows", "schedules", "covers", "overview"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "windows", "schedules", "covers", "overview", "heating"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._savedNote = false;
@@ -1426,8 +1477,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["overview", "overview", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview() }[this._tab]();
+    const nav = [["general", "general", ""], ["devices", "devices", d.entities.length], ["windows", "windowsTab", this._windowContacts().length], ["schedules", "schedules", d.schedules.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["overview", "overview", ""], ["heating", "heatingTab", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1865,6 +1916,101 @@ class ClimateAssistantPanel extends HTMLElement {
     return { open: null, label: raw };
   }
 
+  /** The entities of the central heating (read-only analysis). */
+  _setHeating() {
+    const d = this._draft, h = d.heating || (d.heating = {});
+    const pick = (key, label, domains) => {
+      const ids = Object.keys(this._hass.states).filter((x) => domains.includes(x.split(".")[0])).sort((a, b) => this._name(a).localeCompare(this._name(b)));
+      return `<label class="in" style="margin-top:14px"><span>${this.t(label)}</span><select data-bind="heating/${key}"><option value="">${this.t("none")}</option>
+        ${ids.map((x) => `<option value="${esc(x)}" ${h[key] === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select></label>`;
+    };
+    return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
+      ${pick("outdoor", "heatOutdoor", ["sensor"])}${pick("flow", "heatFlow", ["sensor"])}${pick("state", "heatState", ["sensor"])}${pick("gas", "heatGas", ["sensor"])}
+      <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
+      ${pick("curve", "heatCurve", ["number", "sensor"])}${pick("cutoff", "heatCutoff", ["number", "sensor"])}${pick("min_flow", "heatMinFlow", ["number", "sensor"])}</div>`;
+  }
+
+  async _openHeating() {
+    this._view = "heating";
+    this._markHeader();
+    const R = this._root;
+    R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("heatingTitle")}</span>`;
+    try {
+      this._heat = await this._hass.callWS({ type: "climate_assistant/get_heating", days: this._heatDays || 28 });
+    } catch (e) {
+      this._heat = null;
+    }
+    if (this._view === "heating") this._renderHeating();
+  }
+
+  _renderHeating() {
+    const R = this._root, h = this._heat;
+    const grid = R.querySelector(".grid");
+    if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
+    const k = h.kpis || {}, live = h.live || {}, days = h.days || [];
+    const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
+    const card = (label, value, sub) => `<div class="hcard"><div class="hl">${label}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}</div>`;
+    const liveRow = (label, value) => `<div class="ovrow"><span>${label}</span><b>${value}</b></div>`;
+    const tip = (arr) => arr.join(" · ");
+    // daily gas: stacked bars heating / hot water, heating degree days as dots
+    const bars = (() => {
+      if (!days.length) return `<div class="sub">${this.t("heatCollecting")}</div>`;
+      const W = 320, H = 110, padB = 16, pad = 4, bw = (W - 2 * pad) / days.length;
+      const max = Math.max(1, ...days.map((r) => r.kwh)), maxH = Math.max(1, ...days.map((r) => r.hdd || 0));
+      const y = (v) => (H - padB - (v / max) * (H - padB - 8)).toFixed(1);
+      const body = days.map((r, i) => {
+        const x = (pad + i * bw + bw * 0.12).toFixed(1), w = (bw * 0.76).toFixed(1);
+        const yHeat = y(r.heat), yTop = y(r.heat + r.dhw + r.other);
+        const t = tip([r.day, `${n(r.kwh)} kWh`, `${this.t("heatKpiHeat")} ${n(r.heat)}`, `${this.t("heatDhw")} ${n(r.dhw)}`, r.hdd != null ? `${this.t("heatHdd")} ${n(r.hdd)}` : ""].filter(Boolean));
+        return `<g><title>${esc(t)}</title><rect class="hb2" x="${x}" y="${yTop}" width="${w}" height="${(yHeat - yTop).toFixed(1)}"/><rect class="hb1" x="${x}" y="${yHeat}" width="${w}" height="${(H - padB - yHeat).toFixed(1)}"/></g>`;
+      }).join("");
+      const line = days.map((r, i) => (r.hdd == null ? "" : `${i && days[i - 1].hdd != null ? "L" : "M"}${(pad + i * bw + bw / 2).toFixed(1)} ${(H - padB - (r.hdd / maxH) * (H - padB - 8)).toFixed(1)}`)).join("");
+      const first = days[0].day.slice(5), last = days[days.length - 1].day.slice(5);
+      return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t("heatDaily"))}">${body}<path class="hl1" d="${line}"/>
+        <text x="${pad}" y="${H - 3}" class="ht">${esc(first)}</text><text x="${W - pad}" y="${H - 3}" class="ht" text-anchor="end">${esc(last)}</text></svg>
+        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb">${this.t("heatHdd")}</span></div>`;
+    })();
+    // value per outdoor temperature (2 degree bins)
+    const binChart = (field, unit, guides, max, labelKey) => {
+      const bins = (h.bins || []).filter((b) => b[field] != null);
+      if (bins.length < 2) return `<div class="sub">${this.t("heatCollecting")}</div>`;
+      const W = 320, H = 100, padB = 16, pad = 6, bw = (W - 2 * pad) / bins.length;
+      const y = (v) => (H - padB - (Math.min(v, max) / max) * (H - padB - 6)).toFixed(1);
+      const body = bins.map((b, i) => {
+        const x = (pad + i * bw + bw * 0.12).toFixed(1), w = (bw * 0.76).toFixed(1), thin = b.n < 12;
+        return `<g><title>${esc(`${b.t}…${b.t + 2} °C: ${n(b[field], 0)}${unit} (${Math.round(b.n * 5 / 60 * 10) / 10} h)`)}</title><rect class="hb3 ${thin ? "thin" : ""}" x="${x}" y="${y(b[field])}" width="${w}" height="${(H - padB - y(b[field])).toFixed(1)}"/>
+          <text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 3}" class="ht" text-anchor="middle">${b.t}</text></g>`;
+      }).join("");
+      const g = guides.map((v) => `<line class="hg" x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - pad}" y="${(Number(y(v)) - 2).toFixed(1)}" class="ht" text-anchor="end">${v}${unit}</text>`).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t(labelKey))}">${g}${body}</svg><div class="sub" style="margin-top:2px">${this.t("heatXaxis")}</div>`;
+    };
+    const hint = (x) => {
+      const key = { mild_valves: "heatHintMild", idle: "heatHintIdle", cycles: "heatHintCycles", limit: "heatHintLimit" }[x.kind];
+      return `<div class="hhint">${esc(this.t(key).replace("{vmax}", x.vmax).replace("{flow}", x.flow ?? "–").replace("{share}", x.share).replace("{perday}", x.perday).replace("{minutes}", x.minutes).replace("{days}", x.days).replace("{kwh}", x.kwh).replace("{cutoff}", x.cutoff ?? "–"))}</div>`;
+    };
+    const range = [7, 28, 90].map((d) => `<button class="chip ${(this._heatDays || 28) === d ? "on" : ""}" data-heat-days="${d}">${d} ${this.t("heatDaysUnit")}</button>`).join("");
+    grid.innerHTML = `<div class="heatwrap">
+      <div class="hrow">${range}<span class="sub" style="margin:0 0 0 8px">${this.t("heatReadOnly")}</span></div>
+      <div class="hcards">
+        ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "")}
+        ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"))}
+        ${card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"))}
+        ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"))}
+        ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"))}
+      </div>
+      <div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>
+      <div class="hgrid">
+        <div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div>
+        <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
+        <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.max(60, ...((h.bins || []).map((b) => b.flow || 0))), "heatFlowChart")}</div>
+        <div class="hsec"><h3>${this.t("heatNow")}</h3>
+          ${liveRow(this.t("heatOutdoor"), n(live.outdoor, 1, " °C"))}${liveRow(this.t("heatFlow"), n(live.flow, 1, " °C"))}${liveRow(this.t("heatState"), live.state ?? "–")}
+          ${liveRow(this.t("heatPower"), n(live.power, 1, " kW"))}${liveRow(this.t("heatValveMax"), n(live.valve_max, 0, " %"))}
+          ${liveRow(this.t("heatCurve"), n(live.curve, 2))}${liveRow(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${liveRow(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}</div>
+      </div></div>`;
+  }
+
   /** Read-only list of what can be set generally and what per device. */
   _setOverview() {
     return (this.t("ovData") || []).map(([title, text, rows]) => `<div class="ovsec"><h3>${esc(title)}</h3><div class="sub">${esc(text)}</div>
@@ -2079,7 +2225,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -2253,6 +2399,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
+    if (this._view === "heating") { if (el.dataset.act === "back") this._goMain(); else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); } return; }
+    if (el.dataset.act === "heating") { this._openHeating(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
     if (el.dataset.bulkPick !== undefined) { this._bulkPick(el.dataset.bulkPick); this._bulkOpen = false; this._render(); return; }

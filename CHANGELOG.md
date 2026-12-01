@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-01
+
+### Added
+
+- **Central heating analysis (read only).** Settings → Heating: pick the sensors of the boiler (outdoor temperature, flow temperature, boiler state, gas meter in kWh; heating curve, outdoor cut-off and minimum flow temperature as read-only values). A "Heating" page (button next to the mode buttons) shows gas per day (heating / hot water) and **gas per heating degree day**, burner runs and their length from the gas meter pulses, the share of the heating time the boiler burns while every valve is shut, and the **most open valve and the flow temperature against the outdoor temperature**, with plain-word observations (for example a flow temperature that the rooms do not seem to need in mild weather, heating in warm weather, a lot of cycling). Nothing is controlled. The data is kept for 400 days in its own file.
+
 ## [0.31.0] - 2026-11-30
 
 ### Added

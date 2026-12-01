@@ -116,6 +116,23 @@ der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die
 - **Sicherung:** *Einstellungen → Allgemein → Sicherung* exportiert alle Einstellungen als JSON-Datei; beim Importieren
   landen sie ungespeichert in den Einstellungen und werden mit „Speichern“ übernommen.
 
+## Zentralheizung (Brennwerttherme, nur lesen)
+Einstellungen → Heizung: Wähle die Sensoren deiner Therme (Außentemperatur, Vorlauftemperatur, Zustand der Therme, den
+Gaszähler in kWh und optional Heizkurve, Außentemperatur-Abschaltgrenze und Min. Vorlauftemperatur als reine Anzeige). Ist
+etwas gesetzt, erscheint neben den Modus-Knöpfen ein Knopf **Heizung**. Die Seite zeigt über 7, 28 oder 90 Tage:
+- Gas pro Tag (Heizen und Warmwasser) und **Gas je Gradtag**,
+- den Warmwasser-Anteil, **Brennerläufe** pro Tag mit Länge (aus den Impulsen des Gaszählers) und den Anteil der Heizzeit,
+  in dem der Kessel **brennt, obwohl alle Ventile zu sind**,
+- das **offenste Ventil über der Außentemperatur** und den **Vorlauf über der Außentemperatur**: Liegt das offenste Ventil
+  bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur,
+- Beobachtungen in einfachen Worten (zum Beispiel „Heizen bei warmem Wetter“). Das sind Beobachtungen, keine Anweisungen.
+
+Es wird nichts gesteuert: Climate Assistant liest nur. Die Daten liegen 400 Tage in einer eigenen Datei
+(`.storage/climate_assistant_heating`). Hinweise: Der Gaszähler muss aufsummieren (kWh; Kubikmeter werden mit einem
+üblichen Faktor umgerechnet und sind nur eine Schätzung); sehr kurze Brennerläufe unter etwa zwei Minuten gehen verloren, weil
+der Zähler nur bei jedem Impuls meldet; Heizen und Warmwasser werden an den Wörtern im Zustand der Therme erkannt
+(„heat…“ / „dhw“, „water“).
+
 ## Sommermodus
 Der Sommermodus pausiert die gesamte Steuerung und hält alle Thermostate ausgeschaltet: Zeitpläne, Fensterlogik und Urlaubsmodus
 tun nichts, und ein Thermostat, das nach einem Neustart wieder heizt, wird erneut ausgeschaltet. Am Ende bekommt jedes Gerät
