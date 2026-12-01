@@ -679,3 +679,13 @@ async def test_a_failing_analysis_does_not_stop_the_rest_of_the_minute(hass, mak
     manager._learn_tick = lambda now: (called.append("learn"), original(now))[1]
     await manager._async_minute(at(0))
     assert called == ["learn"]  # the minute went on after the failure
+
+
+async def test_the_live_values_are_cheap_and_show_the_power_of_the_pulses(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    base = at(0).timestamp()
+    for i in range(4):
+        pulse(hass, manager, at_ts=base + i * 63)
+    live = manager.heating.live()
+    assert live["power"] == 5.9 and live["outdoor"] == 3.0 and live["state"] == "HEATING"  # 0.103 kWh every 63 seconds
+    assert manager.heating.diagnostics()["gas"]["events_today"] == 4

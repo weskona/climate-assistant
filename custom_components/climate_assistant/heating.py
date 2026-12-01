@@ -472,6 +472,18 @@ class HeatingAnalyzer:
             "samples_today": round((today["t_n"] or today["vmax_n"] or 0)), "last_sample_min": None if not self._last else round((now.timestamp() - self._last["ts"]) / 60, 1),
         }
 
+    def live(self) -> dict[str, Any]:
+        """The current values (what the page shows under "Now"); cheap, the panel asks for it every few seconds."""
+        cfg = self.config()
+        return {
+            "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "state": self._state_text(),
+            "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
+            "power": self._pulse_power() if cfg["gas_pulse"] else (None if self._power is None else round(self._power, 1)), "valve_max": self._valves()[0],
+            "dhw_temp": self._number(cfg["dhw_temp"]), "dhw_target": self._number(cfg["dhw_target"]),
+            "dhw_special": (self._state(cfg["dhw_special"]).state if self._state(cfg["dhw_special"]) is not None else None),
+            "circulation": self._circulating(),
+        }
+
     def _row(self, key: str) -> dict[str, Any]:
         d = self._days[key]
         mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
@@ -522,14 +534,7 @@ class HeatingAnalyzer:
             "charges_7": round(sum(r["charges"] for r in week) / len(week), 1) if week and (cfg["dhw_temp"] or cfg["state"]) else None,
             "special_7": self._special_sum(week),
         }
-        live = {
-            "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "state": self._state_text(),
-            "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
-            "power": None if self._power is None else round(self._power, 1), "valve_max": self._valves()[0],
-            "dhw_temp": self._number(cfg["dhw_temp"]), "dhw_target": self._number(cfg["dhw_target"]),
-            "dhw_special": (self._state(cfg["dhw_special"]).state if self._state(cfg["dhw_special"]) is not None else None),
-            "circulation": self._circulating(),
-        }
+        live = self.live()
         hints = self._hints(rows, table, kpis, live)
         rooms = self._room_table(keys)
         diagnosis = self._diagnose(self._room_table(keys[-7:]))  # the comfort window: the last week

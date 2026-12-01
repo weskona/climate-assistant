@@ -100,6 +100,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_history)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
+    websocket_api.async_register_command(hass, ws_get_heating_live)
     websocket_api.async_register_command(hass, ws_apply_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
     hass.data[DOMAIN]["ws_registered"] = True
@@ -503,6 +504,17 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_live"})
+@callback
+def ws_get_heating_live(hass: HomeAssistant, connection, msg) -> None:
+    """The diagnostics and the current values of the heating page (asked for every few seconds while it is open)."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], {"diagnostics": manager.heating.diagnostics(), "live": manager.heating.live()})
 
 
 @websocket_api.require_admin
