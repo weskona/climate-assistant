@@ -163,6 +163,8 @@ Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird un
   Warmwasser), den Gaszähler (Impulse heute, Abstand der Impulse und die daraus abgeleitete Leistung, letzte Änderung), das
   Gas von heute nach Art und jeden gewählten Sensor mit Wert und Alter der letzten Änderung.
 
+**Sensoren.** Sobald eine Heizung eingerichtet ist, legt Climate Assistant Sensoren an seinem Gerät an: *Gasverbrauch*, *Gasverbrauch Heizen* und *Gasverbrauch Warmwasser* (kWh, `total_increasing`, fallen nie auf null zurück und können deshalb im Energie-Dashboard verwendet werden), *Gasleistung*, *Gas heute*, *Gas je Gradtag*, *Warmwasser-Anteil*, *Brennerläufe heute* sowie die Binärsensoren *Brenner läuft* und *Warmwasser wird geladen*. Die Summen zählen ab dem Update auf diese Version.
+
 ### Räume: kommt die Wärme an?
 Ein Abschnitt auf der Heizungsseite listet jeden Raum: wie lange sein Ventil voll offen war und davon, wie lange der Raum
 mehr als 1 Grad unter Soll lag („zu kalt bei vollem Ventil“), mit durchschnittlichem Fehlbetrag sowie Außen- und

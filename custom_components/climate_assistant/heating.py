@@ -75,6 +75,8 @@ class HeatingAnalyzer:
         self._steps: list[float] = []  # the last increases of the gas meter (a pulse is one step)
         self._pulse_total: float = 0.0  # kWh counted from the pulse sensor (our own meter: it never falls back to zero)
         self._pulse_times: list[float] = []  # the last pulses
+        self._totals: dict[str, float] = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}  # never decreasing sums for the sensors (Energy dashboard)
+        self._kpi_cache: tuple[float, dict[str, Any]] | None = None
         self._last_gas_change: float | None = None  # when the gas meter last changed
         self.energy_gas: str | None = None  # the gas source of the Energy dashboard, if there is one
 
@@ -122,9 +124,44 @@ class HeatingAnalyzer:
         # every pulse is attributed to what the boiler does at this moment: a hot water run of four minutes is shorter than a sample interval
         day = self._day(dt_util.as_local(dt_util.utcnow()))
         category = self._burning_category()
-        day["kwh"] += self.pulse_kwh()
-        day[f"kwh_{category}"] += self.pulse_kwh()
+        self._add_kwh(day, category, self.pulse_kwh())
         self.on_gas_state(new)  # the burner-run logic works on the increase of the meter
+
+    def _add_kwh(self, day: dict[str, Any], category: str, kwh: float) -> None:
+        day["kwh"] += kwh
+        day[f"kwh_{category}"] += kwh
+        self._totals["kwh"] += kwh
+        self._totals[category] += kwh
+
+    def totals(self) -> dict[str, float]:
+        return {k: round(v, 3) for k, v in self._totals.items()}
+
+    def burning(self) -> bool | None:
+        """Is the burner running right now (pulses came in a short while ago)? None without a gas source."""
+        if not (self.config()["gas_pulse"] or self.gas_entity()):
+            return None
+        return self._cycle is not None
+
+    def heating_hot_water(self) -> bool | None:
+        if not self.configured():
+            return None
+        return self._category_now() == "dhw" or (bool(self._cycle) and self._burning_category() == "dhw")
+
+    def kpis(self) -> dict[str, Any]:
+        """The figures of the report, at most once a minute (the sensors ask often)."""
+        now = dt_util.utcnow().timestamp()
+        if self._kpi_cache is None or now - self._kpi_cache[0] > 60:
+            self._kpi_cache = (now, self.report()["kpis"])
+        return self._kpi_cache[1]
+
+    def cycles_today(self) -> int:
+        day = self._days.get(dt_util.as_local(dt_util.utcnow()).date().isoformat())
+        return int(day["cycles"]) if day else 0
+
+    def power_kw(self) -> float | None:
+        cfg = self.config()
+        value = self._pulse_power() if cfg["gas_pulse"] else (None if self._power is None else round(self._power, 1))
+        return value
 
     async def async_refresh_energy(self) -> None:
         """Look up the gas source of the Energy dashboard (the first one that is set up)."""
@@ -151,6 +188,12 @@ class HeatingAnalyzer:
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
         self._pulse_total = float(data.get("pulse_total", 0.0) or 0.0)
+        saved = data.get("totals")
+        if saved:
+            self._totals = {k: float(saved.get(k, 0.0) or 0.0) for k in self._totals}
+        else:  # from the days we have
+            for key, field in (("kwh", "kwh"), ("heat", "kwh_heat"), ("dhw", "kwh_dhw"), ("other", "kwh_other")):
+                self._totals[key] = sum(d.get(field, 0.0) for d in self._days.values())
         self._base = dict(data.get("base", {}))
         self._applied = dict(data.get("applied", {}))
         await self.async_refresh_energy()
@@ -159,7 +202,7 @@ class HeatingAnalyzer:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "pulse_total": self._pulse_total}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "pulse_total": self._pulse_total, "totals": self._totals}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -387,8 +430,7 @@ class HeatingAnalyzer:
             category = self._burning_category()  # burning while the heating circuit is in standby: hot water
         if kwh > 0:
             if not cfg["gas_pulse"]:  # with the pulse sensor every pulse was attributed when it came
-                day["kwh"] += kwh
-                day[f"kwh_{category}"] += kwh
+                self._add_kwh(day, category, kwh)
             if category == "heat":
                 day["heat_min"] += minutes
                 if vmax is not None and vmax < IDLE_VALVE:

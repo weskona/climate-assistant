@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-01
+
+### Added
+
+- **Heating sensors in Home Assistant.** As soon as a heating is set up, Climate Assistant provides: *Gas consumption*, *Gas consumption heating* and *Gas consumption hot water* (kWh, `total_increasing`, they never fall back to zero and can be used as a gas source in the Energy dashboard), *Gas power* (kW), *Gas today* (kWh), *Gas per degree day* (kWh/Gt, 7 days), *Hot water share* (%), *Burner runs today*, and the binary sensors *Burner running* and *Hot water heating*. The sums are counted from when this version is installed on; earlier data is not added to them.
+
 ## [0.37.5] - 2026-12-01
 
 ### Added
