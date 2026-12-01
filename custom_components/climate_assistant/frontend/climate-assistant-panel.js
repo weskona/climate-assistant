@@ -501,7 +501,7 @@ const CSS = `
         .lgroup[hidden] { display:none; }
         /* ---- settings: navigation on the left, lists and details side by side ---- */
         .setwrap { grid-column:1/-1; }
-        .set { display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; max-width:1120px; margin:0 auto; align-items:start; }
+        .set { display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; align-items:start; }
         .snav { position:sticky; top:76px; display:flex; flex-direction:column; gap:4px; }
         .snb { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px;
                font-weight:600; color:var(--muted); background:none; border:1px solid transparent; border-radius:12px; padding:9px 12px; cursor:pointer; }
@@ -517,6 +517,7 @@ const CSS = `
         .snb:hover { background:var(--tile); color:var(--text); }
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
         .sbody { min-width:0; }
+        .scard .sec select, .scard .sec .inw { max-width:520px; } /* the page is full width, single fields are not */
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .cards2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }

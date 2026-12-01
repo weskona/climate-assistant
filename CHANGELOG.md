@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The "Default times" box in the shutter settings** (open / close on workdays and free days, positions when opening / closing). Shutters follow their schedules (Settings › Schedules); a shutter without a schedule is not moved by the clock (shading and ventilation still work). Stored default times and positions are dropped the next time the settings are saved; empty positions in a schedule mean open 100 % / closed 0 %. If you used the default times, put them into a shutter schedule ("Workdays" / "Free days").
 
+### Changed
+
+- **The settings use the full screen width, too** (the panel now uses the whole width everywhere). Single selection and number fields keep a sensible width.
+
 ## [0.39.0] - 2026-12-01
 
 ### Changed
