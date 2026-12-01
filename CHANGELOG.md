@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **"Backup" is its own page** at the bottom of the settings sidebar (export and import of the settings) instead of a card on the general page.
 - **The heating settings are split into three tabs:** *Heating* (integration, outdoor and flow temperature, boiler state, heating curve, cut-off, minimum flow, applying recommendations), *Hot water* (storage temperature and target, circulation pump, special function, "hot water active") and *Gas meter* (gas meter, pulse sensor, gas per pulse, energy per m³). The fields sit side by side on a wide screen.
 
 ## [0.39.2] - 2026-12-01

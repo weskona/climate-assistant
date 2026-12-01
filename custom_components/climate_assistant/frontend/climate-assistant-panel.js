@@ -1687,8 +1687,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating() }[this._tab]();
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1716,6 +1716,13 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   // -------- general
+  _setBackup() {
+    return `<div class="scard"><h3>${this.t("backupTitle")}</h3>
+        <div class="chips"><button class="chip" data-act="export">${this.t("backupExport")}</button><button class="chip" data-act="import">${this.t("backupImport")}</button></div>
+        <input type="file" accept="application/json,.json" data-import-file="1" hidden>
+        <div class="sub">${this.t("backupHint")}</div></div>`;
+  }
+
   _setGeneral() {
     const d = this._draft;
     const p = d.profiles || {};
@@ -1752,10 +1759,6 @@ class ClimateAssistantPanel extends HTMLElement {
           <option value="persistent_notification" ${d.notify_service === "persistent_notification" ? "selected" : ""}>${this.t("notifyPersistent")}</option>
           ${Object.keys(((this._hass.services || {}).notify) || {}).filter((x) => x !== "send_message" && x !== "persistent_notification").sort().map((x) => `<option value="notify.${esc(x)}" ${d.notify_service === `notify.${x}` ? "selected" : ""}>notify.${esc(x)}</option>`).join("")}</select>
         <div class="sub">${this.t("notifyHint")}</div></div>
-      <div class="scard"><h3>${this.t("backupTitle")}</h3>
-        <div class="chips"><button class="chip" data-act="export">${this.t("backupExport")}</button><button class="chip" data-act="import">${this.t("backupImport")}</button></div>
-        <input type="file" accept="application/json,.json" data-import-file="1" hidden>
-        <div class="sub">${this.t("backupHint")}</div></div>
       <div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
