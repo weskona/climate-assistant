@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The chosen heating integration is remembered and its entities come first.** Settings → Heating keeps the integration you chose (it was only remembered until the page was left) and shows it. The lists below then offer only entities of that integration; "From the whole house..." at the end widens a list (the gas meter and its pulse sensor start in the whole house, as they rarely belong to the boiler's integration), "Show all..." opens everything.
 - **The sensor lists in Settings → Heating are short and sorted by relevance.** Every list used to offer all sensors of the house alphabetically (finance, door batteries ...). Now each role shows only entities that can be meant (outdoor and flow temperature: temperature sensors; boiler state: text sensors; gas meter: energy/gas sensors; pulse sensor: binary sensors; heating curve, cut-off, minimum flow: number entities; hot water entities by their kind), the likeliest first under "Likely" (by name, for example the boiler's "Energy Manager State" before a circuit state), and "Show all..." at the end opens the complete list for that field when needed.
 
 ## [0.37.0] - 2026-12-01

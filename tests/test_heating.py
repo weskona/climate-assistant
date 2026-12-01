@@ -200,6 +200,12 @@ async def test_candidates_list_the_integrations_that_look_like_a_heating(hass, m
     ):
         candidates = heating_candidates(hass)
     assert [c["title"] for c in candidates] == ["myVAILLANT"]  # the weather integration is no heating
+    assert "sensor.casa_circuit_0_flow_temperature" in candidates[0]["entities"] and "number.casa_circuit_0_heating_curve" in candidates[0]["entities"]
+    with patch.object(hass.config_entries, "async_entries", return_value=[other, boiler]), patch(
+        "homeassistant.helpers.entity_registry.async_entries_for_config_entry", lambda _registry, entry_id: entities[entry_id]
+    ):
+        kept = heating_candidates(hass, keep="e2")  # an integration chosen before stays in the list even if it does not look like a heating
+    assert {c["title"] for c in kept} == {"myVAILLANT", "Weather"}
     assert candidates[0]["suggest"]["flow"] == "sensor.casa_circuit_0_flow_temperature" and "gas" not in candidates[0]["suggest"]
 
 

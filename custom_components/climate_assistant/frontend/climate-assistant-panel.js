@@ -88,6 +88,7 @@ const I18N = {
     roomsNote: "Der Balken zeigt, wie lange das Ventil voll offen war, der rote Teil davon, wie lange der Raum dabei mehr als 1 Grad unter Soll lag.",
     recRoomsTip: "Nur {rooms} blieben bei vollem Ventil zu kalt ({hours} h in 7 Tagen). Prüfe dort den Heizkörper (Luft ablassen, Ventil, hydraulischer Abgleich, Größe). Die Heizkurve für das ganze Haus würde ich dafür nicht erhöhen.",
     pickLikely: "Wahrscheinlich", pickOthers: "Weitere passende", pickAll: "Alle", pickShowAll: "Alle anzeigen…",
+    pickHouse: "Aus dem ganzen Haus…", heatIntegrationChosen: "Die Listen unten zeigen zuerst nur Entitäten dieser Integration ({n}). Eigene Sensoren (zum Beispiel den Gaszähler) findest du über „Aus dem ganzen Haus…“ am Ende jeder Liste.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
     presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
@@ -276,6 +277,7 @@ const I18N = {
     roomsNote: "The bar shows how long the valve was fully open, the red part how long the room was more than 1 degree below its target meanwhile.",
     recRoomsTip: "Only {rooms} stayed too cold with a wide open valve ({hours} h in 7 days). Check the radiator there (air, valve, hydraulic balancing, size). I would not raise the heating curve of the whole house for this.",
     pickLikely: "Likely", pickOthers: "Other suitable ones", pickAll: "All", pickShowAll: "Show all…",
+    pickHouse: "From the whole house…", heatIntegrationChosen: "The lists below show only entities of this integration first ({n}). Your own sensors (for example the gas meter) are under \"From the whole house...\" at the end of each list.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
     presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
@@ -1528,6 +1530,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._draft.cover_settings = this._draft.cover_settings || {};
     this._draft.heating = { ...(this._draft.heating || {}) };
     this._draft.heating_apply = { ...(this._draft.heating_apply || {}) };
+    this._draft.heating_integration = this._draft.heating_integration || "";
     // the sunset action is a setting of each shutter (tick + position): take over what its schedule or the general settings said
     for (const [id, c] of Object.entries(this._draft.covers)) {
       if (c.sunset_follow !== undefined) continue;
@@ -2031,31 +2034,37 @@ class ClimateAssistantPanel extends HTMLElement {
       dhw_active: ["onoff", /domestic.?hot.?water|warmwasser/], dhw_temp: ["temp", /tank|speicher|storage|hot.?water|warmwasser/], dhw_target: ["value", /(target|desired|ziel).*(tank|speicher|storage|water)|(tank|speicher|storage|water).*(target|desired|ziel)/],
       dhw_circ: ["onoff", /circulat|zirkul/], dhw_special: ["text", /special|sonder/],
     };
-    const all = (this._heatAll = this._heatAll || {});
+    const mode0 = (this._heatAll = this._heatAll || {});
+    const integ0 = (this._heatCands || []).find((c) => c.entry_id === (d.heating_integration || ""));
+    const own = new Set(integ0 ? integ0.entities || [] : []);
     const pick = (key) => {
       const [kind, ...tiers] = roles[key]; // the name patterns, the best one first
       const label = { outdoor: "heatOutdoor", flow: "heatFlow", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_active: "heatDhwActive", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_circ: "heatDhwCirc", dhw_special: "heatDhwSpecial" }[key];
       const states = Object.values(this._hass.states);
+      // 0 = the chosen integration's entities, 1 = the whole house (the gas meter is rarely part of the boiler's integration), 2 = everything
+      const mode = mode0[key] ?? (integ0 && !["gas", "gas_pulse"].includes(key) ? 0 : 1);
       const rank = (st) => {
         const text = `${st.entity_id} ${this._name(st.entity_id)}`.toLowerCase();
         const i = tiers.findIndex((re) => re.test(text));
         return i < 0 ? tiers.length : i;
       };
-      const fits = all[key] ? (st) => ["sensor", "binary_sensor", "number"].includes(st.entity_id.split(".")[0]) : (st) => kinds[kind](st, rank(st) < tiers.length);
-      const list = states.filter((st) => fits(st) || st.entity_id === h[key]).sort((a, b) => rank(a) - rank(b) || this._name(a.entity_id).localeCompare(this._name(b.entity_id)));
+      const fitting = (st) => kinds[kind](st, rank(st) < tiers.length);
+      const fits = mode === 2 ? (st) => ["sensor", "binary_sensor", "number"].includes(st.entity_id.split(".")[0]) : mode === 0 ? (st) => own.has(st.entity_id) && fitting(st) : fitting;
+      let list = states.filter((st) => fits(st) || st.entity_id === h[key]).sort((a, b) => rank(a) - rank(b) || this._name(a.entity_id).localeCompare(this._name(b.entity_id)));
+      if (mode === 0 && list.filter((st) => st.entity_id !== h[key]).length === 0) list = states.filter((st) => own.has(st.entity_id)); // nothing fits: everything of the integration
       const opt = (st) => `<option value="${esc(st.entity_id)}" ${h[key] === st.entity_id ? "selected" : ""}>${esc(this._name(st.entity_id))} · ${esc(st.entity_id)}</option>`;
       const likely = list.filter((st) => rank(st) < tiers.length), others = list.filter((st) => rank(st) === tiers.length);
       const energy = key === "gas" ? `<option value="__energy__" ${h.gas === "__energy__" ? "selected" : ""} ${this._config.energy_gas ? "" : "disabled"}>${this._config.energy_gas ? `${this.t("heatGasEnergy")}: ${esc(this._name(this._config.energy_gas))}` : this.t("heatGasEnergyNone")}</option>` : "";
       return `<label class="in" style="margin-top:14px"><span>${this.t(label)}</span><select data-bind="heating/${key}" data-heat-role="${key}"><option value="">${this.t("none")}</option>${energy}
         ${likely.length ? `<optgroup label="${this.t("pickLikely")}">${likely.slice(0, 20).map(opt).join("")}</optgroup>` : ""}
-        ${others.length ? `<optgroup label="${all[key] ? this.t("pickAll") : this.t("pickOthers")}">${others.slice(0, all[key] ? 400 : 40).map(opt).join("")}</optgroup>` : ""}
-        ${all[key] ? "" : `<option value="__all__">${this.t("pickShowAll")}</option>`}</select></label>`;
+        ${others.length ? `<optgroup label="${mode === 2 ? this.t("pickAll") : this.t("pickOthers")}">${others.slice(0, mode === 2 ? 400 : 60).map(opt).join("")}</optgroup>` : ""}
+        ${mode === 2 ? "" : `<option value="__all__">${this.t(mode === 0 ? "pickHouse" : "pickShowAll")}</option>`}</select></label>`;
     };
     const cands = this._heatCands;
     if (cands === undefined) this._loadHeatCandidates();
     const integ = `<label class="in" style="margin-top:10px"><span>${this.t("heatIntegration")}</span><select data-heat-integ="1"><option value="">${this.t("heatIntegrationPick")}</option>
-        ${(cands || []).map((c) => `<option value="${esc(c.entry_id)}" ${this._heatInteg === c.entry_id ? "selected" : ""}>${esc(c.title)} (${esc(c.domain)}) · ${Object.keys(c.suggest).length}</option>`).join("")}</select></label>
-      <div class="sub">${cands === undefined ? "…" : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
+        ${(cands || []).map((c) => `<option value="${esc(c.entry_id)}" ${d.heating_integration === c.entry_id ? "selected" : ""}>${esc(c.domain)} · ${esc(c.title)}</option>`).join("")}</select></label>
+      <div class="sub">${cands === undefined ? "…" : integ0 ? this.t("heatIntegrationChosen").replace("{n}", own.size) : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
     return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
       ${integ}
       ${pick("outdoor")}${pick("flow")}${pick("state")}${pick("gas")}
@@ -2454,7 +2463,7 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_pulse_kwh: d.heating_pulse_kwh ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_kwh: d.heating_pulse_kwh ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -2560,12 +2569,16 @@ class ClimateAssistantPanel extends HTMLElement {
       } else if (el.dataset.addCoverContact !== undefined) {
         if (el.value) { this._toggle(`covers/${el.dataset.addCoverContact}/contacts`, el.value); this._renderSettings(); }
       } else if (el.dataset.heatRole !== undefined && el.value === "__all__") {
-        (this._heatAll = this._heatAll || {})[el.dataset.heatRole] = true; // the list showed only the entities that can be meant: now all of them
-        el.value = (this._draft.heating || {})[el.dataset.heatRole] || "";
+        const role = el.dataset.heatRole;
+        const lists = this._heatAll = this._heatAll || {};
+        const integ = (this._heatCands || []).find((x) => x.entry_id === (this._draft.heating_integration || ""));
+        lists[role] = (lists[role] ?? (integ && !["gas", "gas_pulse"].includes(role) ? 0 : 1)) + 1; // wider list: integration -> whole house -> everything
+        el.value = (this._draft.heating || {})[role] || "";
         this._renderSettings();
       } else if (el.dataset.heatInteg !== undefined) {
         const c = (this._heatCands || []).find((x) => x.entry_id === el.value);
-        this._heatInteg = el.value;
+        this._draft.heating_integration = el.value;
+        this._heatAll = {}; // the lists follow the integration again
         if (c) {
           const h = this._draft.heating || (this._draft.heating = {});
           for (const [role, entity] of Object.entries(c.suggest)) h[role] = entity; // the gas meter stays as it is

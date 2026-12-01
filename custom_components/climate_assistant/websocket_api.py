@@ -17,6 +17,7 @@ from .const import (
     CONF_DOOR_DELAY,
     CONF_HEATING,
     CONF_HEATING_APPLY,
+    CONF_HEATING_INTEGRATION,
     CONF_HEATING_PULSE_KWH,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
@@ -103,6 +104,11 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     hass.data[DOMAIN]["ws_registered"] = True
 
 
+def _manager_option(hass: HomeAssistant, key: str) -> Any:
+    manager = _manager(hass)
+    return manager.options.get(key) if manager is not None else None
+
+
 def _manager(hass: HomeAssistant) -> ClimateManager | None:
     for value in hass.data.get(DOMAIN, {}).values():
         if isinstance(value, ClimateManager):
@@ -129,6 +135,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
         "heating_pulse_kwh": options.get(CONF_HEATING_PULSE_KWH, ""),
+        "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -326,6 +333,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
         vol.Optional("heating_pulse_kwh"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=10))),
         vol.Optional("heating_apply"): vol.Schema({
             vol.Optional("allowed"): cv.boolean,
@@ -399,6 +407,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING] = heating
         else:
             options.pop(CONF_HEATING, None)
+    if "heating_integration" in msg:
+        if msg["heating_integration"]:
+            options[CONF_HEATING_INTEGRATION] = msg["heating_integration"]
+        else:
+            options.pop(CONF_HEATING_INTEGRATION, None)
     if "heating_pulse_kwh" in msg:
         if msg["heating_pulse_kwh"] in (None, ""):
             options.pop(CONF_HEATING_PULSE_KWH, None)
@@ -529,7 +542,7 @@ def ws_get_heating_candidates(hass: HomeAssistant, connection, msg) -> None:
     """Integrations that look like a heating system, with the entities that can be taken from each."""
     from .heating import heating_candidates
 
-    connection.send_result(msg["id"], {"candidates": heating_candidates(hass)})
+    connection.send_result(msg["id"], {"candidates": heating_candidates(hass, _manager_option(hass, CONF_HEATING_INTEGRATION))})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_state"})
