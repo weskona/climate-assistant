@@ -539,8 +539,9 @@ async def pulse_manager(hass, make_manager, pulse_kwh=None):
     hass.states.async_set(STATE, "HEATING")
     trv_state(hass, "heat", target=21)
     opts = {"heating": {"gas_pulse": PULSE, "outdoor": OUT, "state": STATE}}
-    if pulse_kwh:
-        opts["heating_pulse_kwh"] = pulse_kwh
+    if pulse_kwh:  # kWh per pulse, given as 0.01 m3 per pulse times a factor
+        opts["heating_pulse_m3"] = 0.01
+        opts["heating_kwh_per_m3"] = round(pulse_kwh / 0.01, 3)
     return await make_manager(opts)
 
 
@@ -632,3 +633,49 @@ def test_the_state_of_the_whole_boiler_is_preferred_over_the_state_of_a_circuit(
     rows = MYVAILLANT + [row("sensor.casa_energy_manager_state", "Casa Demandt Energy Manager State")]
     assert suggest_heating(rows)["state"] == "sensor.casa_energy_manager_state"
     assert suggest_heating(MYVAILLANT)["state"] == "sensor.casa_circuit_0_state"  # without it the circuit state is the best there is
+
+
+async def test_the_energy_per_pulse_is_cubic_metres_times_the_energy_per_cubic_metre(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    assert manager.heating.pulse_kwh() == 0.103  # 0.01 m3 x 10.3 kWh/m3: the defaults
+    manager.options["heating_kwh_per_m3"] = 10.0
+    manager.options["heating_pulse_m3"] = 0.005
+    assert manager.heating.pulse_kwh() == 0.05
+    manager.options["heating_pulse_m3"] = "x"  # nonsense falls back to the defaults
+    assert manager.heating.pulse_kwh() == 0.103
+
+
+async def test_a_day_row_of_an_older_version_does_not_stop_the_pulses_or_the_samples(hass, make_manager):
+    """Today's row was written before the newer fields (gas_events, rooms, ...) existed: that must not raise."""
+    manager = await pulse_manager(hass, make_manager)
+    today = datetime.now(timezone.utc).astimezone().date().isoformat()
+    manager.heating._days[today] = {k: v for k, v in _empty_day().items() if k in ("kwh", "kwh_heat", "kwh_dhw", "kwh_other", "heat_min", "idle_min", "t_sum", "t_n", "flow_sum", "flow_n", "vmax_sum", "vmax_n", "cycles", "cycles_heat", "cycle_min", "bins")}
+    for _ in range(3):
+        pulse(hass, manager)
+    manager.heating.sample(datetime.now(timezone.utc))
+    day = manager.heating._days[today]
+    assert day["gas_events"] == 3 and "rooms" in day and "short_min" in day and round(day["kwh_heat"], 3) == 0.309
+    assert manager.heating.diagnostics()["gas"]["events_today"] == 3
+
+
+async def test_old_day_rows_are_completed_when_the_data_is_loaded(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    manager.heating._days = {"2026-11-20": {"kwh": 5.0, "kwh_heat": 5.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "t_sum": 10.0, "t_n": 2, "bins": {}}}
+    with patch.object(manager.heating._store, "async_load", return_value={"days": manager.heating._days}):
+        await manager.heating.async_load()
+    assert "rooms" in manager.heating._days["2026-11-20"] and manager.heating.report()["days"][0]["circ_h"] == 0.0
+
+
+async def test_a_failing_analysis_does_not_stop_the_rest_of_the_minute(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"heating": {"gas": GAS}})
+    called = []
+
+    async def broken(_now):
+        raise RuntimeError("boom")
+
+    manager.heating.async_tick = broken
+    original = manager._learn_tick
+    manager._learn_tick = lambda now: (called.append("learn"), original(now))[1]
+    await manager._async_minute(at(0))
+    assert called == ["learn"]  # the minute went on after the failure

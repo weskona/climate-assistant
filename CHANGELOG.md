@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.2] - 2026-12-01
+
+### Fixed
+
+- **Pulses and room measurements stopped on a day that was started by an older version.** The day row written before an update lacked fields that newer versions use (`gas_events`, `rooms`, ...); every pulse and every sample then ended in an error until the next midnight, so pulses stood at 0 and no burner runs were counted. Day rows are completed when they are loaded and whenever they are used. A failure of the heating analysis or of the problem monitor can no longer stop the rest of the minute (schedules, shutters).
+- **The energy per pulse is entered as cubic metres per pulse and energy per cubic metre** (default 0.01 m³ and 10.3 kWh/m³, so 0.103 kWh), and the result is shown next to the fields. Before, a single "kWh per pulse" field was easy to fill with 0.01 (the m³), which made every figure ten times too small.
+
 ## [0.37.1] - 2026-12-01
 
 ### Changed

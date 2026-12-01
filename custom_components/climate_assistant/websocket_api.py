@@ -18,7 +18,8 @@ from .const import (
     CONF_HEATING,
     CONF_HEATING_APPLY,
     CONF_HEATING_INTEGRATION,
-    CONF_HEATING_PULSE_KWH,
+    CONF_HEATING_KWH_PER_M3,
+    CONF_HEATING_PULSE_M3,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -134,7 +135,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
-        "heating_pulse_kwh": options.get(CONF_HEATING_PULSE_KWH, ""),
+        "heating_pulse_m3": options.get(CONF_HEATING_PULSE_M3, ""),
+        "heating_kwh_per_m3": options.get(CONF_HEATING_KWH_PER_M3, ""),
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
@@ -334,7 +336,8 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
-        vol.Optional("heating_pulse_kwh"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=10))),
+        vol.Optional("heating_pulse_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.0001, max=10))),
+        vol.Optional("heating_kwh_per_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=20))),
         vol.Optional("heating_apply"): vol.Schema({
             vol.Optional("allowed"): cv.boolean,
             **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
@@ -412,11 +415,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING_INTEGRATION] = msg["heating_integration"]
         else:
             options.pop(CONF_HEATING_INTEGRATION, None)
-    if "heating_pulse_kwh" in msg:
-        if msg["heating_pulse_kwh"] in (None, ""):
-            options.pop(CONF_HEATING_PULSE_KWH, None)
-        else:
-            options[CONF_HEATING_PULSE_KWH] = msg["heating_pulse_kwh"]
+    for key, option in (("heating_pulse_m3", CONF_HEATING_PULSE_M3), ("heating_kwh_per_m3", CONF_HEATING_KWH_PER_M3)):
+        if key in msg:
+            if msg[key] in (None, ""):
+                options.pop(option, None)
+            else:
+                options[option] = msg[key]
     if "heating_apply" in msg:
         apply = {k: v for k, v in msg["heating_apply"].items() if v not in (None, "", False)}
         if apply:

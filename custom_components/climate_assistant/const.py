@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.37.1"
+VERSION = "0.37.2"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -86,8 +86,10 @@ SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_IGNORED_CONTACTS = "ignored_contacts"  # contacts that are not picked up automatically for their room
 CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this counts as open/tilted (default 0)
 CONF_HEATING_INTEGRATION = "heating_integration"  # the config entry of the boiler's integration (its entities are offered first)
-CONF_HEATING_PULSE_KWH = "heating_pulse_kwh"  # kWh per pulse of the gas meter's pulse sensor (default 0.103: 0.01 m3 of gas)
-DEFAULT_PULSE_KWH = 0.103
+CONF_HEATING_PULSE_M3 = "heating_pulse_m3"  # cubic metres of gas per pulse of the gas meter's pulse sensor
+CONF_HEATING_KWH_PER_M3 = "heating_kwh_per_m3"  # kWh per cubic metre (calorific value x conversion factor, on the gas bill)
+DEFAULT_PULSE_M3 = 0.01
+DEFAULT_KWH_PER_M3 = 10.3
 CONF_HEATING_APPLY = "heating_apply"  # {allowed, curve_min, curve_max, cutoff_min, cutoff_max, min_flow_min, min_flow_max}: may a recommendation be applied by a button
 CONF_HEATING = "heating"  # entities of the central heating (read-only analysis): outdoor, flow, state, curve, cutoff, min_flow, gas
 CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off

@@ -1232,7 +1232,10 @@ class ClimateManager:
             await self._async_check_presence()
             self._notify()
         if changed in self.heating.watched():
-            self.heating.on_state(changed, new, old)
+            try:
+                self.heating.on_state(changed, new, old)
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("The heating analysis failed on a pulse")
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
@@ -1352,8 +1355,11 @@ class ClimateManager:
             return
         await self._async_run_schedules()
         await self.covers.async_evaluate(_now)
-        await self.monitor.async_evaluate(_now)
-        await self.heating.async_tick(_now)
+        for name, step in (("problem monitor", self.monitor.async_evaluate), ("heating analysis", self.heating.async_tick)):
+            try:
+                await step(_now)
+            except Exception:  # noqa: BLE001 - an analysis must never stop schedules, shutters and the rest of the minute
+                _LOGGER.exception("The %s failed", name)
         self._learn_tick(dt_util.utcnow())
         self._sample_history()
         self._notify()
