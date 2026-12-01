@@ -771,3 +771,11 @@ async def test_the_totals_survive_a_restart_and_burner_follows_the_pulses(hass, 
 
 async def _async_value(value):
     return value
+
+
+def test_the_diagnosis_never_counts_fewer_rooms_than_it_names():
+    from custom_components.climate_assistant.heating import HeatingAnalyzer
+
+    table = [{"entity_id": f"climate.r{i}", "heated_h": 5.0, "full_h": 1.6, "short_h": 1.3, "short_share": 20.0} for i in range(3)]  # all with little heating data
+    diagnosis = HeatingAnalyzer._diagnose(table)
+    assert diagnosis["kind"] == "single" and diagnosis["of"] == 3

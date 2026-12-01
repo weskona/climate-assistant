@@ -619,6 +619,11 @@ const CSS = `
         .heatwrap { grid-column:1/-1; max-width:1120px; }
         .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+        .hcard { position:relative; }
+        .tipbtn::after, .hlegtip::after { content:attr(data-text); position:absolute; z-index:20; left:0; right:0; top:calc(100% + 8px); padding:10px 12px; border-radius:12px; background:#1d212b; border:1px solid var(--tileb); box-shadow:0 10px 30px rgba(0,0,0,.5); color:var(--text); font:inherit; font-size:12px; font-weight:400; line-height:1.5; letter-spacing:0; text-transform:none; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translateY(-4px); transition:opacity .15s, transform .15s; pointer-events:none; min-width:220px; }
+        .tipbtn:hover::after, .tipbtn:focus-visible::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { opacity:1; visibility:visible; transform:none; }
+        .hlegtip { cursor:help; outline:0; } .hleg { position:relative; } .hlegtip::before { display:none !important; }
+        @media (hover:none) { .tipbtn::after { display:none; } }
         .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
         .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
@@ -2170,7 +2175,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
     const tips = this._heatTips = this._heatTips || {};
     // a card with an "i": hover shows the explanation, a tap opens it (a phone has no hover)
-    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" title="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}${tip && tips[tip] ? `<div class="htip">${esc(this.t("tip_" + tip))}</div>` : ""}</div>`;
+    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}${tip && tips[tip] ? `<div class="htip">${esc(this.t("tip_" + tip))}</div>` : ""}</div>`;
     const liveRow = (label, value) => `<div class="ovrow"><span>${label}</span><b>${value}</b></div>`;
     const tip = (arr) => arr.join(" · ");
     // daily gas: stacked bars heating / hot water, heating degree days as dots
@@ -2189,7 +2194,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const first = days[0].day.slice(5), last = days[days.length - 1].day.slice(5);
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t("heatDaily"))}">${body}<path class="hl1" d="${line}"/>
         <text x="${pad}" y="${H - 3}" class="ht">${esc(first)}</text><text x="${W - pad}" y="${H - 3}" class="ht" text-anchor="end">${esc(last)}</text></svg>
-        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb" title="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
+        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
     })();
     // value per outdoor temperature (2 degree bins)
     const binChart = (field, unit, guides, max, labelKey) => {
