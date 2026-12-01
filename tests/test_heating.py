@@ -578,8 +578,11 @@ async def test_burner_runs_and_power_come_from_the_pulses(hass, make_manager):
     base = at(0).timestamp()
     for i in range(6):  # a pulse every 72 seconds: about 5.1 kW
         pulse(hass, manager, at_ts=base + i * 72)
-    diag = manager.heating.diagnostics()["gas"]
+    with patch("custom_components.climate_assistant.heating.dt_util.utcnow", return_value=at(6)):  # a little after the last pulse
+        diag = manager.heating.diagnostics()["gas"]
     assert diag["source"] == "pulse" and diag["interval_s"] == 72.0 and diag["power_kw"] == 5.1 and diag["events_today"] == 6
+    with patch("custom_components.climate_assistant.heating.dt_util.utcnow", return_value=at(120)):  # two hours later: the burner has long stopped
+        assert manager.heating.power_kw() == 0.0
     manager.heating._close_cycle(at(20))  # no pulse for 10 minutes: the run is over
     assert manager.heating.report()["days"][-1]["cycles"] == 1 and manager.heating.diagnostics()["gas"]["cycles_today"] == 1
 
@@ -686,7 +689,8 @@ async def test_the_live_values_are_cheap_and_show_the_power_of_the_pulses(hass, 
     base = at(0).timestamp()
     for i in range(4):
         pulse(hass, manager, at_ts=base + i * 63)
-    live = manager.heating.live()
+    with patch("custom_components.climate_assistant.heating.dt_util.utcnow", return_value=at(4)):
+        live = manager.heating.live()
     assert live["power"] == 5.9 and live["outdoor"] == 3.0 and live["state"] == "HEATING"  # 0.103 kWh every 63 seconds
     assert manager.heating.diagnostics()["gas"]["events_today"] == 4
 
@@ -746,6 +750,9 @@ async def test_heating_sensors_exist_only_with_a_heating_and_the_totals_never_de
     manager.heating.sample(at(15))
     assert entities["abc_heating_gas_total"].native_value >= 2.5
     assert entities["abc_heating_gas_total"]._attr_state_class == "total_increasing"
+    assert entities["abc_heating_hot_water_heating"].is_on is False  # a state text alone is no proof: no burner run, no pulses
+    hass.states.async_set("binary_sensor.dhw", "on")
+    manager.options["heating"]["dhw_active"] = "binary_sensor.dhw"
     assert entities["abc_heating_hot_water_heating"].is_on is True
     assert entities["abc_heating_gas_today"].native_value is not None
 
@@ -779,3 +786,74 @@ def test_the_diagnosis_never_counts_fewer_rooms_than_it_names():
     table = [{"entity_id": f"climate.r{i}", "heated_h": 5.0, "full_h": 1.6, "short_h": 1.3, "short_share": 20.0} for i in range(3)]  # all with little heating data
     diagnosis = HeatingAnalyzer._diagnose(table)
     assert diagnosis["kind"] == "single" and diagnosis["of"] == 3
+
+
+async def test_a_value_changed_by_hand_is_not_overwritten_by_the_reset_and_the_pause_stays(hass, make_manager):
+    manager, writes = await apply_manager(hass, make_manager)
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")
+    await manager.heating.async_apply("curve", rec["suggest"])
+    hass.states.async_set("number.curve", "1.4", {"min": 0.2, "max": 3.5, "step": 0.05})  # the user changed it afterwards
+    assert await manager.heating.async_reset() == {} and len(writes) == 1
+    assert manager.heating._applied["curve"] > 0  # apply, reset, apply must not get around the 24 hours
+
+
+async def test_a_suggestion_outside_the_limits_is_not_offered_for_applying(hass, make_manager):
+    manager, _ = await apply_manager(hass, make_manager, curve_min=1.32)
+    rec = next(r for r in manager.heating.report()["recommendations"] if r["kind"] == "curve_down")
+    assert rec["limit"] is True and rec["can_apply"] is False
+
+
+async def test_the_own_total_sensor_is_never_the_gas_source(hass, make_manager):
+    from homeassistant.helpers import entity_registry as er
+    from custom_components.climate_assistant.const import DOMAIN
+
+    own = er.async_get(hass).async_get_or_create("sensor", DOMAIN, "abc_heating_gas_total", suggested_object_id="ca_gas")
+    sources = [{"type": "gas", "stat_energy_from": own.entity_id}, {"type": "gas", "stat_energy_from": GAS}]
+
+    async def fake_manager(_hass):
+        return _FakeEnergy(sources)
+
+    with patch("homeassistant.components.energy.data.async_get_manager", fake_manager):
+        manager = await heating_manager(hass, make_manager)
+        await manager.heating.async_refresh_energy()
+        assert manager.heating.energy_gas == GAS
+
+
+async def test_meter_gas_belongs_to_what_the_boiler_did_when_the_meter_moved(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    manager.heating.on_gas_state(hass.states.get(GAS))  # the meter is known
+    gas(hass, 1001.0)
+    manager.heating.on_gas_state(hass.states.get(GAS))  # burning for heating ...
+    hass.states.async_set(STATE, "STANDBY")  # ... and at the next sample the boiler already rests
+    manager.heating.sample(at(5))
+    day = manager.heating.report()["days"][-1]
+    assert (day["heat"], day["dhw"]) == (1.0, 0.0)
+
+
+async def test_the_pending_save_is_written_when_the_manager_stops(hass, make_manager):
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.climate_assistant.const import STORAGE_KEY, STORAGE_VERSION
+
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    manager._data["vacation"] = True
+    manager._save()
+    await manager.async_stop()
+    assert (await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_load())["vacation"] is True
+
+
+async def test_a_failing_shutter_does_not_stop_the_minute(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    called = []
+
+    async def broken(_now):
+        raise RuntimeError("boom")
+
+    manager.covers.async_evaluate = broken
+    original = manager._learn_tick
+    manager._learn_tick = lambda now: (called.append("learn"), original(now))[1]
+    await manager._async_minute(at(0))
+    assert called == ["learn"]

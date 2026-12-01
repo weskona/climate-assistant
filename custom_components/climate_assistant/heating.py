@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -74,6 +75,7 @@ class HeatingAnalyzer:
         self._power: float | None = None  # kW over the last sample interval
         self._steps: list[float] = []  # the last increases of the gas meter (a pulse is one step)
         self._pulse_total: float = 0.0  # kWh counted from the pulse sensor (our own meter: it never falls back to zero)
+        self._applied_value: dict[str, float] = {}  # the value we wrote last (a reset only restores what we changed)
         self._pulse_times: list[float] = []  # the last pulses
         self._totals: dict[str, float] = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}  # never decreasing sums for the sensors (Energy dashboard)
         self._kpi_cache: tuple[float, dict[str, Any]] | None = None
@@ -126,6 +128,7 @@ class HeatingAnalyzer:
         category = self._burning_category()
         self._add_kwh(day, category, self.pulse_kwh())
         self.on_gas_state(new)  # the burner-run logic works on the increase of the meter
+        self._save()
 
     def _add_kwh(self, day: dict[str, Any], category: str, kwh: float) -> None:
         day["kwh"] += kwh
@@ -145,7 +148,10 @@ class HeatingAnalyzer:
     def heating_hot_water(self) -> bool | None:
         if not self.configured():
             return None
-        return self._category_now() == "dhw" or (bool(self._cycle) and self._burning_category() == "dhw")
+        active = self._state(self.config()["dhw_active"])
+        if active is not None and str(active.state).strip().lower() in ("on", "true", "1", "ein", "heating", "charging", "active", "running"):
+            return True
+        return bool(self._cycle) and self._burning_category() == "dhw"  # a state text alone ("hot water standby") is no proof: the burner has to run
 
     def kpis(self) -> dict[str, Any]:
         """The figures of the report, at most once a minute (the sensors ask often)."""
@@ -171,8 +177,12 @@ class HeatingAnalyzer:
 
             manager = await async_get_manager(self.hass)
             for source in (manager.data or {}).get("energy_sources", []):
-                if source.get("type") == "gas" and source.get("stat_energy_from"):
-                    found = source["stat_energy_from"]
+                entity_id = source.get("stat_energy_from")
+                if source.get("type") == "gas" and entity_id:
+                    entry = er.async_get(self.hass).async_get(entity_id)
+                    if entry is not None and entry.platform == DOMAIN:
+                        continue  # our own total (added to the dashboard): reading it back would freeze the analysis
+                    found = entity_id
                     break
         except Exception:  # noqa: BLE001 - no Energy dashboard: just no source
             _LOGGER.debug("Reading the Energy dashboard failed", exc_info=True)
@@ -196,13 +206,14 @@ class HeatingAnalyzer:
                 self._totals[key] = sum(d.get(field, 0.0) for d in self._days.values())
         self._base = dict(data.get("base", {}))
         self._applied = dict(data.get("applied", {}))
+        self._applied_value = {k: float(v) for k, v in (data.get("applied_value") or {}).items()}
         await self.async_refresh_energy()
 
     def _save(self) -> None:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "pulse_total": self._pulse_total, "totals": self._totals}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "pulse_total": self._pulse_total, "totals": self._totals}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -428,6 +439,8 @@ class HeatingAnalyzer:
         self._power = kwh * 60 / minutes if gas is not None and last else None
         if kwh > 0:
             category = self._burning_category()  # burning while the heating circuit is in standby: hot water
+            if not cfg["gas_pulse"] and self._cycle is not None:
+                category = self._cycle["category"]  # what it was doing when the meter moved, not what the state says after the burner stopped
         if kwh > 0:
             if not cfg["gas_pulse"]:  # with the pulse sensor every pulse was attributed when it came
                 self._add_kwh(day, category, kwh)
@@ -471,7 +484,7 @@ class HeatingAnalyzer:
             day["special"][str(special.state)] = round(day["special"].get(str(special.state), 0) + minutes, 1)
         if category == "dhw" and (last or {}).get("cat") != "dhw":
             day["dhw_charges"] += 1
-        self._last = {"ts": ts, "gas": gas, "cat": category}
+        self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category}  # a missing reading keeps the last valid one
         self._save()
 
     # ------------------------------------------------------------------ report
@@ -490,6 +503,8 @@ class HeatingAnalyzer:
 
     def _pulse_power(self) -> float | None:
         interval = self._pulse_interval()
+        if self._pulse_times and dt_util.utcnow().timestamp() - self._pulse_times[-1] > CYCLE_GAP:
+            return 0.0  # no pulse for a while: the burner is off, the last power is not valid any more
         return round(self.pulse_kwh() * 3600 / interval, 1) if interval else None
 
     def diagnostics(self) -> dict[str, Any]:
@@ -596,7 +611,9 @@ class HeatingAnalyzer:
             param = RECOMMENDS.get(rec["kind"])
             if param:
                 rec["param"] = param
-                rec["can_apply"] = bool(apply["allowed"] and apply["writable"][param] and apply["cooldown"][param] <= 0)
+                low, high = self._limits(param)
+                rec["limit"] = not low <= rec["suggest"] <= high  # the suggestion lies outside what may be written
+                rec["can_apply"] = bool(apply["allowed"] and apply["writable"][param] and apply["cooldown"][param] <= 0 and not rec["limit"])
         return {
             "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
@@ -613,6 +630,18 @@ class HeatingAnalyzer:
             except (TypeError, ValueError):
                 limits[param] = (low, high)
         return {"allowed": bool(raw.get("allowed")), "limits": limits}
+
+    def _limits(self, param: str) -> tuple[float, float]:
+        """The allowed range of a value: the configured limits, narrowed by what the number entity itself accepts."""
+        low, high = self.apply_config()["limits"][param]
+        state = self._state(self.config()[param])
+        if state is not None:
+            entity_min, entity_max = state.attributes.get("min"), state.attributes.get("max")
+            if isinstance(entity_min, (int, float)):
+                low = max(low, float(entity_min))
+            if isinstance(entity_max, (int, float)):
+                high = min(high, float(entity_max))
+        return low, high
 
     def _writable(self, param: str) -> bool:
         entity_id = self.config()[param]
@@ -644,15 +673,9 @@ class HeatingAnalyzer:
         if recommended is None:
             raise HomeAssistantError("This is not a current recommendation")
         entity_id = self.config()[param]
-        state = self._state(entity_id)
         current = self._number(entity_id)
         step, _, _ = APPLY_PARAMS[param]
-        low, high = cfg["limits"][param]
-        entity_min, entity_max = state.attributes.get("min"), state.attributes.get("max")  # what the entity itself allows
-        if isinstance(entity_min, (int, float)):
-            low = max(low, float(entity_min))
-        if isinstance(entity_max, (int, float)):
-            high = min(high, float(entity_max))
+        low, high = self._limits(param)
         if not low <= value <= high:
             raise HomeAssistantError(f"{value} is outside the allowed range {low} to {high}")
         if abs(value - current) > step + 1e-9:
@@ -662,6 +685,7 @@ class HeatingAnalyzer:
         self._base.setdefault(param, current)
         await self._write(param, value)
         self._applied[param] = dt_util.utcnow().timestamp()
+        self._applied_value[param] = value
         self._save()
         self.m._event(None, "heating_apply", param=param, old=current, new=value)
 
@@ -671,11 +695,15 @@ class HeatingAnalyzer:
         for param, base in list(self._base.items()):
             if not self._writable(param):
                 continue
+            now = self._number(self.config()[param])
+            mine = self._applied_value.get(param)
+            if mine is not None and now is not None and abs(now - mine) > 1e-6:
+                continue  # changed by hand since: those are the user's values now, do not overwrite them
             await self._write(param, base)
-            self.m._event(None, "heating_reset", param=param, old=self._number(self.config()[param]), new=base)
+            self.m._event(None, "heating_reset", param=param, old=now, new=base)
             restored[param] = base
         self._base.clear()
-        self._applied.clear()
+        self._applied_value.clear()  # (the 24 hour pause after an applied value stays: apply, reset, apply must not get around it)
         self._save()
         return restored
 

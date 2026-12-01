@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.2] - 2026-12-01
+
+### Fixed
+
+- **Away mode** now starts even when a presence entity keeps updating its attributes (GPS position, accuracy): only a real change of state restarts the delay.
+- **Saving on reload.** A change made in the last second before a reload or restart (vacation, away, shutter state) is written when the integration stops.
+- **One failing step no longer stops the minute.** Schedules, shutters (each one on its own), problem monitor, heating analysis, learning and history run independently; a broken log listener cannot break the controller.
+- **Thermostats with 0.1 steps:** a manual change by one step is recognised (rounding).
+- **Shutter ventilation:** no error when the shutter was moved by hand during ventilation.
+- **Vacation entity** chosen in the settings is followed at once, not only after its next change.
+- **Unloading** the integration first unloads the platforms; if that fails, services, panel and controller stay as they were. No error about an unknown listener on reload.
+- **Gas power** is 0 when no pulse came for ten minutes (it stayed at its last value after the burner stopped).
+- **Meter mode:** gas is booked to what the boiler did when the meter moved, not to the state at sampling time (a heating run was counted as hot water when the circuit was already in standby). A single unavailable reading no longer loses consumption.
+- **Energy dashboard:** the integration's own total sensors are never used as its gas source (reading itself back froze the analysis).
+- **Pulses are saved at once** (a crash lost up to six minutes of the totals).
+- **Applying recommendations:** a suggestion outside the allowed limits is no longer offered with an "Apply" button that always failed (with a hint instead); "Reset" keeps the 24-hour pause and does not overwrite a value you changed by hand afterwards; limits of 0 and a lower limit above the upper one are handled.
+- **Hot water sensor** only turns on while the burner runs for hot water (or the "hot water active" entity says so), not because of a state text such as "hot water standby".
+- **No second message after a restart** for a low battery or cold radiator that was already reported.
+- **Panel:** it comes back to life when HA puts it back after leaving it (subscriptions and timers); no sideways scrolling on phones (device data, heating analysis, explanation bubbles); a backup import is checked and cannot break the settings or run script; the heating page falls back to the overview when the chosen tab has no data, no longer jumps back after "Apply" when you have left, and ignores a late answer for another range; unknown shutter modes show no "undefined"; labels for the plus/minus buttons and menu; explanations show once (bubble on hover, in the card on touch screens).
+
 ## [0.38.1] - 2026-12-01
 
 ### Changed

@@ -423,7 +423,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             else:
                 options[option] = msg[key]
     if "heating_apply" in msg:
-        apply = {k: v for k, v in msg["heating_apply"].items() if v not in (None, "", False)}
+        apply = {k: v for k, v in msg["heating_apply"].items() if v is not None and v != "" and not (k == "allowed" and v is False)}
+        for param in ("curve", "cutoff", "min_flow"):  # a lower limit above the upper one makes no sense: drop both
+            low, high = apply.get(f"{param}_min"), apply.get(f"{param}_max")
+            if low is not None and high is not None and float(low) >= float(high):
+                apply.pop(f"{param}_min", None)
+                apply.pop(f"{param}_max", None)
         if apply:
             options[CONF_HEATING_APPLY] = apply
         else:
@@ -456,8 +461,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
     if "schedules" in msg:
         cover_ids = set(msg["covers"]) if "covers" in msg else set(options.get(CONF_COVERS, {}))
         schedules = []
-        for schedule in msg["schedules"]:
-            schedule = dict(schedule)
+        for raw_schedule in msg["schedules"]:
+            schedule = dict(raw_schedule)
             schedule["id"] = schedule.get("id") or uuid.uuid4().hex[:8]
             allowed = cover_ids if schedule["kind"] == "cover" else set(entities)
             domain = "cover" if schedule["kind"] == "cover" else "climate"

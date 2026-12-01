@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.const import STATE_ON
-from homeassistant.core import CALLBACK_TYPE, callback
+from homeassistant.core import CALLBACK_TYPE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -412,7 +412,6 @@ class CoverController:
 
     def shade_conditions(self, entity_id: str) -> bool:
         """Brightness and outdoor temperature: they decide whether to start shading, not whether to keep it."""
-        cfg = self.cfg(entity_id)
         lux_sensor = self.settings().get(COVER_LUX_SENSOR)
         if lux_sensor:
             lux = self.hass.states.get(lux_sensor)
@@ -422,9 +421,7 @@ class CoverController:
             except ValueError:
                 pass  # no usable reading: ignore the brightness
         outdoor = self.outdoor_temperature()
-        if outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]):
-            return False  # too cold outside: the sun is welcome (free heat)
-        return True
+        return not (outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]))  # too cold outside: the sun is welcome (free heat)
 
     # ------------------------------------------------------------- commands
     async def _move(self, entity_id: str, position: float, kind: str, **data: Any) -> None:
@@ -497,7 +494,7 @@ class CoverController:
         st["mode"] = st.pop("vent_from", None)
         position = self.position(entity_id)
         # only take it back if it is still where we put it (otherwise somebody moved it meanwhile)
-        if previous is not None and position is not None and abs(position - float(st.get("cmd", position))) <= _TOLERANCE:
+        if previous is not None and position is not None and abs(position - float(position if st.get("cmd") is None else st["cmd"])) <= _TOLERANCE:
             await self._move(entity_id, previous, "cover_vent_end")
         else:
             st["cmd"] = None
@@ -519,7 +516,10 @@ class CoverController:
         self._now = self._last_eval = now
         try:
             for entity_id in self.ids():
-                await self._async_evaluate_one(entity_id, now)
+                try:
+                    await self._async_evaluate_one(entity_id, now)
+                except Exception:  # noqa: BLE001 - one broken shutter must not stop the others
+                    _LOGGER.exception("Evaluating %s failed", entity_id)
         finally:
             self._now = None
 

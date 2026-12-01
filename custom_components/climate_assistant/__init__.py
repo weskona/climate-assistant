@@ -129,6 +129,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload Climate Assistant."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False  # still fully working: leave services, panel and manager alone
     for service in (
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
@@ -140,8 +142,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.components import frontend
 
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        return False
     manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
     await manager.async_stop()
     return True
