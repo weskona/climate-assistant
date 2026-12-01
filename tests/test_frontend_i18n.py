@@ -26,3 +26,10 @@ def test_no_duplicate_keys():
 
 def test_german_and_english_have_the_same_keys():
     assert set(_top_level_keys("de")) == set(_top_level_keys("en"))
+
+
+def test_the_panel_does_not_rebuild_its_buttons_on_every_state_change():
+    """Home Assistant sets `hass` on every state change; swapping the buttons under the mouse loses clicks (found with a busy house)."""
+    src = PANEL.read_text()
+    assert "_renderTimer" in src and "_setHtml(R.querySelector(\".bar\")" in src and "this._setHtml(grid," in src
+    assert "R.querySelector(\".bar\").innerHTML = list.length" not in src  # the main bar must not be written unconditionally

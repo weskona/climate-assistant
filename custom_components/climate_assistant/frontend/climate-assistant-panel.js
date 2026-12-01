@@ -735,8 +735,18 @@ class ClimateAssistantPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     this._lang = (hass.language || "en").startsWith("de") ? "de" : "en";
-    if (first) this._init();
-    this._render();
+    if (first) { this._init(); this._render(); return; }
+    // Home Assistant hands over a new hass object on every state change of the whole house: render at most every
+    // few hundred milliseconds, or the buttons are swapped under the mouse and clicks are lost.
+    if (this._renderTimer) return;
+    this._renderTimer = setTimeout(() => { this._renderTimer = null; this._render(); }, 350);
+  }
+
+  /** Replace the content only if it changed: an unchanged button must stay the same element (a click needs the same target twice). */
+  _setHtml(el, html) {
+    if (el._html === html) return;
+    el._html = html;
+    el.innerHTML = html;
   }
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
@@ -920,6 +930,7 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".gear").classList.toggle("on", this._view === "settings");
     R.querySelector(".logbtn").classList.toggle("on", this._view === "log");
     R.querySelector("h1").style.cursor = this._view === "main" ? "default" : "pointer";
+    if (this._view !== "main") { R.querySelector(".bar")._html = null; R.querySelector(".grid")._html = null; } // another view writes there
     this._updateAlerts();
   }
 
@@ -1026,7 +1037,7 @@ class ClimateAssistantPanel extends HTMLElement {
     };
     const heatingOf = (items) => items.filter((s) => s.attributes.hvac_action === "heating").length;
     R.querySelector(".bar").classList.toggle("summerdim", !!this._summer);
-    R.querySelector(".bar").innerHTML = list.length ? `
+    this._setHtml(R.querySelector(".bar"), list.length ? `
       <div class="bulkwrap">
         <button class="chip bulkbtn ${this._bulkOpen ? "on" : ""}" data-bulk-toggle="1" aria-haspopup="menu" aria-expanded="${this._bulkOpen ? "true" : "false"}" title="${this.t("bulkAll")}">
           <span>${active ? `${this.t("bulkFiltered")} (${list.length})…` : this.t("bulkAll")}</span>
@@ -1044,15 +1055,15 @@ class ClimateAssistantPanel extends HTMLElement {
       <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
         title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
       ${Object.values(this._config.heating || {}).some(Boolean) ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
-      <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "";
+      <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
-      grid.innerHTML = `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`;
+      this._setHtml(grid, `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`);
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
     const showHd = groups.some((g) => g.key !== "__none");
-    grid.innerHTML = `<div class="floorwrap">${groups.map((g) => {
+    this._setHtml(grid, `<div class="floorwrap">${groups.map((g) => {
       const items = g.ids.map((id) => this._hass.states[id]);
       return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span><small>${items.length}</small></h3>` : ""}
         ${(() => {
@@ -1061,7 +1072,7 @@ class ClimateAssistantPanel extends HTMLElement {
           return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
             <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
-    }).join("")}</div>${this._coversSection()}`;
+    }).join("")}</div>${this._coversSection()}`);
   }
 
   /** Name of a shutter on its card: no "Rollo" in front (the card says it is a shutter) and no doubled name ("Rollo Esszimmer Rollo Esszimmer"). */
