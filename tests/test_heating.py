@@ -508,3 +508,121 @@ async def test_a_sensor_cannot_be_written(hass, make_manager):
     with pytest.raises(HomeAssistantError):
         await manager.heating.async_apply("curve", 1.3)
     assert writes == []
+
+
+# ------------------------------------------------ the pulse sensor of the gas meter and "hot water active"
+PULSE = "binary_sensor.live_pulse"
+
+
+def pulse(hass, manager, at_ts=None):
+    """One pulse: the sensor goes off, then on."""
+    hass.states.async_set(PULSE, "off")
+    old = hass.states.get(PULSE)
+    hass.states.async_set(PULSE, "on")
+    new = hass.states.get(PULSE)
+    if at_ts is None:
+        manager.heating.on_state(PULSE, new, old)
+    else:
+        with patch("custom_components.climate_assistant.heating.dt_util.utcnow", return_value=datetime.fromtimestamp(at_ts, timezone.utc)):
+            manager.heating.on_state(PULSE, new, old)
+
+
+async def pulse_manager(hass, make_manager, pulse_kwh=None):
+    hass.states.async_set(PULSE, "off")
+    hass.states.async_set(OUT, "3")
+    hass.states.async_set(STATE, "HEATING")
+    trv_state(hass, "heat", target=21)
+    opts = {"heating": {"gas_pulse": PULSE, "outdoor": OUT, "state": STATE}}
+    if pulse_kwh:
+        opts["heating_pulse_kwh"] = pulse_kwh
+    return await make_manager(opts)
+
+
+async def test_every_pulse_of_the_sensor_is_counted_as_energy_in_our_own_meter(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    assert manager.heating.watched() == [PULSE]
+    manager.heating.sample(at(0))
+    for _ in range(5):
+        pulse(hass, manager)
+    assert round(manager.heating._pulse_total, 3) == 0.515  # 5 x 0.103 kWh (0.01 m3 of gas)
+    manager.heating.sample(at(5))
+    assert manager.heating.report()["days"][-1]["heat"] == 0.5
+    # it only counts the way on: off -> on, not on -> off, not an unknown state
+    hass.states.async_set(PULSE, "off")
+    manager.heating.on_state(PULSE, hass.states.get(PULSE), hass.states.get(PULSE))
+    assert round(manager.heating._pulse_total, 3) == 0.515
+
+
+async def test_the_pulse_energy_can_be_set_and_survives_a_restart(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager, pulse_kwh=0.1)
+    for _ in range(3):
+        pulse(hass, manager)
+    assert round(manager.heating._pulse_total, 3) == 0.3
+    saved = manager.heating._payload()
+    assert saved["pulse_total"] == 0.3
+    other = await pulse_manager(hass, make_manager, pulse_kwh=0.1)
+    other.heating._pulse_total = saved["pulse_total"]  # what async_load does
+    pulse(hass, other)
+    assert round(other.heating._pulse_total, 3) == 0.4  # no reset, the count goes on
+
+
+async def test_burner_runs_and_power_come_from_the_pulses(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    base = at(0).timestamp()
+    for i in range(6):  # a pulse every 72 seconds: about 5.1 kW
+        pulse(hass, manager, at_ts=base + i * 72)
+    diag = manager.heating.diagnostics()["gas"]
+    assert diag["source"] == "pulse" and diag["interval_s"] == 72.0 and diag["power_kw"] == 5.1 and diag["events_today"] == 6
+    manager.heating._close_cycle(at(20))  # no pulse for 10 minutes: the run is over
+    assert manager.heating.report()["days"][-1]["cycles"] == 1 and manager.heating.diagnostics()["gas"]["cycles_today"] == 1
+
+
+async def test_hot_water_active_wins_over_the_words_of_the_boiler_state(hass, make_manager):
+    hass.states.async_set("binary_sensor.dhw_active", "off")
+    manager = await pulse_manager(hass, make_manager)
+    manager.options["heating"]["dhw_active"] = "binary_sensor.dhw_active"
+    manager.heating.sample(at(0))
+    for _ in range(3):
+        pulse(hass, manager)
+    manager.heating.sample(at(5))  # the state says HEATING, hot water is not active: heating
+    hass.states.async_set("binary_sensor.dhw_active", "on")  # the heating circuit state still says HEATING, but hot water is charged
+    for _ in range(4):
+        pulse(hass, manager)
+    manager.heating.sample(at(10))
+    day = manager.heating.report()["days"][-1]
+    assert day["heat"] == 0.3 and day["dhw"] == 0.4
+    assert manager.heating.diagnostics()["category"] == "dhw"
+
+
+async def test_the_diagnostics_list_every_chosen_sensor_with_its_value(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    diag = manager.heating.diagnostics()
+    roles = {s["role"]: s for s in diag["sensors"]}
+    assert set(roles) == {"outdoor", "flow", "state", "gas"} and roles["flow"]["state"] == "51.5" and roles["state"]["available"] is True
+    assert diag["gas"]["source"] == "meter" and diag["category"] == "heat" and diag["state_text"] == "HEATING"
+    hass.states.async_set(FLOW, "unavailable")
+    assert next(s for s in manager.heating.diagnostics()["sensors"] if s["role"] == "flow")["available"] is False
+
+
+async def test_a_short_hot_water_run_is_attributed_by_its_pulses_not_by_the_sample(hass, make_manager):
+    """The boiler heated hot water for 4 minutes between two samples: its pulses still count as hot water."""
+    hass.states.async_set(STATE, "DHW")
+    manager = await pulse_manager(hass, make_manager)
+    hass.states.async_set(STATE, "DHW")
+    manager.heating.sample(at(0))
+    for _ in range(3):
+        pulse(hass, manager)
+    hass.states.async_set(STATE, "HEATING")  # back to heating before the next sample
+    for _ in range(2):
+        pulse(hass, manager)
+    manager.heating.sample(at(5))
+    day = manager.heating.report()["days"][-1]
+    assert (day["dhw"], day["heat"]) == (0.3, 0.2) and day["kwh"] == 0.5  # 3 x 0.103 and 2 x 0.103, not counted twice
+
+
+def test_the_state_of_the_whole_boiler_is_preferred_over_the_state_of_a_circuit():
+    from custom_components.climate_assistant.heating import suggest_heating
+
+    rows = MYVAILLANT + [row("sensor.casa_energy_manager_state", "Casa Demandt Energy Manager State")]
+    assert suggest_heating(rows)["state"] == "sensor.casa_energy_manager_state"
+    assert suggest_heating(MYVAILLANT)["state"] == "sensor.casa_circuit_0_state"  # without it the circuit state is the best there is

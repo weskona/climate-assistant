@@ -17,6 +17,7 @@ from .const import (
     CONF_DOOR_DELAY,
     CONF_HEATING,
     CONF_HEATING_APPLY,
+    CONF_HEATING_PULSE_KWH,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -127,6 +128,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
+        "heating_pulse_kwh": options.get(CONF_HEATING_PULSE_KWH, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -324,11 +326,12 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("heating_pulse_kwh"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=10))),
         vol.Optional("heating_apply"): vol.Schema({
             vol.Optional("allowed"): cv.boolean,
             **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
         }),
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
@@ -396,6 +399,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING] = heating
         else:
             options.pop(CONF_HEATING, None)
+    if "heating_pulse_kwh" in msg:
+        if msg["heating_pulse_kwh"] in (None, ""):
+            options.pop(CONF_HEATING_PULSE_KWH, None)
+        else:
+            options[CONF_HEATING_PULSE_KWH] = msg["heating_pulse_kwh"]
     if "heating_apply" in msg:
         apply = {k: v for k, v in msg["heating_apply"].items() if v not in (None, "", False)}
         if apply:
@@ -477,7 +485,7 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), **manager.heating.report(msg["days"])})
+    connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
 
 
 @websocket_api.require_admin

@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import CONF_HEATING, CONF_HEATING_APPLY, DOMAIN
+from .const import CONF_HEATING, CONF_HEATING_APPLY, CONF_HEATING_PULSE_KWH, DEFAULT_PULSE_KWH, DOMAIN
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -38,7 +38,7 @@ M3_TO_KWH = 10.3  # only if the gas meter reports cubic metres (an estimate)
 HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
-ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ")
+ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
 # what a recommendation may write: parameter -> (largest step in one go, default lowest, default highest)
 APPLY_PARAMS = {"curve": (0.15, 0.8, 1.6), "cutoff": (4.0, 14.0, 19.0), "min_flow": (6.0, 25.0, 40.0)}
@@ -50,7 +50,7 @@ def _empty_day() -> dict[str, Any]:
     return {
         "kwh": 0.0, "kwh_heat": 0.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "heat_min": 0.0, "idle_min": 0.0,
         "t_sum": 0.0, "t_n": 0, "flow_sum": 0.0, "flow_n": 0, "vmax_sum": 0.0, "vmax_n": 0,
-        "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {}, "short_min": 0.0, "rooms": {},
+        "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {}, "short_min": 0.0, "rooms": {}, "gas_events": 0,
         "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {},
     }
 
@@ -71,6 +71,10 @@ class HeatingAnalyzer:
         self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
         self._cycle: dict[str, Any] | None = None  # the burner run in progress
         self._power: float | None = None  # kW over the last sample interval
+        self._steps: list[float] = []  # the last increases of the gas meter (a pulse is one step)
+        self._pulse_total: float = 0.0  # kWh counted from the pulse sensor (our own meter: it never falls back to zero)
+        self._pulse_times: list[float] = []  # the last pulses
+        self._last_gas_change: float | None = None  # when the gas meter last changed
         self.energy_gas: str | None = None  # the gas source of the Energy dashboard, if there is one
 
     # ------------------------------------------------------------------ setup
@@ -86,9 +90,37 @@ class HeatingAnalyzer:
         gas = self.config()["gas"]
         return (self.energy_gas or "") if gas == ENERGY else gas
 
+    def pulse_kwh(self) -> float:
+        try:
+            return float(self.m.options.get(CONF_HEATING_PULSE_KWH) or DEFAULT_PULSE_KWH)
+        except (TypeError, ValueError):
+            return DEFAULT_PULSE_KWH
+
     def watched(self) -> list[str]:
-        gas = self.gas_entity()
-        return [gas] if gas else []
+        out = [e for e in (self.gas_entity(), self.config()["gas_pulse"]) if e]
+        return list(dict.fromkeys(out))
+
+    def on_state(self, entity_id: str, new, old) -> None:
+        """A state change of the gas meter or of its pulse sensor."""
+        if entity_id and entity_id == self.config()["gas_pulse"]:
+            self.on_pulse(new, old)
+        else:
+            self.on_gas_state(new)
+
+    def on_pulse(self, new, old) -> None:
+        """One pulse = the pulse sensor goes from off to on: add its energy to our own meter."""
+        if new is None or old is None or str(new.state).lower() != "on" or str(old.state).lower() != "off":
+            return
+        if self._gas_prev is None:
+            self._gas_prev = self._pulse_total  # so that the very first pulse counts for the burner run, too
+        self._pulse_total = round(self._pulse_total + self.pulse_kwh(), 4)
+        self._pulse_times = [*self._pulse_times[-29:], dt_util.utcnow().timestamp()]
+        # every pulse is attributed to what the boiler does at this moment: a hot water run of four minutes is shorter than a sample interval
+        day = self._day(dt_util.as_local(dt_util.utcnow()))
+        category = self._category_now()
+        day["kwh"] += self.pulse_kwh()
+        day[f"kwh_{category}"] += self.pulse_kwh()
+        self.on_gas_state(new)  # the burner-run logic works on the increase of the meter
 
     async def async_refresh_energy(self) -> None:
         """Look up the gas source of the Energy dashboard (the first one that is set up)."""
@@ -111,6 +143,7 @@ class HeatingAnalyzer:
         self._last = data.get("last")
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
+        self._pulse_total = float(data.get("pulse_total", 0.0) or 0.0)
         self._base = dict(data.get("base", {}))
         self._applied = dict(data.get("applied", {}))
         await self.async_refresh_energy()
@@ -119,7 +152,7 @@ class HeatingAnalyzer:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "pulse_total": self._pulse_total}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -139,13 +172,22 @@ class HeatingAnalyzer:
             return None
 
     def _gas(self) -> float | None:
-        """The gas meter in kWh (cubic metres are converted with a typical factor)."""
+        """The gas meter in kWh: our own count of the pulse sensor, else the meter entity (cubic metres are converted with a typical factor)."""
+        if self.config()["gas_pulse"]:
+            return self._pulse_total
         entity_id = self.gas_entity()
         value = self._number(entity_id)
         state = self._state(entity_id)
         if value is None or state is None:
             return None
         return value * M3_TO_KWH if state.attributes.get("unit_of_measurement") in ("m³", "m3") else value
+
+    def _category_now(self) -> str:
+        """What the boiler is doing: hot water if the "hot water active" entity says so, else judged by the words of its state."""
+        active = self._state(self.config()["dhw_active"])
+        if active is not None and str(active.state).strip().lower() in ("on", "true", "1", "ein", "heating", "charging", "active", "running"):
+            return "dhw"
+        return self._category(self._state_text())
 
     @staticmethod
     def _category(text: str | None) -> str:
@@ -262,15 +304,20 @@ class HeatingAnalyzer:
         if value is None:
             return
         previous, self._gas_prev = self._gas_prev, value
+        if previous is not None and value != previous:
+            self._last_gas_change = dt_util.utcnow().timestamp()
+            self._day(dt_util.as_local(dt_util.utcnow()))["gas_events"] += 1
+            if value > previous and value - previous <= 5:
+                self._steps = [*self._steps[-49:], round(value - previous, 3)]
         if previous is not None and value < previous:
             previous = 0.0  # reset: the pulses since then count
         if previous is None or value <= previous or value - previous > 5:
             return
         now = dt_util.utcnow().timestamp()
         if self._cycle is None:
-            self._cycle = {"start": now, "last": now, "category": self._category(self._state_text())}
+            self._cycle = {"start": now, "last": now, "category": self._category_now()}
         self._cycle["last"] = now
-        self._cycle["category"] = self._category(self._state_text())
+        self._cycle["category"] = self._category_now()
 
     def _state_text(self) -> str | None:
         state = self._state(self.config()["state"])
@@ -307,7 +354,7 @@ class HeatingAnalyzer:
         day = self._day(dt_util.as_local(now))
         outdoor, flow = self._number(cfg["outdoor"]), self._number(cfg["flow"])
         vmax, _ = self._valves()
-        category = self._category(self._state_text())
+        category = self._category_now()
         gas = self._gas()
         kwh = 0.0
         minutes = float(SAMPLE_MINUTES)
@@ -321,8 +368,9 @@ class HeatingAnalyzer:
                 kwh = delta
         self._power = kwh * 60 / minutes if gas is not None and last else None
         if kwh > 0:
-            day["kwh"] += kwh
-            day[f"kwh_{category}"] += kwh
+            if not cfg["gas_pulse"]:  # with the pulse sensor every pulse was attributed when it came
+                day["kwh"] += kwh
+                day[f"kwh_{category}"] += kwh
             if category == "heat":
                 day["heat_min"] += minutes
                 if vmax is not None and vmax < IDLE_VALVE:
@@ -373,6 +421,48 @@ class HeatingAnalyzer:
             return None
         mean = day["t_sum"] / day["t_n"]
         return round(HDD_BASE - mean, 1) if mean < HEATING_LIMIT else 0.0
+
+    def _pulse_interval(self) -> float | None:
+        """Typical time between two pulses in seconds (the median of the last ones)."""
+        times = self._pulse_times
+        gaps = sorted(b - a for a, b in zip(times, times[1:]) if b - a < 1800)
+        return round(gaps[len(gaps) // 2], 1) if gaps else None
+
+    def _pulse_power(self) -> float | None:
+        interval = self._pulse_interval()
+        return round(self.pulse_kwh() * 3600 / interval, 1) if interval else None
+
+    def diagnostics(self) -> dict[str, Any]:
+        """What the analysis sees right now: every chosen sensor with its value and age, and what the gas meter reports."""
+        cfg = self.config()
+        now = dt_util.utcnow()
+        entities = {**cfg, "gas": "" if cfg["gas_pulse"] else self.gas_entity()}
+        sensors = []
+        for role in ENTITY_KEYS:
+            entity_id = entities.get(role) or ""
+            if not entity_id:
+                continue
+            state = self._state(entity_id)
+            sensors.append({
+                "role": role, "entity_id": entity_id, "available": state is not None,
+                "state": None if state is None else str(state.state), "unit": None if state is None else state.attributes.get("unit_of_measurement"),
+                "age_min": None if state is None else round((now - state.last_changed).total_seconds() / 60, 1),
+            })
+        today = self._days.get(dt_util.as_local(now).date().isoformat()) or _empty_day()
+        steps = sorted(self._steps)
+        return {
+            "sensors": sensors, "category": self._category_now(), "state_text": self._state_text(),
+            "gas": {
+                "source": "pulse" if cfg["gas_pulse"] else "meter", "pulse_kwh": self.pulse_kwh() if cfg["gas_pulse"] else None,
+                "interval_s": self._pulse_interval(), "power_kw": self._pulse_power(),
+                "entity_id": cfg["gas_pulse"] or self.gas_entity(), "value": self._gas(), "events_today": today.get("gas_events", 0),
+                "step": steps[len(steps) // 2] if steps else None, "steps_seen": len(steps),
+                "since_change_min": None if self._last_gas_change is None else round((now.timestamp() - self._last_gas_change) / 60, 1),
+                "kwh_today": {"heat": round(today["kwh_heat"], 2), "dhw": round(today["kwh_dhw"], 2), "other": round(today["kwh_other"], 2)},
+                "cycles_today": today["cycles"], "cycle_open": self._cycle is not None,
+            },
+            "samples_today": round((today["t_n"] or today["vmax_n"] or 0)), "last_sample_min": None if not self._last else round((now.timestamp() - self._last["ts"]) / 60, 1),
+        }
 
     def _row(self, key: str) -> dict[str, Any]:
         d = self._days[key]
@@ -637,7 +727,8 @@ class HeatingAnalyzer:
 _RULES: dict[str, dict[str, Any]] = {
     "outdoor": {"domains": ("sensor",), "any": ("outdoor", "outside", "aussen", "außen"), "none": ("min", "cutoff", "threshold", "setpoint", "forecast")},
     "flow": {"domains": ("sensor",), "any": ("flow_temp", "flow temp", "vorlauf"), "none": ("min", "desired", "target", "setpoint", "return", "ruecklauf", "rücklauf", "cooling")},
-    "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation")},
+    "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation"),
+              "prefer": ("energy_manager", "energy manager")},  # the state of the whole boiler (heating / hot water), not of one circuit
     "curve": {"domains": ("number", "sensor"), "any": ("curve", "kurve"), "none": ()},
     "cutoff": {"domains": ("number", "sensor"), "any": ("cutoff", "cut_off", "cut off", "threshold", "abschalt"), "none": ("cooling", "hot_water", "hotwater", "dhw")},
     "min_flow": {"domains": ("number", "sensor"), "any": ("min_flow", "min flow", "minimum_flow", "minimum flow", "min_vorlauf", "min. vorlauf"), "none": ()},
@@ -648,6 +739,8 @@ _RULES: dict[str, dict[str, Any]] = {
                    "none": ("legionella", "circulation", "min_flow", "flow_temp")},
     "dhw_special": {"domains": ("sensor",), "any": ("special_function", "special function", "sonderfunktion"), "none": ()},
     "dhw_circ": {"domains": ("binary_sensor", "sensor"), "any": ("circulat", "zirkulation"), "none": ("pressure",)},
+    "dhw_active": {"domains": ("binary_sensor", "sensor"), "any": ("domestic_hot_water", "domestic hot water", "warmwasser"),
+                   "none": ("temp", "target", "desired", "ziel", "circulat", "zirkulation", "special", "sonder", "legionella", "energy", "mode", "betriebsart", "setpoint", "cop", "tank", "storage", "speicher", "pressure")},
 }
 
 
@@ -656,7 +749,7 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
     (entity_id, name, device_class, unit); the best match per role wins (circuit 0 / the shortest name first)."""
     found: dict[str, str] = {}
     for role, rule in _RULES.items():
-        best: tuple[int, int, str] | None = None
+        best: tuple[int, int, int, str] | None = None
         for row in rows:
             entity_id = row["entity_id"]
             if entity_id.split(".")[0] not in rule["domains"]:
@@ -668,11 +761,12 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
                 continue
             if role in ("outdoor", "flow") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
                 continue
-            score = (0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)
+            score = (0 if any(t in text for t in rule.get("prefer", ())) else 1,
+                     0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)
             if best is None or score < best:
                 best = score
         if best is not None:
-            found[role] = best[2]
+            found[role] = best[3]
     return found
 
 

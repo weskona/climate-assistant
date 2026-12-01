@@ -148,6 +148,21 @@ Optional (Einstellungen → Heizung) trägst du die Warmwasser-Entitäten ein (S
 Zirkulationspumpe, Sonderfunktion wie Boost oder Legionellenschutz): Die Seite zeigt dann die Speichertemperatur, die
 Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird und die Sonderfunktionen.
 
+### Gas-Impulssensor, Warmwasser aktiv und Diagnose
+- **Impulssensor:** Hat dein Gaszähler einen Impulssensor (ein Binärsensor, der bei jedem Impuls ein- und ausschaltet, zum
+  Beispiel „Live-Impuls“ eines ESPHome-Gaszählers), wähle ihn unter *Gas-Impulssensor* und gib die Energie je Impuls an
+  (0,01 m³ je Impuls sind etwa 0,103 kWh: m³ x Brennwert x Zustandszahl, steht auf deiner Gasrechnung). Climate Assistant
+  zählt die Impulse selbst und führt einen eigenen kWh-Zähler, der **nie auf null zurückfällt** (ein ESPHome-Summenwert tut
+  das nach einem Update) und Brennerläufe genau erkennt; er hat Vorrang vor einem kWh-Zähler. Jeder Impuls wird dem zugeordnet, was die Therme in dem Moment tut (Heizen oder
+  Warmwasser, aus dem Zustand der Therme), sodass auch kurze Warmwasser-Läufe richtig zählen. Impulse, während Home Assistant
+  aus ist, gehen verloren.
+- **Warmwasser aktiv:** eine optionale Entität, die an ist, solange Warmwasser geladen wird (zum Beispiel „Domestic Hot
+  Water 0“). Sie hat Vorrang vor den Wörtern im Zustand der Therme, damit Warmwasser-Gas nicht als Heizen gezählt wird, wenn
+  der gewählte Zustand nur der des Heizkreises ist.
+- **Diagnose:** Eine Karte auf der Heizungsseite zeigt, was die Auswertung sieht: was die Therme gerade tut (Heizen /
+  Warmwasser), den Gaszähler (Impulse heute, Abstand der Impulse und die daraus abgeleitete Leistung, letzte Änderung), das
+  Gas von heute nach Art und jeden gewählten Sensor mit Wert und Alter der letzten Änderung.
+
 ### Räume: kommt die Wärme an?
 Ein Abschnitt auf der Heizungsseite listet jeden Raum: wie lange sein Ventil voll offen war und davon, wie lange der Raum
 mehr als 1 Grad unter Soll lag („zu kalt bei vollem Ventil“), mit durchschnittlichem Fehlbetrag sowie Außen- und
