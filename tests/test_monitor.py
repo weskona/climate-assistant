@@ -252,3 +252,77 @@ async def test_a_disturbed_heat_up_is_not_an_observation(hass, make_manager):
     manager._dev(TRV)["paused"] = False
     manager._learn_begin(TRV, 21.0, datetime.now(timezone.utc))
     assert TRV not in manager._learning
+
+
+async def test_an_attribute_update_of_the_person_does_not_restart_the_away_delay(hass, make_manager):
+    manager = await away_manager(hass, make_manager, delay=10)
+    from unittest.mock import patch as _patch
+
+    scheduled = []
+
+    def fake_call_later(_hass, delay, action):
+        scheduled.append(delay)
+        return lambda: None
+
+    with _patch("custom_components.climate_assistant.manager.async_call_later", fake_call_later):
+        hass.states.async_set(PERSON, "not_home", {"latitude": 1.0})
+        await hass.async_block_till_done()
+        hass.states.async_set(PERSON, "not_home", {"latitude": 1.1})  # GPS moves, the state stays
+        hass.states.async_set(PERSON, "not_home", {"latitude": 1.2})
+        await hass.async_block_till_done()
+    assert scheduled == [600]
+
+
+async def test_an_unreachable_thermostat_gets_the_away_temperature_too(hass, make_manager):
+    manager = await away_manager(hass, make_manager)
+    manager._dev(TRV)["target"] = 21.0
+    hass.states.async_set(TRV, "unavailable")
+    hass.states.async_set(PERSON, "not_home")
+    await hass.async_block_till_done()
+    assert manager._dev(TRV)["target"] == 16.0  # it will get it when it is back
+
+
+async def test_the_end_of_vacation_sends_the_plan_without_a_jump_through_the_old_wish(hass, make_manager):
+    from .conftest import trv_state as _trv
+
+    _trv(hass, "heat", target=21)
+    manager = await make_manager({"schedules": [{"id": "s1", "name": "W", "enabled": True, "entities": [TRV], "kind": "heating", "target": 22.0, "setback": 17.0,
+                                                  "entries": [{"days": [0, 1, 2, 3, 4, 5, 6], "start": "00:00", "end": "23:59"}]}]})
+    await manager.async_set_target(TRV, 19)  # a wish of its own before the vacation
+    sent = []
+
+    async def set_temperature(call):
+        sent.append(call.data["temperature"])
+        cur = hass.states.get(call.data["entity_id"])
+        hass.states.async_set(call.data["entity_id"], cur.state, {**cur.attributes, "temperature": call.data["temperature"]})
+
+    await manager.async_set_vacation(True)
+    hass.services.async_remove("climate", "set_temperature")
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    await manager.async_set_vacation(False)
+    assert sent == [22.0]
+
+
+async def test_a_silent_external_sensor_is_not_used_any_more(hass, make_manager):
+    from unittest.mock import patch as _patch
+
+    from datetime import timedelta
+    from homeassistant.util import dt as real_dt
+
+    trv_state(hass, "heat", cur=24.0, target=21)
+    hass.states.async_set("sensor.room", "20.0")
+    manager = await make_manager({"devices": {TRV: {"temp_sensor": "sensor.room"}}})
+    assert manager.ext_temp(TRV) == 20.0
+    with _patch("custom_components.climate_assistant.manager.dt_util.utcnow", return_value=real_dt.utcnow() + timedelta(hours=4)):
+        assert manager.ext_temp(TRV) is None  # silent for four hours: the thermostat's own value counts
+
+
+async def test_unimportant_changes_are_saved_in_one_go(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    manager._save(slow=True)
+    first = manager._slow_save
+    manager._save(slow=True)
+    assert first is not None and manager._slow_save is first  # one pending write, not one per change
+    await manager.async_stop()
+    assert manager._slow_save is None

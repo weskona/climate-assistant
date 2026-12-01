@@ -37,6 +37,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         if manager.heating.configured() and not heating_done:
             heating_done = True
             async_add_entities([BurnerSensor(manager, entry), HotWaterHeatingSensor(manager, entry)])
+        elif not manager.heating.configured() and heating_done:
+            heating_done = False
+            from .sensor import _remove_heating_entities
+
+            _remove_heating_entities(hass, entry, "binary_sensor")
 
     _add_heating()
     entry.async_on_unload(manager.async_add_listener(_add_heating))

@@ -119,7 +119,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -133,7 +133,7 @@ const I18N = {
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
     profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Zeitplan", name: "Name", enabled: "Aktiv",
     addEntry: "Zeitpunkt hinzufügen", remove: "Entfernen", scheduleDevices: "Geräte", temperature: "Temperatur",
-    profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht.",
+    profile: "Profil", kindOff: "Aus", scheduleHint: "Innerhalb eines Zeitfensters gilt die Zieltemperatur, außerhalb die Absenktemperatur. Manuelle Änderungen bleiben bis zum nächsten Wechsel bestehen. Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.",
     planTemps: "Temperaturen des Zeitplans", targetTemp: "Zieltemperatur (Zeitplan aktiv)",
     setbackTemp: "Absenktemperatur (Zeitplan inaktiv)", windowTemp: "Temperatur bei offenem Fenster",
     windowTempHint: "Leer = Gerät ausschalten", preheat: "Vorheizen (Minuten vor Beginn)",
@@ -314,7 +314,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -328,7 +328,7 @@ const I18N = {
     devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
     profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
     addEntry: "Add time slot", remove: "Remove", scheduleDevices: "Devices", temperature: "Temperature",
-    profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight.",
+    profile: "Profile", kindOff: "Off", scheduleHint: "Inside a time window the target temperature applies, outside it the setback temperature. Manual changes are kept until the next change. An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.",
     planTemps: "Schedule temperatures", targetTemp: "Target temperature (plan active)",
     setbackTemp: "Setback temperature (plan inactive)", windowTemp: "Temperature when a window is open",
     windowTempHint: "Empty = switch the device off", preheat: "Preheat (minutes before start)",
@@ -409,16 +409,18 @@ const CSS = `
         header button:hover { border-color:rgba(255,255,255,.18); }
         header button.on { border-color:rgba(251,146,60,.5); color:var(--heat); }
         .bartitle { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-left:4px; }
-        main { padding:22px; max-width:1400px; margin:0 auto; }
+        main { padding:22px; }
         .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
+        .outside { display:inline-flex; align-items:center; gap:5px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
         .summary { margin-left:auto; color:var(--muted); font-size:14px; display:flex; align-items:center; gap:12px; }
         .spark { display:block; width:132px; height:34px; overflow:visible; }
         .spark .area { fill:url(#sparkfill); }
         .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
         .spark .now { fill:var(--heat); }
+        .spark.out { width:84px; }
         .spark .lbl { fill:var(--muted); font-size:9px; }
-        @media (max-width:640px) { .spark { width:92px; } }
+        @media (max-width:640px) { .spark { width:92px; } .spark.out { width:56px; } }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
                 border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
@@ -616,20 +618,17 @@ const CSS = `
         .hrange { display:flex; gap:6px; } .hnote { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
         .hmain { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:12px; align-items:start; } @media (max-width:860px) { .hmain { grid-template-columns:1fr; } }
         .hrecs { border-color:rgba(251,146,60,.35); }
-        .heatwrap { grid-column:1/-1; max-width:1120px; }
+        .heatwrap { grid-column:1/-1; }
         .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
         .hcard { position:relative; }
         .tipbtn::after, .hlegtip::after { content:attr(data-text); position:absolute; z-index:20; left:0; right:0; top:calc(100% + 8px); padding:10px 12px; border-radius:12px; background:#1d212b; border:1px solid var(--tileb); box-shadow:0 10px 30px rgba(0,0,0,.5); color:var(--text); font:inherit; font-size:12px; font-weight:400; line-height:1.5; letter-spacing:0; text-transform:none; text-align:left; white-space:normal; display:none; pointer-events:none; min-width:220px; max-width:min(320px,calc(100vw - 48px)); }
-        .tipbtn:hover::after, .tipbtn:focus-visible::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { display:block; }
+        .tipbtn:hover::after, .tipbtn:focus-visible::after, .tipbtn.open::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { display:block; }
         .hlegtip { cursor:help; outline:0; } .hleg { position:relative; } .hlegtip::before { display:none !important; }
-        @media (hover:none) { .tipbtn::after { display:none; } }
-        @media (hover:hover) { .htip { display:none; } }
         .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
         .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
         .tipbtn { background:none; border:0; padding:0 2px; margin-left:2px; color:var(--dim); font:inherit; font-size:13px; cursor:pointer; line-height:1; } .tipbtn:hover { color:var(--text); }
-        .htip { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted); }
         .hcard .hs { font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hsec { margin-bottom:12px; } .hsec h3 { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
         .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; align-items:start; }
@@ -784,7 +783,7 @@ const CSS = `
         .ccard .gq { fill:var(--dim); font-size:16px; font-weight:600; }
         .ccard .cmain { min-width:0; }
         .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 0; }
         .ccard .cposrow { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:6px; }
         .ccard .cposrow .badge { margin-bottom:4px; }
@@ -900,32 +899,65 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Small line chart of the house temperature; hover shows min, max and the span. */
-  _spark() {
-    const rows = this._history || [];
+  /** Colour of a temperature: blue cold, green comfortable, red hot (anchors in °C: cold, comfortable from, comfortable to, hot). */
+  _tempColor(value, anchors) {
+    const f = this._hass.config.unit_system.temperature === "°F";
+    const v = f ? (value - 32) * 5 / 9 : value;
+    const [cold, lo, hi, hot] = anchors;
+    const pts = [[cold, [56, 189, 248]], [lo, [52, 211, 153]], [hi, [52, 211, 153]], [hot, [239, 68, 68]]];
+    if (v <= pts[0][0]) return `rgb(${pts[0][1]})`;
+    for (let i = 1; i < pts.length; i++) {
+      if (v <= pts[i][0]) {
+        const [a, ca] = pts[i - 1], [b, cb] = pts[i], k = b === a ? 1 : (v - a) / (b - a);
+        return `rgb(${ca.map((c, n) => Math.round(c + (cb[n] - c) * k)).join(",")})`;
+      }
+    }
+    return `rgb(${pts[3][1]})`;
+  }
+
+  _spark(col = 1, cls = "") {
+    const rows = (this._history || []).filter((r) => typeof r[col] === "number");
     if (rows.length < 2) return "";
     const W = 132, H = 34, pad = 3;
     const end = rows[rows.length - 1][0], start = end - 24 * 3600;
-    const temps = rows.map((r) => r[1]);
+    const temps = rows.map((r) => r[col]);
     let lo = Math.min(...temps), hi = Math.max(...temps);
     if (hi - lo < 1.5) { const mid = (hi + lo) / 2; lo = mid - 0.75; hi = mid + 0.75; }
     const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
     const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
     let d = "", prev = null, first = null;
-    for (const [t, v] of rows) {
+    for (const r of rows) {
+      const t = r[0], v = r[col];
       if (t < start) continue;
       d += prev === null || t - prev > 20 * 60 ? `M${x(t)} ${y(v)}` : `L${x(t)} ${y(v)}`; // gaps break the line
       if (first === null) first = t;
       prev = t;
     }
     const last = rows[rows.length - 1];
+    const anchors = cls ? [4, 15, 24, 30] : [16, 19.5, 23, 26]; // outdoor and indoor have different "comfortable"
+    const stops = Array.from({ length: 10 }, (_, i) => { const v = lo + ((hi - lo) * i) / 9; return `<stop offset="${(i / 9).toFixed(2)}" stop-color="${this._tempColor(v, anchors)}"/>`; }).join("");
+    const gid = `sg${col}`;
     const unit = this._hass.config.unit_system.temperature;
     const min = Math.min(...temps).toFixed(1), max = Math.max(...temps).toFixed(1);
     const hours = Math.max(1, Math.round((end - first) / 3600));
-    const title = `${this.t("historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
-      <defs><linearGradient id="sparkfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".28"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
-      <path class="area" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
-      <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[1])}" r="2.4"/></svg>`;
+    const title = `${this.t(cls ? "outsideTitle" : "historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
+    return `<svg class="spark ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
+      <defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${H - pad}" x2="0" y2="${pad}">${stops}</linearGradient></defs>
+      <path class="area" style="fill:url(#${gid}); fill-opacity:.16" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
+      <path class="line" style="stroke:url(#${gid})" d="${d}"/><circle class="now" style="fill:${this._tempColor(last[col], anchors)}" cx="${x(last[0])}" cy="${y(last[col])}" r="2.4"/></svg>`;
+  }
+
+  /** The outdoor temperature (outdoor sensor of the heating, else the one of the shutter settings) for the header. */
+  _outdoorChip() {
+    const ids = [(this._config.heating || {}).outdoor, (this._config.cover_settings || {}).outdoor_sensor].filter(Boolean);
+    for (const id of ids) {
+      const st = this._hass.states[id];
+      if (!st || ["unknown", "unavailable"].includes(st.state)) continue;
+      const v = parseFloat(id.startsWith("weather.") ? st.attributes.temperature : st.state);
+      if (Number.isNaN(v)) continue;
+      return `<span class="outside" title="${esc(this.t("outsideTitle"))}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> ${v.toFixed(1)}${this._hass.config.unit_system.temperature}</span>${this._spark(3, "out")}`;
+    }
+    return "";
   }
 
   /** Room temperature, wish and valve of one thermostat over the last 24 hours (in the expanded card). */
@@ -1175,15 +1207,12 @@ class ClimateAssistantPanel extends HTMLElement {
           <button class="bi" role="menuitem" data-bulk-pick="mode:heat"><span>${this.t("heat")}</span></button>
         </div>` : ""}
       </div>
-      <button class="chip ${this._vacation ? "on" : ""}" data-vacation="${this._vacation ? "0" : "1"}" ${this._vacationControllable === false ? "disabled" : ""}
-        title="${this._vacationEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._vacationEntity))}${this._vacationControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">${this.t("vacation")}</button>
-      <button class="chip summer ${this._summer ? "on" : ""}" data-summer="${this._summer ? "0" : "1"}" ${this._summerControllable === false ? "disabled" : ""}
-        title="${this._summerEntity ? `${this.t("summerFollows")}: ${esc(this._name(this._summerEntity))}${this._summerControllable === false ? " – " + this.t("summerReadOnly") : ""}` : ""}">☀ ${this.t("summer")}</button>
-      ${Object.values(this._config.heating || {}).some(Boolean) ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
-      <span class="summary">${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
+      ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
+      <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
-      this._setHtml(grid, `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>${this._coversSection()}`);
+      const shutters = this._coversSection();
+      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}`); // a search that only finds shutters needs no "no devices" message
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
@@ -1225,7 +1254,8 @@ class ClimateAssistantPanel extends HTMLElement {
 
   /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
   _coversSection() {
-    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id]);
+    const f = this._filter || (this._filter = this._loadFilter());
+    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id] && this._coverMatches(c.entity_id, f)); // the search and floor filters apply to the shutters, too
     if (!covers.length) return "";
     const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
     const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
@@ -1244,7 +1274,7 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
           <div class="cgfx">${this._shutterGraphic(pos)}</div>
           <div class="cmain">
-            <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
+            <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
             ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode && badge[c.mode] ? `<span class="badge ${esc(c.mode)}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
@@ -1325,6 +1355,15 @@ class ClimateAssistantPanel extends HTMLElement {
     return !!((f.floors && f.floors.length) || f.area || f.status || (f.text || "").trim());
   }
 
+  _coverMatches(id, f) {
+    const l = this._loc(id);
+    if (f.floors.length && !f.floors.includes(l.floorId || "__none")) return false;
+    if (f.area && l.areaId !== f.area) return false;
+    if (f.status) return false; // the statuses (heating, window open ...) are about thermostats
+    const q = (f.text || "").trim().toLowerCase();
+    return !q || `${this._name(id)} ${this._coverTitle(id)} ${l.areaName} ${l.floorName} ${id}`.toLowerCase().includes(q);
+  }
+
   _matches(s, f) {
     const id = s.entity_id;
     const m = this._managed[id] || {};
@@ -1385,7 +1424,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const a = s.attributes;
     const m = this._managed[s.entity_id] || {};
     const unavailable = s.state === "unavailable" || s.state === "unknown";
-    const step = a.target_temp_step || (unit === "°F" ? 1 : 0.5);
+    const step = unit === "°F" ? 1 : 0.5; // the buttons always move in half degrees (a device with 0.1 steps would need many clicks)
     const target = m.target ?? a.temperature;
     const mode = m.mode ?? s.state;
     // while a window is open the device holds the window temperature (or is off); the wish comes back afterwards
@@ -1416,8 +1455,8 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
-          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
+        <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
+          <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" aria-expanded="${expanded ? "true" : "false"}" aria-label="${this.t("more")}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">
           <div class="currow"><span class="cur">${num(current)}</span>
@@ -1425,14 +1464,14 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="setpoint ${holding ? "holding" : ""}" ${holding ? `title="${esc(this.t("holdTitle").replace("{temp}", fmt(target)))}"` : ""}>
             <button class="round" aria-label="−" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
             <div class="mid"><div class="lbl">${this.t("target")}</div>
-              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(target)}</div></div>
+              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(this._pendingTarget(id, target))}</div></div>
             <button class="round" aria-label="+" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
           </div>
         </div>
         <div class="row3">
           <div class="modes">
             ${modes.filter((x) => !(x === "off" && this._mustStayOn(s))).map((x) => `<button class="chip ${x === "cool" ? "cool" : ""} ${mode === x ? "on" : ""}" data-mode="${x}"
-              ${unavailable ? "disabled" : ""}>${this.t(x)}</button>`).join("")}
+              ${unavailable ? "disabled" : ""} ${x === "heat" && mode === "heat" ? `title="${esc(this.t("heat"))}"` : ""}>${x === "heat" && mode === "heat" ? ((m.active_plans || []).length ? esc(m.active_plans.join(" + ")) : this.t("noHeatPlan")) : this.t(x)}</button>`).join("")}
           </div>
           ${badge}
         </div>
@@ -1687,7 +1726,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
       <div class="scard"><h3>${this.t("presenceTitle")}</h3>
-        <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-presence="1"><option value="">${this.t("presenceAdd")}</option>
           ${Object.keys(this._hass.states).filter((x) => (x.startsWith("person.") || x.startsWith("device_tracker.")) && !(d.presence_entities || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("awayDelay"), "away_delay", d.away_delay, { type: "int", min: 0, max: 240, step: 5, unit: "", placeholder: "10" })}</div>
@@ -1775,7 +1814,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sec"><h4>${this.t("windowContacts")}</h4>
         ${areaContacts.length ? `<label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("use_area_windows")}" ${cfg.use_area_windows !== false ? "checked" : ""}> ${this.t("useAreaWindows")}</label>
           <div class="sub" style="margin:0 0 6px">${areaContacts.map((c) => esc(this._name(c))).join(", ")}</div>` : ""}
-        <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}<button data-rm-contact="${esc(id)}" data-val="${esc(s)}">×</button></span>`).join("")}</div>
+        <div class="chips">${sensors.map((s) => `<span class="tag">${esc(this._name(s))}<button data-rm-contact="${esc(id)}" data-val="${esc(s)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           ${this._tiltSensors(sensors).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(sensors).sort(sortName).map(opt).join("")}</optgroup>` : ""}
@@ -1849,7 +1888,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("cvVentHint")}</div>
         <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-rerender="1" data-bind="${bind("no_contacts")}" ${cfg.no_contacts ? "checked" : ""}> ${this.t("cvNoContacts")}</label>
         ${cfg.no_contacts ? `<div class="sub">${this.t("cvNoContactsHint")}</div>` : `<span class="lbl" style="margin-top:8px">${this.t("cvContacts")}</span>
-        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}">×</button></span>`).join("")}</div>
+        <div class="chips">${contacts.map((x) => `<span class="tag">${esc(this._name(x))}<button data-rm-cover-contact="${esc(id)}" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-cover-contact="${esc(id)}"><option value="">${this.t("addContact")}</option>
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           ${this._tiltSensors(contacts).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(contacts).sort(sortName).map(opt).join("")}</optgroup>` : ""}
@@ -2198,10 +2237,11 @@ class ClimateAssistantPanel extends HTMLElement {
     const grid = R.querySelector(".grid");
     if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
     const k = h.kpis || {}, live = h.live || {}, days = h.days || [];
+    // hot water is shown when its sensors are set up (or gas was already booked to hot water)
+    const hasDhw = ["dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active"].some((key) => (h.config || {})[key]) || days.some((r) => r.dhw > 0);
     const n = (v, d = 1, u = "") => (v === null || v === undefined ? "–" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}${u}`);
-    const tips = this._heatTips = this._heatTips || {};
     // a card with an "i": hover shows the explanation, a tap opens it (a phone has no hover)
-    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}${tip && tips[tip] ? `<div class="htip">${esc(this.t("tip_" + tip))}</div>` : ""}</div>`;
+    const card = (label, value, sub, tip) => `<div class="hcard"><div class="hl">${label}${tip ? ` <button class="tipbtn" data-tip="${tip}" data-text="${esc(this.t("tip_" + tip))}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>` : ""}</div><div class="hv">${value}</div>${sub ? `<div class="hs">${sub}</div>` : ""}</div>`;
     const liveRow = (label, value) => `<div class="ovrow"><span>${label}</span><b>${value}</b></div>`;
     const tip = (arr) => arr.join(" · ");
     // daily gas: stacked bars heating / hot water, heating degree days as dots
@@ -2220,7 +2260,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const first = days[0].day.slice(5), last = days[days.length - 1].day.slice(5);
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t("heatDaily"))}">${body}<path class="hl1" d="${line}"/>
         <text x="${pad}" y="${H - 3}" class="ht">${esc(first)}</text><text x="${W - pad}" y="${H - 3}" class="ht" text-anchor="end">${esc(last)}</text></svg>
-        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span><span style="--c:#38bdf8">${this.t("heatDhw")}</span><span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
+        <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span>${hasDhw ? `<span style="--c:#38bdf8">${this.t("heatDhw")}</span>` : ""}<span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
     })();
     // value per outdoor temperature (2 degree bins)
     const binChart = (field, unit, guides, max, labelKey) => {
@@ -2281,7 +2321,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sub">${this.t("diagHint")}</div>` : ""; };
     const diagSec = h.diagnostics ? `<div class="hsec" data-live="diag">${diagInner()}</div>` : "";
     const special = Object.entries(k.special_7 || {}).map(([key, min]) => `${esc(key)}: ${Math.round(min)} min`).join(" · ");
-    const dhwSec = (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
+    const dhwSec = hasDhw && (k.dhw_temp_7 != null || k.circ_h_7 != null || k.charges_7 != null || live.dhw_temp != null) ? `<div class="hsec"><h3>${this.t("dhwTitle")}</h3><div class="hcards" style="margin-bottom:0">
         ${card(this.t("dhwTemp"), k.dhw_temp_7 != null ? `${n(k.dhw_temp_7)} <small>°C</small>` : "–", this.t("last7"))}
         ${card(this.t("dhwTarget"), k.dhw_target != null ? `${n(k.dhw_target)} <small>°C</small>` : "–", "")}
         ${card(this.t("dhwCirc"), k.circ_h_7 != null ? `${n(k.circ_h_7)} <small>h</small>` : "–", this.t("dhwPerDay"))}
@@ -2306,7 +2346,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const kpis = `<div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "", "gas")}
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"), "hdd")}
-        ${card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"), "dhw")}
+        ${hasDhw ? card(this.t("heatDhwShare"), k.dhw_share_7 != null ? `${k.dhw_share_7} <small>%</small>` : "–", this.t("last7"), "dhw") : ""}
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"), "cycles")}
         ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"), "idle")}
       </div>`;
@@ -2450,11 +2490,13 @@ class ClimateAssistantPanel extends HTMLElement {
         ${floorRows(ids)}</div>
       <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
-          <div class="days">${this.t("days").map((nm, k) => `<button class="chip ${(e.days || []).includes(k) ? "on" : ""}" data-arr="schedules/${i}/entries/${j}/days" data-num="1" data-val="${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
+          <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
+            <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
+            ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
             <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>
-            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
+            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
         <div class="sub">${this.t("scheduleHint")}</div></div>`;
     const coverEditor = () => {
@@ -2472,7 +2514,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="tms">
             <span class="tm"><span>${this.t("openAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:30")}"></span>
             <span class="tm"><span>${this.t("closeAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "21:00")}"></span>
-            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}">×</button></div></div>`).join("")}
+            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button></div>
       <div class="sec"><h4>${this.t("coverPositions")}</h4>
         <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}</div>
@@ -2759,6 +2801,7 @@ class ClimateAssistantPanel extends HTMLElement {
 
   _onClick(e) {
     if (this._bulkOpen && !e.target.closest(".bulkwrap")) { this._bulkOpen = false; this._render(); } // click outside closes the menu
+    if (!e.target.closest(".tipbtn")) this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open")); // a click elsewhere hides an open explanation
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
@@ -2768,7 +2811,11 @@ class ClimateAssistantPanel extends HTMLElement {
       else if (el.dataset.heatDays) { this._heatDays = Number(el.dataset.heatDays); this._openHeating(); }
       else if (el.dataset.heatApply) this._heatApply(el.dataset.heatApply, Number(el.dataset.val));
       else if (el.dataset.heatReset !== undefined) this._heatReset();
-      else if (el.dataset.tip) { const t = (this._heatTips = this._heatTips || {}); t[el.dataset.tip] = !t[el.dataset.tip]; this._renderHeating(); }
+      else if (el.dataset.tip) { // a tap (no hover on a phone) shows the bubble, another tap hides it; the card does not change
+        const was = el.classList.contains("open");
+        this._root.querySelectorAll(".tipbtn.open").forEach((b) => b.classList.remove("open"));
+        if (!was) el.classList.add("open");
+      }
       return;
     }
     if (el.dataset.act === "heating") { this._openHeating(); return; }
@@ -2796,32 +2843,37 @@ class ClimateAssistantPanel extends HTMLElement {
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
-    if (el.dataset.summer !== undefined) {
-      this._hass.callService("climate_assistant", "set_summer_mode", { enabled: el.dataset.summer === "1" });
-    } else if (el.dataset.vacation !== undefined) {
-      this._hass.callService("climate_assistant", "set_vacation", { enabled: el.dataset.vacation === "1" });
-    } else if (el.dataset.mode && id) {
+    if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
       const s = this._hass.states[id];
       const m = this._managed[id] || {};
       const step = parseFloat(card.dataset.step);
       const a = s.attributes;
-      const base = card.dataset.pending ? parseFloat(card.dataset.pending) : (m.target ?? a.temperature ?? 0);
+      const pend = (this._pending = this._pending || {});
+      const shownNow = m.target ?? a.temperature ?? 0;
+      const base = this._pendingTarget(id, shownNow); // what the card shows, also while the last value is still on its way to the device
       let v = base + step * parseInt(el.dataset.stepDir, 10);
       v = Math.min(a.max_temp ?? 35, Math.max(a.min_temp ?? 5, v));
-      v = Math.round(v / step) * step;
+      v = +(Math.round(v / step) * step).toFixed(2); // no 21.700000000000003
       this._debounce = this._debounce || {};
       clearTimeout(this._debounce[id]);
       card.querySelector(".val").textContent = `${v.toFixed(1)}${this._hass.config.unit_system.temperature}`;
-      card.dataset.pending = v;
+      pend[id] = { v, until: Date.now() + 8000 }; // stays until the new target arrives (or 8 s): clicks right after the send go on counting
       this._debounce[id] = setTimeout(() => {
-        delete card.dataset.pending;
         this._hass.callService("climate_assistant", "set_temperature", { entity_id: id, temperature: v });
       }, 600);
     } else if (el.dataset.more) {
       this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: el.dataset.more } }));
     }
+  }
+
+  /** The target a card shows: the value just clicked while it is on its way, else the real one. */
+  _pendingTarget(id, target) {
+    const p = this._pending && this._pending[id];
+    if (!p) return target;
+    if (Date.now() > p.until || (typeof target === "number" && Math.abs(target - p.v) < 1e-6)) { delete this._pending[id]; return target; }
+    return p.v;
   }
 
   _onSettingsClick(el) {

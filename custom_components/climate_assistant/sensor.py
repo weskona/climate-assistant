@@ -31,6 +31,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         if manager.heating.configured() and "heating" not in known:
             known.add("heating")
             new.extend(cls(manager, entry) for cls in HEATING_SENSORS)
+        elif not manager.heating.configured() and "heating" in known:
+            known.discard("heating")
+            _remove_heating_entities(hass, entry, "sensor")  # the heating was taken out of the settings: no dead sensors left behind
         for area in manager.areas():
             if f"area:{area}" not in known:
                 known.add(f"area:{area}")
@@ -44,6 +47,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     _add_groups()
     entry.async_on_unload(manager.async_add_listener(_add_groups))
+
+
+def _remove_heating_entities(hass: HomeAssistant, entry: ConfigEntry, domain: str) -> None:
+    registry = er.async_get(hass)
+    prefix = f"{entry.entry_id}_heating_"
+    for entity in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
+        if entity.domain == domain and entity.unique_id.startswith(prefix):
+            registry.async_remove(entity.entity_id)
 
 
 class _BaseSensor(SensorEntity):

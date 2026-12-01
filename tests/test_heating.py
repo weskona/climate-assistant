@@ -857,3 +857,61 @@ async def test_a_failing_shutter_does_not_stop_the_minute(hass, make_manager):
     manager._learn_tick = lambda now: (called.append("learn"), original(now))[1]
     await manager._async_minute(at(0))
     assert called == ["learn"]
+
+
+async def test_a_burner_run_survives_a_restart(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    base = at(0).timestamp()
+    for i in range(3):
+        pulse(hass, manager, at_ts=base + i * 60)
+    saved = manager.heating._payload()
+    assert saved["cycle"] and saved["cycle"]["start"] == base
+    other = await pulse_manager(hass, make_manager)
+    other.heating._store.async_load = lambda: _async_value(saved)
+    await other.heating.async_load()
+    assert other.heating._cycle == saved["cycle"]
+    other.heating._cycle["last"] = at(3).timestamp()  # (the pulses above came with the real clock)
+    other.heating._close_cycle(at(30))  # the run is counted when it ends
+    assert sum(d["cycles"] for d in other.heating.report()["days"]) == 1
+
+
+async def test_the_heating_sensors_are_removed_when_the_heating_is_taken_out(hass, make_manager):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.climate_assistant import binary_sensor, sensor
+    from custom_components.climate_assistant.const import DOMAIN
+    from types import SimpleNamespace
+
+    class Entry(SimpleNamespace):
+        def async_on_unload(self, cb):
+            self.listeners.append(cb)
+
+    manager = await heating_manager(hass, make_manager)
+    entry = Entry(entry_id="abc", listeners=[])
+    hass.data[DOMAIN] = {"abc": manager}
+    registry = er.async_get(hass)
+    from homeassistant.config_entries import ConfigEntry
+
+    real = ConfigEntry(data={}, discovery_keys={}, domain=DOMAIN, minor_version=1, options={}, source="user", title="t", unique_id=None, version=1, entry_id="abc", subentries_data={})
+    hass.config_entries._entries[real.entry_id] = real
+    for platform, key in ((sensor, "gas_total"), (binary_sensor, "burner")):
+        registry.async_get_or_create("sensor" if platform is sensor else "binary_sensor", DOMAIN, f"abc_heating_{key}", config_entry=real)
+    added = []
+    await sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    await binary_sensor.async_setup_entry(hass, entry, lambda entities: added.extend(entities))
+    assert len([e for e in er.async_entries_for_config_entry(registry, "abc") if "_heating_" in e.unique_id]) == 2
+    manager.options["heating"] = {}
+    manager._notify()
+    remaining = [e.unique_id for e in er.async_entries_for_config_entry(registry, "abc") if "_heating_" in e.unique_id]
+    assert remaining == []
+
+
+async def test_the_history_remembers_the_outdoor_temperature(hass, make_manager):
+    manager = await heating_manager(hass, make_manager, outdoor=3.4)
+    manager._sample_history(force=True)
+    row = manager.history(1)[-1]
+    assert row[3] == 3.4 and len(row) == 4
+    hass.states.async_set(OUT, "unavailable")
+    manager._data["history"].clear()
+    manager._sample_history(force=True)
+    assert manager.history(1)[-1][3] is None  # no reading: the curve has a gap

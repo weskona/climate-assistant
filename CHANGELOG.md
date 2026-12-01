@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.3] - 2026-12-01
+
+### Added
+
+- **Heating plans: workdays and free days.** Like the shutter plans, a time window of a heating plan can now be for "Workdays" or "Free days" (following the Workday sensor from the settings; without one, Monday to Friday count) instead of single weekdays. Existing plans are unchanged.
+
+- **Outdoor temperature in the header**, left of the temperature curve and the house average. It comes from the outdoor sensor of the heating or, without one, from the outdoor sensor of the shutter settings (a weather entity works, too). A small blue curve of the last 24 hours shows how it developed (the history now records the outdoor temperature as well; the curve builds up from the update on). Both curves in the header are coloured by temperature: blue cold, green comfortable, red hot (indoors from about 19.5 to 23 °C is green, outdoors from 15 to 24 °C).
+
+### Fixed (search)
+
+- **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
+
+### Changed (plan pill)
+
+- **The "Heat" pill on a thermostat card shows the active heating plan** (its name; several active plans joined by "+") while the device is in heating mode and a plan is active. Outside the plan's windows, or without a plan, it says "No heating plan". The pill still switches to heating mode when clicked (its tooltip says "Heat").
+
+### Changed (width)
+
+- **The panel uses the full screen width.** The overview and the heating page are no longer limited to a centred column (1400 / 1120 px); on a wide screen more cards sit side by side and the content lines up with the header. The settings keep their reading width.
+
+### Changed (hot water)
+
+- **The hot water parts of the heating page only show when hot water sensors are set up** (storage temperature, target, special function, circulation or "hot water active"), or when gas was already booked to hot water: the "Hot water" tab, the "Hot water share" card and the hot water entry in the legend of the gas chart.
+
+### Fixed (explanations)
+
+- **A click on the "i" no longer unfolds the card.** The explanation is only shown as a bubble (hover, keyboard focus, or a tap on a phone, which a tap elsewhere closes again); the card keeps its size.
+
+### Removed (title click)
+
+- **A click on the name of a thermostat or shutter card no longer opens the Home Assistant dialog.** (The rows of the expanded device data still open the dialog of their entity.)
+
+### Removed
+
+- **The "Vacation" and "Summer" buttons** in the toolbar of the overview. Summer and vacation mode are still switched by their entities (Settings) and by the services `climate_assistant.set_summer_mode` / `set_vacation`; the mode pill in the header keeps showing the current mode.
+
+### Changed
+
+- **The plus / minus buttons on the cards always move in half degrees** (1 degree in °F), also for thermostats that report a finer step.
+
+### Fixed (buttons)
+
+- **Plus / minus count on every click.** A click shortly after the previous value had been sent started again from the old target (the new one had not arrived yet), so it looked as if the click did nothing. The card now goes on from what it shows until the new target arrives.
+
+### Fixed
+
+- **Shutters:** the daily close (and sunset) waits while a door contact of the shutter does not answer, instead of treating it as closed; a shutter must not close in front of an open terrace door.
+- **Away mode:** a thermostat that is unreachable when away mode starts gets the away temperature, too, once it is back.
+- **End of vacation / away:** devices with a schedule go straight to their plan, without a brief jump to the old wish first.
+- **External temperature sensor:** a sensor that has been silent for three hours is no longer used (the thermostat's own value counts); before, its last value shifted the setpoint for ever.
+- **Writes to the storage:** log lines and the temperature history are collected and written every half minute instead of at every change (easier on SD cards); important changes are still saved at once and everything is written when the integration stops.
+- **Heating sensors** are removed again when the heating is taken out of the settings (no dead "unknown" entities).
+- **Burner run at a restart:** a run that was going on is kept and counted when it ends.
+- **Panel:** the heating page and its data are for administrators only; labels for the remove buttons and the expand button, the temperature you set with the plus / minus buttons stays shown when the page refreshes meanwhile, and it is sent without rounding errors.
+
 ## [0.38.2] - 2026-12-01
 
 ### Fixed
@@ -31,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Explanations in the panel's design.** The explanations on the heating figures (the "i") no longer use the browser's plain tooltip but a bubble in the style of the panel; it opens on hover or keyboard focus and stays inside the card. On touch screens a tap still opens the explanation in the card.
+- **Explanations in the panel's design.** The explanations on the heating figures (the "i") no longer use the browser's plain tooltip but a bubble in the style of the panel; it opens on hover or keyboard focus and stays inside the card. On touch screens a tap shows or hides the bubble.
 
 ### Fixed
 

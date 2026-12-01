@@ -198,6 +198,9 @@ class HeatingAnalyzer:
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
         self._pulse_total = float(data.get("pulse_total", 0.0) or 0.0)
+        cycle = data.get("cycle")
+        if isinstance(cycle, dict) and {"start", "last", "category"} <= set(cycle):
+            self._cycle = cycle  # a burner run that was going on at the restart: the next tick closes it (or the next pulse goes on with it)
         saved = data.get("totals")
         if saved:
             self._totals = {k: float(saved.get(k, 0.0) or 0.0) for k in self._totals}
@@ -213,7 +216,7 @@ class HeatingAnalyzer:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "pulse_total": self._pulse_total, "totals": self._totals}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "cycle": self._cycle, "pulse_total": self._pulse_total, "totals": self._totals}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())

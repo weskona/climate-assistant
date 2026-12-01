@@ -31,6 +31,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers.event import async_call_later as _call_later_slow  # (own name: tests patch the retry timers)
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -77,7 +78,6 @@ from .const import (
     DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
     DEV_WINDOW_TEMP,
-    ENTRY_DAYS,
     ENTRY_END,
     ENTRY_START,
     PLAN_SETBACK,
@@ -95,8 +95,9 @@ _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
 _RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a command to a device failed
 _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
+_EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
+_SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
-_WEEK = 7 * 24 * 60  # minutes
 # climate attributes that commonly carry the valve position (percent)
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
 _VALVE_LOG_STEP = 10  # log valve position changes of at least this many percent points
@@ -104,6 +105,7 @@ _BATTERY_LOW = 20  # percent; at or below this a battery counts as low
 # words in a sibling entity's id/name that mark a valve position (best match first) and words that rule it out
 _VALVE_KEYS = ("valve_position", "valve_opening", "pi_heating_demand", "heating_demand", "valve")
 _VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", "alarm", "stuck", "fault", "motor", "offset", "calibrat")
+_FREQUENT_EVENTS = {"check", "send", "valve", "battery", "offset", "retry", "retry_slow", "cover_position"}  # pure log lines: written with the next slow save
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
 _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
@@ -202,6 +204,7 @@ class ClimateManager:
         self._failures: dict[str, int] = {}  # device -> failed commands so far
         self._started = False
         self._started_unsub = None
+        self._slow_save = None
         self.covers = CoverController(self)
         self.monitor = ProblemMonitor(self)
         self.heating = HeatingAnalyzer(self)
@@ -309,10 +312,11 @@ class ClimateManager:
                     dev["target"] = prev
         self._data["applied"].clear()
         self._save()
+        if not enabled:
+            await self._async_run_schedules()  # schedule devices go straight to their plan (no brief jump to the old wish first)
         for entity_id in self.entities:
             await self._async_apply(entity_id)
         if not enabled:
-            await self._async_run_schedules()  # schedule devices go back to their plan
             await self._async_sync_away()  # nobody home after all: away mode starts
         self._notify()
 
@@ -374,7 +378,7 @@ class ClimateManager:
         for entity_id in self.entities:
             dev = self._dev(entity_id)
             if enabled:
-                if not self._is_heater(entity_id):
+                if not self._is_heater(entity_id, unknown=True):  # an unreachable thermostat gets the away temperature, too, when it comes back
                     continue  # an air conditioner keeps its target
                 dev["away_prev"] = dev.get("target")
                 if away_temp is not None and dev.get("mode") != HVACMode.OFF:
@@ -387,10 +391,10 @@ class ClimateManager:
         self._data["applied"].clear()
         self._save()
         if apply:
+            if not enabled:
+                await self._async_run_schedules()  # schedule devices go straight to their plan (no brief jump to the old wish first)
             for entity_id in self.entities:
                 await self._async_apply(entity_id)
-            if not enabled:
-                await self._async_run_schedules()  # schedule devices go back to their plan
         self._notify()
 
     # ------------------------------------------------------------- summer mode
@@ -554,6 +558,9 @@ class ClimateManager:
             self._away_timer = None
         await self.heating.async_stop()
         self.covers.stop()
+        if self._slow_save is not None:
+            self._slow_save()
+            self._slow_save = None
         await self._store.async_save(self._data)  # a change of the last second must survive a reload
 
     async def async_reconfigure(self) -> None:
@@ -666,7 +673,7 @@ class ClimateManager:
         log = self._data["log"]
         log.append(entry)
         del log[:-_LOG_LIMIT]
-        self._save()
+        self._save(slow=kind in _FREQUENT_EVENTS)
         level = logging.WARNING if kind == "error" else logging.INFO
         _LOGGER.log(level, "[%s] %s", entity_id or "global", message)
         self.hass.bus.async_fire(
@@ -678,7 +685,16 @@ class ClimateManager:
             except Exception:  # noqa: BLE001 - a broken panel connection must not break the controller
                 _LOGGER.debug("A log listener failed", exc_info=True)
 
-    def _save(self) -> None:
+    def _save(self, slow: bool = False) -> None:
+        """Write the data soon; `slow` (log lines, history) only collects them for half a minute: fewer writes on an SD card."""
+        if slow:
+            if self._slow_save is None:
+                self._slow_save = _call_later_slow(self.hass, _SLOW_SAVE, self._flush_slow)
+            return
+        self._store.async_delay_save(lambda: self._data, 1)
+
+    async def _flush_slow(self, _now: datetime) -> None:
+        self._slow_save = None
         self._store.async_delay_save(lambda: self._data, 1)
 
     # ------------------------------------------------------------ desired state
@@ -1092,6 +1108,9 @@ class ClimateManager:
         state = self.hass.states.get(sensor)
         if state is None or state.state in _UNKNOWN:
             return None
+        seen = getattr(state, "last_reported", None) or state.last_updated
+        if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
+            return None  # a sensor that has been silent for hours is not a measurement any more: the thermostat's own value is used
         try:
             return float(state.state)
         except ValueError:
@@ -1120,11 +1139,12 @@ class ClimateManager:
         """Option "keep heating" (default on): outside summer mode a heating thermostat is not left switched off."""
         return bool(self.options.get(CONF_KEEP_HEATING, True))
 
-    def _is_heater(self, entity_id: str) -> bool:
-        """A pure heater: it offers heat and cannot cool (an air conditioner is not touched by away mode)."""
+    def _is_heater(self, entity_id: str, unknown: bool = False) -> bool:
+        """A pure heater: it offers heat and cannot cool (an air conditioner is not touched by away mode).
+        `unknown` is the answer for a device that is unreachable right now (its modes cannot be seen)."""
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _UNKNOWN:
-            return False
+            return unknown
         modes = state.attributes.get("hvac_modes") or []
         return HVACMode.HEAT in modes and HVACMode.COOL not in modes and HVACMode.HEAT_COOL not in modes
 
@@ -1426,8 +1446,13 @@ class ClimateManager:
         """Average current temperature of the managed devices on a floor."""
         return self._average(lambda area: self._floor_of(area) == floor_id)
 
+    def outdoor_now(self) -> float | None:
+        """The outdoor temperature: the outdoor sensor of the heating, else the one of the shutter settings."""
+        value = self.heating._number(self.heating.config()["outdoor"]) if self.heating.config()["outdoor"] else None
+        return value if value is not None else self.covers.outdoor_temperature()
+
     def _sample_history(self, force: bool = False) -> None:
-        """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
+        """Remember the house temperature every few minutes ([timestamp, average, heating devices, outdoor temperature])."""
         now = dt_util.utcnow()
         if not force and now.minute % _HISTORY_STEP:
             return
@@ -1439,9 +1464,10 @@ class ClimateManager:
         stamp = int(now.timestamp())
         if history and stamp - history[-1][0] < 60:  # already sampled this minute
             return
-        history.append([stamp, sample[0], sample[1]])
+        outdoor = self.outdoor_now()
+        history.append([stamp, sample[0], sample[1], None if outdoor is None else round(outdoor, 1)])
         del history[:-_HISTORY_LIMIT]
-        self._save()
+        self._save(slow=True)
 
     # -------------------------------------------------- passive learning of heat-up times
     def _learn_begin(self, entity_id: str, target: float, now: datetime) -> None:
@@ -1507,20 +1533,24 @@ class ClimateManager:
             return None
         return hour * 60 + minute
 
-    @classmethod
-    def _entry_active(cls, entry: dict[str, Any], now: datetime, preheat: int = 0) -> bool:
-        """True if ``now`` lies in the window of ``entry`` (starting ``preheat`` min early)."""
-        start = cls._minutes(entry.get(ENTRY_START, ""))
-        end = cls._minutes(entry.get(ENTRY_END, ""))
+    def _entry_active(self, entry: dict[str, Any], now: datetime, preheat: int = 0) -> bool:
+        """True if ``now`` lies in the window of ``entry`` (starting ``preheat`` min early).
+
+        An entry is for weekdays or for workdays / free days (the Workday sensor knows today; other days count Monday to Friday).
+        """
+        start = self._minutes(entry.get(ENTRY_START, ""))
+        end = self._minutes(entry.get(ENTRY_END, ""))
         if start is None or end is None:
             return False
         length = (end - start) % (24 * 60) or 24 * 60  # end <= start continues past midnight
-        position = now.weekday() * 24 * 60 + now.hour * 60 + now.minute
-        for day in entry.get(ENTRY_DAYS, []):
-            begin = day * 24 * 60 + start - preheat
-            for shift in (-_WEEK, 0, _WEEK):  # windows wrap around the end of the week
-                if begin + shift <= position < begin + shift + preheat + length:
-                    return True
+        workday = self.covers.is_workday(now)
+        for offset in (-1, 0, 1):  # a window may have started yesterday, or start early (preheating) before tomorrow
+            day = (now + timedelta(days=offset)).date()
+            if not self.covers._applies(entry, day, workday if offset == 0 else None):
+                continue
+            begin = datetime.combine(day, dtime(start // 60, start % 60), tzinfo=now.tzinfo) - timedelta(minutes=preheat)
+            if begin <= now < begin + timedelta(minutes=preheat + length):
+                return True
         return False
 
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
@@ -1548,7 +1578,6 @@ class ClimateManager:
         now = now or dt_util.now()
         if not schedule.get("enabled", True):
             return False, None
-        cover = schedule.get("kind") == "cover"
         workday = self.covers.is_workday(now)
         active, change = False, None
         for offset in range(-1, 8):
@@ -1557,11 +1586,7 @@ class ClimateManager:
                 start, end = self._minutes(entry.get(ENTRY_START, "")), self._minutes(entry.get(ENTRY_END, ""))
                 if start is None or end is None:
                     continue
-                if cover:
-                    applies = self.covers._applies(entry, day, workday if offset == 0 else None)
-                else:
-                    applies = day.weekday() in entry.get(ENTRY_DAYS, [])
-                if not applies:
+                if not self.covers._applies(entry, day, workday if offset == 0 else None):
                     continue
                 begin = datetime.combine(day, dtime(start // 60, start % 60), tzinfo=now.tzinfo)
                 finish = begin + timedelta(minutes=(end - start) % (24 * 60) or 24 * 60)  # end <= start runs past midnight
@@ -1634,6 +1659,7 @@ class ClimateManager:
                     "current": ext if ext is not None else trv,
                     "plan_active": self.plan_active(entity_id),
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
+                    "active_plans": [sc.get("name") or str(sc.get("id")) for sc in self._active_schedules(entity_id, dt_util.now())],
                     "valve": self.valve_position(entity_id),
                     "valve_source": self.valve_entity(entity_id),
                     "battery": self.battery_level(entity_id),
