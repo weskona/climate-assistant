@@ -149,8 +149,9 @@ kWh, and optionally heating curve, outdoor cut-off and minimum flow temperature 
 - observations in plain words (for example "heating in warm weather"). They are observations, not instructions.
 
 Nothing is controlled: Climate Assistant only reads. The data is kept for 400 days in its own file
-(`.storage/climate_assistant_heating`). Notes: the gas meter has to count up (kWh; cubic metres are converted with a
-typical factor and are only an estimate); short burner runs under about two minutes are missed because the meter only
+(`.storage/climate_assistant_heating`). Notes: the gas meter can be the gas source of the **Energy dashboard** (Settings → Heating → Gas meter) or your own sensor;
+it counts up in kWh (cubic metres are converted with a typical factor and are only an estimate) and **may fall back to zero**
+(for example an ESPHome counter after an update): what it shows after the reset counts as consumption since the reset; short burner runs under about two minutes are missed because the meter only
 reports every pulse; hot water and heating are told apart by the words in the boiler state ("heat..." / "dhw", "water").
 
 ## Summer mode

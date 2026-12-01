@@ -555,6 +555,7 @@ class ClimateManager:
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
         self._rebuild_areas()
+        await self.heating.async_refresh_energy()  # a changed gas choice or Energy dashboard: watch the right meter
         self._resubscribe_state()
         await self._async_release_removed()
         if self._started:

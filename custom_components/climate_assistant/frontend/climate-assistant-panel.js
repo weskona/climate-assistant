@@ -43,7 +43,7 @@ const I18N = {
     heatIntegration: "Integration der Heizung", heatIntegrationPick: "Integration wählen…",
     heatIntegrationHint: "Wählst du die Integration deiner Therme (zum Beispiel myVAILLANT), werden die passenden Entitäten unten eingetragen. Du kannst jede einzeln ändern; gespeichert wird mit „Speichern“. Den Gaszähler wählst du selbst.",
     heatIntegrationNone: "Keine Integration mit passenden Heizungs-Entitäten gefunden. Wähle die Entitäten unten selbst.",
-    heatOutdoor: "Außentemperatur", heatFlow: "Vorlauftemperatur", heatState: "Zustand der Therme", heatGas: "Gaszähler (kWh, aufsummierend)",
+    heatOutdoor: "Außentemperatur", heatFlow: "Vorlauftemperatur", heatState: "Zustand der Therme", heatGas: "Gaszähler (kWh, aufsummierend)", heatGasEnergy: "Aus dem Energie-Dashboard", heatGasEnergyNone: "Energie-Dashboard (keine Gasquelle eingerichtet)",
     heatCurve: "Heizkurve", heatCutoff: "Außentemperatur-Abschaltgrenze", heatMinFlow: "Min. Vorlauftemperatur",
     heatReadOnly: "Nur lesen, es wird nichts gesteuert.", heatToday: "Gas heute", heatPerHdd: "Gas je Gradtag", heatPerHddSub: "Heizen, letzte 7 Tage",
     heatDhwShare: "Warmwasser-Anteil", last7: "letzte 7 Tage", heatCycles: "Brennerläufe pro Tag", heatIdle: "Brennt bei zu Ventilen", heatIdleSub: "Anteil der Heizzeit, 14 Tage",
@@ -198,7 +198,7 @@ const I18N = {
     heatIntegration: "Heating integration", heatIntegrationPick: "Choose an integration…",
     heatIntegrationHint: "If you choose the integration of your boiler (for example myVAILLANT), the matching entities are filled in below. You can change each one; nothing is stored until you press Save. You pick the gas meter yourself.",
     heatIntegrationNone: "No integration with matching heating entities found. Pick the entities below yourself.",
-    heatOutdoor: "Outdoor temperature", heatFlow: "Flow temperature", heatState: "Boiler state", heatGas: "Gas meter (kWh, increasing)",
+    heatOutdoor: "Outdoor temperature", heatFlow: "Flow temperature", heatState: "Boiler state", heatGas: "Gas meter (kWh, increasing)", heatGasEnergy: "From the Energy dashboard", heatGasEnergyNone: "Energy dashboard (no gas source set up)",
     heatCurve: "Heating curve", heatCutoff: "Outdoor cut-off temperature", heatMinFlow: "Min. flow temperature",
     heatReadOnly: "Read only, nothing is controlled.", heatToday: "Gas today", heatPerHdd: "Gas per degree day", heatPerHddSub: "heating, last 7 days",
     heatDhwShare: "Hot water share", last7: "last 7 days", heatCycles: "Burner runs per day", heatIdle: "Burning with shut valves", heatIdleSub: "share of heating time, 14 days",
@@ -1927,7 +1927,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const d = this._draft, h = d.heating || (d.heating = {});
     const pick = (key, label, domains) => {
       const ids = Object.keys(this._hass.states).filter((x) => domains.includes(x.split(".")[0])).sort((a, b) => this._name(a).localeCompare(this._name(b)));
-      return `<label class="in" style="margin-top:14px"><span>${this.t(label)}</span><select data-bind="heating/${key}"><option value="">${this.t("none")}</option>
+      const energy = key === "gas" ? `<option value="__energy__" ${h.gas === "__energy__" ? "selected" : ""} ${this._config.energy_gas ? "" : "disabled"}>${this._config.energy_gas ? `${this.t("heatGasEnergy")}: ${esc(this._name(this._config.energy_gas))} (${esc(this._config.energy_gas)})` : this.t("heatGasEnergyNone")}</option>` : "";
+      return `<label class="in" style="margin-top:14px"><span>${this.t(label)}</span><select data-bind="heating/${key}"><option value="">${this.t("none")}</option>${energy}
         ${ids.map((x) => `<option value="${esc(x)}" ${h[key] === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select></label>`;
     };
     const cands = this._heatCands;

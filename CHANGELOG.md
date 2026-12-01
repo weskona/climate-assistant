@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-01
+
+### Added
+
+- **The gas meter can come from the Energy dashboard.** Settings → Heating → Gas meter offers "From the Energy dashboard" (the first gas source set up there) next to picking your own sensor.
+
+### Fixed
+
+- **A gas counter that falls back to zero** (for example an ESPHome pulse counter after an update or a reboot of the device) no longer loses the consumption between the reset and the next reading: what the counter shows after the reset counts as consumption since then, and its pulses still make burner runs.
+
 ## [0.33.0] - 2026-12-01
 
 ### Added
