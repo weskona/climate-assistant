@@ -117,7 +117,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    noHeatPlan: "Kein Heizplan", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -310,7 +310,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    noHeatPlan: "No heating plan", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -517,6 +517,8 @@ const CSS = `
         .snb:hover { background:var(--tile); color:var(--text); }
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
         .sbody { min-width:0; }
+        .sbody .scard + .scard { margin-top:14px; }
+        .hfields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:0 18px; } .hfields .in { margin-top:12px !important; }
         .wins > .scard { grid-column:1/-1; }
         .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 18px; align-items:start; }
         .stile { position:relative; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); }
@@ -1685,8 +1687,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating() }[this._tab]();
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1714,6 +1716,13 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   // -------- general
+  _setBackup() {
+    return `<div class="scard"><h3>${this.t("backupTitle")}</h3>
+        <div class="chips"><button class="chip" data-act="export">${this.t("backupExport")}</button><button class="chip" data-act="import">${this.t("backupImport")}</button></div>
+        <input type="file" accept="application/json,.json" data-import-file="1" hidden>
+        <div class="sub">${this.t("backupHint")}</div></div>`;
+  }
+
   _setGeneral() {
     const d = this._draft;
     const p = d.profiles || {};
@@ -1750,10 +1759,6 @@ class ClimateAssistantPanel extends HTMLElement {
           <option value="persistent_notification" ${d.notify_service === "persistent_notification" ? "selected" : ""}>${this.t("notifyPersistent")}</option>
           ${Object.keys(((this._hass.services || {}).notify) || {}).filter((x) => x !== "send_message" && x !== "persistent_notification").sort().map((x) => `<option value="notify.${esc(x)}" ${d.notify_service === `notify.${x}` ? "selected" : ""}>notify.${esc(x)}</option>`).join("")}</select>
         <div class="sub">${this.t("notifyHint")}</div></div>
-      <div class="scard"><h3>${this.t("backupTitle")}</h3>
-        <div class="chips"><button class="chip" data-act="export">${this.t("backupExport")}</button><button class="chip" data-act="import">${this.t("backupImport")}</button></div>
-        <input type="file" accept="application/json,.json" data-import-file="1" hidden>
-        <div class="sub">${this.t("backupHint")}</div></div>
       <div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
@@ -2164,21 +2169,29 @@ class ClimateAssistantPanel extends HTMLElement {
     const integ = `<label class="in" style="margin-top:10px"><span>${this.t("heatIntegration")}</span><select data-heat-integ="1"><option value="">${this.t("heatIntegrationPick")}</option>
         ${(cands || []).map((c) => `<option value="${esc(c.entry_id)}" ${d.heating_integration === c.entry_id ? "selected" : ""}>${esc(c.domain)} · ${esc(c.title)}</option>`).join("")}</select></label>
       <div class="sub">${cands === undefined ? "…" : integ0 ? this.t("heatIntegrationChosen").replace("{n}", own.size) : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
-    return `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
-      ${integ}
-      ${pick("outdoor")}${pick("flow")}${pick("state")}${pick("gas")}
-      ${pick("gas_pulse")}<div class="in2" style="margin-top:8px">${this._numIn(this.t("heatPulseM3"), "heating_pulse_m3", d.heating_pulse_m3, { min: 0.0001, max: 10, step: 0.001, unit: "m³", placeholder: "0.01" })}${this._numIn(this.t("heatKwhPerM3"), "heating_kwh_per_m3", d.heating_kwh_per_m3, { min: 1, max: 20, step: 0.1, unit: "kWh/m³", placeholder: "10.3" })}</div>
-        <div class="sub">${this.t("heatPulseHint")} <b>${this.t("heatPulseResult")}: ${(((Number(d.heating_pulse_m3) || 0.01) * (Number(d.heating_kwh_per_m3) || 10.3))).toFixed(3)} kWh</b></div>
-      <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
-      ${pick("curve")}${pick("cutoff")}${pick("min_flow")}
-      <div class="sub" style="margin-top:14px">${this.t("heatingSetHint3")}</div>
-      ${pick("dhw_active")}${pick("dhw_temp")}${pick("dhw_target")}${pick("dhw_circ")}${pick("dhw_special")}</div>
-      <div class="scard"><h3>${this.t("applyTitle")}</h3>
+    const tab = this._heatSetTab = ["heating", "dhw", "gas"].includes(this._heatSetTab) ? this._heatSetTab : "heating";
+    const tabs = [["heating", this.t("heatSetTabHeating")], ["dhw", this.t("dhwTitle")], ["gas", this.t("heatSetTabGas")]]
+      .map(([id, label]) => `<button role="tab" aria-selected="${tab === id}" class="htab ${tab === id ? "on" : ""}" data-heat-set-tab="${id}">${esc(label)}</button>`).join("");
+    const fields = (html) => `<div class="hfields">${html}</div>`;
+    const panes = {
+      heating: `<div class="scard"><h3>${this.t("heatingTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint")}</div>
+        ${integ}
+        ${fields(`${pick("outdoor")}${pick("flow")}${pick("state")}`)}
+        <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
+        ${fields(`${pick("curve")}${pick("cutoff")}${pick("min_flow")}`)}</div>`,
+      dhw: `<div class="scard"><h3>${this.t("dhwTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint3")}</div>
+        ${fields(`${pick("dhw_active")}${pick("dhw_temp")}${pick("dhw_target")}${pick("dhw_circ")}${pick("dhw_special")}`)}</div>`,
+      gas: `<div class="scard"><h3>${this.t("heatSetTabGas")}</h3>
+        ${fields(`${pick("gas")}${pick("gas_pulse")}`)}
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatPulseM3"), "heating_pulse_m3", d.heating_pulse_m3, { min: 0.0001, max: 10, step: 0.001, unit: "m³", placeholder: "0.01" })}${this._numIn(this.t("heatKwhPerM3"), "heating_kwh_per_m3", d.heating_kwh_per_m3, { min: 1, max: 20, step: 0.1, unit: "kWh/m³", placeholder: "10.3" })}</div>
+        <div class="sub">${this.t("heatPulseHint")} <b>${this.t("heatPulseResult")}: ${(((Number(d.heating_pulse_m3) || 0.01) * (Number(d.heating_kwh_per_m3) || 10.3))).toFixed(3)} kWh</b></div></div>`,
+    };
+    return `<div class="htabs" role="tablist" style="margin-bottom:12px">${tabs}</div>${panes[tab]}${tab === "heating" ? `<div class="scard"><h3>${this.t("applyTitle")}</h3>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="heating_apply/allowed" ${(d.heating_apply || {}).allowed ? "checked" : ""}> ${this.t("applyAllow")}</label>
         <div class="sub">${this.t("applyHint")}</div>
         <div class="in2" style="margin-top:10px">${this._numIn(this.t("heatCurve") + " min", "heating_apply/curve_min", (d.heating_apply || {}).curve_min, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "0.8" })}${this._numIn(this.t("heatCurve") + " max", "heating_apply/curve_max", (d.heating_apply || {}).curve_max, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "1.6" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatCutoff") + " min", "heating_apply/cutoff_min", (d.heating_apply || {}).cutoff_min, { min: 5, max: 30, step: 0.5, placeholder: "14" })}${this._numIn(this.t("heatCutoff") + " max", "heating_apply/cutoff_max", (d.heating_apply || {}).cutoff_max, { min: 5, max: 30, step: 0.5, placeholder: "19" })}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatMinFlow") + " min", "heating_apply/min_flow_min", (d.heating_apply || {}).min_flow_min, { min: 15, max: 60, step: 1, placeholder: "25" })}${this._numIn(this.t("heatMinFlow") + " max", "heating_apply/min_flow_max", (d.heating_apply || {}).min_flow_max, { min: 15, max: 60, step: 1, placeholder: "40" })}</div></div>`;
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatMinFlow") + " min", "heating_apply/min_flow_min", (d.heating_apply || {}).min_flow_min, { min: 15, max: 60, step: 1, placeholder: "25" })}${this._numIn(this.t("heatMinFlow") + " max", "heating_apply/min_flow_max", (d.heating_apply || {}).min_flow_max, { min: 15, max: 60, step: 1, placeholder: "40" })}</div></div>` : ""}`;
   }
 
   async _loadHeatCandidates() {
@@ -2956,6 +2969,7 @@ class ClimateAssistantPanel extends HTMLElement {
       this._selPlan = d.schedules.length - 1;
       return this._renderSettings();
     }
+    if (ds.heatSetTab !== undefined) { this._heatSetTab = ds.heatSetTab; return this._renderSettings(); }
     if (ds.ovTab !== undefined) { this._ovTab = Number(ds.ovTab); return this._renderSettings(); }
     if (ds.entryDaytype !== undefined) { // shutter schedules: workdays / free days instead of weekdays
       const [i, j, type] = ds.entryDaytype.split(".");
