@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The plus / minus buttons on the cards always move in half degrees** (1 degree in °F), also for thermostats that report a finer step.
 
+### Fixed (buttons)
+
+- **Plus / minus count on every click.** A click shortly after the previous value had been sent started again from the old target (the new one had not arrived yet), so it looked as if the click did nothing. The card now goes on from what it shows until the new target arrives.
+
 ### Fixed
 
 - **Shutters:** the daily close (and sunset) waits while a door contact of the shutter does not answer, instead of treating it as closed; a shutter must not close in front of an open terrace door.

@@ -1428,7 +1428,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="setpoint ${holding ? "holding" : ""}" ${holding ? `title="${esc(this.t("holdTitle").replace("{temp}", fmt(target)))}"` : ""}>
             <button class="round" aria-label="−" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
             <div class="mid"><div class="lbl">${this.t("target")}</div>
-              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(this._pending && this._pending[id] !== undefined ? this._pending[id] : target)}</div></div>
+              <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(this._pendingTarget(id, target))}</div></div>
             <button class="round" aria-label="+" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
           </div>
         </div>
@@ -2813,21 +2813,29 @@ class ClimateAssistantPanel extends HTMLElement {
       const step = parseFloat(card.dataset.step);
       const a = s.attributes;
       const pend = (this._pending = this._pending || {});
-      const base = pend[id] !== undefined ? pend[id] : (m.target ?? a.temperature ?? 0);
+      const shownNow = m.target ?? a.temperature ?? 0;
+      const base = this._pendingTarget(id, shownNow); // what the card shows, also while the last value is still on its way to the device
       let v = base + step * parseInt(el.dataset.stepDir, 10);
       v = Math.min(a.max_temp ?? 35, Math.max(a.min_temp ?? 5, v));
       v = +(Math.round(v / step) * step).toFixed(2); // no 21.700000000000003
       this._debounce = this._debounce || {};
       clearTimeout(this._debounce[id]);
       card.querySelector(".val").textContent = `${v.toFixed(1)}${this._hass.config.unit_system.temperature}`;
-      pend[id] = v;
+      pend[id] = { v, until: Date.now() + 8000 }; // stays until the new target arrives (or 8 s): clicks right after the send go on counting
       this._debounce[id] = setTimeout(() => {
-        delete pend[id];
         this._hass.callService("climate_assistant", "set_temperature", { entity_id: id, temperature: v });
       }, 600);
     } else if (el.dataset.more) {
       this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: el.dataset.more } }));
     }
+  }
+
+  /** The target a card shows: the value just clicked while it is on its way, else the real one. */
+  _pendingTarget(id, target) {
+    const p = this._pending && this._pending[id];
+    if (!p) return target;
+    if (Date.now() > p.until || (typeof target === "number" && Math.abs(target - p.v) < 1e-6)) { delete this._pending[id]; return target; }
+    return p.v;
   }
 
   _onSettingsClick(el) {
