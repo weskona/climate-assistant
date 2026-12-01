@@ -154,6 +154,19 @@ it counts up in kWh (cubic metres are converted with a typical factor and are on
 (for example an ESPHome counter after an update): what it shows after the reset counts as consumption since the reset; short burner runs under about two minutes are missed because the meter only
 reports every pulse; hot water and heating are told apart by the words in the boiler state ("heat..." / "dhw", "water").
 
+### Recommendations and hot water (still read only)
+The page also shows **recommendations to try**: a concrete value with the reasons and how sure the data makes it, for
+example "lower the heating curve from 1.35 to 1.30" (the most open valve stays far below 60 % in heating weather and no room
+was short of heat), "raise it" (a room was more than 1 degree below its target for a while although its valve was almost
+fully open - comfort comes first), "lower the outdoor cut-off from 19 to 16 °C" (heating on mild days), tips on cycling and on
+the circulation pump. With fewer than 7 heating days nothing is suggested. Climate Assistant changes **nothing** on the
+boiler: you set one value yourself, wait 7 to 14 days and read the result under **Changes and effect** (gas per heating
+degree day before and after, with a warning if the weather differed a lot).
+
+Optionally (Settings → Heating) you add the hot water entities (storage temperature, target temperature, circulation pump,
+special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
+circulation pump runs per day, how often the storage is recharged and the special functions.
+
 ## Summer mode
 Summer mode pauses all control and keeps every thermostat switched off: schedules, window handling and vacation mode do
 nothing, and a thermostat that reboots into heating is switched off again. When it ends, every device gets its previous
