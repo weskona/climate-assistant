@@ -786,7 +786,7 @@ const CSS = `
         .ccard .gq { fill:var(--dim); font-size:16px; font-weight:600; }
         .ccard .cmain { min-width:0; }
         .ccard .chead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+        .ccard h2 { font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ccard .area { font-size:11.5px; color:var(--dim); margin:2px 0 0; }
         .ccard .cposrow { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:6px; }
         .ccard .cposrow .badge { margin-bottom:4px; }
@@ -843,9 +843,6 @@ class ClimateAssistantPanel extends HTMLElement {
       if (this._view !== "main") this._goMain();
     };
     this._root.addEventListener("click", (e) => this._onClick(e));
-    this._root.addEventListener("keydown", (e) => {
-      if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches('h2[data-more]')) { e.preventDefault(); e.target.click(); }
-    });
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
   }
@@ -1280,7 +1277,7 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
           <div class="cgfx">${this._shutterGraphic(pos)}</div>
           <div class="cmain">
-            <div class="chead"><h2 data-more="${esc(id)}" role="button" tabindex="0" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
+            <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
             ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode && badge[c.mode] ? `<span class="badge ${esc(c.mode)}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
@@ -1461,7 +1458,7 @@ class ClimateAssistantPanel extends HTMLElement {
       : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
-        <div class="chead"><h2 data-more="${id}" role="button" tabindex="0" title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
+        <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
           <div class="badges">${badges}<button class="exp ${expanded ? "on" : ""}" data-expand="${esc(id)}" aria-expanded="${expanded ? "true" : "false"}" aria-label="${this.t("more")}" title="${this.t("more")}">${expanded ? "▴" : "▾"}</button></div></div>
         ${showArea && this._loc(id).areaName ? `<div class="area">${esc(this._loc(id).areaName)}</div>` : ""}
         <div class="main">

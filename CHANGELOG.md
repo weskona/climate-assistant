@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The search box and the floor / room filters now apply to the shutters, too.** Before, only the thermostats were filtered and the shutter cards stayed on the page whatever was typed. A search that finds only shutters no longer shows the "no devices match" message. The status filters (heating, window open ...) concern thermostats and hide the shutters.
 
+### Removed (title click)
+
+- **A click on the name of a thermostat or shutter card no longer opens the Home Assistant dialog.** (The rows of the expanded device data still open the dialog of their entity.)
+
 ### Removed
 
 - **The "Vacation" and "Summer" buttons** in the toolbar of the overview. Summer and vacation mode are still switched by their entities (Settings) and by the services `climate_assistant.set_summer_mode` / `set_vacation`; the mode pill in the header keeps showing the current mode.
@@ -40,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Writes to the storage:** log lines and the temperature history are collected and written every half minute instead of at every change (easier on SD cards); important changes are still saved at once and everything is written when the integration stops.
 - **Heating sensors** are removed again when the heating is taken out of the settings (no dead "unknown" entities).
 - **Burner run at a restart:** a run that was going on is kept and counted when it ends.
-- **Panel:** the heating page and its data are for administrators only; labels for the remove buttons and the expand button, the device title works with the keyboard (Enter / Space); the temperature you set with the plus / minus buttons stays shown when the page refreshes meanwhile, and it is sent without rounding errors.
+- **Panel:** the heating page and its data are for administrators only; labels for the remove buttons and the expand button, the temperature you set with the plus / minus buttons stays shown when the page refreshes meanwhile, and it is sent without rounding errors.
 
 ## [0.38.2] - 2026-12-01
 
