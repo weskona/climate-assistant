@@ -153,7 +153,8 @@ Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird un
   Beispiel „Live-Impuls“ eines ESPHome-Gaszählers), wähle ihn unter *Gas-Impulssensor* und gib die Energie je Impuls an
   (0,01 m³ je Impuls sind etwa 0,103 kWh: m³ x Brennwert x Zustandszahl, steht auf deiner Gasrechnung). Climate Assistant
   zählt die Impulse selbst und führt einen eigenen kWh-Zähler, der **nie auf null zurückfällt** (ein ESPHome-Summenwert tut
-  das nach einem Update) und Brennerläufe genau erkennt; er hat Vorrang vor einem kWh-Zähler. Impulse, während Home Assistant
+  das nach einem Update) und Brennerläufe genau erkennt; er hat Vorrang vor einem kWh-Zähler. Jeder Impuls wird dem zugeordnet, was die Therme in dem Moment tut (Heizen oder
+  Warmwasser, aus dem Zustand der Therme), sodass auch kurze Warmwasser-Läufe richtig zählen. Impulse, während Home Assistant
   aus ist, gehen verloren.
 - **Warmwasser aktiv:** eine optionale Entität, die an ist, solange Warmwasser geladen wird (zum Beispiel „Domestic Hot
   Water 0“). Sie hat Vorrang vor den Wörtern im Zustand der Therme, damit Warmwasser-Gas nicht als Heizen gezählt wird, wenn

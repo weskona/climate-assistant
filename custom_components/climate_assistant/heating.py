@@ -115,6 +115,11 @@ class HeatingAnalyzer:
             self._gas_prev = self._pulse_total  # so that the very first pulse counts for the burner run, too
         self._pulse_total = round(self._pulse_total + self.pulse_kwh(), 4)
         self._pulse_times = [*self._pulse_times[-29:], dt_util.utcnow().timestamp()]
+        # every pulse is attributed to what the boiler does at this moment: a hot water run of four minutes is shorter than a sample interval
+        day = self._day(dt_util.as_local(dt_util.utcnow()))
+        category = self._category_now()
+        day["kwh"] += self.pulse_kwh()
+        day[f"kwh_{category}"] += self.pulse_kwh()
         self.on_gas_state(new)  # the burner-run logic works on the increase of the meter
 
     async def async_refresh_energy(self) -> None:
@@ -363,8 +368,9 @@ class HeatingAnalyzer:
                 kwh = delta
         self._power = kwh * 60 / minutes if gas is not None and last else None
         if kwh > 0:
-            day["kwh"] += kwh
-            day[f"kwh_{category}"] += kwh
+            if not cfg["gas_pulse"]:  # with the pulse sensor every pulse was attributed when it came
+                day["kwh"] += kwh
+                day[f"kwh_{category}"] += kwh
             if category == "heat":
                 day["heat_min"] += minutes
                 if vmax is not None and vmax < IDLE_VALVE:
@@ -721,7 +727,8 @@ class HeatingAnalyzer:
 _RULES: dict[str, dict[str, Any]] = {
     "outdoor": {"domains": ("sensor",), "any": ("outdoor", "outside", "aussen", "außen"), "none": ("min", "cutoff", "threshold", "setpoint", "forecast")},
     "flow": {"domains": ("sensor",), "any": ("flow_temp", "flow temp", "vorlauf"), "none": ("min", "desired", "target", "setpoint", "return", "ruecklauf", "rücklauf", "cooling")},
-    "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation")},
+    "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation"),
+              "prefer": ("energy_manager", "energy manager")},  # the state of the whole boiler (heating / hot water), not of one circuit
     "curve": {"domains": ("number", "sensor"), "any": ("curve", "kurve"), "none": ()},
     "cutoff": {"domains": ("number", "sensor"), "any": ("cutoff", "cut_off", "cut off", "threshold", "abschalt"), "none": ("cooling", "hot_water", "hotwater", "dhw")},
     "min_flow": {"domains": ("number", "sensor"), "any": ("min_flow", "min flow", "minimum_flow", "minimum flow", "min_vorlauf", "min. vorlauf"), "none": ()},
@@ -742,7 +749,7 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
     (entity_id, name, device_class, unit); the best match per role wins (circuit 0 / the shortest name first)."""
     found: dict[str, str] = {}
     for role, rule in _RULES.items():
-        best: tuple[int, int, str] | None = None
+        best: tuple[int, int, int, str] | None = None
         for row in rows:
             entity_id = row["entity_id"]
             if entity_id.split(".")[0] not in rule["domains"]:
@@ -754,11 +761,12 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
                 continue
             if role in ("outdoor", "flow") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
                 continue
-            score = (0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)
+            score = (0 if any(t in text for t in rule.get("prefer", ())) else 1,
+                     0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)
             if best is None or score < best:
                 best = score
         if best is not None:
-            found[role] = best[2]
+            found[role] = best[3]
     return found
 
 

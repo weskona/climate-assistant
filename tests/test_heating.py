@@ -602,3 +602,27 @@ async def test_the_diagnostics_list_every_chosen_sensor_with_its_value(hass, mak
     assert diag["gas"]["source"] == "meter" and diag["category"] == "heat" and diag["state_text"] == "HEATING"
     hass.states.async_set(FLOW, "unavailable")
     assert next(s for s in manager.heating.diagnostics()["sensors"] if s["role"] == "flow")["available"] is False
+
+
+async def test_a_short_hot_water_run_is_attributed_by_its_pulses_not_by_the_sample(hass, make_manager):
+    """The boiler heated hot water for 4 minutes between two samples: its pulses still count as hot water."""
+    hass.states.async_set(STATE, "DHW")
+    manager = await pulse_manager(hass, make_manager)
+    hass.states.async_set(STATE, "DHW")
+    manager.heating.sample(at(0))
+    for _ in range(3):
+        pulse(hass, manager)
+    hass.states.async_set(STATE, "HEATING")  # back to heating before the next sample
+    for _ in range(2):
+        pulse(hass, manager)
+    manager.heating.sample(at(5))
+    day = manager.heating.report()["days"][-1]
+    assert (day["dhw"], day["heat"]) == (0.3, 0.2) and day["kwh"] == 0.5  # 3 x 0.103 and 2 x 0.103, not counted twice
+
+
+def test_the_state_of_the_whole_boiler_is_preferred_over_the_state_of_a_circuit():
+    from custom_components.climate_assistant.heating import suggest_heating
+
+    rows = MYVAILLANT + [row("sensor.casa_energy_manager_state", "Casa Demandt Energy Manager State")]
+    assert suggest_heating(rows)["state"] == "sensor.casa_energy_manager_state"
+    assert suggest_heating(MYVAILLANT)["state"] == "sensor.casa_circuit_0_state"  # without it the circuit state is the best there is
