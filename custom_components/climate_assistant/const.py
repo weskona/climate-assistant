@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.37.0"
+VERSION = "0.37.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -85,6 +85,7 @@ SUMMER_DOMAINS = ("input_boolean", "switch", "binary_sensor", "schedule")
 SUMMER_CONTROLLABLE = ("input_boolean", "switch")
 CONF_IGNORED_CONTACTS = "ignored_contacts"  # contacts that are not picked up automatically for their room
 CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this counts as open/tilted (default 0)
+CONF_HEATING_INTEGRATION = "heating_integration"  # the config entry of the boiler's integration (its entities are offered first)
 CONF_HEATING_PULSE_KWH = "heating_pulse_kwh"  # kWh per pulse of the gas meter's pulse sensor (default 0.103: 0.01 m3 of gas)
 DEFAULT_PULSE_KWH = 0.103
 CONF_HEATING_APPLY = "heating_apply"  # {allowed, curve_min, curve_max, cutoff_min, cutoff_max, min_flow_min, min_flow_max}: may a recommendation be applied by a button

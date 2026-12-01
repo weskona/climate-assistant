@@ -770,7 +770,7 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
     return found
 
 
-def heating_candidates(hass: HomeAssistant) -> list[dict[str, Any]]:
+def heating_candidates(hass: HomeAssistant, keep: str | None = None) -> list[dict[str, Any]]:
     """The integrations that provide entities looking like a heating system, each with what could be taken from it."""
     from homeassistant.helpers import entity_registry as er
 
@@ -790,6 +790,7 @@ def heating_candidates(hass: HomeAssistant) -> list[dict[str, Any]]:
             })
         found = suggest_heating(rows)
         found.pop("gas", None)  # the gas meter is usually your own, not the boiler's
-        if len(found) >= 2:
-            out.append({"entry_id": entry.entry_id, "title": entry.title, "domain": entry.domain, "suggest": found})
+        if len(found) >= 2 or entry.entry_id == keep:  # the integration chosen before stays in the list
+            ids = sorted(r["entity_id"] for r in rows if r["entity_id"].split(".")[0] in ("sensor", "binary_sensor", "number"))
+            out.append({"entry_id": entry.entry_id, "title": entry.title, "domain": entry.domain, "suggest": found, "entities": ids})
     return sorted(out, key=lambda c: (-len(c["suggest"]), c["title"].lower()))
