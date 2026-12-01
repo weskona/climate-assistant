@@ -490,7 +490,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
 )
 @callback
 def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
-    """Return the recorded house temperature as [timestamp, average, heating devices] rows."""
+    """Return the recorded house temperature as [timestamp, average, heating devices, outdoor temperature] rows."""
     manager = _manager(hass)
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")

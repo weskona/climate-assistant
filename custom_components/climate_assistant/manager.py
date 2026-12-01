@@ -1446,8 +1446,13 @@ class ClimateManager:
         """Average current temperature of the managed devices on a floor."""
         return self._average(lambda area: self._floor_of(area) == floor_id)
 
+    def outdoor_now(self) -> float | None:
+        """The outdoor temperature: the outdoor sensor of the heating, else the one of the shutter settings."""
+        value = self.heating._number(self.heating.config()["outdoor"]) if self.heating.config()["outdoor"] else None
+        return value if value is not None else self.covers.outdoor_temperature()
+
     def _sample_history(self, force: bool = False) -> None:
-        """Remember the house temperature every few minutes ([timestamp, average, heating devices])."""
+        """Remember the house temperature every few minutes ([timestamp, average, heating devices, outdoor temperature])."""
         now = dt_util.utcnow()
         if not force and now.minute % _HISTORY_STEP:
             return
@@ -1459,7 +1464,8 @@ class ClimateManager:
         stamp = int(now.timestamp())
         if history and stamp - history[-1][0] < 60:  # already sampled this minute
             return
-        history.append([stamp, sample[0], sample[1]])
+        outdoor = self.outdoor_now()
+        history.append([stamp, sample[0], sample[1], None if outdoor is None else round(outdoor, 1)])
         del history[:-_HISTORY_LIMIT]
         self._save(slow=True)
 

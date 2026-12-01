@@ -904,3 +904,14 @@ async def test_the_heating_sensors_are_removed_when_the_heating_is_taken_out(has
     manager._notify()
     remaining = [e.unique_id for e in er.async_entries_for_config_entry(registry, "abc") if "_heating_" in e.unique_id]
     assert remaining == []
+
+
+async def test_the_history_remembers_the_outdoor_temperature(hass, make_manager):
+    manager = await heating_manager(hass, make_manager, outdoor=3.4)
+    manager._sample_history(force=True)
+    row = manager.history(1)[-1]
+    assert row[3] == 3.4 and len(row) == 4
+    hass.states.async_set(OUT, "unavailable")
+    manager._data["history"].clear()
+    manager._sample_history(force=True)
+    assert manager.history(1)[-1][3] is None  # no reading: the curve has a gap

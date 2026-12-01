@@ -418,8 +418,10 @@ const CSS = `
         .spark .area { fill:url(#sparkfill); }
         .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
         .spark .now { fill:var(--heat); }
+        .spark.out { width:84px; } .spark.out .line { stroke:var(--cool, #38bdf8); } .spark.out .now { fill:var(--cool, #38bdf8); }
+        .spark.out stop { stop-color:#38bdf8; }
         .spark .lbl { fill:var(--muted); font-size:9px; }
-        @media (max-width:640px) { .spark { width:92px; } }
+        @media (max-width:640px) { .spark { width:92px; } .spark.out { width:56px; } }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
                 border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
@@ -904,18 +906,19 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** Small line chart of the house temperature; hover shows min, max and the span. */
-  _spark() {
-    const rows = this._history || [];
+  _spark(col = 1, cls = "") {
+    const rows = (this._history || []).filter((r) => typeof r[col] === "number");
     if (rows.length < 2) return "";
     const W = 132, H = 34, pad = 3;
     const end = rows[rows.length - 1][0], start = end - 24 * 3600;
-    const temps = rows.map((r) => r[1]);
+    const temps = rows.map((r) => r[col]);
     let lo = Math.min(...temps), hi = Math.max(...temps);
     if (hi - lo < 1.5) { const mid = (hi + lo) / 2; lo = mid - 0.75; hi = mid + 0.75; }
     const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
     const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
     let d = "", prev = null, first = null;
-    for (const [t, v] of rows) {
+    for (const r of rows) {
+      const t = r[0], v = r[col];
       if (t < start) continue;
       d += prev === null || t - prev > 20 * 60 ? `M${x(t)} ${y(v)}` : `L${x(t)} ${y(v)}`; // gaps break the line
       if (first === null) first = t;
@@ -925,11 +928,11 @@ class ClimateAssistantPanel extends HTMLElement {
     const unit = this._hass.config.unit_system.temperature;
     const min = Math.min(...temps).toFixed(1), max = Math.max(...temps).toFixed(1);
     const hours = Math.max(1, Math.round((end - first) / 3600));
-    const title = `${this.t("historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
-      <defs><linearGradient id="sparkfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".28"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
-      <path class="area" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
-      <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[1])}" r="2.4"/></svg>`;
+    const title = `${this.t(cls ? "outsideTitle" : "historyTitle")} (${hours} h): ${this.t("historyMin")} ${min}${unit} · ${this.t("historyMax")} ${max}${unit}`;
+    return `<svg class="spark ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
+      <defs><linearGradient id="sparkfill${cls}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".28"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
+      <path class="area" style="fill:url(#sparkfill${cls})" d="${d} L${x(last[0])} ${H - pad} L${x(first)} ${H - pad} Z"/>
+      <path class="line" d="${d}"/><circle class="now" cx="${x(last[0])}" cy="${y(last[col])}" r="2.4"/></svg>`;
   }
 
   /** The outdoor temperature (outdoor sensor of the heating, else the one of the shutter settings) for the header. */
@@ -940,7 +943,7 @@ class ClimateAssistantPanel extends HTMLElement {
       if (!st || ["unknown", "unavailable"].includes(st.state)) continue;
       const v = parseFloat(id.startsWith("weather.") ? st.attributes.temperature : st.state);
       if (Number.isNaN(v)) continue;
-      return `<span class="outside" title="${esc(this.t("outsideTitle"))}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> ${v.toFixed(1)}${this._hass.config.unit_system.temperature}</span>`;
+      return `<span class="outside" title="${esc(this.t("outsideTitle"))}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> ${v.toFixed(1)}${this._hass.config.unit_system.temperature}</span>${this._spark(3, "out")}`;
     }
     return "";
   }
