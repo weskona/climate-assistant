@@ -47,9 +47,7 @@ from .const import (
     CONF_AREA_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
-    CONF_HEATING,
     CONF_PRESENCE,
-    CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -203,6 +201,7 @@ class ClimateManager:
         self._retry_count: dict[str, int] = {}  # device -> retries done since the last success
         self._failures: dict[str, int] = {}  # device -> failed commands so far
         self._started = False
+        self._started_unsub = None
         self.covers = CoverController(self)
         self.monitor = ProblemMonitor(self)
         self.heating = HeatingAnalyzer(self)
@@ -508,13 +507,12 @@ class ClimateManager:
         if self.hass.is_running:
             await self._async_startup()
         else:
-            self._unsubs.append(
-                self.hass.bus.async_listen_once(
-                    EVENT_HOMEASSISTANT_STARTED, self._async_on_started
-                )
+            self._started_unsub = self.hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, self._async_on_started
             )
 
     async def _async_on_started(self, _event: Event) -> None:
+        self._started_unsub = None  # fired: there is nothing left to unsubscribe
         await self._async_startup()
 
     async def _async_startup(self) -> None:
@@ -538,6 +536,9 @@ class ClimateManager:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        if getattr(self, "_started_unsub", None):
+            self._started_unsub()
+            self._started_unsub = None
         if getattr(self, "_state_unsub", None):
             self._state_unsub()
             self._state_unsub = None
@@ -553,6 +554,7 @@ class ClimateManager:
             self._away_timer = None
         await self.heating.async_stop()
         self.covers.stop()
+        await self._store.async_save(self._data)  # a change of the last second must survive a reload
 
     async def async_reconfigure(self) -> None:
         """Options changed: re-subscribe and re-evaluate (no reload needed)."""
@@ -562,6 +564,7 @@ class ClimateManager:
         await self._async_release_removed()
         if self._started:
             await self._async_sync_summer()
+            await self._async_sync_vacation()  # a newly chosen vacation entity is followed at once
         self._data["applied"].clear()  # settings changed: re-apply the current plan state
         if self._started:
             self._event(None, "config")
@@ -670,7 +673,10 @@ class ClimateManager:
             EVENT_NAME, {"entity_id": entity_id, "kind": kind, "category": entry["category"], "message": message, **data}
         )
         for listener in list(self._log_listeners):
-            listener(entry)
+            try:
+                listener(entry)
+            except Exception:  # noqa: BLE001 - a broken panel connection must not break the controller
+                _LOGGER.debug("A log listener failed", exc_info=True)
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self._data, 1)
@@ -1228,7 +1234,7 @@ class ClimateManager:
             await self._async_sync_vacation()
             await self._async_sync_away()  # vacation ended while nobody is home: away mode starts
             self._notify()
-        if changed in self.presence_entities():
+        if changed in self.presence_entities() and (new is None or old is None or new.state != old.state):  # a GPS attribute update must not restart the away delay
             await self._async_check_presence()
             self._notify()
         if changed in self.heating.watched():
@@ -1312,7 +1318,7 @@ class ClimateManager:
             isinstance(target, (int, float))
             and new.state != HVACMode.OFF
             and setpoint_changed
-            and (last is None or abs(float(target) - last[1]) >= step)
+            and (last is None or abs(float(target) - last[1]) >= step - 1e-6)
         ):
             shift = 0.0
             ext = self.ext_temp(entity_id)
@@ -1342,7 +1348,7 @@ class ClimateManager:
         if last is not None:
             if monotonic_time.monotonic() - last[0] < _MIN_OFFSET_INTERVAL:
                 return
-            if abs(setpoint - last[1]) < step:
+            if abs(setpoint - last[1]) < step - 1e-6:
                 return
         self._event(
             entity_id, "offset", ext=self.ext_temp(entity_id),
@@ -1354,15 +1360,22 @@ class ClimateManager:
     async def _async_minute(self, _now: datetime) -> None:
         if not self._started:
             return
-        await self._async_run_schedules()
-        await self.covers.async_evaluate(_now)
-        for name, step in (("problem monitor", self.monitor.async_evaluate), ("heating analysis", self.heating.async_tick)):
+        # one failing step must never stop the rest of the minute
+        for name, step in (
+            ("schedules", lambda: self._async_run_schedules()),
+            ("shutters", lambda: self.covers.async_evaluate(_now)),
+            ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
+            ("heating analysis", lambda: self.heating.async_tick(_now)),
+        ):
             try:
-                await step(_now)
-            except Exception:  # noqa: BLE001 - an analysis must never stop schedules, shutters and the rest of the minute
+                await step()
+            except Exception:  # noqa: BLE001
                 _LOGGER.exception("The %s failed", name)
-        self._learn_tick(dt_util.utcnow())
-        self._sample_history()
+        for name, call in (("learning", lambda: self._learn_tick(dt_util.utcnow())), ("history", lambda: self._sample_history())):
+            try:
+                call()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("The %s failed", name)
         self._notify()
 
     # --------------------------------------------------------------- history

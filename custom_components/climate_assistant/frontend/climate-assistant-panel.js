@@ -79,7 +79,7 @@ const I18N = {
     applyHint: "Erlaubt den Knopf „Übernehmen“ bei Empfehlungen. Er schreibt nur genau den vorgeschlagenen Wert in die Zahlen-Entität deiner Therme, nur innerhalb der Grenzen unten (leer = Standard), höchstens einmal pro Tag und Wert. Deine Ausgangswerte werden gemerkt und lassen sich wiederherstellen.",
     heatApply: "Übernehmen", applyConfirm: "{name} von {old} auf {new} setzen? Climate Assistant schreibt den Wert in deine Therme. Du kannst jederzeit auf deine Ausgangswerte zurück.",
     applyDone: "Gesetzt: {name} auf {new}. Die Wirkung steht später unter „Änderungen und Wirkung“.", applyFailed: "Nicht möglich",
-    applyWait: "Nach einer Änderung erst in {h} h wieder.", applyNotNumber: "Dafür muss die Entität eine Zahlen-Entität (number) sein.",
+    applyWait: "Nach einer Änderung erst in {h} h wieder.", applyLimit: "Der Vorschlag liegt außerhalb der erlaubten Grenzen (Einstellungen > Heizung).", applyNotNumber: "Dafür muss die Entität eine Zahlen-Entität (number) sein.",
     applyBase: "Deine Ausgangswerte", heatReset: "Zurück auf meine Werte", resetConfirm: "Alle übernommenen Werte auf deine Ausgangswerte zurücksetzen?", resetDone: "Zurückgesetzt auf deine Ausgangswerte.",
     roomsTitle: "Räume: kommt die Wärme an?", roomsFull: "Ventil voll offen", roomsShort: "zu kalt bei vollem Ventil", roomsOutside: "außen", roomsFlow: "Vorlauf",
     roomsDiag_none: "Kein Raum war auffällig lange bei vollem Ventil zu kalt (letzte 7 Tage).",
@@ -274,7 +274,7 @@ const I18N = {
     applyHint: "Allows the \"Apply\" button on recommendations. It writes exactly the suggested value to the number entity of your boiler, only within the limits below (empty = default), at most once a day per value. Your own values are remembered and can be restored.",
     heatApply: "Apply", applyConfirm: "Set {name} from {old} to {new}? Climate Assistant writes the value to your boiler. You can go back to your own values at any time.",
     applyDone: "Set: {name} to {new}. The effect appears later under \"Changes and effect\".", applyFailed: "Not possible",
-    applyWait: "Only again in {h} h after a change.", applyNotNumber: "The entity has to be a number entity for this.",
+    applyWait: "Only again in {h} h after a change.", applyLimit: "The suggestion is outside the allowed limits (Settings > Heating).", applyNotNumber: "The entity has to be a number entity for this.",
     applyBase: "Your own values", heatReset: "Back to my values", resetConfirm: "Put all applied values back to your own values?", resetDone: "Put back to your own values.",
     roomsTitle: "Rooms: does the heat arrive?", roomsFull: "valve fully open", roomsShort: "too cold with a wide open valve", roomsOutside: "outside", roomsFlow: "flow",
     roomsDiag_none: "No room was too cold with a wide open valve for a notable time (last 7 days).",
@@ -419,7 +419,7 @@ const CSS = `
         .spark .now { fill:var(--heat); }
         .spark .lbl { fill:var(--muted); font-size:9px; }
         @media (max-width:640px) { .spark { width:92px; } }
-        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-items:start; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
                 border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
         .card.heating { border-color:rgba(251,146,60,.35); box-shadow:0 0 40px -20px var(--heat) inset; }
@@ -478,7 +478,7 @@ const CSS = `
         .entry .x { flex:none; }
         .badge.warn { color:var(--cool); background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); }
         .info { font-size:12px; color:var(--muted); margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; }
-        .floorwrap { grid-column:1/-1; }
+        .floorwrap { grid-column:1/-1; min-width:0; }
         .floor { margin-bottom:20px; }
         .floorhd { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; font-size:15px; font-weight:600; letter-spacing:.14em;
                    text-transform:uppercase; color:var(--muted); margin:6px 0 14px; }
@@ -620,10 +620,11 @@ const CSS = `
         .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         .hcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
         .hcard { position:relative; }
-        .tipbtn::after, .hlegtip::after { content:attr(data-text); position:absolute; z-index:20; left:0; right:0; top:calc(100% + 8px); padding:10px 12px; border-radius:12px; background:#1d212b; border:1px solid var(--tileb); box-shadow:0 10px 30px rgba(0,0,0,.5); color:var(--text); font:inherit; font-size:12px; font-weight:400; line-height:1.5; letter-spacing:0; text-transform:none; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translateY(-4px); transition:opacity .15s, transform .15s; pointer-events:none; min-width:220px; }
-        .tipbtn:hover::after, .tipbtn:focus-visible::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { opacity:1; visibility:visible; transform:none; }
+        .tipbtn::after, .hlegtip::after { content:attr(data-text); position:absolute; z-index:20; left:0; right:0; top:calc(100% + 8px); padding:10px 12px; border-radius:12px; background:#1d212b; border:1px solid var(--tileb); box-shadow:0 10px 30px rgba(0,0,0,.5); color:var(--text); font:inherit; font-size:12px; font-weight:400; line-height:1.5; letter-spacing:0; text-transform:none; text-align:left; white-space:normal; display:none; pointer-events:none; min-width:220px; max-width:min(320px,calc(100vw - 48px)); }
+        .tipbtn:hover::after, .tipbtn:focus-visible::after, .hlegtip:hover::after, .hlegtip:focus-visible::after { display:block; }
         .hlegtip { cursor:help; outline:0; } .hleg { position:relative; } .hlegtip::before { display:none !important; }
         @media (hover:none) { .tipbtn::after { display:none; } }
+        @media (hover:hover) { .htip { display:none; } }
         .hcard, .hsec { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
         .hcard .hl { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
         .hcard .hv { font-size:24px; font-weight:600; margin-top:4px; } .hcard .hv small { font-size:12px; font-weight:500; color:var(--dim); }
@@ -631,7 +632,7 @@ const CSS = `
         .htip { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted); }
         .hcard .hs { font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hsec { margin-bottom:12px; } .hsec h3 { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
-        .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; align-items:start; }
+        .hgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:12px; align-items:start; }
         .hsvg { width:100%; height:auto; display:block; }
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
@@ -815,7 +816,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._root.innerHTML = `
       <style>${CSS}</style>
       <header>
-        <button class="menu" title="Menu">☰</button>
+        <button class="menu" title="Menu" aria-label="Menu">☰</button>
         <h1>${LOGO}<span></span></h1>
         <span class="cntpill win" hidden></span>
         <span class="cntpill cov" hidden></span>
@@ -864,10 +865,19 @@ class ClimateAssistantPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; }
   set panel(v) {}
   set route(v) {}
-  connectedCallback() { this._gone = false; document.addEventListener("keydown", this._onKey); }
+  connectedCallback() {
+    this._gone = false;
+    document.addEventListener("keydown", this._onKey);
+    if (this._detached && this._hass) { // HA keeps the panel element and puts it back: start the subscriptions and timers again
+      this._detached = false;
+      this._init().then(() => { if (this._view === "heating" && !this._gone) this._startHeatLive(); });
+    }
+  }
 
   disconnectedCallback() {
     this._gone = true; // a start that is still waiting for the backend must not set up anything afterwards
+    this._detached = true;
+    for (const k of ["_renderTimer", "_savedTimer"]) if (this[k]) { clearTimeout(this[k]); this[k] = null; }
     document.removeEventListener("keydown", this._onKey);
     for (const k of ["_unsub", "_unsubLog"]) if (this[k]) { this[k](); this[k] = null; }
     clearInterval(this._historyTimer);
@@ -1236,7 +1246,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="cmain">
             <div class="chead"><h2 data-more="${esc(id)}" title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
             ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
-            <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode ? `<span class="badge ${c.mode}">${this.t(badge[c.mode])}</span>` : ""}</div>
+            <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode && badge[c.mode] ? `<span class="badge ${esc(c.mode)}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
           <div class="cfoot"><span class="ctimes">${times.join(" · ")}${noPlan ? `<span class="noplan" title="${esc(this.t("cvNoPlanHint"))}">${times.length ? " · " : ""}${this.t("cvNoPlan")}</span>` : ""}</span>
             <span class="cbtns">${btn("open_cover", "cvOpen", ico("M6 15l6-6 6 6"))}${stop ? btn("stop_cover", "cvStop", `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`) : ""}${btn("close_cover", "cvClose", ico("M6 9l6 6 6-6"))}</span></div></div>`;
@@ -1413,10 +1423,10 @@ class ClimateAssistantPanel extends HTMLElement {
           <div class="currow"><span class="cur">${num(current)}</span>
             <span class="side"><span class="curl">${this.t("current")}</span><span class="unit">${unit}</span></span></div>
           <div class="setpoint ${holding ? "holding" : ""}" ${holding ? `title="${esc(this.t("holdTitle").replace("{temp}", fmt(target)))}"` : ""}>
-            <button class="round" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
+            <button class="round" aria-label="−" data-step-dir="-1" ${unavailable || target == null || holding ? "disabled" : ""}>−</button>
             <div class="mid"><div class="lbl">${this.t("target")}</div>
               <div class="val">${holding ? (typeof m.window_target === "number" ? fmt(m.window_target) : this.t("off")) : fmt(target)}</div></div>
-            <button class="round" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
+            <button class="round" aria-label="+" data-step-dir="1" ${unavailable || target == null || holding ? "disabled" : ""}>+</button>
           </div>
         </div>
         <div class="row3">
@@ -1539,6 +1549,18 @@ class ClimateAssistantPanel extends HTMLElement {
   /** The editable copy of the saved configuration (also used again after saving, so ids and defaults are in sync). */
   _buildDraft() {
     this._draft = clone(this._config);
+    this._normalizeDraft();
+    this._orig = JSON.stringify(this._draft);
+  }
+
+  /** Bring a draft (also an imported backup) into the shape the editors rely on. */
+  _normalizeDraft() {
+    const d = this._draft;
+    if (!d.devices || typeof d.devices !== "object" || Array.isArray(d.devices)) d.devices = {};
+    if (!Array.isArray(d.schedules)) d.schedules = [];
+    d.schedules = d.schedules.filter((sc) => sc && typeof sc === "object").map((sc) => ({ ...sc, entities: Array.isArray(sc.entities) ? sc.entities : [], entries: Array.isArray(sc.entries) ? sc.entries : [] }));
+    if (!d.covers || typeof d.covers !== "object" || Array.isArray(d.covers)) d.covers = {};
+    if (!Array.isArray(d.ignored_contacts)) d.ignored_contacts = [];
     this._draft.devices = this._draft.devices || {};
     this._draft.plan = { target: 21, setback: 17, ...(this._draft.plan || {}) };
     // entries from the older slot-based format (single "time") become time windows
@@ -1575,7 +1597,6 @@ class ClimateAssistantPanel extends HTMLElement {
       const old = sc ? sc.sunset_position : this._draft.cover_settings.sunset_position;
       if (old !== undefined && old !== "" && old !== null) { c.sunset_follow = true; c.sunset_position = old; } else c.sunset_follow = false;
     }
-    this._orig = JSON.stringify(this._draft);
   }
 
   _openSettings() {
@@ -1636,7 +1657,7 @@ class ClimateAssistantPanel extends HTMLElement {
   _numIn(label, bind, value, { type = "float", min = 5, max = 35, step = 0.5, placeholder = "", unit = null } = {}) {
     const u = unit === null ? this._hass.config.unit_system.temperature : unit;
     return `<label class="in"><span>${label}</span><div class="inw"><input type="number" min="${min}" max="${max}" step="${step}" data-type="${type}"
-      data-bind="${bind}" value="${value ?? ""}" placeholder="${esc(placeholder)}">${u ? `<i>${esc(u)}</i>` : ""}</div></label>`;
+      data-bind="${bind}" value="${esc(value ?? "")}" placeholder="${esc(placeholder)}">${u ? `<i>${esc(u)}</i>` : ""}</div></label>`;
   }
 
   // -------- general
@@ -2139,7 +2160,7 @@ class ClimateAssistantPanel extends HTMLElement {
     } catch (e) {
       this._heatMsg = `${this.t("applyFailed")}: ${e.message || ""}`;
     }
-    this._openHeating();
+    if (this._view === "heating") this._openHeating(); // not when the user has gone elsewhere meanwhile
   }
 
   async _heatReset() {
@@ -2150,7 +2171,7 @@ class ClimateAssistantPanel extends HTMLElement {
     } catch (e) {
       this._heatMsg = `${this.t("applyFailed")}: ${e.message || ""}`;
     }
-    this._openHeating();
+    if (this._view === "heating") this._openHeating(); // not when the user has gone elsewhere meanwhile
   }
 
   async _openHeating() {
@@ -2159,9 +2180,14 @@ class ClimateAssistantPanel extends HTMLElement {
     const R = this._root;
     R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("heatingTitle")}</span>`;
+    const token = (this._heatReq = (this._heatReq || 0) + 1);
+    if (!this._heat) R.querySelector(".grid").innerHTML = `<div class="empty">…</div>`; // not the previous page under the new title
     try {
-      this._heat = await this._hass.callWS({ type: "climate_assistant/get_heating", days: this._heatDays || 28 });
+      const res = await this._hass.callWS({ type: "climate_assistant/get_heating", days: this._heatDays || 28 });
+      if (token !== this._heatReq) return; // a newer request (another range) is on its way
+      this._heat = res;
     } catch (e) {
+      if (token !== this._heatReq) return;
       this._heat = null;
     }
     if (this._view === "heating") { this._renderHeating(); this._startHeatLive(); }
@@ -2222,7 +2248,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const baseRows = Object.entries(ap.base || {}).map(([p, v]) => `${esc(baseNames[p] || p)} ${n(v, 2)}`).join(" · ");
     const resetBar = baseRows ? `<div class="hhint">${this.t("applyBase")}: ${baseRows} <button class="chip" data-heat-reset="1" style="margin-left:8px">${this.t("heatReset")}</button></div>` : "";
     const recs = (h.recommendations || []).length
-      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r.rooms ? { ...r, rooms: r.rooms.map((id) => this._name(id)).join(", ") } : r))}${r.param && !r.can_apply && ap.allowed ? `<div class="sub">${esc(this.t(ap.writable[r.param] ? "applyWait" : "applyNotNumber").replace("{h}", ap.cooldown[r.param]))}</div>` : ""}</div>
+      ? h.recommendations.map((r) => `<div class="rrec ${r.kind === "collecting" ? "muted" : ""} ${r.suggest === undefined ? "noval" : ""}">${r.suggest !== undefined ? `<div class="rval"><span>${n(r.current, 2)}</span> → <b>${n(r.suggest, 2)}</b></div>` : ""}<div class="rtxt">${esc(fill(this.t(recKey[r.kind] || "recCollecting"), r.rooms ? { ...r, rooms: r.rooms.map((id) => this._name(id)).join(", ") } : r))}${r.param && !r.can_apply && ap.allowed ? `<div class="sub">${esc(this.t(r.limit ? "applyLimit" : ap.writable[r.param] ? "applyWait" : "applyNotNumber").replace("{h}", ap.cooldown[r.param]))}</div>` : ""}</div>
         <div class="rside">${r.confidence ? conf(r.confidence) : ""}${r.can_apply ? `<button class="chip save" data-heat-apply="${r.param}" data-val="${r.suggest}">${this.t("heatApply")}</button>` : ""}</div></div>`).join("")
       : `<div class="sub" style="margin-top:0">${this.t("recNone")}</div>`;
     const paramName = { curve: this.t("heatCurve"), cutoff: this.t("heatCutoff") };
@@ -2273,8 +2299,10 @@ class ClimateAssistantPanel extends HTMLElement {
           ${live.circulation != null ? chip(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}${live.dhw_special != null && !/^(none|off|normal)$/i.test(live.dhw_special) ? chip(this.t("dhwSpecialShort"), esc(live.dhw_special)) : ""}</div>`; };
     this._heatLive = { diag: diagInner, now: nowInner };
     const tab = this._heatTab = ["overview", "analysis", "dhw", "diag"].includes(this._heatTab) ? this._heatTab : "overview";
+    const available = (id) => (id !== "diag" || h.diagnostics) && (id !== "dhw" || dhwSec);
+    if (!available(tab)) this._heatTab = "overview";
     const tabs = [["overview", this.t("heatTabOverview")], ["analysis", this.t("heatTabAnalysis")], ["dhw", this.t("dhwTitle")], ["diag", this.t("diagTitle")]]
-      .filter(([id]) => (id !== "diag" || h.diagnostics) && (id !== "dhw" || dhwSec)).map(([id, label]) => `<button class="htab ${tab === id ? "on" : ""}" data-heat-tab="${id}">${esc(label)}</button>`).join("");
+      .filter(([id]) => available(id)).map(([id, label]) => `<button role="tab" aria-selected="${this._heatTab === id}" class="htab ${this._heatTab === id ? "on" : ""}" data-heat-tab="${id}">${esc(label)}</button>`).join("");
     const kpis = `<div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "", "gas")}
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t("heatPerHddSub"), "hdd")}
@@ -2295,9 +2323,9 @@ class ClimateAssistantPanel extends HTMLElement {
     };
     this._setHtml(grid, `<div class="heatwrap">
       <div class="hhero" data-live="now">${nowInner()}</div>
-      <div class="hbar"><div class="htabs">${tabs}</div><div class="hrange">${range}</div></div>
+      <div class="hbar"><div class="htabs" role="tablist">${tabs}</div><div class="hrange">${range}</div></div>
       <div class="sub hnote">${this.t(ap.allowed ? "heatReadOnlyApply" : "heatReadOnly")}</div>
-      ${views[tab]}</div>`);
+      ${views[this._heatTab]}</div>`);
   }
 
   /** While the heating page is open: the diagnostics and the current values follow live, the whole page is refreshed once a minute. */
@@ -2513,6 +2541,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const data = JSON.parse(await file.text());
       if (!data || data.climate_assistant_backup !== 1 || typeof data.config !== "object") throw new Error("format");
       for (const k of ClimateAssistantPanel.BACKUP_KEYS) if (data.config[k] !== undefined) this._draft[k] = data.config[k];
+      this._normalizeDraft(); // a hand-made or old file must not break the editors
       this._error = "";
       this._renderSettings();
       this._updateDirty();

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, NOTIFY_PERSISTENT
 
@@ -53,6 +54,7 @@ class ProblemMonitor:
         self.m = manager
         self.hass: HomeAssistant = manager.hass
         self._seen: dict[tuple[str, str], dict[str, Any]] = {}  # (device, kind) -> since, declared, detail
+        self._started = dt_util.utcnow()
         self._hot: dict[str, tuple[datetime, float]] = {}  # device -> (valve fully open since, room temperature then)
 
     # ------------------------------------------------------------- detection
@@ -78,6 +80,8 @@ class ProblemMonitor:
     def _conditions(self, now: datetime) -> dict[tuple[str, str], dict[str, Any]]:
         out: dict[tuple[str, str], dict[str, Any]] = {}
         alert = self._window_alert()
+        for gone in [e for e in self._hot if e not in self.m.entities]:
+            self._hot.pop(gone, None)  # a device taken out of the settings
         for entity_id in self.m.entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in _UNKNOWN:
@@ -151,6 +155,8 @@ class ProblemMonitor:
         target = self.m.options.get(CONF_NOTIFY_SERVICE)
         if not target:
             return
+        if appeared and kind in ("battery", "cold") and (dt_util.utcnow() - self._started).total_seconds() < 180:
+            return  # still the same condition as before the restart: no second message (the panel and the log show it)
         notification_id = f"climate_assistant_{entity_id}_{kind}"
         try:
             if target == NOTIFY_PERSISTENT:
