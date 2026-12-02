@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.6] - 2026-12-02
+
+### Added
+
+- "Gas today" is rated green to red, too: the heating energy so far is compared with what the same weather needed on your earlier days (scaled to the time of day). Shown from noon on and once there is enough history of your own.
+
 ## [0.43.5] - 2026-12-02
 
 ### Added
