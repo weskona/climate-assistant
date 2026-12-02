@@ -40,7 +40,7 @@ const I18N = {
     diagTitle: "Diagnose", diagNow: "Therme tut gerade", diagOther: "sonstiges", diagGas: "Gaszähler", diagPulses: "Impulse", diagChanges: "Änderungen", diagToday: "heute", diagEvery: "etwa alle", diagStep: "Schritt", diagLast: "zuletzt vor", diagKwhToday: "Gas heute nach Art", diagRuns: "Brennerläufe",
     diagChanged: "geändert vor", diagSensor: "Sensor",
     diagHint: "Zeigt, was die Auswertung gerade sieht. Prüfe: Meldet der Zähler heute Änderungen? Passt der Schritt zu deinem Zähler? Springt „Therme tut gerade“ auf Warmwasser, wenn der Speicher geladen wird? Sonst ist der gewählte Zustand oder „Warmwasser aktiv“ der falsche Sensor.",
-    heatingTitle: "Heizung", heatingTab: "Heizung", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Heizung die Sensoren aus.",
+    heatingTitle: "Heizung", heatingTab: "Wärmeerzeuger", heatNoData: "Noch keine Heizungsdaten. Wähle unter Einstellungen › Wärmeerzeuger die Sensoren aus.",
     heatingSetHint: "Climate Assistant wertet die Heizungsanlage aus und steuert sie nicht von selbst. Alle Felder sind optional; nur mit der Erlaubnis unten kann ein Knopf bei einer Empfehlung einen Wert setzen.",
     heatingSetHint2: "Die folgenden drei Werte werden nur angezeigt (später könnten sie für Empfehlungen dienen).",
     heatIntegration: "Integration der Heizung", heatIntegrationPick: "Integration wählen…",
@@ -99,7 +99,7 @@ const I18N = {
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
-    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Heizung (Sensoren der Therme)", "Einstellungen › Heizung, nur lesen"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]], ["Geräte", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Rollläden", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]]],
+    overview: "Übersicht", ovData: [["Allgemein", "Gilt für das ganze Haus. Hier stellst du die Standardwerte ein.", [["Profile", "Komfort 21 °C · Eco 18 °C · Abwesend 16 °C"], ["Heizplan-Temperaturen", "Soll 21 °C · Absenkung 17 °C · Fenster offen (leer = Gerät aus)"], ["Heizkörper nie ausschalten", "an (außer im Sommermodus)"], ["Sommermodus-, Urlaubsmodus-Entität", "optional, sonst Schalter im Panel"], ["Workday-Sensor", "leer = Montag bis Freitag"], ["Anwesenheit: Personen, Abwesend nach", "leer = aus · 10 min"], ["Benachrichtigung bei Problemen", "keine"], ["Fenster: Räume automatisch, ignorierte Kontakte, Neigungsschwelle", "an · keine · 0"], ["Tür: Toleranzzeit", "leer = wie Fenster"], ["Fenster-Warnung nach", "leer = aus"], ["Heizung (Sensoren der Therme)", "Einstellungen › Wärmeerzeuger, nur lesen"], ["Rollläden: Helligkeit (Sensor, Schwelle)", "20000 lx"], ["Rollläden: Außentemperatur (Sensor, Minimum)", "18 °C"], ["Rollläden: Beschattung nach / Öffnen nach / Pause nach Handbewegung", "5 / 15 / 60 Minuten"]]], ["Zeitpläne", "Heizung oder Rollladen, beliebig viele.", [["Allgemein", "Name, an/aus, Geräte, Zeitfenster mit Wochentagen"], ["Heizung", "Soll, Absenkung, Fenster-Temperatur dieses Plans"], ["Rollladen", "Werktag oder freier Tag, Positionen Öffnen und Schließen"]]], ["TRVs", "Überschreibt die allgemeinen Werte für ein Gerät.", [["Soll, Absenkung, Fenster offen", "sonst die Heizplan-Werte"], ["Externer Temperatursensor", "das TRV regelt mit Versatz auf diesen Wert"], ["Fensterkontakte und Kontakte des Raums", "Raum an"], ["Verzögerung Pausieren / Fortsetzen", "30 s / 60 s"], ["Toleranzzeit für Türen", "sonst die allgemeine, sonst wie Fenster"], ["Ventil-Sensor", "Ventilstellung in Prozent"], ["Vorheizen", "Minuten vor Beginn eines Zeitfensters (mit gelerntem Vorschlag)"], ["Einstellungen kopieren von", "anderes Thermostat"], ["Zeitpläne", "welche Pläne das Gerät steuern"]]], ["Klimaanlage", "Ein Gerät, das kühlen kann (oder von Hand als Klimaanlage eingestellt ist).", [["Gerätetyp", "automatisch erkannt oder von Hand"], ["Nur zum Kühlen nutzen", "Wintermodus: aus · Sommermodus: in Ruhe lassen"], ["Zeitplan", "Modus, Zieltemperatur und Ausschalten außerhalb der Zeitfenster"], ["Fensterkontakte, externer Temperatursensor", "wie beim TRV"], ["Abwesend-Modus", "senkt sie nur ab, solange sie heizt"]]], ["Rollläden", "Überschreibt die allgemeinen Rollladen-Werte für ein Gerät.", [["Ausrichtung", "Grad, 0 = Nord, 180 = Süd (leer = keine Beschattung)"], ["Sonnenwinkel links / rechts", "80° je Seite"], ["Mindest-Elevation der Sonne", "10°"], ["Beschattungs-Position", "30 %"], ["Lüftungs-Position bei offenem Fenster", "leer = keine"], ["Kontakte des Fensters", "leer = alle Kontakte des Raums, oder „kein eigener Fensterkontakt“"], ["Tageszeiten befolgen", "an"], ["Bei Sonnenuntergang fahren, mit eigener Position", "aus"]]], ["Fenster", "Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.", [["Allgemein", "Räume automatisch, ignorierte Kontakte, Neigungsschwelle"], ["Pro Thermostat", "Fensterkontakte, Raum-Kontakte, Verzögerungen"], ["Pro Rollladen", "Kontakte des Fensters"]]]],
     windowsTab: "Fenster", winNone: "Keine Fenster- oder Türkontakte gefunden.", winAffects: "wirkt auf", winHeating: "Heizung", winShutters: "Rollläden",
     winNoEffect: "kein Gerät betroffen", winClosed: "zu", winOpen: "offen", winTilted: "gekippt", winContacts: "Kontakte",
     winContactsHint: "Fenster- und Türkontakte (nach Geräteklasse) mit dem Neigungswinkel ihres Geräts. Pro Gerät und Rollladen wählst du in deren Einstellungen zusätzliche Kontakte aus.",
@@ -117,10 +117,11 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
+    noHeatPlan: "Kein Heizplan", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
+    kindAc: "Klimaanlage", acScheduleHint: "Innerhalb eines Zeitfensters läuft die Klimaanlage im gewählten Modus, außerhalb geht sie aus (oder bleibt unverändert). Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.", newAcSchedule: "Neuer Klimaanlagen-Zeitplan", acSettings: "Klimaanlage im Zeitfenster", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
     devType: "Gerätetyp", devTypeAuto: "Automatisch erkannt", devTypeHint: "Ein Gerät, das kühlen kann, gilt als Klimaanlage, sonst als Heizkörper-Thermostat. Eine Wärmepumpe, die nur „Heizen“ anbietet, stellst du hier auf Klimaanlage. Klimaanlagen dürfen ausgeschaltet bleiben, auch wenn „Heizkörper nie ausschalten“ an ist; heizen sie gerade, setzt sie der Abwesend-Modus wie einen Heizkörper herunter.",
-    acTitle: "Klimaanlagen in diesem Zeitplan", acMode: "Modus im Zeitfenster", acModeSame: "wie Heizkörper (nur die Temperatur)", acTarget: "Zieltemperatur im Zeitfenster", acTargetSame: "wie Soll", acOff: "Außerhalb der Zeitfenster ausschalten",
-    acHint: "Gilt nur für Geräte vom Typ Klimaanlage. Eine Klimaanlage kann kühlen oder heizen: Wähle den Modus, der in den Zeitfenstern laufen soll, und die Zieltemperatur dafür (leer = Soll des Plans). Ohne Modus bekommt sie nur die Temperaturen des Plans wie ein Heizkörper.", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    acTitle: "Klimaanlagen in diesem Zeitplan", acMode: "Modus im Zeitfenster", acModeSame: "wie Heizkörper (nur die Temperatur)", acTarget: "Zieltemperatur im Zeitfenster", acTargetSame: "unverändert", acOff: "Außerhalb der Zeitfenster ausschalten",
+    acHint: "Eine Klimaanlage kann kühlen oder heizen: Wähle den Modus, der in den Zeitfenstern laufen soll, und die Zieltemperatur dafür (leer = die Temperatur bleibt, wie sie ist). Außerhalb der Zeitfenster geht sie aus, wenn du das so einstellst, sonst bleibt sie unverändert. Der Plan gilt nur für Geräte vom Typ Klimaanlage.", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -236,7 +237,7 @@ const I18N = {
     diagTitle: "Diagnostics", diagNow: "Boiler is doing", diagOther: "other", diagGas: "Gas meter", diagPulses: "pulses", diagChanges: "changes", diagToday: "today", diagEvery: "about every", diagStep: "step", diagLast: "last", diagKwhToday: "Gas today by kind", diagRuns: "burner runs",
     diagChanged: "changed", diagSensor: "Sensor",
     diagHint: "Shows what the analysis sees right now. Check: does the meter report changes today? Does the step match your meter? Does \"Boiler is doing\" switch to hot water while the storage is charged? If not, the chosen state or \"Hot water active\" is the wrong sensor.",
-    heatingTitle: "Heating", heatingTab: "Heating", heatNoData: "No heating data yet. Pick the sensors under Settings › Heating.",
+    heatingTitle: "Heating", heatingTab: "Heat generator", heatNoData: "No heating data yet. Pick the sensors under Settings › Heat generator.",
     heatingSetHint: "Climate Assistant analyses the heating system and does not control it by itself. All fields are optional; only with the permission below can a button on a recommendation set a value.",
     heatingSetHint2: "The next three values are only shown (they could feed recommendations later).",
     heatIntegration: "Heating integration", heatIntegrationPick: "Choose an integration…",
@@ -295,7 +296,7 @@ const I18N = {
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
-    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Heating (boiler sensors)", "Settings › Heating, read only"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]], ["Devices", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Shutters", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]]],
+    overview: "Overview", ovData: [["General", "Applies to the whole house. This is where you set the defaults.", [["Profiles", "Comfort 21 °C · Eco 18 °C · Away 16 °C"], ["Heating plan temperatures", "Target 21 °C · Setback 17 °C · Window open (empty = device off)"], ["Never leave radiators switched off", "on (except in summer mode)"], ["Summer mode / vacation mode entity", "optional, otherwise the switch in the panel"], ["Workday sensor", "empty = Monday to Friday"], ["Presence: persons, away after", "empty = off · 10 min"], ["Notification for problems", "none"], ["Windows: rooms automatically, ignored contacts, tilt threshold", "on · none · 0"], ["Door: tolerance time", "empty = like windows"], ["Window alert after", "empty = off"], ["Heating (boiler sensors)", "Settings › Heat generator, read only"], ["Shutters: brightness (sensor, threshold)", "20000 lx"], ["Shutters: outdoor temperature (sensor, minimum)", "18 °C"], ["Shutters: shading after / reopening after / pause after a manual move", "5 / 15 / 60 minutes"]]], ["Schedules", "Heating or shutter, as many as you like.", [["General", "name, on/off, devices, time windows with weekdays"], ["Heating", "target, setback, window temperature of this plan"], ["Shutter", "workday or free day, positions open and close"]]], ["TRVs", "Overrides the general values for one device.", [["Target, setback, window open", "otherwise the heating plan values"], ["External temperature sensor", "the TRV regulates on this value with an offset"], ["Window contacts and the room's contacts", "room on"], ["Delay pause / resume", "30 s / 60 s"], ["Tolerance time for doors", "otherwise the general one, otherwise like windows"], ["Valve sensor", "valve position in percent"], ["Preheating", "minutes before a time window starts (with a learned suggestion)"], ["Copy settings from", "another thermostat"], ["Schedules", "which plans control the device"]]], ["Air conditioning", "A device that can cool (or is set to air conditioner by hand).", [["Device type", "recognised automatically or set by hand"], ["Use for cooling only", "winter mode: off · summer mode: left alone"], ["Schedule", "mode, target temperature and switching off outside the time windows"], ["Window contacts, external temperature sensor", "like a TRV"], ["Away mode", "lowers it only while it is heating"]]], ["Shutters", "Overrides the general shutter values for one device.", [["Orientation", "degrees, 0 = north, 180 = south (empty = no shading)"], ["Sun angle left / right", "80° per side"], ["Minimum sun elevation", "10°"], ["Shading position", "30 %"], ["Ventilation position while a window is open", "empty = none"], ["Contacts of the window", "empty = all contacts of the room, or “no window contact of its own”"], ["Follow the daily times", "on"], ["Move at sunset, with its own position", "off"]]], ["Windows", "Windows have no settings of their own, they act through their contacts.", [["General", "rooms automatically, ignored contacts, tilt threshold"], ["Per thermostat", "window contacts, room contacts, delays"], ["Per shutter", "contacts of the window"]]]],
     windowsTab: "Windows", winNone: "No window or door contacts found.", winAffects: "affects", winHeating: "Heating", winShutters: "Shutters",
     winNoEffect: "no device affected", winClosed: "closed", winOpen: "open", winTilted: "tilted", winContacts: "Contacts",
     winContactsHint: "Window and door contacts (by device class) with the tilt angle of their device. In the settings of a device or shutter you can choose additional contacts.",
@@ -313,10 +314,11 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
+    noHeatPlan: "No heating plan", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
+    kindAc: "Air conditioner", acScheduleHint: "Inside a time window the air conditioner runs in the chosen mode, outside it is switched off (or left as it is). An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.", newAcSchedule: "New air conditioner schedule", acSettings: "Air conditioner inside the time windows", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
     devType: "Device type", devTypeAuto: "Recognised automatically", devTypeHint: "A device that can cool counts as an air conditioner, otherwise as a radiator thermostat. Set a heat pump that only offers \"Heat\" to air conditioner here. Air conditioners may stay off even when \"Never switch radiators off\" is on; while they heat, away mode lowers them like a radiator.",
-    acTitle: "Air conditioners in this schedule", acMode: "Mode inside the time windows", acModeSame: "like a radiator (temperature only)", acTarget: "Target inside the time windows", acTargetSame: "like Target", acOff: "Switch off outside the time windows",
-    acHint: "Only for devices of the type air conditioner. An air conditioner can cool or heat: choose the mode that should run inside the time windows and its target temperature (empty = the plan's target). Without a mode it only gets the plan's temperatures, like a radiator.", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    acTitle: "Air conditioners in this schedule", acMode: "Mode inside the time windows", acModeSame: "like a radiator (temperature only)", acTarget: "Target inside the time windows", acTargetSame: "unchanged", acOff: "Switch off outside the time windows",
+    acHint: "An air conditioner can cool or heat: choose the mode that should run inside the time windows and its target temperature (empty = the temperature stays as it is). Outside the time windows it is switched off if you set so, otherwise left as it is. The plan applies only to devices of the type air conditioner.", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -1692,6 +1694,16 @@ class ClimateAssistantPanel extends HTMLElement {
     if (note && this._isDirty()) note.hidden = true;
   }
 
+  /** "radiator" or "ac": the choice in the draft, else what the backend recognised, else the modes the device offers. */
+  _typeOf(id) {
+    const chosen = ((this._draft.devices || {})[id] || {}).device_type;
+    if (chosen === "radiator" || chosen === "ac") return chosen;
+    const known = (this._managed[id] || {}).device_type;
+    if (known) return known;
+    const modes = ((this._hass.states[id] || {}).attributes || {}).hvac_modes || [];
+    return modes.includes("cool") || modes.includes("heat_cool") ? "ac" : "radiator";
+  }
+
   _climateIds() {
     const all = Object.keys(this._hass.states).filter((id) => id.startsWith("climate."));
     for (const id of this._draft.entities) if (!all.includes(id)) all.push(id);
@@ -1704,8 +1716,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "devices", d.entities.length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices(), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "trvTab", d.entities.filter((x) => this._typeOf(x) === "radiator").length], ["ac", "acTab", d.entities.filter((x) => this._typeOf(x) === "ac").length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices("radiator"), ac: () => this._setDevices("ac"), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -1784,10 +1796,10 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   // -------- devices: list on the left, settings of the selected device on the right
-  _setDevices() {
+  _setDevices(kind = "radiator") {
     const d = this._draft;
-    const ids = this._climateIds();
-    if (!ids.length) return `<div class="scard"><div class="sub">${this.t("noDevices")}</div></div>`;
+    const ids = this._climateIds().filter((id) => this._typeOf(id) === kind);
+    if (!ids.length) return `<div class="scard"><div class="sub">${this.t(kind === "ac" ? "noAcs" : "noDevices")}</div></div>`;
     if (!this._selDev || !ids.includes(this._selDev)) this._selDev = d.entities.find((id) => ids.includes(id)) || ids[0];
     const groups = this._floorGroups(ids);
     const showFloors = groups.some((g) => g.key !== "__none");
@@ -1822,7 +1834,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const valves = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") || x.startsWith("number."));
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
-    const plans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => sc.kind !== "cover");
+    const myKind = this._typeOf(id) === "ac" ? "ac" : "heating";
+    const plans = (d.schedules || []).map((sc, idx) => ({ ...sc, _i: idx })).filter((sc) => (sc.kind || "heating") === myKind);
     const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
     const unit = this._hass.config.unit_system.temperature;
     const deg = (v) => (v === undefined || v === null || v === "" ? "–" : `${v}${unit}`);
@@ -1835,7 +1848,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${d.entities.filter((x) => x !== id && this._hass.states[x]).map((x) => `<option value="${esc(x)}">${esc(this._name(x))}</option>`).join("")}</select></label>
         <div class="sub">${this.t("copyDevHint")}</div></div>
       <div class="sec"><h4>${this.t("devType")}</h4>
-        <select data-bind="${bind("device_type")}"><option value="" ${cfg.device_type ? "" : "selected"}>${this.t("devTypeAuto")} (${this.t(m.device_type === "ac" ? "typeAc" : "typeRadiator")})</option>
+        <select data-bind="${bind("device_type")}" data-rerender="1"><option value="" ${cfg.device_type ? "" : "selected"}>${this.t("devTypeAuto")} (${this.t(m.device_type === "ac" ? "typeAc" : "typeRadiator")})</option>
           <option value="radiator" ${cfg.device_type === "radiator" ? "selected" : ""}>${this.t("typeRadiator")}</option><option value="ac" ${cfg.device_type === "ac" ? "selected" : ""}>${this.t("typeAc")}</option></select>
         <div class="sub">${this.t("devTypeHint")}</div>
         ${(cfg.device_type || m.device_type) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
@@ -2543,9 +2556,11 @@ class ClimateAssistantPanel extends HTMLElement {
     if (this._selPlan >= n) this._selPlan = Math.max(0, n - 1);
     const i = this._selPlan;
     const isCover = (sc) => sc && sc.kind === "cover";
+    const isAc = (sc) => sc && sc.kind === "ac";
+    const radiators = ids.filter((x) => this._typeOf(x) === "radiator"), acs = ids.filter((x) => this._typeOf(x) === "ac");
     const list = d.schedules.map((sc, k) => `<button class="mname plan ${k === i ? "sel" : ""}" data-sel-plan="${k}">
       <span><b class="dot ${sc.enabled !== false ? "on" : ""}"></b>${esc(sc.name || "–")}</span>
-      <small>${this.t(isCover(sc) ? "kindCover" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.entries || []).length} ${this.t("planWindows")}</small></button>`).join("");
+      <small>${this.t(isCover(sc) ? "kindCover" : isAc(sc) ? "kindAc" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.entries || []).length} ${this.t("planWindows")}</small></button>`).join("");
     const sc = d.schedules[i];
     const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
@@ -2560,19 +2575,7 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
       }).join("");
     };
-    const heatingEditor = () => `${head}
-      <div class="sec"><h4>${this.t("planTemps")}</h4>
-        <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
-        <div class="sub">${this.t("planTempsHint")}</div></div>
-      <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
-        ${floorRows(ids)}</div>
-      ${ids.some((x) => ((d.devices[x] || {}).device_type || (this._managed[x] || {}).device_type) === "ac") ? `<div class="sec"><h4>${this.t("acTitle")}</h4>
-        <div class="in2"><label class="in"><span>${this.t("acMode")}</span><select data-bind="schedules/${i}/ac_mode"><option value="" ${sc.ac_mode ? "" : "selected"}>${this.t("acModeSame")}</option>
-          ${["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((x) => `<option value="${x}" ${sc.ac_mode === x ? "selected" : ""}>${this.t(x)}</option>`).join("")}</select></label>
-          ${this._numIn(this.t("acTarget"), `schedules/${i}/ac_target`, sc.ac_target, { placeholder: this.t("acTargetSame") })}</div>
-        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/ac_off" ${sc.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
-        <div class="sub">${this.t("acHint")}</div></div>` : ""}
-      <div class="sec"><h4>${this.t("planWindows")}</h4>
+    const windowsSec = (hint = "scheduleHint") => `      <div class="sec"><h4>${this.t("planWindows")}</h4>
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
             <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
@@ -2582,7 +2585,24 @@ class ClimateAssistantPanel extends HTMLElement {
             <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>
             <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
         <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
-        <div class="sub">${this.t("scheduleHint")}</div></div>`;
+        <div class="sub">${this.t(hint)}</div></div>`;
+    const heatingEditor = () => `${head}
+      <div class="sec"><h4>${this.t("planTemps")}</h4>
+        <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
+        <div class="sub">${this.t("planTempsHint")}</div></div>
+      <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
+        ${floorRows(radiators)}</div>
+${windowsSec()}`;
+    const acEditor = () => `${head}
+      <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
+        ${acs.length ? floorRows(acs) : `<div class="sub">${this.t("noAcs")}</div>`}</div>
+      <div class="sec"><h4>${this.t("acSettings")}</h4>
+        <div class="in2"><label class="in"><span>${this.t("acMode")}</span><select data-bind="schedules/${i}/ac_mode">
+          ${["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((x) => `<option value="${x}" ${(sc.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}</option>`).join("")}</select></label>
+          ${this._numIn(this.t("acTarget"), `schedules/${i}/ac_target`, sc.ac_target, { placeholder: this.t("acTargetSame") })}</div>
+        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/ac_off" ${sc.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
+        <div class="sub">${this.t("acHint")}</div></div>
+      ${windowsSec("acScheduleHint")}`;
     const coverEditor = () => {
       const covers = Object.keys(d.covers || {}).filter((id) => this._hass.states[id]);
       const gs = d.cover_settings || {};
@@ -2604,10 +2624,11 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="inrow">${this._posIn(this.t("cvOpenPos"), `schedules/${i}/open_position`, sc.open_position, gs.open_position ?? 100)}${this._posIn(this.t("cvClosePos"), `schedules/${i}/close_position`, sc.close_position, gs.close_position ?? 0)}</div>
         <div class="sub">${this.t("coverScheduleHint")}</div></div>`;
     };
-    const editor = !sc ? `<div class="sub">${this.t("noSchedules")}</div>` : isCover(sc) ? coverEditor() : heatingEditor();
+    const editor = !sc ? `<div class="sub">${this.t("noSchedules")}</div>` : isCover(sc) ? coverEditor() : isAc(sc) ? acEditor() : heatingEditor();
     return `<div class="md">
       <div class="mlist"><div class="list">${list || `<div class="sub" style="padding:6px">${this.t("noSchedules")}</div>`}</div>
         <button class="chip save" style="margin-top:8px;width:100%;justify-content:center" data-add-schedule="heating">+ ${this.t("newHeatingSchedule")}</button>
+        <button class="chip save" style="margin-top:6px;width:100%;justify-content:center" data-add-schedule="ac">+ ${this.t("newAcSchedule")}</button>
         <button class="chip save" style="margin-top:6px;width:100%;justify-content:center" data-add-schedule="cover">+ ${this.t("newCoverSchedule")}</button></div>
       <div class="mdetail">${editor}</div></div>`;
   }
@@ -3043,8 +3064,11 @@ class ClimateAssistantPanel extends HTMLElement {
       if (ds.addSchedule === "cover") {
         d.schedules.push({ kind: "cover", name, enabled: true, entities: Object.keys(d.covers || {}),
           entries: [{ daytype: "workday", start: "06:30", end: "21:00" }, { daytype: "free", start: "08:30", end: "22:30" }] });
+      } else if (ds.addSchedule === "ac") {
+        d.schedules.push({ kind: "ac", name, enabled: true, ac_mode: "cool", ac_target: "", ac_off: true, entities: d.entities.filter((x) => this._typeOf(x) === "ac"),
+          entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] });
       } else {
-        d.schedules.push({ kind: "heating", name, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: [...d.entities],
+        d.schedules.push({ kind: "heating", name, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: d.entities.filter((x) => this._typeOf(x) === "radiator"),
           entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" }, { days: [5, 6], start: "08:00", end: "23:00" }] });
       }
       this._selPlan = d.schedules.length - 1;

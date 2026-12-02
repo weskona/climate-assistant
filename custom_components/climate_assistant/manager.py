@@ -1181,7 +1181,7 @@ class ClimateManager:
         """The first plan among ``plans`` that says what an air conditioner does in it (None: it behaves like a radiator)."""
         if self.device_type(entity_id) != "ac":
             return None
-        return next((sc for sc in plans if sc.get(PLAN_AC_MODE)), None)
+        return next((sc for sc in plans if sc.get(PLAN_AC_MODE) or sc.get("kind") == "ac"), None)
 
     def _must_stay_on(self, entity_id: str) -> bool:
         """True for a pure heater (it offers heat and no cooling) while summer mode is off and the option is on.
@@ -1597,10 +1597,14 @@ class ClimateManager:
         return False
 
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
+        """The device's plans: heating plans (an air conditioner in one is treated like a radiator unless the plan says
+        otherwise) and, for an air conditioner, its air conditioner plans."""
+        ac = self.device_type(entity_id) == "ac"
         return [
             sc
             for sc in self.options.get(CONF_SCHEDULES, [])
-            if sc.get("enabled", True) and sc.get("kind", "heating") != "cover" and entity_id in sc.get("entities", [])
+            if sc.get("enabled", True) and entity_id in sc.get("entities", [])
+            and sc.get("kind", "heating") != "cover" and (sc.get("kind") != "ac" or ac)
         ]
 
     def _active_schedules(self, entity_id: str, now: datetime) -> list[dict[str, Any]]:
@@ -1670,20 +1674,24 @@ class ClimateManager:
                 if active
                 else self.plan_temp(entity_id, PLAN_SETBACK, schedules)
             )
-            self._event(entity_id, "plan_active" if active else "plan_inactive", value=temperature)
             ac = self._ac_plan(entity_id, active_plans if active else schedules)
             if ac is not None:  # an air conditioner has its own mode (and target) in the plan; it may heat or cool
+                own = ac.get("kind") == "ac"  # an air conditioner plan has no plan temperatures; a heating plan with a mode (older) has
+                target = ac.get(PLAN_AC_TARGET)
                 if active:
-                    temperature = float(ac[PLAN_AC_TARGET]) if ac.get(PLAN_AC_TARGET) not in (None, "") else temperature
-                    self._dev(entity_id)["mode"] = ac[PLAN_AC_MODE]
+                    temperature = float(target) if target not in (None, "") else (None if own else temperature)
+                    self._dev(entity_id)["mode"] = ac.get(PLAN_AC_MODE) or HVACMode.COOL
                 elif ac.get(PLAN_AC_OFF, True):
                     self._dev(entity_id)["mode"] = HVACMode.OFF
                     temperature = None
+                elif own:
+                    temperature = None  # outside the windows it is left as it is
+            self._event(entity_id, "plan_active" if active else "plan_inactive", value=temperature)
             if temperature is not None:
                 self._dev(entity_id)["target"] = temperature
             self._save()
             await self._async_apply(entity_id)
-            if active and was_inactive and temperature is not None:
+            if active and was_inactive and temperature is not None and ac is None:
                 self._learn_begin(entity_id, float(temperature), now)
 
     # --------------------------------------------------------------- snapshot
