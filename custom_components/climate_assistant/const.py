@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.41.1"
+VERSION = "0.41.2"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
