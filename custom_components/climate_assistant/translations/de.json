@@ -155,6 +155,24 @@
       },
       "burner_cycles": {
         "name": "Brennerläufe heute"
+      },
+      "energy_total": {
+        "name": "Energieverbrauch"
+      },
+      "energy_heating_total": {
+        "name": "Energieverbrauch Heizen"
+      },
+      "energy_hot_water_total": {
+        "name": "Energieverbrauch Warmwasser"
+      },
+      "energy_power": {
+        "name": "Leistung"
+      },
+      "energy_today": {
+        "name": "Energie heute"
+      },
+      "energy_per_degree_day": {
+        "name": "Energie je Gradtag"
       }
     },
     "binary_sensor": {

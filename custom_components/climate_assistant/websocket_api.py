@@ -19,7 +19,10 @@ from .const import (
     CONF_HEATING_APPLY,
     CONF_HEATING_INTEGRATION,
     CONF_HEATING_KWH_PER_M3,
+    CONF_HEATING_KWH_PULSE,
     CONF_HEATING_PULSE_M3,
+    CONF_HEATING_TYPE,
+    HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -170,6 +173,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
+        "heating_type": options.get(CONF_HEATING_TYPE, "gas"),
+        "heating_kwh_per_pulse": options.get(CONF_HEATING_KWH_PULSE, ""),
         "heating_pulse_m3": options.get(CONF_HEATING_PULSE_M3, ""),
         "heating_kwh_per_m3": options.get(CONF_HEATING_KWH_PER_M3, ""),
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
@@ -409,6 +414,8 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
+        vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
+        vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
         vol.Optional("heating_pulse_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.0001, max=10))),
         vol.Optional("heating_kwh_per_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=20))),
         vol.Optional("heating_apply"): vol.Schema({
@@ -489,7 +496,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING_INTEGRATION] = msg["heating_integration"]
         else:
             options.pop(CONF_HEATING_INTEGRATION, None)
-    for key, option in (("heating_pulse_m3", CONF_HEATING_PULSE_M3), ("heating_kwh_per_m3", CONF_HEATING_KWH_PER_M3)):
+    if "heating_type" in msg:
+        if msg["heating_type"] == "gas":
+            options.pop(CONF_HEATING_TYPE, None)
+        else:
+            options[CONF_HEATING_TYPE] = msg["heating_type"]
+    for key, option in (("heating_pulse_m3", CONF_HEATING_PULSE_M3), ("heating_kwh_per_m3", CONF_HEATING_KWH_PER_M3), ("heating_kwh_per_pulse", CONF_HEATING_KWH_PULSE)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)

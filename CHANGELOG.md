@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Away mode** raises an air conditioner that cools (before it left it alone).
 
+## [0.43.1] - 2026-12-02
+
+### Added
+
+- **Type of the heat generator** (Settings › Heat generator › Heating): gas boiler (default), heat pump (air, ground, water) or other (district heating, oil, pellets ...). It decides what is counted and how it is called: with a **heat pump** the meter is the electricity meter ("Electricity today", "Electricity per degree day", "Compressor starts per day", "Runs with shut valves", "Electricity meter" tab), the pulse sensor takes the energy per pulse in kWh (instead of cubic metres and kWh per m³), the energy dashboard option is hidden, and the explanations and recommendations talk about the heat pump (long runs instead of cycling, flow temperature costs power). The home assistant sensors of the heating are called "Energy ..." instead of "Gas ..." (the same entities). With **other** the texts say "energy" and "runs". The analysis itself (flow, valves, rooms) is the same for all.
+
 ## [0.42.0] - 2026-12-02
 
 ### Added

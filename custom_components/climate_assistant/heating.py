@@ -21,7 +21,19 @@ from homeassistant.util import dt as dt_util
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import CONF_HEATING, CONF_HEATING_APPLY, CONF_HEATING_KWH_PER_M3, CONF_HEATING_PULSE_M3, DEFAULT_KWH_PER_M3, DEFAULT_PULSE_M3, DOMAIN
+from .const import (
+    CONF_HEATING,
+    CONF_HEATING_APPLY,
+    CONF_HEATING_KWH_PER_M3,
+    CONF_HEATING_KWH_PULSE,
+    CONF_HEATING_PULSE_M3,
+    CONF_HEATING_TYPE,
+    DEFAULT_KWH_PER_M3,
+    DEFAULT_KWH_PULSE,
+    DEFAULT_PULSE_M3,
+    DOMAIN,
+    HEATING_TYPES,
+)
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -95,8 +107,19 @@ class HeatingAnalyzer:
         gas = self.config()["gas"]
         return (self.energy_gas or "") if gas == ENERGY else gas
 
+    def heating_type(self) -> str:
+        """"gas" (a gas boiler, default), "heatpump" or "other": what the energy meter counts and what the labels say."""
+        value = self.m.options.get(CONF_HEATING_TYPE)
+        return value if value in HEATING_TYPES else "gas"
+
     def pulse_kwh(self) -> float:
-        """Energy of one pulse: cubic metres per pulse times kWh per cubic metre (0.01 x 10.3 = 0.103 kWh)."""
+        """Energy of one pulse: for gas cubic metres per pulse times kWh per cubic metre (0.01 x 10.3 = 0.103 kWh); an
+        electricity or energy meter (heat pump, other) says kWh per pulse itself."""
+        if self.heating_type() != "gas":
+            try:
+                return round(float(self.m.options.get(CONF_HEATING_KWH_PULSE) or DEFAULT_KWH_PULSE), 6)
+            except (TypeError, ValueError):
+                return DEFAULT_KWH_PULSE
         try:
             m3 = float(self.m.options.get(CONF_HEATING_PULSE_M3) or DEFAULT_PULSE_M3)
             factor = float(self.m.options.get(CONF_HEATING_KWH_PER_M3) or DEFAULT_KWH_PER_M3)

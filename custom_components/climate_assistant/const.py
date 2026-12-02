@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.43.0"
+VERSION = "0.43.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -88,6 +88,10 @@ CONF_TILT_THRESHOLD = "tilt_threshold"  # angle sensors: a value above this coun
 CONF_HEATING_INTEGRATION = "heating_integration"  # the config entry of the boiler's integration (its entities are offered first)
 CONF_HEATING_PULSE_M3 = "heating_pulse_m3"  # cubic metres of gas per pulse of the gas meter's pulse sensor
 CONF_HEATING_KWH_PER_M3 = "heating_kwh_per_m3"  # kWh per cubic metre (calorific value x conversion factor, on the gas bill)
+CONF_HEATING_TYPE = "heating_type"  # what makes the heat: a gas boiler (default), a heat pump or something else
+HEATING_TYPES = ("gas", "heatpump", "other")
+CONF_HEATING_KWH_PULSE = "heating_kwh_per_pulse"  # energy of one pulse of an electricity / energy meter (heat pump, other)
+DEFAULT_KWH_PULSE = 0.001  # 1000 pulses per kWh
 DEFAULT_PULSE_M3 = 0.01
 DEFAULT_KWH_PER_M3 = 10.3
 CONF_HEATING_APPLY = "heating_apply"  # {allowed, curve_min, curve_max, cutoff_min, cutoff_max, min_flow_min, min_flow_max}: may a recommendation be applied by a button

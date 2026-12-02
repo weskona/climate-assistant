@@ -258,9 +258,15 @@ class FloorTemperatureSensor(_TemperatureSensor):
 class _HeatingSensor(_BaseSensor):
     """A figure of the heating analysis (only there while a heating is set up)."""
 
+    _ENERGY_KEYS = {
+        "gas_total": "energy_total", "gas_heating_total": "energy_heating_total", "gas_hot_water_total": "energy_hot_water_total",
+        "gas_power": "energy_power", "gas_today": "energy_today", "gas_per_degree_day": "energy_per_degree_day",
+    }
+
     def __init__(self, manager: ClimateManager, entry: ConfigEntry, key: str) -> None:
         super().__init__(manager, entry)
-        self._attr_translation_key = key
+        # a heat pump or another generator does not burn gas: the names say energy (same entities, same unique ids)
+        self._attr_translation_key = key if manager.heating.heating_type() == "gas" else self._ENERGY_KEYS.get(key, key)
         self._attr_unique_id = f"{entry.entry_id}_heating_{key}"
 
 
