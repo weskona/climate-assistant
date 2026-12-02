@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.5] - 2026-12-02
+
+### Added
+
+- Energy per degree day is rated with a rough fixed guide (gas boiler 1.5 to 6 kWh, heat pump 0.5 to 2) until there are enough days of your own to compare with.
+
 ## [0.43.4] - 2026-12-02
 
 ### Added
