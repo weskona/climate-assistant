@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Away mode** raises an air conditioner that cools (before it left it alone).
 
+## [0.43.2] - 2026-12-02
+
+### Added
+
+- **Ratings on the heating page, green to red.** The key figures that can be rated now show it: the value is coloured and a small green-yellow-red scale below shows where it lies, smoothly, with no hard limits. *Energy per degree day* is rated against the earlier days of the range (up to 15 % less is green, from 25 % more red; needs a week of earlier data); *runs per day* by their number and length (up to 4 runs and from 20 min per run is green, from 20 runs or under 4 min red); *running with shut valves* from 5 % (green) to 35 % (red). The scale's tooltip explains it. "Energy today" and the hot water share have no good or bad and stay neutral.
+
 ## [0.43.1] - 2026-12-02
 
 ### Added
