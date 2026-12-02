@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Air conditioner schedules offer the modes the devices can do.** The mode list (cool, heat, heat/cool, auto, dry, fan) shows only what the chosen air conditioners support; a mode that only some of them offer is marked, and as long as no device is chosen all modes are listed. A stored mode that no chosen device can do stays visible with a note.
 - **"Remove" on a schedule asks first** ("Really remove the schedule …?"); only "OK" removes it from the list. As before, the schedule is only gone for good when you press "Save".
 
 ### Fixed
