@@ -506,6 +506,8 @@ class CoverController:
         if st.get("mode") != "vent":
             return
         if st.get("pending") in ("close", "sunset"):  # the closing was waiting for this window: finish it now
+            if self.door_unreachable(entity_id):
+                return  # the door contact does not answer: stay in the ventilation position until it does
             kind, override = st["pending"], st.get("pending_pos")
             for key in ("mode", "vent_prev", "vent_from", "pending", "pending_pos", "postponed"):
                 st.pop(key, None)
@@ -582,7 +584,7 @@ class CoverController:
         settings = self.settings()
         if st.get("mode") != "shaded":
             shade = float(self.cfg(entity_id)[COVER_SHADE_POSITION])
-            if wanted and now_ts - since >= int(settings[COVER_SHADE_DELAY]) * 60 and position > shade + 1:
+            if wanted and now_ts - since >= int(settings[COVER_SHADE_DELAY]) * 60 and position > shade + 1 and not self.door_unreachable(entity_id):
                 st["shade_prev"], st["mode"], st["shaded_on"] = position, "shaded", today
                 await self._move(entity_id, shade, "cover_shade", previous=round(position))
         elif not wanted and now_ts - since >= int(settings[COVER_OPEN_DELAY]) * 60:

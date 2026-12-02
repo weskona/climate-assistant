@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.3] - 2026-12-02
+
+### Fixed (review of the whole repository)
+
+- **Air conditioners.** On vacation or when nobody is home a cooling unit is no longer switched off or put to the
+  heating setback: it keeps cooling at the "away" temperature. The offset of a room sensor no longer applies in summer
+  mode. A cooling-only unit follows its summer variants, window-open switches it off, and fan, swing and preset are
+  sent as soon as the unit is on (also after a compressor-protection wait). Stale sensors, ranges and extras of
+  a removed plan are cleared, removed devices lose their timers, one failing unit no longer stops the others. The
+  heat/cool range keeps the limits of the device, PV preference has a hysteresis, the runtime counts auto and fan
+  operation. The filter reminder is also held back right after a restart.
+- **Heating analysis.** Consumption over a gap of missing samples (a restart, a sensor that was away) is counted
+  instead of lost; "today" is 0 when there is no row for today; cubic-metre meters use the set kWh per m³; a
+  recommendation is only offered as "Apply" when it is one step away from the current value; pulses are counted
+  before Home Assistant has fully started; changing the generator type reloads the integration so the sensor names follow.
+- **Shutters.** Shading and the end of ventilation do not close in front of a door contact that does not answer.
+- **Settings.** Contradicting limits (lowest above highest target or outdoor temperature) are refused when saving; older
+  heating plans keep their air conditioner part; a failed setup leaves no listeners behind.
+- **Panel.** A failed load of the settings shows an error with a retry instead of an empty configuration that could be
+  saved over the real one; a backup import repairs wrong shapes and now includes the heating settings and the
+  away temperature; a second click on "Save" while saving is ignored; the sun sides of a shutter are filled in when the
+  direction is entered (not on every key); air conditioner floors and the device section follow the real device type;
+  new texts for drying, fan, defrosting and preheating; plan names are limited to 64 characters.
+
 ## [0.43.0] - 2026-12-02
 
 ### Added (air conditioners)

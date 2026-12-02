@@ -697,3 +697,13 @@ async def test_operating_hours_and_the_filter_reminder(hass, make_manager):
     manager.reset_filter(AC)
     assert manager.filter_minutes(AC) == 0
     assert "filter" not in [k for (_e, k) in manager.monitor._conditions(datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc))]
+
+
+def test_contradicting_limits_are_refused_by_the_websocket_check():
+    from custom_components.climate_assistant.websocket_api import _check_ranges
+
+    assert _check_ranges({"devices": {AC: {"ac_min_temp": 26, "ac_max_temp": 20}}})
+    assert _check_ranges({"devices": {AC: {"ac_min_temp": 20, "ac_max_temp": 26}}}) is None
+    assert _check_ranges({"schedules": [{"name": "x", "variants": [{"ac_target_low": 24, "ac_target_high": 24}]}]})
+    assert _check_ranges({"schedules": [{"name": "x", "variants": [{"outdoor_min": 30, "outdoor_max": 20}]}]})
+    assert _check_ranges({"schedules": [{"name": "x", "variants": [{"outdoor_min": "", "outdoor_max": 20}]}]}) is None

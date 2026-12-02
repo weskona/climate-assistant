@@ -955,3 +955,42 @@ async def test_a_heat_pump_counts_kwh_per_pulse_and_names_its_sensors_energy(has
     manager.options["heating_type"] = "heatpump"
     entities = await _heating_entities(hass, manager)
     assert entities["abc_heating_gas_total"]._attr_translation_key == "energy_total"  # the same entity, another name
+
+
+async def test_consumption_over_a_gap_of_missing_samples_still_counts(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    gas(hass, 1003.0)
+    manager.heating.sample(at(60))  # an hour without samples (restart): the 3 kWh in between count
+    assert manager.heating.report()["days"][-1]["kwh"] == 3.0
+
+
+async def test_today_kwh_is_zero_when_there_is_no_row_for_today(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    gas(hass, 1002.0)
+    manager.heating.sample(at(5))
+    assert manager.heating.report()["kpis"]["today_kwh"] == 2.0
+    manager.heating._days = {"2026-11-20": manager.heating._days.pop(next(iter(manager.heating._days)))}  # only an old day is left
+    assert manager.heating.report()["kpis"]["today_kwh"] == 0.0
+
+
+async def test_a_cubic_metre_meter_uses_the_configured_factor(hass, make_manager):
+    from custom_components.climate_assistant.const import CONF_HEATING_KWH_PER_M3
+
+    hass.states.async_set(GAS, "100", {"unit_of_measurement": "m³"})
+    hass.states.async_set(OUT, "3")
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT}, CONF_HEATING_KWH_PER_M3: 11.0})
+    assert manager.heating._gas() == pytest.approx(1100.0)
+
+
+async def test_pulses_before_home_assistant_has_started_still_count(hass, make_manager):
+    hass.states.async_set("binary_sensor.pulse", "off")
+    hass.states.async_set(OUT, "3")
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({"heating": {"gas_pulse": "binary_sensor.pulse", "outdoor": OUT}})
+    manager._started = False
+    hass.states.async_set("binary_sensor.pulse", "on")
+    await hass.async_block_till_done()
+    assert manager.heating._pulse_total > 0
