@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-02
+
+### Added
+
+- **Variants in air conditioner schedules.** An air conditioner schedule can have several variants (Add variant). Each variant has its own **season** (always, only in summer mode, only in winter mode = summer mode off), **mode**, **target temperature**, "switch off outside the time windows" and its own **time windows**. Example: variant 1 in winter mode: heat, 22 °C, weekdays 6-8; variant 2 in summer mode: cool, 24 °C, 12-18.
+- **Summer mode and air conditioners.** An air conditioner that has a variant for the current season is not switched off by summer mode: it follows that variant (so it can cool in summer mode). Without a variant for the summer, summer mode switches it off like any thermostat; without one for the winter, it is left alone in winter mode. Switching between the modes changes mode and target at once (no detour through the other season's state).
+
+### Changed
+
+- An air conditioner schedule of the last versions (one mode, one set of time windows) opens as one variant that applies always; nothing changes in what it does. The next variant you add is offered for the season that has none yet.
+
 ## [0.41.3] - 2026-12-02
 
 ### Changed

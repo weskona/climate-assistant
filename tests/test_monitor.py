@@ -467,3 +467,54 @@ async def test_an_air_conditioner_schedule_switches_mode_and_target_and_leaves_r
     manager._data["applied"].clear()
     await manager._async_run_schedules()
     assert manager._dev(AC)["mode"] == "heat"
+
+
+def _ac_variants_plan(**extra):
+    allday = [{"days": [0, 1, 2, 3, 4, 5, 6], "start": "00:00", "end": "23:59"}]
+    return {"id": "v1", "name": "Klima", "kind": "ac", "enabled": True, "entities": [AC], "entries": [], "variants": [
+        {"season": "winter", "ac_mode": "heat", "ac_target": 22.0, "ac_off": True, "entries": allday},
+        {"season": "summer", "ac_mode": "cool", "ac_target": 24.0, "ac_off": True, "entries": allday},
+    ], **extra}
+
+
+async def test_an_air_conditioner_plan_has_a_variant_for_winter_and_one_for_summer(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    trv_state(hass, "off", target=25, modes=("off", "cool", "heat", "heat_cool"), entity_id=AC)
+    sent = await _service_log(hass)
+    manager = await make_manager({"entities": [TRV, AC], "schedules": [_ac_variants_plan()]})
+    assert manager._dev(AC)["mode"] == "heat" and manager._dev(AC)["target"] == 22.0  # winter mode: the winter variant
+    assert hass.states.get(AC).state == "heat"
+    sent.clear()
+    await manager.async_set_summer(True)
+    await hass.async_block_till_done()
+    assert manager._dev(AC)["mode"] == "cool" and manager._dev(AC)["target"] == 24.0  # summer mode: the summer variant, the air conditioner is not switched off
+    assert hass.states.get(AC).state == "cool"
+    assert (AC, "off") not in sent and (TRV, "off") in sent  # the radiator goes off in summer, as always
+    await manager.async_set_summer(False)
+    await hass.async_block_till_done()
+    assert manager._dev(AC)["mode"] == "heat" and manager._dev(AC)["target"] == 22.0
+
+
+async def test_outside_the_windows_of_the_variant_the_air_conditioner_goes_off(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    plan = _ac_variants_plan()
+    plan["variants"][0]["entries"] = [{"days": [6], "start": "00:00", "end": "00:01"}]  # winter: only a minute on Sundays
+    manager = await make_manager({"entities": [AC], "schedules": [plan]}, start=False)
+    manager._started = True
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["mode"] == "off"
+    plan["variants"][0]["ac_off"] = False
+    manager._dev(AC)["mode"] = "cool"
+    manager._data["applied"].clear()
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["mode"] == "cool"  # "leave it" outside the windows
+
+
+async def test_an_air_conditioner_without_a_plan_for_summer_is_switched_off_by_summer_mode(hass, make_manager):
+    trv_state(hass, "heat", target=22, modes=("off", "cool", "heat"), entity_id=AC)
+    plan = _ac_variants_plan()
+    plan["variants"] = plan["variants"][:1]  # winter only
+    manager = await make_manager({"entities": [AC], "schedules": [plan]})
+    await manager.async_set_summer(True)
+    await hass.async_block_till_done()
+    assert hass.states.get(AC).state == "off"

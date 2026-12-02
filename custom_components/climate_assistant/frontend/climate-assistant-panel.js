@@ -117,11 +117,11 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", acModeSome: "nicht alle gewählten Geräte", acModeNone: "kein gewähltes Gerät kann das", planOutside: "Zugewiesener Plan, gerade außerhalb seiner Zeitfenster (Absenkung)", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
+    noHeatPlan: "Kein Heizplan", variantTitle: "Variante {n}", variantSeason: "Gilt im", seasonAlways: "Immer (Sommer- und Wintermodus)", seasonWinter: "Wintermodus", seasonSummer: "Sommermodus", addVariant: "Variante hinzufügen", rmVariantConfirm: "Variante {n} wirklich entfernen?", acModeSome: "nicht alle gewählten Geräte", acModeNone: "kein gewähltes Gerät kann das", planOutside: "Zugewiesener Plan, gerade außerhalb seiner Zeitfenster (Absenkung)", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
     kindAc: "Klimaanlage", acScheduleHint: "Innerhalb eines Zeitfensters läuft die Klimaanlage im gewählten Modus, außerhalb geht sie aus (oder bleibt unverändert). Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.", newAcSchedule: "Neuer Klimaanlagen-Zeitplan", acSettings: "Klimaanlage im Zeitfenster", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
     devType: "Gerätetyp", devTypeAuto: "Automatisch erkannt", devTypeHint: "Ein Gerät, das kühlen kann, gilt als Klimaanlage, sonst als Heizkörper-Thermostat. Eine Wärmepumpe, die nur „Heizen“ anbietet, stellst du hier auf Klimaanlage. Klimaanlagen dürfen ausgeschaltet bleiben, auch wenn „Heizkörper nie ausschalten“ an ist; heizen sie gerade, setzt sie der Abwesend-Modus wie einen Heizkörper herunter.",
     acTitle: "Klimaanlagen in diesem Zeitplan", acMode: "Modus im Zeitfenster", acModeSame: "wie Heizkörper (nur die Temperatur)", acTarget: "Zieltemperatur im Zeitfenster", acTargetSame: "unverändert", acOff: "Außerhalb der Zeitfenster ausschalten",
-    acHint: "Eine Klimaanlage kann kühlen oder heizen: Wähle den Modus, der in den Zeitfenstern laufen soll, und die Zieltemperatur dafür (leer = die Temperatur bleibt, wie sie ist). Außerhalb der Zeitfenster geht sie aus, wenn du das so einstellst, sonst bleibt sie unverändert. Der Plan gilt nur für Geräte vom Typ Klimaanlage.", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
+    acHint: "Eine Variante legt fest, was die Klimaanlage in ihren Zeitfenstern tut: Modus (kühlen, heizen …), Zieltemperatur (leer = bleibt, wie sie ist) und ob sie außerhalb der Zeitfenster ausgeht. Jede Variante gilt immer, nur im Sommermodus oder nur im Wintermodus (Sommermodus aus), mit eigenen Zeitfenstern. Beispiel: Variante 1 im Wintermodus: Heizen, 22 °C, werktags 6–8 Uhr. Variante 2 im Sommermodus: Kühlen, 24 °C, 12–18 Uhr. Eine Klimaanlage mit einer Variante für den Sommer wird vom Sommermodus nicht ausgeschaltet, sie kühlt dann nach dieser Variante.", heatSetTabHeating: "Heizung", heatSetTabGas: "Gaszähler", winOpenNow: "jetzt offen", outsideTitle: "Außentemperatur", preset: "Voreinstellung", avgNote: "Ø Ist", active: "heizen aktiv",
     settings: "Einstellungen", save: "Speichern", cancel: "Abbrechen", devices: "Geräte", profiles: "Profile",
     schedules: "Zeitpläne", saveError: "Speichern fehlgeschlagen", filter: "Filtern…", selAll: "Alle", selNone: "Keine",
     noAnswer: "keine Antwort", noAnswerTitle: "Das Gerät hat den letzten Befehl nicht angenommen (Funk?). Es wird weiter versucht, bis es antwortet.",
@@ -314,11 +314,11 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", acModeSome: "not all chosen devices", acModeNone: "no chosen device can do this", planOutside: "Assigned plan, outside its time windows right now (setback)", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
+    noHeatPlan: "No heating plan", variantTitle: "Variant {n}", variantSeason: "Applies in", seasonAlways: "Always (summer and winter mode)", seasonWinter: "Winter mode", seasonSummer: "Summer mode", addVariant: "Add variant", rmVariantConfirm: "Really remove variant {n}?", acModeSome: "not all chosen devices", acModeNone: "no chosen device can do this", planOutside: "Assigned plan, outside its time windows right now (setback)", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
     kindAc: "Air conditioner", acScheduleHint: "Inside a time window the air conditioner runs in the chosen mode, outside it is switched off (or left as it is). An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.", newAcSchedule: "New air conditioner schedule", acSettings: "Air conditioner inside the time windows", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
     devType: "Device type", devTypeAuto: "Recognised automatically", devTypeHint: "A device that can cool counts as an air conditioner, otherwise as a radiator thermostat. Set a heat pump that only offers \"Heat\" to air conditioner here. Air conditioners may stay off even when \"Never switch radiators off\" is on; while they heat, away mode lowers them like a radiator.",
     acTitle: "Air conditioners in this schedule", acMode: "Mode inside the time windows", acModeSame: "like a radiator (temperature only)", acTarget: "Target inside the time windows", acTargetSame: "unchanged", acOff: "Switch off outside the time windows",
-    acHint: "An air conditioner can cool or heat: choose the mode that should run inside the time windows and its target temperature (empty = the temperature stays as it is). Outside the time windows it is switched off if you set so, otherwise left as it is. The plan applies only to devices of the type air conditioner.", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
+    acHint: "A variant sets what the air conditioner does inside its time windows: mode (cool, heat ...), target temperature (empty = stays as it is) and whether it goes off outside the time windows. Each variant applies always, only in summer mode or only in winter mode (summer mode off), with its own time windows. Example: variant 1 in winter mode: heat, 22 °C, weekdays 6–8. Variant 2 in summer mode: cool, 24 °C, 12–18. An air conditioner with a variant for summer is not switched off by summer mode, it cools by that variant.", heatSetTabHeating: "Heating", heatSetTabGas: "Gas meter", winOpenNow: "open now", outsideTitle: "Outdoor temperature", preset: "Preset", avgNote: "Avg current", active: "heating active",
     settings: "Settings", save: "Save", cancel: "Cancel", devices: "Devices", profiles: "Profiles",
     schedules: "Schedules", saveError: "Saving failed", filter: "Filter…", selAll: "All", selNone: "None",
     noAnswer: "no answer", noAnswerTitle: "The device did not take the last command (radio?). It keeps trying until the device answers.",
@@ -526,6 +526,7 @@ const CSS = `
         .snb.on { background:var(--tile); border-color:var(--tileb); color:var(--text); }
         .sbody { min-width:0; }
         .sbody .scard + .scard { margin-top:14px; }
+        .vcard { border-left:3px solid var(--tileb); } .vhead { display:flex; align-items:center; justify-content:space-between; gap:10px; } .vhead h4 { margin:0; } .vsub { margin:12px 0 6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
         .hfields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:0 18px; } .hfields .in { margin-top:12px !important; }
         .wins > .scard { grid-column:1/-1; }
         .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 18px; align-items:start; }
@@ -1645,6 +1646,14 @@ class ClimateAssistantPanel extends HTMLElement {
     if (!d.devices || typeof d.devices !== "object" || Array.isArray(d.devices)) d.devices = {};
     if (!Array.isArray(d.schedules)) d.schedules = [];
     d.schedules = d.schedules.filter((sc) => sc && typeof sc === "object").map((sc) => ({ ...sc, entities: Array.isArray(sc.entities) ? sc.entities : [], entries: Array.isArray(sc.entries) ? sc.entries : [] }));
+    for (const sc of d.schedules) { // an air conditioner plan of the first version (one mode, one set of windows) is one variant
+      if (sc.kind === "ac" && !Array.isArray(sc.variants)) {
+        sc.variants = [{ season: "", ac_mode: sc.ac_mode || "cool", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false, entries: sc.entries }];
+        sc.entries = [];
+        delete sc.ac_mode; delete sc.ac_target; delete sc.ac_off;
+      }
+      if (sc.kind === "ac") sc.variants = sc.variants.map((v) => ({ ...v, entries: Array.isArray(v.entries) ? v.entries : [] }));
+    }
     if (!d.covers || typeof d.covers !== "object" || Array.isArray(d.covers)) d.covers = {};
     if (!Array.isArray(d.ignored_contacts)) d.ignored_contacts = [];
     this._draft.devices = this._draft.devices || {};
@@ -1707,6 +1716,15 @@ class ClimateAssistantPanel extends HTMLElement {
     const note = this._root.querySelector(".saved");
     if (note && this._isDirty()) note.hidden = true;
   }
+
+  /** The object that holds the time windows a token points to: "3" = schedule 3, "3~1" = variant 1 of schedule 3. */
+  _entryOwner(token) {
+    const [si, vi] = String(token).split("~");
+    const sc = this._draft.schedules[Number(si)];
+    return vi === undefined ? sc : sc.variants[Number(vi)];
+  }
+
+  _entryKindOf(token) { return this._draft.schedules[Number(String(token).split("~")[0])].kind; }
 
   /** "radiator" or "ac": the choice in the draft, else what the backend recognised, else the modes the device offers. */
   _typeOf(id) {
@@ -2574,7 +2592,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const radiators = ids.filter((x) => this._typeOf(x) === "radiator"), acs = ids.filter((x) => this._typeOf(x) === "ac");
     const list = d.schedules.map((sc, k) => `<button class="mname plan ${k === i ? "sel" : ""}" data-sel-plan="${k}">
       <span><b class="dot ${sc.enabled !== false ? "on" : ""}"></b>${esc(sc.name || "–")}</span>
-      <small>${this.t(isCover(sc) ? "kindCover" : isAc(sc) ? "kindAc" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.entries || []).length} ${this.t("planWindows")}</small></button>`).join("");
+      <small>${this.t(isCover(sc) ? "kindCover" : isAc(sc) ? "kindAc" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.kind === "ac" ? (sc.variants || []).reduce((n, v) => n + (v.entries || []).length, 0) : (sc.entries || []).length)} ${this.t("planWindows")}</small></button>`).join("");
     const sc = d.schedules[i];
     const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
@@ -2589,17 +2607,18 @@ class ClimateAssistantPanel extends HTMLElement {
         return `<div class="fgrp">${showFloors ? `<button class="fchip ${state}" data-floor-sched="${i}" data-floor-key="${esc(g.key)}" title="${this.t("floorSelect")}">${esc(g.name)}<small>${n}/${g.ids.length}</small></button>` : ""}<div class="chips">${g.ids.map((id) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-arr="schedules/${i}/entities" data-val="${esc(id)}">${esc(this._title(id))}</button>`).join("")}</div></div>`;
       }).join("");
     };
-    const windowsSec = (hint = "scheduleHint") => `      <div class="sec"><h4>${this.t("planWindows")}</h4>
-        ${sc.entries.map((e, j) => `<div class="entry">
-          <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
-            <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
-            ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
+    // the time windows of a plan (owner = the plan) or of a variant of an air conditioner plan (owner = the variant); tok finds the owner again
+    const windowsSec = (hint = "scheduleHint", owner = sc, path = `schedules/${i}`, tok = `${i}`, title = true) => `      <div class="${title ? "sec" : "vwin"}">${title ? `<h4>${this.t("planWindows")}</h4>` : ""}
+        ${owner.entries.map((e, j) => `<div class="entry">
+          <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${tok}.${j}.workday">${this.t("dayWork")}</button>
+            <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${tok}.${j}.free">${this.t("dayFree")}</button>
+            ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${tok}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
-            <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
-            <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>
-            <button class="chip x" data-rm-entry="${i}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
-        <button class="chip" data-add-entry="${i}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
-        <div class="sub">${this.t(hint)}</div></div>`;
+            <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="${path}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
+            <span class="tm"><span>${this.t("to")}</span><input type="time" data-bind="${path}/entries/${j}/end" value="${esc(e.end || "22:00")}"></span>
+            <button class="chip x" data-rm-entry="${tok}.${j}" title="${this.t("remove")}" aria-label="${this.t("remove")}">×</button></div></div>`).join("")}
+        <button class="chip" data-add-entry="${tok}" style="margin-top:8px">+ ${this.t("addWindow")}</button>
+        ${hint ? `<div class="sub">${this.t(hint)}</div>` : ""}</div>`;
     const heatingEditor = () => `${head}
       <div class="sec"><h4>${this.t("planTemps")}</h4>
         <div class="inrow">${this._numIn(this.t("lblTarget"), `schedules/${i}/target`, sc.target)}${this._numIn(this.t("lblSetback"), `schedules/${i}/setback`, sc.setback)}${this._numIn(this.t("lblWindow"), `schedules/${i}/window`, sc.window, { placeholder: "–" })}</div>
@@ -2611,16 +2630,25 @@ ${windowsSec()}`;
     const acPicked = (sc && sc.entities || []).filter((x) => this._typeOf(x) === "ac");
     const acModeCount = Object.fromEntries(["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((m) => [m, acPicked.filter((x) => (((this._hass.states[x] || {}).attributes || {}).hvac_modes || []).includes(m)).length]));
     const acModeOptions = ["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].filter((m) => !acPicked.length || acModeCount[m] > 0 || (sc && (sc.ac_mode || "cool") === m));
+    const variantCard = (v, n) => {
+      const path = `schedules/${i}/variants/${n}`;
+      return `<div class="sec vcard"><div class="vhead"><h4>${this.t("variantTitle").replace("{n}", n + 1)}</h4>
+          ${(sc.variants || []).length > 1 ? `<button class="chip" data-rm-variant="${i}.${n}">${this.t("remove")}</button>` : ""}</div>
+        <div class="in2"><label class="in"><span>${this.t("variantSeason")}</span><select data-bind="${path}/season">
+            ${[["", "seasonAlways"], ["winter", "seasonWinter"], ["summer", "seasonSummer"]].map(([k, l]) => `<option value="${k}" ${(v.season || "") === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label>
+          <label class="in"><span>${this.t("acMode")}</span><select data-bind="${path}/ac_mode">
+            ${acModeOptions.map((x) => `<option value="${x}" ${(v.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}${acModeCount[x] < acPicked.length ? ` (${this.t("acModeSome")})` : acModeCount[x] === 0 ? ` (${this.t("acModeNone")})` : ""}</option>`).join("")}</select></label>
+          ${this._numIn(this.t("acTarget"), `${path}/ac_target`, v.ac_target, { placeholder: this.t("acTargetSame") })}</div>
+        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${path}/ac_off" ${v.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
+        <h5 class="vsub">${this.t("planWindows")}</h5>
+        ${windowsSec("", v, path, `${i}~${n}`, false)}</div>`;
+    };
     const acEditor = () => `${head}
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${acs.length ? floorRows(acs) : `<div class="sub">${this.t("noAcs")}</div>`}</div>
-      <div class="sec"><h4>${this.t("acSettings")}</h4>
-        <div class="in2"><label class="in"><span>${this.t("acMode")}</span><select data-bind="schedules/${i}/ac_mode">
-          ${acModeOptions.map((x) => `<option value="${x}" ${(sc.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}${acModeCount[x] < acPicked.length ? ` (${this.t("acModeSome")})` : acModeCount[x] === 0 ? ` (${this.t("acModeNone")})` : ""}</option>`).join("")}</select></label>
-          ${this._numIn(this.t("acTarget"), `schedules/${i}/ac_target`, sc.ac_target, { placeholder: this.t("acTargetSame") })}</div>
-        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/ac_off" ${sc.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
-        <div class="sub">${this.t("acHint")}</div></div>
-      ${windowsSec("acScheduleHint")}`;
+      <div class="sec"><h4>${this.t("acSettings")}</h4><div class="sub" style="margin-top:0">${this.t("acHint")}</div></div>
+      ${(sc.variants || []).map(variantCard).join("")}
+      <button class="chip save" data-add-variant="${i}" style="margin-top:4px">+ ${this.t("addVariant")}</button>`;
     const coverEditor = () => {
       const covers = Object.keys(d.covers || {}).filter((id) => this._hass.states[id]);
       const gs = d.cover_settings || {};
@@ -2720,10 +2748,12 @@ ${windowsSec()}`;
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: ["cover", "ac"].includes(sc.kind) ? sc.kind : "heating", // every kind keeps its kind when saved
-      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "", ac_mode: sc.ac_mode ?? "", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false,
+      target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "", 
       open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
+      ...(sc.kind === "ac" ? { variants: (sc.variants || []).map((v) => ({ season: v.season || "", ac_mode: v.ac_mode || "cool", ac_target: v.ac_target ?? "", ac_off: v.ac_off !== false,
+        entries: v.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })) })) } : {}),
     }));
     const devices = {};
     for (const id of d.entities) {
@@ -3083,8 +3113,8 @@ ${windowsSec()}`;
         d.schedules.push({ kind: "cover", name, enabled: true, entities: Object.keys(d.covers || {}),
           entries: [{ daytype: "workday", start: "06:30", end: "21:00" }, { daytype: "free", start: "08:30", end: "22:30" }] });
       } else if (ds.addSchedule === "ac") {
-        d.schedules.push({ kind: "ac", name, enabled: true, ac_mode: "cool", ac_target: "", ac_off: true, entities: d.entities.filter((x) => this._typeOf(x) === "ac"),
-          entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] });
+        d.schedules.push({ kind: "ac", name, enabled: true, entities: d.entities.filter((x) => this._typeOf(x) === "ac"), entries: [],
+          variants: [{ season: "", ac_mode: "cool", ac_target: "", ac_off: true, entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] }] });
       } else {
         d.schedules.push({ kind: "heating", name, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: d.entities.filter((x) => this._typeOf(x) === "radiator"),
           entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" }, { days: [5, 6], start: "08:00", end: "23:00" }] });
@@ -3094,19 +3124,32 @@ ${windowsSec()}`;
     }
     if (ds.heatSetTab !== undefined) { this._heatSetTab = ds.heatSetTab; return this._renderSettings(); }
     if (ds.ovTab !== undefined) { this._ovTab = Number(ds.ovTab); return this._renderSettings(); }
-    if (ds.entryDaytype !== undefined) { // shutter schedules: workdays / free days instead of weekdays
-      const [i, j, type] = ds.entryDaytype.split(".");
-      const e = d.schedules[Number(i)].entries[Number(j)];
+    if (ds.entryDaytype !== undefined) { // workdays / free days instead of weekdays
+      const [tok, j, type] = ds.entryDaytype.split(".");
+      const e = this._entryOwner(tok).entries[Number(j)];
       if (e.daytype === type) delete e.daytype; else { e.daytype = type; e.days = []; }
       return this._renderSettings();
     }
     if (ds.entryDay !== undefined) {
-      const [i, j, k] = ds.entryDay.split(".").map(Number);
-      const e = d.schedules[i].entries[j];
+      const [tok, j, k] = ds.entryDay.split(".");
+      const e = this._entryOwner(tok).entries[Number(j)];
       delete e.daytype;
       e.days = e.days || [];
-      const at = e.days.indexOf(k);
-      if (at >= 0) e.days.splice(at, 1); else e.days.push(k);
+      const at = e.days.indexOf(Number(k));
+      if (at >= 0) e.days.splice(at, 1); else e.days.push(Number(k));
+      return this._renderSettings();
+    }
+    if (ds.addVariant !== undefined) {
+      const sc = d.schedules[Number(ds.addVariant)];
+      const used = (sc.variants || []).map((v) => v.season || "");
+      const season = !used.length ? "" : !used.includes("summer") ? "summer" : !used.includes("winter") ? "winter" : "";  // the next one is for the season that has no variant yet
+      (sc.variants = sc.variants || []).push({ season, ac_mode: season === "winter" ? "heat" : "cool", ac_target: "", ac_off: true, entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] });
+      return this._renderSettings();
+    }
+    if (ds.rmVariant !== undefined) {
+      const [si, vi] = ds.rmVariant.split(".").map(Number);
+      if (!window.confirm(this.t("rmVariantConfirm").replace("{n}", vi + 1))) return;
+      d.schedules[si].variants.splice(vi, 1);
       return this._renderSettings();
     }
     if (ds.rmSchedule !== undefined) {
@@ -3117,13 +3160,13 @@ ${windowsSec()}`;
       return this._renderSettings();
     }
     if (ds.addEntry !== undefined) {
-      const sc = d.schedules[Number(ds.addEntry)];
-      sc.entries.push(sc.kind === "cover" ? { daytype: "workday", start: "06:30", end: "21:00" } : { days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "22:00" });
+      const owner = this._entryOwner(ds.addEntry);
+      owner.entries.push(this._entryKindOf(ds.addEntry) === "cover" ? { daytype: "workday", start: "06:30", end: "21:00" } : { days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "22:00" });
       return this._renderSettings();
     }
     if (ds.rmEntry !== undefined) {
-      const [i, j] = ds.rmEntry.split(".").map(Number);
-      d.schedules[i].entries.splice(j, 1);
+      const [tok, j] = ds.rmEntry.split(".");
+      this._entryOwner(tok).entries.splice(Number(j), 1);
       return this._renderSettings();
     }
   }

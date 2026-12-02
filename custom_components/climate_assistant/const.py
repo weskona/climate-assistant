@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.41.3"
+VERSION = "0.42.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -132,6 +132,7 @@ DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: o
 PLAN_AC_MODE = "ac_mode"  # air conditioners in a heating plan: the mode inside the time windows (empty = like a radiator: only the temperature)
 PLAN_AC_TARGET = "ac_target"  # ... and its target temperature (empty = the plan's target)
 PLAN_AC_OFF = "ac_off"  # ... switch off outside the time windows (default on)
+AC_SEASONS = ("", "summer", "winter")  # a variant of an air conditioner plan: always, in summer mode, in winter mode (summer mode off)
 AC_MODES = ("cool", "heat", "heat_cool", "auto", "dry", "fan_only")
 DEV_PREHEAT = "preheat_minutes"  # start heating this long before a schedule window begins
 

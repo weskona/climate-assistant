@@ -462,6 +462,8 @@ class ClimateManager:
         self._data["summer"] = enabled
         self._save()
         self._event(None, "summer_on" if enabled else "summer_off", source=source)
+        if enabled:
+            await self._async_run_schedules()  # air conditioners with a plan for the summer start with their summer variant (no jump through the winter state)
         for entity_id in self.entities:
             await self._async_apply(entity_id)  # on: everything off; off: the desired state is restored
         if not enabled:
@@ -1052,7 +1054,7 @@ class ClimateManager:
                 entity_id, "paused",
                 action=f"{window_temp} °" if window_temp is not None and dev.get("mode") != HVACMode.OFF else "off",
             )
-        if self.summer:  # summer mode wins: no window temperature, the device stays off
+        if self._summer_off(entity_id):  # summer mode wins: no window temperature, the device stays off
             await self._async_switch_off(entity_id)
             return
         state = self.hass.states.get(entity_id)
@@ -1177,6 +1179,61 @@ class ClimateManager:
         """An air conditioner that is only used for cooling: switched off while summer mode is off (winter), left alone in summer."""
         return bool(self.device_cfg(entity_id).get(DEV_COOLING_ONLY)) and self.device_type(entity_id) == "ac"
 
+    def _ac_variants(self, entity_id: str) -> list[dict[str, Any]]:
+        """The variants of the air conditioner plans this device is in: season, mode, target, off outside, time windows.
+        A plan without variants (older) is one variant for both seasons."""
+        if self.device_type(entity_id) != "ac":
+            return []
+        out = []
+        for sc in self.options.get(CONF_SCHEDULES, []):
+            if sc.get("kind") != "ac" or not sc.get("enabled", True) or entity_id not in sc.get("entities", []):
+                continue
+            raw = sc.get("variants")
+            if raw is None:
+                raw = [{"season": "", PLAN_AC_MODE: sc.get(PLAN_AC_MODE), PLAN_AC_TARGET: sc.get(PLAN_AC_TARGET), PLAN_AC_OFF: sc.get(PLAN_AC_OFF, True), "entries": sc.get("entries", [])}]
+            for n, v in enumerate(raw):
+                out.append({"id": f"{sc.get('id')}:{n}", "season": v.get("season") or "", "mode": v.get(PLAN_AC_MODE) or HVACMode.COOL,
+                            "target": v.get(PLAN_AC_TARGET), "off": v.get(PLAN_AC_OFF, True), "entries": v.get("entries", [])})
+        return out
+
+    def _season(self) -> str:
+        return "summer" if self.summer else "winter"
+
+    def _ac_season_variants(self, entity_id: str) -> list[dict[str, Any]]:
+        """The variants that count in the current season (summer mode on = summer)."""
+        season = self._season()
+        return [v for v in self._ac_variants(entity_id) if v["season"] in ("", season)]
+
+    def _summer_off(self, entity_id: str) -> bool:
+        """Summer mode switches the device off, unless it is an air conditioner with a plan for the season (it cools by plan)."""
+        return self.summer and not self._ac_season_variants(entity_id)
+
+    async def _async_run_ac(self, entity_id: str, now: datetime) -> None:
+        """An air conditioner with plans: the variant of the season that is inside one of its time windows sets mode and target;
+        outside all of them it is switched off (if the variant says so) or left as it is."""
+        variants = self._ac_season_variants(entity_id)
+        if not variants:
+            return  # no plan for this season: summer mode switches it off (as any device), winter leaves it alone
+        preheat = int(self.device_cfg(entity_id).get(DEV_PREHEAT, 0) or 0)
+        active = next((v for v in variants if any(self._entry_active(e, now, preheat) for e in v["entries"])), None)
+        key = f"ac:{self._season()}:{active['id']}" if active else f"ac:{self._season()}:outside"
+        applied = self._data["applied"]
+        if applied.get(entity_id) == key:
+            return
+        applied[entity_id] = key
+        dev = self._dev(entity_id)
+        if active:
+            dev["mode"] = active["mode"]
+            if active["target"] not in (None, ""):
+                dev["target"] = float(active["target"])
+            self._event(entity_id, "plan_active", value=dev.get("target"))
+        else:
+            self._event(entity_id, "plan_inactive", value=None)
+            if any(v["off"] for v in variants):
+                dev["mode"] = HVACMode.OFF
+        self._save()
+        await self._async_apply(entity_id)
+
     def _ac_plan(self, entity_id: str, plans: list[dict[str, Any]]) -> dict[str, Any] | None:
         """The first plan among ``plans`` that says what an air conditioner does in it (None: it behaves like a radiator)."""
         if self.device_type(entity_id) != "ac":
@@ -1200,7 +1257,7 @@ class ClimateManager:
             if not self.summer:
                 await self._async_switch_off(entity_id)  # winter: a cooling-only air conditioner stays off
             return  # summer: not ours, whoever runs it
-        if self.summer:
+        if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)
             return
         if dev.get("mode") == HVACMode.OFF and self._must_stay_on(entity_id):
@@ -1355,7 +1412,7 @@ class ClimateManager:
             if not self.summer and new.state != HVACMode.OFF:
                 await self._async_switch_off(entity_id)  # winter: whoever switched it on, it goes off again
             return  # summer: its owner decides
-        if self.summer:
+        if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
             return
         if dev.get("paused"):
@@ -1596,6 +1653,14 @@ class ClimateManager:
                 return True
         return False
 
+    @staticmethod
+    def _entries_of(schedule: dict[str, Any]) -> list[dict[str, Any]]:
+        """All time windows of a plan (an air conditioner plan keeps them in its variants)."""
+        entries = list(schedule.get("entries") or [])
+        for variant in schedule.get("variants") or []:
+            entries.extend(variant.get("entries") or [])
+        return entries
+
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
         """The device's plans: heating plans (an air conditioner in one is treated like a radiator unless the plan says
         otherwise) and, for an air conditioner, its air conditioner plans."""
@@ -1613,7 +1678,7 @@ class ClimateManager:
         return [
             schedule
             for schedule in self._schedules_for(entity_id)
-            if any(self._entry_active(entry, now, preheat) for entry in schedule.get("entries", []))
+            if any(self._entry_active(entry, now, preheat) for entry in self._entries_of(schedule))
         ]
 
     def schedule_state(self, schedule: dict[str, Any], now: datetime | None = None) -> tuple[bool, datetime | None]:
@@ -1629,7 +1694,7 @@ class ClimateManager:
         active, change = False, None
         for offset in range(-1, 8):
             day = (now + timedelta(days=offset)).date()
-            for entry in schedule.get("entries", []):
+            for entry in self._entries_of(schedule):
                 start, end = self._minutes(entry.get(ENTRY_START, "")), self._minutes(entry.get(ENTRY_END, ""))
                 if start is None or end is None:
                     continue
@@ -1652,12 +1717,17 @@ class ClimateManager:
 
     async def _async_run_schedules(self) -> None:
         """Switch devices between target and setback temperature when the plan changes."""
-        if self.vacation or self.summer or self.away:
+        if self.vacation or self.away:
             return
         now = dt_util.now()
         for entity_id in self.entities:
+            if self.cooling_only(entity_id):
+                continue
+            if self._ac_variants(entity_id):
+                await self._async_run_ac(entity_id, now)  # air conditioner plans (also in summer mode)
+                continue
             schedules = self._schedules_for(entity_id)
-            if not schedules or self.cooling_only(entity_id):
+            if not schedules or self.summer:
                 continue
             active_plans = self._active_schedules(entity_id, now)
             active = bool(active_plans)

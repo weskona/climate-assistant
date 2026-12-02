@@ -74,6 +74,7 @@ from .const import (
     DEV_TYPE,
     DEVICE_TYPES,
     AC_MODES,
+    AC_SEASONS,
     PLAN_AC_MODE,
     PLAN_AC_OFF,
     PLAN_AC_TARGET,
@@ -303,6 +304,15 @@ _ENTRY = vol.Schema(
     }
 )
 
+_VARIANT = vol.Schema(
+    {
+        vol.Optional("season", default=""): vol.In(list(AC_SEASONS)),
+        vol.Optional(PLAN_AC_MODE): vol.Any(None, "", vol.In(list(AC_MODES))),
+        vol.Optional(PLAN_AC_TARGET): _OPT_TEMP,
+        vol.Optional(PLAN_AC_OFF): cv.boolean,
+        vol.Optional("entries", default=list): [_ENTRY],
+    }
+)
 _SCHEDULE = vol.Schema(
     {
         vol.Optional("id"): cv.string,
@@ -310,7 +320,8 @@ _SCHEDULE = vol.Schema(
         vol.Optional("enabled", default=True): cv.boolean,
         vol.Optional("kind", default="heating"): vol.In(["heating", "cover", "ac"]),
         vol.Required("entities"): [_schedule_entity],
-        vol.Required("entries"): [_ENTRY],
+        vol.Optional("entries", default=list): [_ENTRY],
+        vol.Optional("variants"): [_VARIANT],  # air conditioner plans: one variant per season, each with its own mode, target and time windows
         vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),  # shutter schedules: positions
         vol.Optional(COVER_CLOSE_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
@@ -493,7 +504,20 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                     for key in keys:
                         schedule.pop(key, None)  # each kind only keeps its own settings
             if schedule["kind"] == "ac":
-                schedule["ac_mode"] = schedule.get("ac_mode") or "cool"
+                variants = [
+                    {**_clean(v), "season": v.get("season") or "", "ac_mode": v.get("ac_mode") or "cool", "entries": [_clean(e) for e in v.get("entries", [])]}
+                    for v in schedule.get("variants") or []
+                ]
+                if variants:  # the variants carry everything: no flat mode / target / windows next to them
+                    schedule["variants"] = variants
+                    for key in (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF):
+                        schedule.pop(key, None)
+                    schedule["entries"] = []
+                else:
+                    schedule.pop("variants", None)
+                    schedule["ac_mode"] = schedule.get("ac_mode") or "cool"
+            else:
+                schedule.pop("variants", None)
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:
