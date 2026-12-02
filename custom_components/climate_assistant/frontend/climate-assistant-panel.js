@@ -117,7 +117,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", planOutside: "Zugewiesener Plan, gerade außerhalb seiner Zeitfenster (Absenkung)", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
+    noHeatPlan: "Kein Heizplan", acModeSome: "nicht alle gewählten Geräte", acModeNone: "kein gewähltes Gerät kann das", planOutside: "Zugewiesener Plan, gerade außerhalb seiner Zeitfenster (Absenkung)", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
     kindAc: "Klimaanlage", acScheduleHint: "Innerhalb eines Zeitfensters läuft die Klimaanlage im gewählten Modus, außerhalb geht sie aus (oder bleibt unverändert). Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.", newAcSchedule: "Neuer Klimaanlagen-Zeitplan", acSettings: "Klimaanlage im Zeitfenster", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
     devType: "Gerätetyp", devTypeAuto: "Automatisch erkannt", devTypeHint: "Ein Gerät, das kühlen kann, gilt als Klimaanlage, sonst als Heizkörper-Thermostat. Eine Wärmepumpe, die nur „Heizen“ anbietet, stellst du hier auf Klimaanlage. Klimaanlagen dürfen ausgeschaltet bleiben, auch wenn „Heizkörper nie ausschalten“ an ist; heizen sie gerade, setzt sie der Abwesend-Modus wie einen Heizkörper herunter.",
     acTitle: "Klimaanlagen in diesem Zeitplan", acMode: "Modus im Zeitfenster", acModeSame: "wie Heizkörper (nur die Temperatur)", acTarget: "Zieltemperatur im Zeitfenster", acTargetSame: "unverändert", acOff: "Außerhalb der Zeitfenster ausschalten",
@@ -173,7 +173,7 @@ const I18N = {
     lblOpen: "Fenster auf (s)", lblClose: "Fenster zu (s)", lblDoorOpen: "Tür auf (s)", lblDoorDefault: "wie allgemein",
     doorDelay: "Tür: Toleranzzeit (s)", doorDelayHint: "So lange muss eine Tür offen sein, bevor das Thermostat reagiert (z. B. 60). Gilt nur, wenn nur Türen offen sind; ein offenes Fenster nutzt die Fensterzeit. Leer = wie beim Fenster. Je Thermostat überschreibbar.", temperatures: "Temperaturen", windowsSection: "Fenster",
     sensorsSection: "Sensoren", notControlled: "Dieses Gerät wird nicht gesteuert.", addDevice: "Zur Steuerung hinzufügen",
-    unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", noDevices: "Keine Klimageräte gefunden.",
+    unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", rmPlanConfirm: "Den Zeitplan „{name}“ wirklich entfernen? (Gelöscht ist er erst, wenn du auf „Speichern“ klickst.)", noDevices: "Keine Klimageräte gefunden.",
     planWindows: "Zeitfenster", planTempsHint: "Die Zieltemperatur gilt in den Zeitfenstern, die Absenkung außerhalb. „Fenster offen“ leer = Gerät ausschalten.",
     allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
     filterBtn: "Filter", more: "Mehr",
@@ -314,7 +314,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", planOutside: "Assigned plan, outside its time windows right now (setback)", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
+    noHeatPlan: "No heating plan", acModeSome: "not all chosen devices", acModeNone: "no chosen device can do this", planOutside: "Assigned plan, outside its time windows right now (setback)", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
     kindAc: "Air conditioner", acScheduleHint: "Inside a time window the air conditioner runs in the chosen mode, outside it is switched off (or left as it is). An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.", newAcSchedule: "New air conditioner schedule", acSettings: "Air conditioner inside the time windows", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
     devType: "Device type", devTypeAuto: "Recognised automatically", devTypeHint: "A device that can cool counts as an air conditioner, otherwise as a radiator thermostat. Set a heat pump that only offers \"Heat\" to air conditioner here. Air conditioners may stay off even when \"Never switch radiators off\" is on; while they heat, away mode lowers them like a radiator.",
     acTitle: "Air conditioners in this schedule", acMode: "Mode inside the time windows", acModeSame: "like a radiator (temperature only)", acTarget: "Target inside the time windows", acTargetSame: "unchanged", acOff: "Switch off outside the time windows",
@@ -348,7 +348,7 @@ const I18N = {
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", lblDoorOpen: "Door open (s)", lblDoorDefault: "as general",
     doorDelay: "Door: tolerance time (s)", doorDelayHint: "How long a door has to be open before the thermostat reacts (e.g. 60). Applies only when just doors are open; an open window uses the window time. Empty = like a window. Can be overridden per thermostat.", temperatures: "Temperatures", windowsSection: "Windows",
     sensorsSection: "Sensors", notControlled: "This device is not controlled.", addDevice: "Add to control",
-    unsaved: "Unsaved changes", discard: "Discard changes?", noDevices: "No climate devices found.",
+    unsaved: "Unsaved changes", discard: "Discard changes?", rmPlanConfirm: "Really remove the schedule \"{name}\"? (It is only gone once you press \"Save\".)", noDevices: "No climate devices found.",
     planWindows: "Time windows", planTempsHint: "The target applies inside the time windows, the setback outside. Window open empty = switch the device off.",
     allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
     filterBtn: "Filter", more: "More",
@@ -2607,12 +2607,16 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${floorRows(radiators)}</div>
 ${windowsSec()}`;
+    // the modes to choose from: what the chosen air conditioners offer (all of them while none is chosen); the stored one stays visible
+    const acPicked = (sc && sc.entities || []).filter((x) => this._typeOf(x) === "ac");
+    const acModeCount = Object.fromEntries(["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((m) => [m, acPicked.filter((x) => (((this._hass.states[x] || {}).attributes || {}).hvac_modes || []).includes(m)).length]));
+    const acModeOptions = ["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].filter((m) => !acPicked.length || acModeCount[m] > 0 || (sc && (sc.ac_mode || "cool") === m));
     const acEditor = () => `${head}
       <div class="sec"><h4>${this.t("scheduleDevices")}</h4>
         ${acs.length ? floorRows(acs) : `<div class="sub">${this.t("noAcs")}</div>`}</div>
       <div class="sec"><h4>${this.t("acSettings")}</h4>
         <div class="in2"><label class="in"><span>${this.t("acMode")}</span><select data-bind="schedules/${i}/ac_mode">
-          ${["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((x) => `<option value="${x}" ${(sc.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}</option>`).join("")}</select></label>
+          ${acModeOptions.map((x) => `<option value="${x}" ${(sc.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}${acModeCount[x] < acPicked.length ? ` (${this.t("acModeSome")})` : acModeCount[x] === 0 ? ` (${this.t("acModeNone")})` : ""}</option>`).join("")}</select></label>
           ${this._numIn(this.t("acTarget"), `schedules/${i}/ac_target`, sc.ac_target, { placeholder: this.t("acTargetSame") })}</div>
         <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/ac_off" ${sc.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
         <div class="sub">${this.t("acHint")}</div></div>
@@ -2715,7 +2719,7 @@ ${windowsSec()}`;
   async _saveSettings() {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
-      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: sc.kind === "cover" ? "cover" : "heating",
+      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: ["cover", "ac"].includes(sc.kind) ? sc.kind : "heating", // every kind keeps its kind when saved
       target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "", ac_mode: sc.ac_mode ?? "", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false,
       open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
@@ -3106,6 +3110,8 @@ ${windowsSec()}`;
       return this._renderSettings();
     }
     if (ds.rmSchedule !== undefined) {
+      const doomed = d.schedules[Number(ds.rmSchedule)];
+      if (!window.confirm(this.t("rmPlanConfirm").replace("{name}", (doomed && doomed.name) || "–"))) return;
       d.schedules.splice(Number(ds.rmSchedule), 1);
       this._selPlan = Math.max(0, Math.min(this._selPlan, d.schedules.length - 1));
       return this._renderSettings();

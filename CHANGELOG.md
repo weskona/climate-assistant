@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.3] - 2026-12-02
+
+### Changed
+
+- **Air conditioner schedules offer the modes the devices can do.** The mode list (cool, heat, heat/cool, auto, dry, fan) shows only what the chosen air conditioners support; a mode that only some of them offer is marked, and as long as no device is chosen all modes are listed. A stored mode that no chosen device can do stays visible with a note.
+- **"Remove" on a schedule asks first** ("Really remove the schedule …?"); only "OK" removes it from the list. As before, the schedule is only gone for good when you press "Save".
+
+### Fixed
+
+- **An air conditioner schedule became a heating schedule when saved.** The panel sent every schedule that is not a shutter schedule as a heating schedule, so a new air conditioner schedule came back as "Heating" with the heating settings, and its mode and target were dropped. Each kind now keeps its kind. A schedule that was already saved wrongly has to be created again (Settings › Schedules › New air conditioner schedule).
+
 ## [0.41.2] - 2026-12-02
 
 ### Changed
