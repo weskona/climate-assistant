@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.4] - 2026-12-02
+
+### Added
+
+- The hot water share on the heating page has a green-to-red rating, too (green up to 25 %, red from 50 %; a rough guide).
+
 ## [0.43.3] - 2026-12-02
 
 ### Fixed (review of the whole repository)
