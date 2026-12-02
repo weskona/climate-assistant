@@ -173,7 +173,7 @@ const I18N = {
     lblOpen: "Fenster auf (s)", lblClose: "Fenster zu (s)", lblDoorOpen: "Tür auf (s)", lblDoorDefault: "wie allgemein",
     doorDelay: "Tür: Toleranzzeit (s)", doorDelayHint: "So lange muss eine Tür offen sein, bevor das Thermostat reagiert (z. B. 60). Gilt nur, wenn nur Türen offen sind; ein offenes Fenster nutzt die Fensterzeit. Leer = wie beim Fenster. Je Thermostat überschreibbar.", temperatures: "Temperaturen", windowsSection: "Fenster",
     sensorsSection: "Sensoren", notControlled: "Dieses Gerät wird nicht gesteuert.", addDevice: "Zur Steuerung hinzufügen",
-    unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", noDevices: "Keine Klimageräte gefunden.",
+    unsaved: "Ungespeicherte Änderungen", discard: "Änderungen verwerfen?", rmPlanConfirm: "Den Zeitplan „{name}“ wirklich entfernen? (Gelöscht ist er erst, wenn du auf „Speichern“ klickst.)", noDevices: "Keine Klimageräte gefunden.",
     planWindows: "Zeitfenster", planTempsHint: "Die Zieltemperatur gilt in den Zeitfenstern, die Absenkung außerhalb. „Fenster offen“ leer = Gerät ausschalten.",
     allShort: "Alle", bulkAll: "Alle Geräte…", bulkFiltered: "Gefilterte Geräte", bulkProfiles: "Profil", bulkModes: "Betriebsart",
     filterBtn: "Filter", more: "Mehr",
@@ -348,7 +348,7 @@ const I18N = {
     lblOpen: "Open delay (s)", lblClose: "Close delay (s)", lblDoorOpen: "Door open (s)", lblDoorDefault: "as general",
     doorDelay: "Door: tolerance time (s)", doorDelayHint: "How long a door has to be open before the thermostat reacts (e.g. 60). Applies only when just doors are open; an open window uses the window time. Empty = like a window. Can be overridden per thermostat.", temperatures: "Temperatures", windowsSection: "Windows",
     sensorsSection: "Sensors", notControlled: "This device is not controlled.", addDevice: "Add to control",
-    unsaved: "Unsaved changes", discard: "Discard changes?", noDevices: "No climate devices found.",
+    unsaved: "Unsaved changes", discard: "Discard changes?", rmPlanConfirm: "Really remove the schedule \"{name}\"? (It is only gone once you press \"Save\".)", noDevices: "No climate devices found.",
     planWindows: "Time windows", planTempsHint: "The target applies inside the time windows, the setback outside. Window open empty = switch the device off.",
     allShort: "All", bulkAll: "All devices…", bulkFiltered: "Filtered devices", bulkProfiles: "Profile", bulkModes: "Mode",
     filterBtn: "Filter", more: "More",
@@ -3106,6 +3106,8 @@ ${windowsSec()}`;
       return this._renderSettings();
     }
     if (ds.rmSchedule !== undefined) {
+      const doomed = d.schedules[Number(ds.rmSchedule)];
+      if (!window.confirm(this.t("rmPlanConfirm").replace("{name}", (doomed && doomed.name) || "–"))) return;
       d.schedules.splice(Number(ds.rmSchedule), 1);
       this._selPlan = Math.max(0, Math.min(this._selPlan, d.schedules.length - 1));
       return this._renderSettings();
