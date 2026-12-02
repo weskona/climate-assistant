@@ -793,6 +793,13 @@ const CSS = `
         .ccard { width:316px; max-width:100%; display:grid; grid-template-columns:58px minmax(0,1fr); column-gap:14px; row-gap:10px; align-items:center;
                  background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:14px; transition:border-color .2s, box-shadow .2s; }
         @media (max-width:700px) { .ccard { width:100%; } }
+        /* big screens: bigger cards (there is room), everything in them grows with the width */
+        @media (min-width:1280px) { .card, .ccard { width:360px; } .cur { font-size:48px; } .setpoint .val { font-size:24px; } .setpoint .mid { min-width:76px; } .round { width:38px; height:38px; }
+          .card h2 { font-size:14px; } .card .chip { font-size:14px; } .card .mini { font-size:15px; } .ccard h2 { font-size:14px; } .cards { gap:14px; } }
+        @media (min-width:1600px) { .card, .ccard { width:420px; } .cur { font-size:58px; } .setpoint .val { font-size:28px; } .setpoint .mid { min-width:88px; } .round { width:44px; height:44px; border-radius:13px; }
+          .card h2 { font-size:15.5px; } .card .chip { font-size:15px; } .card .mini { font-size:16px; } .ccard h2 { font-size:15.5px; } .cards { gap:16px; } .ccard { grid-template-columns:70px minmax(0,1fr); } }
+        @media (min-width:2200px) { .card, .ccard { width:500px; } .cur { font-size:70px; } .setpoint .val { font-size:34px; } .setpoint .mid { min-width:104px; } .round { width:52px; height:52px; border-radius:15px; }
+          .card h2 { font-size:18px; } .card .chip { font-size:17px; } .card .mini { font-size:18px; } .ccard h2 { font-size:18px; } .cards { gap:20px; } .ccard { grid-template-columns:84px minmax(0,1fr); } }
         .ccard.m-shaded { border-color:rgba(247,183,51,.35); box-shadow:0 0 24px -10px rgba(247,183,51,.45); }
         .ccard.m-vent { border-color:rgba(56,189,248,.35); box-shadow:0 0 24px -10px rgba(56,189,248,.4); }
         .ccard .cgfx { grid-row:1; color:var(--dim); line-height:0; }
