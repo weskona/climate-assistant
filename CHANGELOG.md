@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-02
+
+### Fixed
+
+- **The plan pill showed "No heating plan" for every device outside the time windows**, although plans were assigned (at night, for example). The pill now names the assigned plan(s) at all times: solid while a plan is active, with a dashed outline outside its time windows (tooltip: assigned plan, setback right now). "No heating plan" appears only for a device that is in no plan. For air conditioners the pill sits on the button of the running mode.
+
 ## [0.41.0] - 2026-12-02
 
 ### Added
