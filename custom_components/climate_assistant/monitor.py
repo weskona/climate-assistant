@@ -14,7 +14,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, NOTIFY_PERSISTENT
+from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, DEV_FILTER_HOURS, NOTIFY_PERSISTENT
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -23,7 +23,7 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
 
 # seconds a condition has to last before it is a problem
-GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0}  # (a window waits for its own setting)
+GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0, "filter": 0}  # (a window waits for its own setting)
 COLD_VALVE = 90.0  # percent: "valve fully open"
 COLD_SECONDS = 45 * 60  # fully open for so long ...
 COLD_RISE = 0.3  # ... and the room did not get warmer by this much ...
@@ -36,6 +36,7 @@ TEXTS = {
         "battery": "{name}: Batterie schwach{level}.",
         "cold": "{name}: Das Ventil ist seit {minutes} min voll offen, aber der Raum wird nicht wärmer. Heizkörper kalt (Kessel, Pumpe, Ventil)?",
         "window": "{name}: Ein Fenster ist seit {minutes} min offen, die Heizung pausiert.",
+        "filter": "{name}: Der Filter sollte gereinigt werden ({hours} Betriebsstunden seit der letzten Reinigung).",
     },
     "en": {
         "offline": "{name} is not reachable.",
@@ -43,6 +44,7 @@ TEXTS = {
         "battery": "{name}: battery low{level}.",
         "cold": "{name}: the valve has been fully open for {minutes} min but the room is not getting warmer. Radiator cold (boiler, pump, valve)?",
         "window": "{name}: a window has been open for {minutes} min, heating is paused.",
+        "filter": "{name}: the filter should be cleaned ({hours} operating hours since it was last cleaned).",
     },
 }
 
@@ -96,6 +98,9 @@ class ProblemMonitor:
                 out[(entity_id, "cold")] = cold
             if alert and not self.m.summer and self.m._dev(entity_id).get("paused") and self.m.window_open(entity_id):
                 out[(entity_id, "window")] = {}
+            limit = self.m.device_cfg(entity_id).get(DEV_FILTER_HOURS)
+            if limit not in (None, "", 0) and self.m.device_type(entity_id) == "ac" and self.m.filter_minutes(entity_id) >= float(limit) * 60:
+                out[(entity_id, "filter")] = {"hours": round(self.m.filter_minutes(entity_id) / 60)}
         return out
 
     def _window_alert(self) -> int:
@@ -122,6 +127,7 @@ class ProblemMonitor:
             name=state.name if state else entity_id,
             level=f" ({level:.0f} %)" if isinstance(level, (int, float)) else "",
             minutes=detail.get("minutes", 0),
+        hours=detail.get("hours", 0),
         )
 
     async def async_evaluate(self, now: datetime) -> bool:

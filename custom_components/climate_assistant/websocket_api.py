@@ -75,6 +75,25 @@ from .const import (
     DEVICE_TYPES,
     AC_MODES,
     AC_SEASONS,
+    CONF_AWAY_COOL,
+    DEFAULT_AWAY_COOL,
+    DEV_AC_MAX,
+    DEV_AC_MIN,
+    DEV_FILTER_HOURS,
+    DEV_LINKED_TRVS,
+    DEV_MIN_OFF,
+    DEV_MIN_ON,
+    DEV_TRV_HOLD,
+    PLAN_AC_HIGH,
+    PLAN_AC_HUM,
+    PLAN_AC_HUM_TARGET,
+    PLAN_AC_LOW,
+    PLAN_AC_OUT_MAX,
+    PLAN_AC_OUT_MIN,
+    PLAN_AC_PRESET,
+    PLAN_AC_PV,
+    PLAN_AC_PV_MIN,
+    PLAN_AC_PV_DELTA,
     PLAN_AC_FAN,
     PLAN_AC_SENSOR_MODE,
     PLAN_AC_SENSORS,
@@ -115,6 +134,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
+    websocket_api.async_register_command(hass, ws_reset_filter)
     websocket_api.async_register_command(hass, ws_apply_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
     hass.data[DOMAIN]["ws_registered"] = True
@@ -155,6 +175,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
+        "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -248,6 +269,13 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_WINDOW_TEMP): _OPT_TEMP,
         vol.Optional(DEV_PREHEAT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=480))),
         vol.Optional(DEV_TYPE): vol.Any(None, "", vol.In(list(DEVICE_TYPES))),
+        vol.Optional(DEV_LINKED_TRVS): [_climate_id],
+        vol.Optional(DEV_TRV_HOLD): vol.Any(None, "", vol.In(["cool", "heat", "both", "never"])),
+        vol.Optional(DEV_MIN_ON): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=120))),
+        vol.Optional(DEV_MIN_OFF): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=120))),
+        vol.Optional(DEV_AC_MIN): _OPT_TEMP,
+        vol.Optional(DEV_AC_MAX): _OPT_TEMP,
+        vol.Optional(DEV_FILTER_HOURS): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))),
         vol.Optional(DEV_COOLING_ONLY): cv.boolean,
     }
 )
@@ -318,6 +346,16 @@ _VARIANT = vol.Schema(
         vol.Optional(PLAN_AC_OFF): cv.boolean,
         vol.Optional(PLAN_AC_SENSORS): [_domain_id("sensor")],
         vol.Optional(PLAN_AC_SENSOR_MODE): vol.Any(None, "", vol.In(list(SENSOR_MODES))),
+        vol.Optional(PLAN_AC_LOW): _OPT_TEMP,
+        vol.Optional(PLAN_AC_HIGH): _OPT_TEMP,
+        vol.Optional(PLAN_AC_OUT_MIN): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_OUT_MAX): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_PV): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(PLAN_AC_PV_MIN): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_PV_DELTA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=10))),
+        vol.Optional(PLAN_AC_HUM): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(PLAN_AC_HUM_TARGET): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=20, max=90))),
+        vol.Optional(PLAN_AC_PRESET): vol.Any(None, "", cv.string),
         vol.Optional(PLAN_AC_FAN): vol.Any(None, "", cv.string),
         vol.Optional(PLAN_AC_SWING): vol.Any(None, "", cv.string),
         vol.Optional(PLAN_AC_SWING_H): vol.Any(None, "", cv.string),
@@ -380,6 +418,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
+        vol.Optional("away_cool"): _OPT_TEMP,
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
@@ -482,6 +521,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_AWAY_DELAY, None)
         else:
             options[CONF_AWAY_DELAY] = msg["away_delay"]
+    if "away_cool" in msg:
+        if msg["away_cool"] in (None, ""):
+            options.pop(CONF_AWAY_COOL, None)
+        else:
+            options[CONF_AWAY_COOL] = msg["away_cool"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "keep_heating" in msg:
@@ -567,6 +611,19 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/reset_filter", vol.Required("entity_id"): _climate_id})
+@callback
+def ws_reset_filter(hass: HomeAssistant, connection, msg) -> None:
+    """The filter of an air conditioner was cleaned: count the operating hours from zero."""
+    manager = _manager(hass)
+    if manager is None or msg["entity_id"] not in manager.entities:
+        connection.send_error(msg["id"], "not_found", "Unknown device")
+        return
+    manager.reset_filter(msg["entity_id"])
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_live"})

@@ -117,7 +117,15 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", acRooms: "Räume und Raumtemperatur", acRoomAdd: "Raumtemperatursensor hinzufügen", acRoomPick: "Sensor wählen…", acRoomMode: "Geregelt wird nach", acRoomAvg: "Mittelwert der Räume", acRoomMax: "wärmstem Raum", acRoomMin: "kältestem Raum",
+    noHeatPlan: "Kein Heizplan", acHoldBadge: "wartet", acHoldTitle: "Die Klimaanlage läuft in diesen Räumen: der Heizkörper wartet auf seiner Absenktemperatur", acRunTitle: "Betrieb heute", acDevTitle: "Klimaanlage: Heizkörper, Schutz, Grenzen, Filter", acLinked: "Heizkörper in denselben Räumen", acLinkedAdd: "TRV hinzufügen…", acHoldWhen: "Heizkörper absenken, solange die Klimaanlage",
+    acHoldBoth: "kühlt oder heizt", acHoldCool: "kühlt", acHoldHeat: "heizt", acHoldNever: "nie (Heizkörper nicht anfassen)",
+    acLinkedHint: "Läuft die Klimaanlage in den Räumen dieser Heizkörper, werden sie auf ihre Absenktemperatur gestellt, damit nicht beide gegeneinander arbeiten. Dein Wunsch bleibt erhalten und gilt wieder, sobald die Klimaanlage aus ist.",
+    acMinOn: "Mindestlaufzeit", acMinOff: "Mindestpause", acProtectHint: "Kompressorschutz: Ein Wechsel (Heizen, Kühlen, Aus) kommt erst, wenn die Anlage so lange gelaufen ist oder so lange aus war. Leer = 5 Minuten, 0 = ohne Schutz. Das Ausschalten wegen eines offenen Fensters ist davon ausgenommen.",
+    acTempMin: "Ziel nie unter", acTempMax: "Ziel nie über", acFilterHours: "Filter reinigen nach (Betriebsstunden)", acRunInfo: "Betrieb heute: {today} h · seit der letzten Filterreinigung: {filter} h", acFilterReset: "Filter gereinigt", acFilterConfirm: "Die Betriebsstunden für den Filter auf null setzen?",
+    awayCool: "Kühlen abwesend (Ziel)", acTargetLow: "Untere Zieltemperatur (Heizen)", acTargetHigh: "Obere Zieltemperatur (Kühlen)", acRangeHint: "Die Modi Heizen/Kühlen und Auto kennen zwei Sollwerte: Das Gerät heizt unterhalb des unteren und kühlt oberhalb des oberen. Leer = bleibt, wie es ist.",
+    acPreset: "Preset", acConditions: "Bedingungen", acOutMin: "Nur ab Außentemperatur", acOutMax: "Nur bis Außentemperatur", acOutHint: "Die Variante gilt nur, solange die Außentemperatur (Sensor der Heizung oder der Rollläden) in diesen Grenzen liegt, zum Beispiel Kühlen erst ab 24 °C und Heizen nur bis 10 °C. So wechselt die Klimaanlage nach dem Wetter. Passt keine Variante, geht sie aus (wenn eingestellt).",
+    acPvSensor: "Solar-Sensor", acPvMin: "Ab Leistung", acPvDelta: "dann kühler / wärmer um", acPvHint: "Nur eine Vorliebe, nie eine Bedingung: Ist so viel Solarstrom da, geht die Klimaanlage um diese Gradzahl weiter (kühlt mehr, heizt mehr). Fehlt der Überschuss, weil zum Beispiel das E-Auto ihn nimmt, gilt das normale Ziel: es wird trotzdem kühl. Nimm als Sensor die Solarerzeugung, nicht den Netzbezug.",
+    acHumSensor: "Luftfeuchte-Sensor", acHumTarget: "Trocknen bis (Luftfeuchte)", acHumHint: "Im Modus Trocknen läuft die Anlage, bis die Luftfeuchte erreicht ist, geht dann aus und startet wieder, wenn sie 3 Prozentpunkte darüber liegt.", acRooms: "Räume und Raumtemperatur", acRoomAdd: "Raumtemperatursensor hinzufügen", acRoomPick: "Sensor wählen…", acRoomMode: "Geregelt wird nach", acRoomAvg: "Mittelwert der Räume", acRoomMax: "wärmstem Raum", acRoomMin: "kältestem Raum",
     acRoomsHint: "Ohne Sensor regelt das Gerät nach seinem eigenen Fühler. Mit einem oder mehreren Sensoren (ein Innengerät kann mehrere Räume versorgen) wird die Zieltemperatur an den Räumen gemessen: das Gerät wird so nachgeführt, dass der gewählte Wert (Mittelwert, wärmster oder kältester Raum) das Ziel erreicht („wärmster Raum“ kühlt, bis auch der wärmste Raum das Ziel hat, „kältester Raum“ heizt entsprechend). Ein Sensor ohne Messwert wird übersprungen.",
     acFanSwing: "Gebläse und Luftführung", acFan: "Gebläsestärke", acSwing: "Lamellen (Swing)", acSwingH: "Lamellen waagerecht (Swing horizontal)", variantTitle: "Variante {n}", variantSeason: "Gilt im", seasonAlways: "Immer (Sommer- und Wintermodus)", seasonWinter: "Wintermodus", seasonSummer: "Sommermodus", addVariant: "Variante hinzufügen", rmVariantConfirm: "Variante {n} wirklich entfernen?", acModeSome: "nicht alle gewählten Geräte", acModeNone: "kein gewähltes Gerät kann das", planOutside: "Zugewiesener Plan, gerade außerhalb seiner Zeitfenster (Absenkung)", trvTab: "TRVs", acTab: "Klimaanlage", noAcs: "Noch keine Klimaanlage. Ein Gerät, das kühlen kann, erscheint hier, sobald du es unter „TRVs“ oder hier hinzufügst; ein anderes stellst du im Gerätetyp auf Klimaanlage.",
     kindAc: "Klimaanlage", acScheduleHint: "Innerhalb eines Zeitfensters läuft die Klimaanlage im gewählten Modus, außerhalb geht sie aus (oder bleibt unverändert). Ende vor Start = über Mitternacht. „Werktage“ und „Freie Tage“ folgen dem Werktag-Sensor aus den Einstellungen.", newAcSchedule: "Neuer Klimaanlagen-Zeitplan", acSettings: "Klimaanlage im Zeitfenster", coolingOnly: "Nur zum Kühlen nutzen", coolingOnlyHint: "Im Wintermodus schaltet Climate Assistant die Klimaanlage aus und hält sie aus (auch wenn sie jemand einschaltet); im Sommermodus lässt es sie in Ruhe, du steuerst sie selbst oder mit eigenen Automationen. Zeitpläne und Abwesend-Modus fassen sie dann nicht an.", typeAll: "Alle Typen", typeRadiators: "Heizkörper", typeAcs: "Klimaanlagen", typeRadiator: "Heizkörper", typeAc: "Klimaanlage",
@@ -316,7 +324,15 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", acRooms: "Rooms and room temperature", acRoomAdd: "Add a room temperature sensor", acRoomPick: "Choose a sensor…", acRoomMode: "Regulate by", acRoomAvg: "mean of the rooms", acRoomMax: "warmest room", acRoomMin: "coolest room",
+    noHeatPlan: "No heating plan", acHoldBadge: "waits", acHoldTitle: "The air conditioner runs in these rooms: the radiator waits at its setback temperature", acRunTitle: "Operation today", acDevTitle: "Air conditioner: radiators, protection, limits, filter", acLinked: "Radiators in the same rooms", acLinkedAdd: "Add a TRV…", acHoldWhen: "Lower the radiators while the air conditioner",
+    acHoldBoth: "cools or heats", acHoldCool: "cools", acHoldHeat: "heats", acHoldNever: "never (do not touch the radiators)",
+    acLinkedHint: "While the air conditioner runs in the rooms of these radiators they are set to their setback temperature so the two do not work against each other. Your wish is kept and applies again when the air conditioner is off.",
+    acMinOn: "Shortest run", acMinOff: "Shortest pause", acProtectHint: "Compressor protection: a change (heat, cool, off) comes only after the unit has run, or been off, this long. Empty = 5 minutes, 0 = no protection. Switching off because of an open window is exempt.",
+    acTempMin: "Target never below", acTempMax: "Target never above", acFilterHours: "Clean the filter after (operating hours)", acRunInfo: "Operation today: {today} h · since the filter was last cleaned: {filter} h", acFilterReset: "Filter cleaned", acFilterConfirm: "Reset the operating hours of the filter to zero?",
+    awayCool: "Cooling while away (target)", acTargetLow: "Lower target (heating)", acTargetHigh: "Upper target (cooling)", acRangeHint: "The modes heat/cool and auto have two setpoints: the device heats below the lower one and cools above the upper one. Empty = stays as it is.",
+    acPreset: "Preset", acConditions: "Conditions", acOutMin: "Only from outdoor temperature", acOutMax: "Only up to outdoor temperature", acOutHint: "The variant applies only while the outdoor temperature (sensor of the heating or the shutters) is inside these limits, for example cooling from 24 °C and heating up to 10 °C. This lets the air conditioner change with the weather. If no variant fits it goes off (if so set).",
+    acPvSensor: "Solar sensor", acPvMin: "From power", acPvDelta: "then cooler / warmer by", acPvHint: "Only a preference, never a condition: with this much solar power the air conditioner goes that many degrees further (cools more, heats more). Without a surplus, for example because the electric car takes it, the normal target holds: it is cool anyway. Use the solar production as the sensor, not the grid import.",
+    acHumSensor: "Humidity sensor", acHumTarget: "Dry down to (humidity)", acHumHint: "In dry mode the unit runs until the humidity is reached, then goes off and starts again when it is 3 points above.", acRooms: "Rooms and room temperature", acRoomAdd: "Add a room temperature sensor", acRoomPick: "Choose a sensor…", acRoomMode: "Regulate by", acRoomAvg: "mean of the rooms", acRoomMax: "warmest room", acRoomMin: "coolest room",
     acRoomsHint: "Without a sensor the device regulates by its own sensor. With one or more sensors (an indoor unit can serve several rooms) the target is measured in the rooms: the device is guided so that the chosen value (mean, warmest or coolest room) reaches the target (\"warmest room\" cools until the warmest room has the target, too, \"coolest room\" heats accordingly). A sensor without a reading is skipped.",
     acFanSwing: "Fan and air direction", acFan: "Fan speed", acSwing: "Louvres (swing)", acSwingH: "Louvres horizontal (swing horizontal)", variantTitle: "Variant {n}", variantSeason: "Applies in", seasonAlways: "Always (summer and winter mode)", seasonWinter: "Winter mode", seasonSummer: "Summer mode", addVariant: "Add variant", rmVariantConfirm: "Really remove variant {n}?", acModeSome: "not all chosen devices", acModeNone: "no chosen device can do this", planOutside: "Assigned plan, outside its time windows right now (setback)", trvTab: "TRVs", acTab: "Air conditioning", noAcs: "No air conditioner yet. A device that can cool shows up here once you add it under \"TRVs\" or here; set another one to the device type air conditioner.",
     kindAc: "Air conditioner", acScheduleHint: "Inside a time window the air conditioner runs in the chosen mode, outside it is switched off (or left as it is). An end before the start continues past midnight. \"Workdays\" and \"Free days\" follow the Workday sensor from the settings.", newAcSchedule: "New air conditioner schedule", acSettings: "Air conditioner inside the time windows", coolingOnly: "Use for cooling only", coolingOnlyHint: "In winter mode Climate Assistant switches the air conditioner off and keeps it off (even if somebody switches it on); in summer mode it leaves it alone, you run it yourself or with your own automations. Schedules and away mode do not touch it then.", typeAll: "All types", typeRadiators: "Radiators", typeAcs: "Air conditioners", typeRadiator: "Radiator", typeAc: "Air conditioner",
@@ -1486,6 +1502,8 @@ class ClimateAssistantPanel extends HTMLElement {
       : `<span class="mini typ" title="${esc(this.t("typeRadiator"))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 4h2v16H6zm5 0h2v16h-2zm5 0h2v16h-2z"/></svg></span>`;
     const badges = [
       m.device_type ? typeIcon : "",
+      m.ac_hold ? `<span class="mini typ" title="${esc(this.t("acHoldTitle"))}">❄ ${this.t("acHoldBadge")}</span>` : "",
+      m.device_type === "ac" && m.run_today ? `<span class="mini typ" title="${esc(this.t("acRunTitle"))}">⏱ ${(m.run_today / 60).toFixed(1)} h</span>` : "",
       m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
@@ -1817,7 +1835,8 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-presence="1"><option value="">${this.t("presenceAdd")}</option>
           ${Object.keys(this._hass.states).filter((x) => (x.startsWith("person.") || x.startsWith("device_tracker.")) && !(d.presence_entities || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("awayDelay"), "away_delay", d.away_delay, { type: "int", min: 0, max: 240, step: 5, unit: "", placeholder: "10" })}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("awayDelay"), "away_delay", d.away_delay, { type: "int", min: 0, max: 240, step: 5, unit: "", placeholder: "10" })}
+          ${this._numIn(this.t("awayCool"), "away_cool", d.away_cool, { min: 15, max: 35, step: 0.5, placeholder: "28" })}</div>
         <div class="sub">${this.t("presenceHint")}</div></div>
       <div class="scard"><h3>${this.t("notifyTitle")}</h3>
         <select data-bind="notify_service"><option value="">${this.t("notifyNone")}</option>
@@ -1875,7 +1894,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const hasPlan = plans.some((sc) => (sc.entities || []).includes(id));
     const unit = this._hass.config.unit_system.temperature;
     const deg = (v) => (v === undefined || v === null || v === "" ? "–" : `${v}${unit}`);
-    const planLines = plans.filter((sc) => (sc.entities || []).includes(id)).map((sc) => `<div class="sub" style="margin:4px 0 0"><b>${esc(sc.name || "–")}</b>:
+    const planLines = plans.filter((sc) => (sc.entities || []).includes(id)).map((sc) => sc.kind === "ac" ? `<div class="sub" style="margin:4px 0 0"><b>${esc(sc.name || "–")}</b>: ${(sc.variants || []).map((v) => `${this.t(v.season === "summer" ? "seasonSummer" : v.season === "winter" ? "seasonWinter" : "seasonAlways").split(" (")[0]} ${this.t(v.ac_mode || "cool")}${v.ac_target !== "" && v.ac_target != null ? ` ${v.ac_target}°` : ""}`).join(" · ")}</div>` : `<div class="sub" style="margin:4px 0 0"><b>${esc(sc.name || "–")}</b>:
       ${this.t("lblTarget")} ${deg(sc.target)} · ${this.t("lblSetback")} ${deg(sc.setback)} · ${this.t("lblWindow")} ${sc.window === undefined || sc.window === null || sc.window === "" ? this.t("stateOff") : deg(sc.window)}</div>`).join("");
     const areaContacts = m.area_contacts || [];
     const bind = (k) => `devices/${esc(id)}/${k}`;
@@ -1889,6 +1908,22 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("devTypeHint")}</div>
         ${(cfg.device_type || m.device_type) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
           <div class="sub">${this.t("coolingOnlyHint")}</div>` : ""}</div>
+      ${(cfg.device_type || m.device_type) === "ac" ? `<div class="sec"><h4>${this.t("acDevTitle")}</h4>
+        <span class="lbl">${this.t("acLinked")}</span>
+        <div class="chips">${(cfg.linked_trvs || []).map((x, k) => `<span class="tag">${esc(this._name(x))}<button data-rm-linked="${esc(id)}.${k}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
+        <select data-add-linked="${esc(id)}"><option value="">${this.t("acLinkedAdd")}</option>
+          ${d.entities.filter((x) => x !== id && this._typeOf(x) === "radiator" && !(cfg.linked_trvs || []).includes(x)).map((x) => `<option value="${esc(x)}">${esc(this._name(x))}</option>`).join("")}</select>
+        <label class="in" style="margin-top:8px"><span>${this.t("acHoldWhen")}</span><select data-bind="${bind("trv_hold")}">
+          ${[["", "acHoldBoth"], ["cool", "acHoldCool"], ["heat", "acHoldHeat"], ["never", "acHoldNever"]].map(([k, l]) => `<option value="${k}" ${(cfg.trv_hold || "") === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label>
+        <div class="sub">${this.t("acLinkedHint")}</div>
+        <div class="in2" style="margin-top:10px">${this._numIn(this.t("acMinOn"), bind("min_on_minutes"), cfg.min_on_minutes, { type: "int", min: 0, max: 120, step: 1, unit: "min", placeholder: "5" })}
+          ${this._numIn(this.t("acMinOff"), bind("min_off_minutes"), cfg.min_off_minutes, { type: "int", min: 0, max: 120, step: 1, unit: "min", placeholder: "5" })}</div>
+        <div class="sub">${this.t("acProtectHint")}</div>
+        <div class="in2" style="margin-top:10px">${this._numIn(this.t("acTempMin"), bind("ac_min_temp"), cfg.ac_min_temp, { min: 5, max: 35, step: 0.5, placeholder: "–" })}
+          ${this._numIn(this.t("acTempMax"), bind("ac_max_temp"), cfg.ac_max_temp, { min: 5, max: 35, step: 0.5, placeholder: "–" })}</div>
+        <div class="in2" style="margin-top:10px">${this._numIn(this.t("acFilterHours"), bind("filter_hours"), cfg.filter_hours, { type: "int", min: 0, max: 100000, step: 50, unit: "h", placeholder: this.t("stateOff") })}</div>
+        <div class="sub">${this.t("acRunInfo").replace("{today}", m.run_today != null ? (m.run_today / 60).toFixed(1) : "–").replace("{filter}", m.filter_hours != null ? m.filter_hours : "–")}
+          <button class="chip" data-reset-filter="${esc(id)}" style="margin-left:6px">${this.t("acFilterReset")}</button></div></div>` : ""}
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
         ${plans.length ? `<div class="chips">${plans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
@@ -2649,6 +2684,8 @@ ${windowsSec()}`;
           <label class="in"><span>${this.t("acMode")}</span><select data-bind="${path}/ac_mode">
             ${acModeOptions.map((x) => `<option value="${x}" ${(v.ac_mode || "cool") === x ? "selected" : ""}>${this.t(x)}${acModeCount[x] < acPicked.length ? ` (${this.t("acModeSome")})` : acModeCount[x] === 0 ? ` (${this.t("acModeNone")})` : ""}</option>`).join("")}</select></label>
           ${this._numIn(this.t("acTarget"), `${path}/ac_target`, v.ac_target, { placeholder: this.t("acTargetSame") })}</div>
+        ${["heat_cool", "auto"].includes(v.ac_mode) ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("acTargetLow"), `${path}/ac_target_low`, v.ac_target_low, { placeholder: this.t("acTargetSame") })}${this._numIn(this.t("acTargetHigh"), `${path}/ac_target_high`, v.ac_target_high, { placeholder: this.t("acTargetSame") })}</div>
+          <div class="sub">${this.t("acRangeHint")}</div>` : ""}
         <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${path}/ac_off" ${v.ac_off !== false ? "checked" : ""}> ${this.t("acOff")}</label>
         <h5 class="vsub">${this.t("acRooms")}</h5>
         <div class="chips">${(v.sensors || []).map((x, k) => `<span class="tag">${esc(this._name(x))}<button data-rm-vsensor="${i}.${n}.${k}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
@@ -2661,6 +2698,21 @@ ${windowsSec()}`;
         <div class="in2"><label class="in"><span>${this.t("acFan")}</span><select data-bind="${path}/fan_mode">${pickOpts(fanModes, v.fan_mode, this.t("acTargetSame"))}</select></label>
           <label class="in"><span>${this.t("acSwing")}</span><select data-bind="${path}/swing_mode">${pickOpts(swingModes, v.swing_mode, this.t("acTargetSame"))}</select></label>
           ${swingHModes.length || v.swing_horizontal_mode ? `<label class="in"><span>${this.t("acSwingH")}</span><select data-bind="${path}/swing_horizontal_mode">${pickOpts(swingHModes, v.swing_horizontal_mode, this.t("acTargetSame"))}</select></label>` : ""}</div>
+        <label class="in" style="margin-top:8px"><span>${this.t("acPreset")}</span><select data-bind="${path}/preset_mode">${pickOpts(attrUnion("preset_modes"), v.preset_mode, this.t("acTargetSame"))}</select></label>
+        <h5 class="vsub">${this.t("acConditions")}</h5>
+        <div class="in2">${this._numIn(this.t("acOutMin"), `${path}/outdoor_min`, v.outdoor_min, { min: -40, max: 50, step: 1, placeholder: "–" })}${this._numIn(this.t("acOutMax"), `${path}/outdoor_max`, v.outdoor_max, { min: -40, max: 50, step: 1, placeholder: "–" })}</div>
+        <div class="sub">${this.t("acOutHint")}</div>
+        <div class="in2" style="margin-top:8px"><label class="in"><span>${this.t("acPvSensor")}</span><select data-bind="${path}/pv_sensor"><option value="" ${v.pv_sensor ? "" : "selected"}>${this.t("none")}</option>
+            ${Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && ["power", "energy"].includes(this._hass.states[x].attributes.device_class) || x === v.pv_sensor).sort((a, b) => this._name(a).localeCompare(this._name(b)))
+              .map((x) => `<option value="${esc(x)}" ${v.pv_sensor === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select></label>
+          ${this._numIn(this.t("acPvMin"), `${path}/pv_min`, v.pv_min, { min: 0, max: 100000, step: 100, unit: "W", placeholder: "1500" })}
+          ${this._numIn(this.t("acPvDelta"), `${path}/pv_delta`, v.pv_delta, { min: 0, max: 10, step: 0.5, placeholder: "1.5" })}</div>
+        <div class="sub">${this.t("acPvHint")}</div>
+        ${v.ac_mode === "dry" ? `<div class="in2" style="margin-top:8px"><label class="in"><span>${this.t("acHumSensor")}</span><select data-bind="${path}/humidity_sensor"><option value="" ${v.humidity_sensor ? "" : "selected"}>${this.t("none")}</option>
+            ${Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "humidity" || x === v.humidity_sensor).sort((a, b) => this._name(a).localeCompare(this._name(b)))
+              .map((x) => `<option value="${esc(x)}" ${v.humidity_sensor === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select></label>
+          ${this._numIn(this.t("acHumTarget"), `${path}/humidity_target`, v.humidity_target, { min: 20, max: 90, step: 1, unit: "%", placeholder: "55" })}</div>
+        <div class="sub">${this.t("acHumHint")}</div>` : ""}
         <h5 class="vsub">${this.t("planWindows")}</h5>
         ${windowsSec("", v, path, `${i}~${n}`, false)}</div>`;
     };
@@ -2774,7 +2826,8 @@ ${windowsSec()}`;
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
       ...(sc.kind === "ac" ? { variants: (sc.variants || []).map((v) => ({ season: v.season || "", ac_mode: v.ac_mode || "cool", ac_target: v.ac_target ?? "", ac_off: v.ac_off !== false,
-        sensors: v.sensors || [], sensor_mode: v.sensor_mode || "avg", fan_mode: v.fan_mode || "", swing_mode: v.swing_mode || "", swing_horizontal_mode: v.swing_horizontal_mode || "",
+        sensors: v.sensors || [], sensor_mode: v.sensor_mode || "avg", fan_mode: v.fan_mode || "", swing_mode: v.swing_mode || "", swing_horizontal_mode: v.swing_horizontal_mode || "", preset_mode: v.preset_mode || "",
+        ac_target_low: v.ac_target_low ?? "", ac_target_high: v.ac_target_high ?? "", outdoor_min: v.outdoor_min ?? "", outdoor_max: v.outdoor_max ?? "", pv_sensor: v.pv_sensor || "", pv_min: v.pv_min ?? "", pv_delta: v.pv_delta ?? "", humidity_sensor: v.humidity_sensor || "", humidity_target: v.humidity_target ?? "",
         entries: v.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })) })) } : {}),
     }));
     const devices = {};
@@ -2787,11 +2840,13 @@ ${windowsSec()}`;
       devices[id].preheat_minutes = c.preheat_minutes ?? "";
       devices[id].device_type = c.device_type || "";
       devices[id].cooling_only = !!c.cooling_only;
+      devices[id].linked_trvs = c.linked_trvs || [];
+      for (const k of ["trv_hold", "min_on_minutes", "min_off_minutes", "ac_min_temp", "ac_max_temp", "filter_hours"]) devices[id][k] = c[k] ?? "";
       for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -2941,6 +2996,8 @@ ${windowsSec()}`;
         this._importBackup(el);
       } else if (el.dataset.addPresence !== undefined) {
         if (el.value) { this._toggle("presence_entities", el.value); this._renderSettings(); }
+      } else if (el.dataset.addLinked !== undefined) {
+        if (el.value) { const dv = (this._draft.devices[el.dataset.addLinked] = this._draft.devices[el.dataset.addLinked] || {}); (dv.linked_trvs = dv.linked_trvs || []).push(el.value); this._renderSettings(); }
       } else if (el.dataset.addVsensor !== undefined) {
         const [si, vi] = el.dataset.addVsensor.split(".").map(Number);
         const v = this._draft.schedules[si].variants[vi];
@@ -3140,7 +3197,7 @@ ${windowsSec()}`;
           entries: [{ daytype: "workday", start: "06:30", end: "21:00" }, { daytype: "free", start: "08:30", end: "22:30" }] });
       } else if (ds.addSchedule === "ac") {
         d.schedules.push({ kind: "ac", name, enabled: true, entities: d.entities.filter((x) => this._typeOf(x) === "ac"), entries: [],
-          variants: [{ season: "", ac_mode: "cool", ac_target: "", ac_off: true, sensors: [], sensor_mode: "avg", fan_mode: "", swing_mode: "", swing_horizontal_mode: "", entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] }] });
+          variants: [{ season: "", ac_mode: "cool", ac_target: "", ac_off: true, sensors: [], sensor_mode: "avg", fan_mode: "", swing_mode: "", swing_horizontal_mode: "", preset_mode: "", ac_target_low: "", ac_target_high: "", outdoor_min: "", outdoor_max: "", pv_sensor: "", pv_min: "", pv_delta: "", humidity_sensor: "", humidity_target: "", entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] }] });
       } else {
         d.schedules.push({ kind: "heating", name, enabled: true, target: d.plan.target, setback: d.plan.setback, entities: d.entities.filter((x) => this._typeOf(x) === "radiator"),
           entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" }, { days: [5, 6], start: "08:00", end: "23:00" }] });
@@ -3165,6 +3222,16 @@ ${windowsSec()}`;
       if (at >= 0) e.days.splice(at, 1); else e.days.push(Number(k));
       return this._renderSettings();
     }
+    if (ds.rmLinked !== undefined) {
+      const [dev, k] = [ds.rmLinked.slice(0, ds.rmLinked.lastIndexOf(".")), Number(ds.rmLinked.slice(ds.rmLinked.lastIndexOf(".") + 1))];
+      ((d.devices[dev] || {}).linked_trvs || []).splice(k, 1);
+      return this._renderSettings();
+    }
+    if (ds.resetFilter !== undefined) {
+      if (!window.confirm(this.t("acFilterConfirm"))) return;
+      this._hass.callWS({ type: "climate_assistant/reset_filter", entity_id: ds.resetFilter }).then(() => { const m = this._managed[ds.resetFilter]; if (m) m.filter_hours = 0; this._renderSettings(); }).catch(() => {});
+      return;
+    }
     if (ds.rmVsensor !== undefined) {
       const [si, vi, k] = ds.rmVsensor.split(".").map(Number);
       d.schedules[si].variants[vi].sensors.splice(k, 1);
@@ -3174,7 +3241,7 @@ ${windowsSec()}`;
       const sc = d.schedules[Number(ds.addVariant)];
       const used = (sc.variants || []).map((v) => v.season || "");
       const season = !used.length ? "" : !used.includes("summer") ? "summer" : !used.includes("winter") ? "winter" : "";  // the next one is for the season that has no variant yet
-      (sc.variants = sc.variants || []).push({ season, ac_mode: season === "winter" ? "heat" : "cool", ac_target: "", ac_off: true, sensors: [], sensor_mode: "avg", fan_mode: "", swing_mode: "", swing_horizontal_mode: "", entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] });
+      (sc.variants = sc.variants || []).push({ season, ac_mode: season === "winter" ? "heat" : "cool", ac_target: "", ac_off: true, sensors: [], sensor_mode: "avg", fan_mode: "", swing_mode: "", swing_horizontal_mode: "", preset_mode: "", ac_target_low: "", ac_target_high: "", outdoor_min: "", outdoor_max: "", pv_sensor: "", pv_min: "", pv_delta: "", humidity_sensor: "", humidity_target: "", entries: [{ days: [0, 1, 2, 3, 4], start: "08:00", end: "18:00" }] });
       return this._renderSettings();
     }
     if (ds.rmVariant !== undefined) {

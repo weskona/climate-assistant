@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-02
+
+### Added (air conditioners)
+
+- **Radiators and air conditioner not against each other.** For an air conditioner you name the radiators (TRVs) in the same rooms and when they wait (while it cools, while it heats, both, never): they are set to their setback temperature, their wish is kept and applies again when the air conditioner is off. The card of such a radiator shows "waits".
+- **Compressor protection.** A change of the mode (heat, cool, off) is held back until the air conditioner has run, or been off, for the minimum time (default 5 minutes each, 0 = no protection). Switching off because of an open window is exempt.
+- **Two setpoints** for the modes heat/cool and auto (`target_temp_low` / `target_temp_high`): a variant has a lower (heating) and an upper (cooling) target; it is sent when the device offers them.
+- **Outdoor temperature limits per variant** ("only from ... / only up to ... °C"): cooling from 24 °C, heating up to 10 °C, so the air conditioner changes with the weather. If no variant fits, it goes off (if so set).
+- **Away mode for cooling.** An air conditioner that cools is raised to the "cooling while away" target (default 28 °C, in the presence settings); it returns to its target when someone is home.
+- **Preset per variant** (eco, boost, sleep ... as the device offers).
+- **Dry mode with humidity:** with a humidity sensor and a target the unit dries down to it, goes off and starts again 3 points above.
+- **Solar power as a preference.** A variant can go a number of degrees further (cooler when cooling, warmer when heating) while a solar sensor shows at least a given power. It is never a condition: without a surplus, for example when the electric car takes it, the normal target holds and it is cool anyway.
+- **Limits of the target** per air conditioner (never below / above) and **operating hours:** the card shows the operation today, and a reminder "clean the filter" appears after a chosen number of operating hours (button "Filter cleaned" resets it).
+
+### Changed
+
+- **Away mode** raises an air conditioner that cools (before it left it alone).
+
 ## [0.42.0] - 2026-12-02
 
 ### Added

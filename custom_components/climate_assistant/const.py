@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.42.0"
+VERSION = "0.43.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -132,9 +132,29 @@ DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: o
 PLAN_AC_MODE = "ac_mode"  # air conditioners in a heating plan: the mode inside the time windows (empty = like a radiator: only the temperature)
 PLAN_AC_TARGET = "ac_target"  # ... and its target temperature (empty = the plan's target)
 PLAN_AC_OFF = "ac_off"  # ... switch off outside the time windows (default on)
+DEV_LINKED_TRVS = "linked_trvs"  # air conditioner: the radiator thermostats that are lowered while it runs in the same rooms
+DEV_TRV_HOLD = "trv_hold"  # ... when: "cool", "heat" or "both" (default)
+DEV_MIN_ON = "min_on_minutes"  # air conditioner: shortest run before the mode may change (compressor protection, default 5)
+DEV_MIN_OFF = "min_off_minutes"  # ... and shortest pause before it may start again (default 5)
+DEV_AC_MIN = "ac_min_temp"  # air conditioner: the target never goes below / above these
+DEV_AC_MAX = "ac_max_temp"
+DEV_FILTER_HOURS = "filter_hours"  # air conditioner: operating hours after which the filter is to be cleaned (0 = no reminder)
+DEFAULT_MIN_RUN = 5
+CONF_AWAY_COOL = "away_cool"  # target an air conditioner that cools is raised to while nobody is home
+DEFAULT_AWAY_COOL = 28.0
 PLAN_AC_SENSORS = "sensors"  # variant of an air conditioner plan: the room temperature sensors it regulates by (several rooms)
 PLAN_AC_SENSOR_MODE = "sensor_mode"  # ... and how their values are combined
 SENSOR_MODES = ("avg", "min", "max")  # mean, coolest room, warmest room
+PLAN_AC_LOW = "ac_target_low"  # variant: the two setpoints of the modes heat/cool and auto
+PLAN_AC_HIGH = "ac_target_high"
+PLAN_AC_OUT_MIN = "outdoor_min"  # variant: only while the outdoor temperature is inside these limits
+PLAN_AC_OUT_MAX = "outdoor_max"
+PLAN_AC_PV = "pv_sensor"  # variant: only while this power sensor (solar surplus, W) shows at least pv_min
+PLAN_AC_PV_MIN = "pv_min"
+PLAN_AC_PV_DELTA = "pv_delta"  # ... and by how many degrees it cools more (heats more) then; it never blocks or switches off
+PLAN_AC_HUM = "humidity_sensor"  # variant with the mode "dry": dry down to this humidity, then off
+PLAN_AC_HUM_TARGET = "humidity_target"
+PLAN_AC_PRESET = "preset_mode"
 PLAN_AC_FAN = "fan_mode"  # ... fan speed, vertical and horizontal swing (empty = leave as it is)
 PLAN_AC_SWING = "swing_mode"
 PLAN_AC_SWING_H = "swing_horizontal_mode"
