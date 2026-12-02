@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Bigger device cards on big screens.** The cards of thermostats and shutters grow with the width of the panel: 316 px on a small screen, 360 px from 1280 px, 420 px from 1600 px and 500 px from 2200 px, with a larger temperature, buttons and text. A phone or tablet looks as before.
+- **Bigger device cards on big screens.** The cards of thermostats and shutters grow with the width of the panel: 316 px on a small screen, 360 px from 1280 px, 380 px from 1600 px (a 1920 px screen with the Home Assistant sidebar) and 500 px from 2200 px, with a larger temperature, buttons and text. A phone or tablet looks as before.
 
 ## [0.41.1] - 2026-12-02
 
