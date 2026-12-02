@@ -72,11 +72,36 @@ from .const import (
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
+    CONF_AWAY_COOL,
+    DEFAULT_AWAY_COOL,
+    DEFAULT_MIN_RUN,
+    DEV_AC_MAX,
+    DEV_AC_MIN,
     DEV_COOLING_ONLY,
+    DEV_FILTER_HOURS,
+    DEV_LINKED_TRVS,
+    DEV_MIN_OFF,
+    DEV_MIN_ON,
+    DEV_TRV_HOLD,
     DEV_TYPE,
     DEVICE_TYPES,
+    PLAN_AC_FAN,
+    PLAN_AC_HIGH,
+    PLAN_AC_HUM,
+    PLAN_AC_HUM_TARGET,
+    PLAN_AC_LOW,
     PLAN_AC_MODE,
+    PLAN_AC_OUT_MAX,
+    PLAN_AC_OUT_MIN,
+    PLAN_AC_PRESET,
+    PLAN_AC_PV,
+    PLAN_AC_PV_MIN,
+    PLAN_AC_PV_DELTA,
     PLAN_AC_OFF,
+    PLAN_AC_SENSOR_MODE,
+    PLAN_AC_SENSORS,
+    PLAN_AC_SWING,
+    PLAN_AC_SWING_H,
     PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
@@ -191,7 +216,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -206,6 +231,8 @@ class ClimateManager:
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
         self._windows: list[dict[str, list[str]]] = []  # one entry per window device: its contacts and tilt angles
         self._retry_timers: dict[str, CALLBACK_TYPE] = {}  # device -> timer of its next retry
+        self._ac_timers: dict[str, CALLBACK_TYPE] = {}  # air conditioner -> timer that applies its wish after the compressor pause
+        self._mode_since: dict[str, tuple[str, float]] = {}  # air conditioner -> (mode, when it began): for the minimum run and pause
         self._retry_count: dict[str, int] = {}  # device -> retries done since the last success
         self._failures: dict[str, int] = {}  # device -> failed commands so far
         self._started = False
@@ -387,6 +414,11 @@ class ClimateManager:
                 if self.cooling_only(entity_id):
                     continue  # off in winter, its own business in summer
                 state = self.hass.states.get(entity_id)
+                if state is not None and state.state == HVACMode.COOL and self.device_type(entity_id) == "ac":
+                    away_cool = float(self.options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL) or DEFAULT_AWAY_COOL)  # cooling: raised, nobody needs it cool
+                    dev["away_prev"] = dev.get("target")
+                    dev["target"] = max(away_cool, float(dev.get("target") or 0))
+                    continue
                 heating_now = state is not None and state.state == HVACMode.HEAT  # an air conditioner that heats is lowered, too
                 if not (self._is_heater(entity_id, unknown=True) or heating_now):  # an unreachable thermostat gets the away temperature, too, when it comes back
                     continue  # an air conditioner that cools or is off keeps its target
@@ -462,6 +494,8 @@ class ClimateManager:
         self._data["summer"] = enabled
         self._save()
         self._event(None, "summer_on" if enabled else "summer_off", source=source)
+        if enabled:
+            await self._async_run_schedules()  # air conditioners with a plan for the summer start with their summer variant (no jump through the winter state)
         for entity_id in self.entities:
             await self._async_apply(entity_id)  # on: everything off; off: the desired state is restored
         if not enabled:
@@ -504,6 +538,7 @@ class ClimateManager:
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
                 "covers": dict(stored.get("covers", {})),
+                "ac_run": dict(stored.get("ac_run", {})),
             }
         if migrated:
             self._event(None, "migrated")
@@ -563,6 +598,9 @@ class ClimateManager:
         for cancel in self._retry_timers.values():
             cancel()
         self._retry_timers.clear()
+        for cancel in self._ac_timers.values():
+            cancel()
+        self._ac_timers.clear()
         if self._away_timer:
             self._away_timer()
             self._away_timer = None
@@ -622,8 +660,7 @@ class ClimateManager:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
             watched.extend(self.window_sensors(entity_id))
-            if cfg.get(DEV_TEMP_SENSOR):
-                watched.append(cfg[DEV_TEMP_SENSOR])
+            watched.extend(self._ext_sensor_ids(entity_id))
             if cfg.get(DEV_VALVE_SENSOR):
                 watched.append(cfg[DEV_VALVE_SENSOR])
             watched.extend(e for e in (self.battery_entity(entity_id), self.battery_low_entity(entity_id), self.valve_entity(entity_id)) if e)
@@ -1052,7 +1089,7 @@ class ClimateManager:
                 entity_id, "paused",
                 action=f"{window_temp} °" if window_temp is not None and dev.get("mode") != HVACMode.OFF else "off",
             )
-        if self.summer:  # summer mode wins: no window temperature, the device stays off
+        if self._summer_off(entity_id):  # summer mode wins: no window temperature, the device stays off
             await self._async_switch_off(entity_id)
             return
         state = self.hass.states.get(entity_id)
@@ -1114,20 +1151,37 @@ class ClimateManager:
             self._last_valve[entity_id] = value
             self._event(entity_id, "valve", value=round(value))
 
+    def _ext_sensor_ids(self, entity_id: str) -> list[str]:
+        """Every sensor that can regulate the device: its own one and those of the variants of its air conditioner plans."""
+        ids = [s for s in (self.device_cfg(entity_id).get(DEV_TEMP_SENSOR),) if s]
+        for variant in self._ac_variants(entity_id):
+            ids.extend(variant["sensors"])
+        return list(dict.fromkeys(ids))
+
     def ext_temp(self, entity_id: str) -> float | None:
-        sensor = self.device_cfg(entity_id).get(DEV_TEMP_SENSOR)
-        if not sensor:
+        """The room temperature the device regulates by: the sensors of the running air conditioner variant (mean, coolest or
+        warmest room), else the device's own external sensor. None = the thermostat's own value counts."""
+        dev = self._dev(entity_id)
+        sensors = list(dev.get("ac_sensors") or [])
+        how = dev.get("ac_sensor_mode") or "avg"
+        if not sensors:
+            own = self.device_cfg(entity_id).get(DEV_TEMP_SENSOR)
+            sensors = [own] if own else []
+        values = []
+        for sensor in sensors:
+            state = self.hass.states.get(sensor)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            seen = getattr(state, "last_reported", None) or state.last_updated
+            if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
+                continue  # a sensor that has been silent for hours is not a measurement any more
+            try:
+                values.append(float(state.state))
+            except ValueError:
+                continue
+        if not values:
             return None
-        state = self.hass.states.get(sensor)
-        if state is None or state.state in _UNKNOWN:
-            return None
-        seen = getattr(state, "last_reported", None) or state.last_updated
-        if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
-            return None  # a sensor that has been silent for hours is not a measurement any more: the thermostat's own value is used
-        try:
-            return float(state.state)
-        except ValueError:
-            return None
+        return min(values) if how == "min" else max(values) if how == "max" else sum(values) / len(values)
 
     @staticmethod
     def _clamp(value: float, state) -> float:
@@ -1177,6 +1231,212 @@ class ClimateManager:
         """An air conditioner that is only used for cooling: switched off while summer mode is off (winter), left alone in summer."""
         return bool(self.device_cfg(entity_id).get(DEV_COOLING_ONLY)) and self.device_type(entity_id) == "ac"
 
+    def _ac_variants(self, entity_id: str) -> list[dict[str, Any]]:
+        """The variants of the air conditioner plans this device is in: season, mode, target, off outside, time windows.
+        A plan without variants (older) is one variant for both seasons."""
+        if self.device_type(entity_id) != "ac":
+            return []
+        out = []
+        for sc in self.options.get(CONF_SCHEDULES, []):
+            if sc.get("kind") != "ac" or not sc.get("enabled", True) or entity_id not in sc.get("entities", []):
+                continue
+            raw = sc.get("variants")
+            if raw is None:
+                raw = [{"season": "", PLAN_AC_MODE: sc.get(PLAN_AC_MODE), PLAN_AC_TARGET: sc.get(PLAN_AC_TARGET), PLAN_AC_OFF: sc.get(PLAN_AC_OFF, True), "entries": sc.get("entries", [])}]
+            for n, v in enumerate(raw):
+                out.append({"id": f"{sc.get('id')}:{n}", "season": v.get("season") or "", "mode": v.get(PLAN_AC_MODE) or HVACMode.COOL,
+                            "target": v.get(PLAN_AC_TARGET), "off": v.get(PLAN_AC_OFF, True), "entries": v.get("entries", []),
+                            "sensors": list(v.get(PLAN_AC_SENSORS) or []), "sensor_mode": v.get(PLAN_AC_SENSOR_MODE) or "avg",
+                            "fan": v.get(PLAN_AC_FAN) or "", "swing": v.get(PLAN_AC_SWING) or "", "swing_h": v.get(PLAN_AC_SWING_H) or "",
+                            "low": v.get(PLAN_AC_LOW), "high": v.get(PLAN_AC_HIGH), "out_min": v.get(PLAN_AC_OUT_MIN), "out_max": v.get(PLAN_AC_OUT_MAX),
+                            "pv": v.get(PLAN_AC_PV) or "", "pv_min": v.get(PLAN_AC_PV_MIN), "pv_delta": v.get(PLAN_AC_PV_DELTA), "hum": v.get(PLAN_AC_HUM) or "", "hum_target": v.get(PLAN_AC_HUM_TARGET),
+                            "preset": v.get(PLAN_AC_PRESET) or ""})
+        return out
+
+    def _season(self) -> str:
+        return "summer" if self.summer else "winter"
+
+    def _ac_season_variants(self, entity_id: str) -> list[dict[str, Any]]:
+        """The variants that count in the current season (summer mode on = summer)."""
+        season = self._season()
+        return [v for v in self._ac_variants(entity_id) if v["season"] in ("", season)]
+
+    def _summer_off(self, entity_id: str) -> bool:
+        """Summer mode switches the device off, unless it is an air conditioner with a plan for the season (it cools by plan)."""
+        return self.summer and not self._ac_season_variants(entity_id)
+
+    def _number_of(self, entity: str | None) -> float | None:
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state in _UNKNOWN:
+            return None
+        try:
+            return float(state.state)
+        except ValueError:
+            return None
+
+    def _variant_ok(self, v: dict[str, Any]) -> bool:
+        """The condition of a variant: outdoor temperature inside its limits. A value that is not there (no outdoor sensor, sensor
+        unavailable) does not block the variant."""
+        out = self.outdoor_now()
+        if out is not None:
+            if v["out_min"] not in (None, "") and out < float(v["out_min"]):
+                return False
+            if v["out_max"] not in (None, "") and out > float(v["out_max"]):
+                return False
+        return True
+
+    def _pv_boost(self, v: dict[str, Any]) -> float:
+        """Degrees an air conditioner goes further while there is solar power (cooler when cooling, warmer when heating). Only a
+        preference: with no surplus, or when the wallbox takes it, the normal target holds - it must be cool anyway."""
+        if not v["pv"] or v["pv_min"] in (None, "") or v["pv_delta"] in (None, ""):
+            return 0.0
+        power = self._number_of(v["pv"])
+        return float(v["pv_delta"]) if power is not None and power >= float(v["pv_min"]) else 0.0
+
+    def _dry_enough(self, entity_id: str, v: dict[str, Any]) -> bool:
+        """Dry mode with a humidity sensor: off once the room is as dry as wanted, on again 3 points above that."""
+        if v["mode"] != HVACMode.DRY or not v["hum"] or v["hum_target"] in (None, ""):
+            return False
+        humidity = self._number_of(v["hum"])
+        if humidity is None:
+            return False
+        dev = self._dev(entity_id)
+        limit = float(v["hum_target"]) + (3.0 if dev.get("ac_dryoff") else 0.0)
+        dev["ac_dryoff"] = humidity <= limit
+        return bool(dev["ac_dryoff"])
+
+    # ------------------------------------------------- air conditioner and radiators in the same rooms
+    def _ac_hold_temp(self, entity_id: str) -> float | None:
+        """The setback temperature a radiator thermostat is held at because an air conditioner runs in its rooms (None = no)."""
+        for ac in self.entities:
+            if ac == entity_id or entity_id not in (self.device_cfg(ac).get(DEV_LINKED_TRVS) or []) or self.device_type(ac) != "ac":
+                continue
+            when = self.device_cfg(ac).get(DEV_TRV_HOLD) or "both"
+            state = self.hass.states.get(ac)
+            if when == "never" or state is None or state.state in _UNKNOWN or state.state == HVACMode.OFF:
+                continue
+            action = state.attributes.get("hvac_action")
+            cooling = state.state in (HVACMode.COOL, HVACMode.DRY) or action == "cooling"
+            heating = state.state == HVACMode.HEAT or action == "heating"
+            if (cooling and when in ("cool", "both")) or (heating and when in ("heat", "both")):
+                return self.plan_temp(entity_id, PLAN_SETBACK)
+        return None
+
+    def _ac_run_wait(self, entity_id: str, current: str, wanted: str) -> float:
+        """Seconds the compressor protection still holds a change back: a run is not cut short, a pause not cut short."""
+        if self.device_type(entity_id) != "ac" or current == wanted:
+            return 0.0
+        since = self._mode_since.get(entity_id)
+        if since is None or since[0] != current:
+            return 0.0  # unknown how long it has been so: no wait
+        cfg = self.device_cfg(entity_id)
+        key, default = (DEV_MIN_OFF, DEFAULT_MIN_RUN) if current == HVACMode.OFF else (DEV_MIN_ON, DEFAULT_MIN_RUN)
+        minutes = cfg.get(key)
+        minutes = default if minutes in (None, "") else float(minutes)
+        return max(0.0, minutes * 60 - (monotonic_time.monotonic() - since[1]))
+
+    def _ac_later(self, entity_id: str, seconds: float) -> None:
+        """Apply the wish again when the compressor protection is over."""
+        if entity_id in self._ac_timers:
+            return
+
+        async def _again(_now: datetime) -> None:
+            self._ac_timers.pop(entity_id, None)
+            await self._async_apply(entity_id)
+            self._notify()
+
+        self._ac_timers[entity_id] = _call_later_slow(self.hass, seconds + 1, _again)
+
+    def _track_ac_runtime(self, now: datetime) -> None:
+        """Count the minutes an air conditioner works (today and since the filter was cleaned)."""
+        runs = self._data.setdefault("ac_run", {})
+        day = dt_util.as_local(now).date().isoformat()
+        for entity_id in self.entities:
+            if self.device_type(entity_id) != "ac":
+                continue
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in _UNKNOWN or state.state == HVACMode.OFF:
+                continue
+            action = state.attributes.get("hvac_action")
+            if action in ("idle", "off") or (action is None and state.state not in (HVACMode.COOL, HVACMode.HEAT, HVACMode.HEAT_COOL, HVACMode.DRY)):
+                continue
+            row = runs.setdefault(entity_id, {"filter": 0, "days": {}})
+            row["filter"] = row.get("filter", 0) + 1
+            row["days"][day] = row["days"].get(day, 0) + 1
+            for old in sorted(row["days"])[:-14]:
+                row["days"].pop(old, None)
+        self._save(slow=True)
+
+    def run_minutes_today(self, entity_id: str) -> int:
+        row = (self._data.get("ac_run") or {}).get(entity_id) or {}
+        return int((row.get("days") or {}).get(dt_util.as_local(dt_util.utcnow()).date().isoformat(), 0))
+
+    def filter_minutes(self, entity_id: str) -> int:
+        return int(((self._data.get("ac_run") or {}).get(entity_id) or {}).get("filter", 0))
+
+    def reset_filter(self, entity_id: str) -> None:
+        row = (self._data.setdefault("ac_run", {})).setdefault(entity_id, {"filter": 0, "days": {}})
+        row["filter"] = 0
+        self._save()
+        self._notify()
+
+    async def _async_run_ac(self, entity_id: str, now: datetime) -> None:
+        """An air conditioner with plans: the variant of the season that is inside one of its time windows sets mode and target;
+        outside all of them it is switched off (if the variant says so) or left as it is."""
+        variants = self._ac_season_variants(entity_id)
+        if not variants:
+            return  # no plan for this season: summer mode switches it off (as any device), winter leaves it alone
+        preheat = int(self.device_cfg(entity_id).get(DEV_PREHEAT, 0) or 0)
+        active = next((v for v in variants if any(self._entry_active(e, now, preheat) for e in v["entries"]) and self._variant_ok(v)), None)
+        dry_off = bool(active and self._dry_enough(entity_id, active))  # the room is dry enough: the dry mode pauses
+        boost = self._pv_boost(active) if active else 0.0
+        key = f"ac:{self._season()}:{active['id']}{':dry' if dry_off else ''}{':pv' if boost else ''}" if active else f"ac:{self._season()}:outside"
+        applied = self._data["applied"]
+        if applied.get(entity_id) == key:
+            return
+        applied[entity_id] = key
+        dev = self._dev(entity_id)
+        if active:
+            dev["mode"] = HVACMode.OFF if dry_off else active["mode"]
+            sign = -1.0 if active["mode"] in (HVACMode.COOL, HVACMode.DRY) else 1.0 if active["mode"] == HVACMode.HEAT else 0.0
+            if active["target"] not in (None, ""):
+                dev["target"] = float(active["target"]) + sign * boost
+            for field, key_name, edge in (("low", "target_low", 1.0), ("high", "target_high", -1.0)):  # heat/cool: the low one rises, the high one falls
+                if active[field] not in (None, ""):
+                    dev[key_name] = float(active[field]) + (edge * boost if active["mode"] in (HVACMode.HEAT_COOL, HVACMode.AUTO) else 0.0)
+                else:
+                    dev.pop(key_name, None)
+            dev["ac_sensors"], dev["ac_sensor_mode"] = active["sensors"], active["sensor_mode"]  # the rooms it regulates by while this variant runs
+            self._event(entity_id, "plan_active", value=dev.get("target"))
+        else:
+            for key_name in ("ac_sensors", "ac_sensor_mode", "target_low", "target_high"):
+                dev.pop(key_name, None)
+            self._event(entity_id, "plan_inactive", value=None)
+            if any(v["off"] for v in variants):
+                dev["mode"] = HVACMode.OFF
+        self._save()
+        await self._async_apply(entity_id)
+        if active and not dry_off:
+            await self._async_apply_ac_extras(entity_id, active)
+
+    async def _async_apply_ac_extras(self, entity_id: str, variant: dict[str, Any]) -> None:
+        """Fan speed and swing of the variant, sent once when the variant starts (a change by hand stays until the next change)."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN or state.state == HVACMode.OFF:
+            return
+        for key, modes, current, service, field in (
+            ("fan", "fan_modes", "fan_mode", "set_fan_mode", "fan_mode"),
+            ("swing", "swing_modes", "swing_mode", "set_swing_mode", "swing_mode"),
+            ("swing_h", "swing_horizontal_modes", "swing_horizontal_mode", "set_swing_horizontal_mode", "swing_horizontal_mode"),
+            ("preset", "preset_modes", "preset_mode", "set_preset_mode", "preset_mode"),
+        ):
+            want = variant.get(key)
+            if not want or want not in (state.attributes.get(modes) or []) or state.attributes.get(current) == want:
+                continue
+            if not self.hass.services.has_service(CLIMATE_DOMAIN, service):
+                continue  # an older Home Assistant without this service
+            await self._call(entity_id, service, {field: want})
+
     def _ac_plan(self, entity_id: str, plans: list[dict[str, Any]]) -> dict[str, Any] | None:
         """The first plan among ``plans`` that says what an air conditioner does in it (None: it behaves like a radiator)."""
         if self.device_type(entity_id) != "ac":
@@ -1200,7 +1460,7 @@ class ClimateManager:
             if not self.summer:
                 await self._async_switch_off(entity_id)  # winter: a cooling-only air conditioner stays off
             return  # summer: not ours, whoever runs it
-        if self.summer:
+        if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)
             return
         if dev.get("mode") == HVACMode.OFF and self._must_stay_on(entity_id):
@@ -1217,10 +1477,36 @@ class ClimateManager:
         mode = dev.get("mode")
         modes = state.attributes.get("hvac_modes") or []
         if mode and mode != state.state and mode in modes:
+            wait = self._ac_run_wait(entity_id, state.state, mode)
+            if wait > 0:  # compressor protection: the change comes when the run (or the pause) is long enough
+                self._event(entity_id, "ac_wait", minutes=round(wait / 60, 1))
+                self._ac_later(entity_id, wait)
+                return
             await self._call(entity_id, SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: mode})
         if mode == HVACMode.OFF:
             return
         target = dev.get("target")
+        hold = self._ac_hold_temp(entity_id)
+        if hold is not None:  # an air conditioner runs in the same rooms: this radiator waits at its setback temperature
+            target = hold if target is None else min(float(target), hold)
+        has_range = dev.get("target_low") is not None and dev.get("target_high") is not None
+        if target is None and not has_range:
+            return
+        cfg = self.device_cfg(entity_id)
+        if self.device_type(entity_id) == "ac":  # the limits of this air conditioner
+            low_limit, high_limit = cfg.get(DEV_AC_MIN), cfg.get(DEV_AC_MAX)
+            if target is not None and low_limit not in (None, ""):
+                target = max(float(target), float(low_limit))
+            if target is not None and high_limit not in (None, ""):
+                target = min(float(target), float(high_limit))
+            low, high = dev.get("target_low"), dev.get("target_high")
+            attrs = state.attributes
+            if mode in (HVACMode.HEAT_COOL, HVACMode.AUTO) and low is not None and high is not None and "target_temp_low" in attrs and "target_temp_high" in attrs:
+                shift = self._setpoint(entity_id, float(low), state) - float(low)  # the same shift by the external sensor for both
+                lo, hi = (self._clamp(float(v) + shift, state) for v in (low, high))
+                if attrs.get("target_temp_low") != lo or attrs.get("target_temp_high") != hi:
+                    await self._call(entity_id, SERVICE_SET_TEMPERATURE, {"target_temp_low": lo, "target_temp_high": hi})
+                return
         if target is None:
             return
         setpoint = self._setpoint(entity_id, float(target), state)
@@ -1317,7 +1603,7 @@ class ClimateManager:
                     self._event(entity_id, "window_open" if now_open else "window_closed", sensor=changed)
                 await self._async_reconcile(entity_id, immediate=False)
                 self._notify()
-            elif changed == cfg.get(DEV_TEMP_SENSOR):
+            elif changed in self._ext_sensor_ids(entity_id):
                 await self._async_update_offset(entity_id)
                 self._notify()
             elif changed == cfg.get(DEV_VALVE_SENSOR):
@@ -1335,6 +1621,12 @@ class ClimateManager:
 
     async def _async_device_event(self, entity_id: str, old, new) -> None:
         dev = self._dev(entity_id)
+        if old is not None and new.state != old.state and self.device_type(entity_id) == "ac":
+            self._mode_since[entity_id] = (new.state, monotonic_time.monotonic())  # for the compressor protection
+        if old is not None and self.device_cfg(entity_id).get(DEV_LINKED_TRVS) and (new.state != old.state or new.attributes.get("hvac_action") != old.attributes.get("hvac_action")):
+            for trv in self.device_cfg(entity_id)[DEV_LINKED_TRVS]:  # the radiators in the same rooms follow what the air conditioner does
+                if trv in self.entities and trv != entity_id:
+                    await self._async_apply(trv)
         if not self.device_cfg(entity_id).get(DEV_VALVE_SENSOR):
             self._log_valve(entity_id)
         was_gone = old is None or old.state in _UNKNOWN
@@ -1355,7 +1647,7 @@ class ClimateManager:
             if not self.summer and new.state != HVACMode.OFF:
                 await self._async_switch_off(entity_id)  # winter: whoever switched it on, it goes off again
             return  # summer: its owner decides
-        if self.summer:
+        if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
             return
         if dev.get("paused"):
@@ -1434,7 +1726,7 @@ class ClimateManager:
                 await step()
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("The %s failed", name)
-        for name, call in (("learning", lambda: self._learn_tick(dt_util.utcnow())), ("history", lambda: self._sample_history())):
+        for name, call in (("learning", lambda: self._learn_tick(dt_util.utcnow())), ("history", lambda: self._sample_history()), ("air conditioner runtime", lambda: self._track_ac_runtime(_now))):
             try:
                 call()
             except Exception:  # noqa: BLE001
@@ -1596,6 +1888,14 @@ class ClimateManager:
                 return True
         return False
 
+    @staticmethod
+    def _entries_of(schedule: dict[str, Any]) -> list[dict[str, Any]]:
+        """All time windows of a plan (an air conditioner plan keeps them in its variants)."""
+        entries = list(schedule.get("entries") or [])
+        for variant in schedule.get("variants") or []:
+            entries.extend(variant.get("entries") or [])
+        return entries
+
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
         """The device's plans: heating plans (an air conditioner in one is treated like a radiator unless the plan says
         otherwise) and, for an air conditioner, its air conditioner plans."""
@@ -1613,7 +1913,7 @@ class ClimateManager:
         return [
             schedule
             for schedule in self._schedules_for(entity_id)
-            if any(self._entry_active(entry, now, preheat) for entry in schedule.get("entries", []))
+            if any(self._entry_active(entry, now, preheat) for entry in self._entries_of(schedule))
         ]
 
     def schedule_state(self, schedule: dict[str, Any], now: datetime | None = None) -> tuple[bool, datetime | None]:
@@ -1629,7 +1929,7 @@ class ClimateManager:
         active, change = False, None
         for offset in range(-1, 8):
             day = (now + timedelta(days=offset)).date()
-            for entry in schedule.get("entries", []):
+            for entry in self._entries_of(schedule):
                 start, end = self._minutes(entry.get(ENTRY_START, "")), self._minutes(entry.get(ENTRY_END, ""))
                 if start is None or end is None:
                     continue
@@ -1652,12 +1952,17 @@ class ClimateManager:
 
     async def _async_run_schedules(self) -> None:
         """Switch devices between target and setback temperature when the plan changes."""
-        if self.vacation or self.summer or self.away:
+        if self.vacation or self.away:
             return
         now = dt_util.now()
         for entity_id in self.entities:
+            if self.cooling_only(entity_id):
+                continue
+            if self._ac_variants(entity_id):
+                await self._async_run_ac(entity_id, now)  # air conditioner plans (also in summer mode)
+                continue
             schedules = self._schedules_for(entity_id)
-            if not schedules or self.cooling_only(entity_id):
+            if not schedules or self.summer:
                 continue
             active_plans = self._active_schedules(entity_id, now)
             active = bool(active_plans)
@@ -1720,6 +2025,9 @@ class ClimateManager:
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
                     "device_type": self.device_type(entity_id),
                     "cooling_only": self.cooling_only(entity_id),
+                    "ac_hold": self._ac_hold_temp(entity_id) is not None,
+                    "run_today": self.run_minutes_today(entity_id) if self.device_type(entity_id) == "ac" else None,
+                    "filter_hours": round(self.filter_minutes(entity_id) / 60, 1) if self.device_type(entity_id) == "ac" else None,
                     "active_plans": [sc.get("name") or str(sc.get("id")) for sc in self._active_schedules(entity_id, dt_util.now())],
                     "valve": self.valve_position(entity_id),
                     "valve_source": self.valve_entity(entity_id),

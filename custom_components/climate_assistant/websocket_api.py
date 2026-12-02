@@ -19,7 +19,10 @@ from .const import (
     CONF_HEATING_APPLY,
     CONF_HEATING_INTEGRATION,
     CONF_HEATING_KWH_PER_M3,
+    CONF_HEATING_KWH_PULSE,
     CONF_HEATING_PULSE_M3,
+    CONF_HEATING_TYPE,
+    HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -74,6 +77,32 @@ from .const import (
     DEV_TYPE,
     DEVICE_TYPES,
     AC_MODES,
+    AC_SEASONS,
+    CONF_AWAY_COOL,
+    DEFAULT_AWAY_COOL,
+    DEV_AC_MAX,
+    DEV_AC_MIN,
+    DEV_FILTER_HOURS,
+    DEV_LINKED_TRVS,
+    DEV_MIN_OFF,
+    DEV_MIN_ON,
+    DEV_TRV_HOLD,
+    PLAN_AC_HIGH,
+    PLAN_AC_HUM,
+    PLAN_AC_HUM_TARGET,
+    PLAN_AC_LOW,
+    PLAN_AC_OUT_MAX,
+    PLAN_AC_OUT_MIN,
+    PLAN_AC_PRESET,
+    PLAN_AC_PV,
+    PLAN_AC_PV_MIN,
+    PLAN_AC_PV_DELTA,
+    PLAN_AC_FAN,
+    PLAN_AC_SENSOR_MODE,
+    PLAN_AC_SENSORS,
+    PLAN_AC_SWING,
+    PLAN_AC_SWING_H,
+    SENSOR_MODES,
     PLAN_AC_MODE,
     PLAN_AC_OFF,
     PLAN_AC_TARGET,
@@ -108,6 +137,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
+    websocket_api.async_register_command(hass, ws_reset_filter)
     websocket_api.async_register_command(hass, ws_apply_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
     hass.data[DOMAIN]["ws_registered"] = True
@@ -143,11 +173,14 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
+        "heating_type": options.get(CONF_HEATING_TYPE, "gas"),
+        "heating_kwh_per_pulse": options.get(CONF_HEATING_KWH_PULSE, ""),
         "heating_pulse_m3": options.get(CONF_HEATING_PULSE_M3, ""),
         "heating_kwh_per_m3": options.get(CONF_HEATING_KWH_PER_M3, ""),
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
+        "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -241,6 +274,13 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_WINDOW_TEMP): _OPT_TEMP,
         vol.Optional(DEV_PREHEAT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=480))),
         vol.Optional(DEV_TYPE): vol.Any(None, "", vol.In(list(DEVICE_TYPES))),
+        vol.Optional(DEV_LINKED_TRVS): [_climate_id],
+        vol.Optional(DEV_TRV_HOLD): vol.Any(None, "", vol.In(["cool", "heat", "both", "never"])),
+        vol.Optional(DEV_MIN_ON): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=120))),
+        vol.Optional(DEV_MIN_OFF): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=120))),
+        vol.Optional(DEV_AC_MIN): _OPT_TEMP,
+        vol.Optional(DEV_AC_MAX): _OPT_TEMP,
+        vol.Optional(DEV_FILTER_HOURS): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))),
         vol.Optional(DEV_COOLING_ONLY): cv.boolean,
     }
 )
@@ -303,6 +343,30 @@ _ENTRY = vol.Schema(
     }
 )
 
+_VARIANT = vol.Schema(
+    {
+        vol.Optional("season", default=""): vol.In(list(AC_SEASONS)),
+        vol.Optional(PLAN_AC_MODE): vol.Any(None, "", vol.In(list(AC_MODES))),
+        vol.Optional(PLAN_AC_TARGET): _OPT_TEMP,
+        vol.Optional(PLAN_AC_OFF): cv.boolean,
+        vol.Optional(PLAN_AC_SENSORS): [_domain_id("sensor")],
+        vol.Optional(PLAN_AC_SENSOR_MODE): vol.Any(None, "", vol.In(list(SENSOR_MODES))),
+        vol.Optional(PLAN_AC_LOW): _OPT_TEMP,
+        vol.Optional(PLAN_AC_HIGH): _OPT_TEMP,
+        vol.Optional(PLAN_AC_OUT_MIN): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_OUT_MAX): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_PV): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(PLAN_AC_PV_MIN): vol.Any(None, "", vol.Coerce(float)),
+        vol.Optional(PLAN_AC_PV_DELTA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=10))),
+        vol.Optional(PLAN_AC_HUM): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(PLAN_AC_HUM_TARGET): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=20, max=90))),
+        vol.Optional(PLAN_AC_PRESET): vol.Any(None, "", cv.string),
+        vol.Optional(PLAN_AC_FAN): vol.Any(None, "", cv.string),
+        vol.Optional(PLAN_AC_SWING): vol.Any(None, "", cv.string),
+        vol.Optional(PLAN_AC_SWING_H): vol.Any(None, "", cv.string),
+        vol.Optional("entries", default=list): [_ENTRY],
+    }
+)
 _SCHEDULE = vol.Schema(
     {
         vol.Optional("id"): cv.string,
@@ -310,7 +374,8 @@ _SCHEDULE = vol.Schema(
         vol.Optional("enabled", default=True): cv.boolean,
         vol.Optional("kind", default="heating"): vol.In(["heating", "cover", "ac"]),
         vol.Required("entities"): [_schedule_entity],
-        vol.Required("entries"): [_ENTRY],
+        vol.Optional("entries", default=list): [_ENTRY],
+        vol.Optional("variants"): [_VARIANT],  # air conditioner plans: one variant per season, each with its own mode, target and time windows
         vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),  # shutter schedules: positions
         vol.Optional(COVER_CLOSE_POSITION): _opt(int, 0, 100),
         vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
@@ -349,6 +414,8 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
+        vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
+        vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
         vol.Optional("heating_pulse_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.0001, max=10))),
         vol.Optional("heating_kwh_per_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=20))),
         vol.Optional("heating_apply"): vol.Schema({
@@ -358,6 +425,7 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
         vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
+        vol.Optional("away_cool"): _OPT_TEMP,
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
@@ -428,7 +496,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_HEATING_INTEGRATION] = msg["heating_integration"]
         else:
             options.pop(CONF_HEATING_INTEGRATION, None)
-    for key, option in (("heating_pulse_m3", CONF_HEATING_PULSE_M3), ("heating_kwh_per_m3", CONF_HEATING_KWH_PER_M3)):
+    if "heating_type" in msg:
+        if msg["heating_type"] == "gas":
+            options.pop(CONF_HEATING_TYPE, None)
+        else:
+            options[CONF_HEATING_TYPE] = msg["heating_type"]
+    for key, option in (("heating_pulse_m3", CONF_HEATING_PULSE_M3), ("heating_kwh_per_m3", CONF_HEATING_KWH_PER_M3), ("heating_kwh_per_pulse", CONF_HEATING_KWH_PULSE)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)
@@ -460,6 +533,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_AWAY_DELAY, None)
         else:
             options[CONF_AWAY_DELAY] = msg["away_delay"]
+    if "away_cool" in msg:
+        if msg["away_cool"] in (None, ""):
+            options.pop(CONF_AWAY_COOL, None)
+        else:
+            options[CONF_AWAY_COOL] = msg["away_cool"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "keep_heating" in msg:
@@ -493,7 +571,20 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                     for key in keys:
                         schedule.pop(key, None)  # each kind only keeps its own settings
             if schedule["kind"] == "ac":
-                schedule["ac_mode"] = schedule.get("ac_mode") or "cool"
+                variants = [
+                    {**_clean(v), "season": v.get("season") or "", "ac_mode": v.get("ac_mode") or "cool", "entries": [_clean(e) for e in v.get("entries", [])]}
+                    for v in schedule.get("variants") or []
+                ]
+                if variants:  # the variants carry everything: no flat mode / target / windows next to them
+                    schedule["variants"] = variants
+                    for key in (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF):
+                        schedule.pop(key, None)
+                    schedule["entries"] = []
+                else:
+                    schedule.pop("variants", None)
+                    schedule["ac_mode"] = schedule.get("ac_mode") or "cool"
+            else:
+                schedule.pop("variants", None)
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:
@@ -532,6 +623,19 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/reset_filter", vol.Required("entity_id"): _climate_id})
+@callback
+def ws_reset_filter(hass: HomeAssistant, connection, msg) -> None:
+    """The filter of an air conditioner was cleaned: count the operating hours from zero."""
+    manager = _manager(hass)
+    if manager is None or msg["entity_id"] not in manager.entities:
+        connection.send_error(msg["id"], "not_found", "Unknown device")
+        return
+    manager.reset_filter(msg["entity_id"])
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_live"})

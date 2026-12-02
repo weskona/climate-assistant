@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-02
+
+### Added (air conditioners)
+
+- **Radiators and air conditioner not against each other.** For an air conditioner you name the radiators (TRVs) in the same rooms and when they wait (while it cools, while it heats, both, never): they are set to their setback temperature, their wish is kept and applies again when the air conditioner is off. The card of such a radiator shows "waits".
+- **Compressor protection.** A change of the mode (heat, cool, off) is held back until the air conditioner has run, or been off, for the minimum time (default 5 minutes each, 0 = no protection). Switching off because of an open window is exempt.
+- **Two setpoints** for the modes heat/cool and auto (`target_temp_low` / `target_temp_high`): a variant has a lower (heating) and an upper (cooling) target; it is sent when the device offers them.
+- **Outdoor temperature limits per variant** ("only from ... / only up to ... °C"): cooling from 24 °C, heating up to 10 °C, so the air conditioner changes with the weather. If no variant fits, it goes off (if so set).
+- **Away mode for cooling.** An air conditioner that cools is raised to the "cooling while away" target (default 28 °C, in the presence settings); it returns to its target when someone is home.
+- **Preset per variant** (eco, boost, sleep ... as the device offers).
+- **Dry mode with humidity:** with a humidity sensor and a target the unit dries down to it, goes off and starts again 3 points above.
+- **Solar power as a preference.** A variant can go a number of degrees further (cooler when cooling, warmer when heating) while a solar sensor shows at least a given power. It is never a condition: without a surplus, for example when the electric car takes it, the normal target holds and it is cool anyway.
+- **Limits of the target** per air conditioner (never below / above) and **operating hours:** the card shows the operation today, and a reminder "clean the filter" appears after a chosen number of operating hours (button "Filter cleaned" resets it).
+
+### Changed
+
+- **Away mode** raises an air conditioner that cools (before it left it alone).
+
+## [0.43.1] - 2026-12-02
+
+### Added
+
+- **Type of the heat generator** (Settings › Heat generator › Heating): gas boiler (default), heat pump (air, ground, water) or other (district heating, oil, pellets ...). It decides what is counted and how it is called: with a **heat pump** the meter is the electricity meter ("Electricity today", "Electricity per degree day", "Compressor starts per day", "Runs with shut valves", "Electricity meter" tab), the pulse sensor takes the energy per pulse in kWh (instead of cubic metres and kWh per m³), the energy dashboard option is hidden, and the explanations and recommendations talk about the heat pump (long runs instead of cycling, flow temperature costs power). The home assistant sensors of the heating are called "Energy ..." instead of "Gas ..." (the same entities). With **other** the texts say "energy" and "runs". The analysis itself (flow, valves, rooms) is the same for all.
+
+## [0.42.0] - 2026-12-02
+
+### Added
+
+- **Variants in air conditioner schedules.** An air conditioner schedule can have several variants (Add variant). Each variant has its own **season** (always, only in summer mode, only in winter mode = summer mode off), **mode**, **target temperature**, "switch off outside the time windows" and its own **time windows**. Example: variant 1 in winter mode: heat, 22 °C, weekdays 6-8; variant 2 in summer mode: cool, 24 °C, 12-18.
+- **Summer mode and air conditioners.** An air conditioner that has a variant for the current season is not switched off by summer mode: it follows that variant (so it can cool in summer mode). Without a variant for the summer, summer mode switches it off like any thermostat; without one for the winter, it is left alone in winter mode. Switching between the modes changes mode and target at once (no detour through the other season's state).
+
+- **Room temperature sensors per variant.** A variant can name the room temperature sensors the air conditioner regulates by (an indoor unit that serves three rooms: add the three sensors) and how they count: mean of the rooms, warmest room (cools until the warmest room has reached the target, too) or coolest room (heats accordingly). The device is guided by the external-sensor offset as before, now with the combined value; a sensor without a reading is skipped, and without sensors the device's own sensor counts.
+- **Fan speed and swing per variant.** Fan speed, louvres (vertical / swing) and, if the device has it, horizontal louvres, each from the modes the device offers itself (the strength of the swing is whatever the device lists, for example "vertical", "horizontal", "both"). They are sent once when the variant starts; empty = leave as it is. A change by hand stays until the next variant starts.
+
+### Changed
+
+- An air conditioner schedule of the last versions (one mode, one set of time windows) opens as one variant that applies always; nothing changes in what it does. The next variant you add is offered for the season that has none yet.
+
 ## [0.41.3] - 2026-12-02
 
 ### Changed

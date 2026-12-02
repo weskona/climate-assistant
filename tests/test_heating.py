@@ -940,3 +940,18 @@ async def test_the_history_remembers_the_outdoor_temperature(hass, make_manager)
     manager._data["history"].clear()
     manager._sample_history(force=True)
     assert manager.history(1)[-1][3] is None  # no reading: the curve has a gap
+
+
+async def test_a_heat_pump_counts_kwh_per_pulse_and_names_its_sensors_energy(hass, make_manager):
+    manager = await pulse_manager(hass, make_manager)
+    assert manager.heating.heating_type() == "gas" and manager.heating.pulse_kwh() == 0.103
+    manager.options["heating_type"] = "heatpump"
+    manager.options["heating_kwh_per_pulse"] = 0.001
+    assert manager.heating.heating_type() == "heatpump" and manager.heating.pulse_kwh() == 0.001  # an electricity meter: kWh per pulse
+    manager.options["heating_type"] = "nonsense"
+    assert manager.heating.heating_type() == "gas"
+    entities = await _heating_entities(hass, manager)
+    assert entities["abc_heating_gas_total"]._attr_translation_key == "gas_total"
+    manager.options["heating_type"] = "heatpump"
+    entities = await _heating_entities(hass, manager)
+    assert entities["abc_heating_gas_total"]._attr_translation_key == "energy_total"  # the same entity, another name
