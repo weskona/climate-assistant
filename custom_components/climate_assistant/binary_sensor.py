@@ -128,7 +128,7 @@ class ScheduleSensor(BinarySensorEntity):
             state = hass.states.get(entity_id)
             names.append(state.name if state else entity_id)
         return {
-            "kind": "shutters" if schedule.get("kind") == "cover" else "heating",
+            "kind": {"cover": "shutters", "ac": "ac"}.get(schedule.get("kind"), "heating"),
             "enabled": schedule.get("enabled", True),
             "next_event": change,  # like the schedule helpers of Home Assistant: when the state changes next
             "devices": sorted(names),

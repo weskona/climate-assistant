@@ -445,3 +445,25 @@ async def test_cooling_only_needs_an_air_conditioner(hass, make_manager):
     trv_state(hass, "heat", target=21)
     manager = await make_manager({"entities": [TRV], "devices": {TRV: {"cooling_only": True}}})
     assert manager.cooling_only(TRV) is False  # a radiator thermostat is never "cooling only"
+
+
+async def test_an_air_conditioner_schedule_switches_mode_and_target_and_leaves_radiators_alone(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    trv_state(hass, "off", target=24, modes=("off", "cool", "heat", "heat_cool"), entity_id=AC)
+    plan = {"id": "a1", "name": "Kühlen", "kind": "ac", "enabled": True, "entities": [AC, TRV], "ac_mode": "cool", "ac_target": 23.0,
+            "entries": [{"days": [0, 1, 2, 3, 4, 5, 6], "start": "00:00", "end": "23:59"}]}
+    manager = await make_manager({"entities": [TRV, AC], "schedules": [plan]}, start=False)
+    manager._started = True
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["mode"] == "cool" and manager._dev(AC)["target"] == 23.0
+    assert manager._schedules_for(TRV) == []  # an air conditioner plan is not for a radiator, even if it is listed
+    # outside the window: off by default; with "leave as is" nothing changes
+    plan["entries"] = [{"days": [6], "start": "00:00", "end": "01:00"}]
+    manager._data["applied"].clear()
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["mode"] == "off"
+    plan["ac_off"] = False
+    manager._dev(AC)["mode"] = "heat"
+    manager._data["applied"].clear()
+    await manager._async_run_schedules()
+    assert manager._dev(AC)["mode"] == "heat"

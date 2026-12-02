@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-02
+
+### Added
+
+- **Air conditioner schedules.** A schedule has a third kind besides heating and shutters: *air conditioner* (Settings › Schedules › New air conditioner schedule). It has the devices (only air conditioners), the **mode** inside the time windows (cool, heat, heat/cool, auto, dry, fan), a **target temperature** (empty = the temperature stays as it is), "switch off outside the time windows" and the time windows with weekdays or workdays / free days. This replaces the section for air conditioners inside the heating plans, which was in the last release only (a heating plan that already has such a mode keeps working).
+- **New settings page "Air conditioning"** directly under "TRVs": the air conditioners with the same per-device settings (device type, cooling only, window contacts, sensors ...). A device moves between the two pages when you change its type.
+
+### Changed
+
+- **"Devices" is now "TRVs"**, in the sidebar and in the overview, which has a tab for air conditioning, too. Heating schedules offer only radiators, air conditioner schedules only air conditioners.
+- **"Heating" is now "Heat generator"** in the settings sidebar (the tabs inside: Heating, Hot water, Gas meter).
+
+### Fixed
+
+- **Tests no longer depend on the day they run.** Some tests of the heating analysis only passed on 1 December 2026 (they mixed a fixed test day with the real clock); the clock of the analyzer is now fixed in those tests.
+
 ## [0.40.1] - 2026-12-02
 
 ### Changed

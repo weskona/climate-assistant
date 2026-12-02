@@ -308,7 +308,7 @@ _SCHEDULE = vol.Schema(
         vol.Optional("id"): cv.string,
         vol.Required("name"): vol.All(cv.string, vol.Length(max=64)),
         vol.Optional("enabled", default=True): cv.boolean,
-        vol.Optional("kind", default="heating"): vol.In(["heating", "cover"]),
+        vol.Optional("kind", default="heating"): vol.In(["heating", "cover", "ac"]),
         vol.Required("entities"): [_schedule_entity],
         vol.Required("entries"): [_ENTRY],
         vol.Optional(COVER_OPEN_POSITION): _opt(int, 0, 100),  # shutter schedules: positions
@@ -483,11 +483,17 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             for key in (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW, COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION):
                 if schedule.get(key) in (None, ""):  # an empty value means "not set"
                     schedule.pop(key, None)
-            for key in ((PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW) if schedule["kind"] == "cover" else (COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION)):
-                schedule.pop(key, None)  # each kind only keeps its own settings
-            if schedule["kind"] == "cover":
-                for key in (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF):
-                    schedule.pop(key, None)
+            keep = {
+                "heating": (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW),
+                "cover": (COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION),
+                "ac": (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF),
+            }
+            for kind, keys in keep.items():
+                if kind != schedule["kind"]:
+                    for key in keys:
+                        schedule.pop(key, None)  # each kind only keeps its own settings
+            if schedule["kind"] == "ac":
+                schedule["ac_mode"] = schedule.get("ac_mode") or "cool"
             schedules.append(schedule)
         options[CONF_SCHEDULES] = schedules
     if "covers" in msg:

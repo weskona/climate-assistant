@@ -5,6 +5,8 @@ import copy
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+import pytest
+
 from homeassistant.util import dt as dt_util
 
 from custom_components.climate_assistant.heating import _empty_day
@@ -17,6 +19,25 @@ T0 = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
 
 def at(minutes):
     return T0 + timedelta(minutes=minutes)
+
+
+class _FixedClock:
+    """The analyzer's clock: like Home Assistant's dt module, but "now" is T0 (the tests must not depend on the day they run)."""
+
+    def __getattr__(self, name):
+        from homeassistant.util import dt as real
+
+        return getattr(real, name)
+
+    def utcnow(self):
+        return T0
+
+
+@pytest.fixture(autouse=True)
+def _fixed_day(monkeypatch):
+    from custom_components.climate_assistant import heating as heating_module
+
+    monkeypatch.setattr(heating_module, "dt_util", _FixedClock())
 
 
 def gas(hass, kwh):
@@ -654,11 +675,11 @@ async def test_the_energy_per_pulse_is_cubic_metres_times_the_energy_per_cubic_m
 async def test_a_day_row_of_an_older_version_does_not_stop_the_pulses_or_the_samples(hass, make_manager):
     """Today's row was written before the newer fields (gas_events, rooms, ...) existed: that must not raise."""
     manager = await pulse_manager(hass, make_manager)
-    today = datetime.now(timezone.utc).astimezone().date().isoformat()
+    today = dt_util.as_local(T0).date().isoformat()  # the analyzer's "now" in these tests
     manager.heating._days[today] = {k: v for k, v in _empty_day().items() if k in ("kwh", "kwh_heat", "kwh_dhw", "kwh_other", "heat_min", "idle_min", "t_sum", "t_n", "flow_sum", "flow_n", "vmax_sum", "vmax_n", "cycles", "cycles_heat", "cycle_min", "bins")}
     for _ in range(3):
         pulse(hass, manager)
-    manager.heating.sample(datetime.now(timezone.utc))
+    manager.heating.sample(T0)
     day = manager.heating._days[today]
     assert day["gas_events"] == 3 and "rooms" in day and "short_min" in day and round(day["kwh_heat"], 3) == 0.309
     assert manager.heating.diagnostics()["gas"]["events_today"] == 3
