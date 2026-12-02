@@ -267,7 +267,12 @@ class HeatingAnalyzer:
         state = self._state(entity_id)
         if value is None or state is None:
             return None
-        return value * M3_TO_KWH if state.attributes.get("unit_of_measurement") in ("m³", "m3") else value
+        if state.attributes.get("unit_of_measurement") in ("m³", "m3"):
+            try:
+                return value * float(self.m.options.get(CONF_HEATING_KWH_PER_M3) or M3_TO_KWH)
+            except (TypeError, ValueError):
+                return value * M3_TO_KWH
+        return value
 
     def _category_now(self) -> str:
         """What the boiler is doing: hot water if the "hot water active" entity says so, else judged by the words of its state."""
@@ -455,14 +460,17 @@ class HeatingAnalyzer:
         kwh = 0.0
         minutes = float(SAMPLE_MINUTES)
         last = self._last
-        if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 15 * 60:
-            minutes = (ts - last["ts"]) / 60
+        gap = False
+        if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 6 * 3600:
+            real = (ts - last["ts"]) / 60
+            gap = real > 15  # samples were missing (restart, sensor offline): the consumption in between still counts, the timing does not
+            minutes = float(SAMPLE_MINUTES) if gap else real
             delta = gas - last["gas"]
             if delta < 0:  # the counter fell back (an update or reboot of the sensor): what it shows now was counted since the reset
                 delta = gas
-            if 0 <= delta <= 50 * minutes / 60:  # a jump is not consumption
+            if 0 <= delta <= 50 * real / 60:  # a jump is not consumption
                 kwh = delta
-        self._power = kwh * 60 / minutes if gas is not None and last else None
+        self._power = kwh * 60 / minutes if gas is not None and last and not gap else None
         if kwh > 0:
             category = self._burning_category()  # burning while the heating circuit is in standby: hot water
             if not cfg["gas_pulse"] and self._cycle is not None:
@@ -614,7 +622,7 @@ class HeatingAnalyzer:
         cfg = self.config()
         kpis = {
             "days": len(rows),
-            "today_kwh": rows[-1]["kwh"] if rows else None,
+            "today_kwh": rows[-1]["kwh"] if rows and rows[-1]["day"] == dt_util.as_local(dt_util.utcnow()).date().isoformat() else 0.0 if rows else None,
             "kwh_per_hdd_7": round(heat7 / hdd7, 2) if hdd7 >= 5 else None,
             "dhw_share_7": round(sum(r["dhw"] for r in week) / total7 * 100) if total7 > 1 else None,
             "cycles_per_day_7": round(cycles7 / len(week), 1) if week else None,
@@ -639,7 +647,9 @@ class HeatingAnalyzer:
                 rec["param"] = param
                 low, high = self._limits(param)
                 rec["limit"] = not low <= rec["suggest"] <= high  # the suggestion lies outside what may be written
-                rec["can_apply"] = bool(apply["allowed"] and apply["writable"][param] and apply["cooldown"][param] <= 0 and not rec["limit"])
+                step = APPLY_PARAMS[param][0]
+                rec["too_far"] = rec.get("current") is not None and abs(rec["suggest"] - rec["current"]) > step + 1e-9  # one step per 24 hours at most
+                rec["can_apply"] = bool(apply["allowed"] and apply["writable"][param] and apply["cooldown"][param] <= 0 and not rec["limit"] and not rec["too_far"])
         return {
             "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,

@@ -161,7 +161,7 @@ class ProblemMonitor:
         target = self.m.options.get(CONF_NOTIFY_SERVICE)
         if not target:
             return
-        if appeared and kind in ("battery", "cold") and (dt_util.utcnow() - self._started).total_seconds() < 180:
+        if appeared and kind in ("battery", "cold", "filter") and (dt_util.utcnow() - self._started).total_seconds() < 180:
             return  # still the same condition as before the restart: no second message (the panel and the log show it)
         notification_id = f"climate_assistant_{entity_id}_{kind}"
         try:

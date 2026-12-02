@@ -402,6 +402,30 @@ def _clean(mapping: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in mapping.items() if v not in (None, "")}
 
 
+def _num(value):
+    try:
+        return None if value in (None, "") else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _check_ranges(msg: dict[str, Any]) -> str | None:
+    """Pairs of limits that contradict each other would only fail later at a device (and be retried for ever)."""
+    for entity_id, cfg in (msg.get("devices") or {}).items():
+        low, high = _num(cfg.get(DEV_AC_MIN)), _num(cfg.get(DEV_AC_MAX))
+        if low is not None and high is not None and low >= high:
+            return f"{entity_id}: the lowest target must be below the highest"
+    for schedule in msg.get("schedules") or []:
+        for n, variant in enumerate(schedule.get("variants") or [], 1):
+            low, high = _num(variant.get(PLAN_AC_LOW)), _num(variant.get(PLAN_AC_HIGH))
+            if low is not None and high is not None and low + 0.5 > high:
+                return f"{schedule.get('name')}: variant {n}: the lower target must be at least 0.5 below the upper one"
+            out_min, out_max = _num(variant.get(PLAN_AC_OUT_MIN)), _num(variant.get(PLAN_AC_OUT_MAX))
+            if out_min is not None and out_max is not None and out_min > out_max:
+                return f"{schedule.get('name')}: variant {n}: the lowest outdoor temperature is above the highest"
+    return None
+
+
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
@@ -446,6 +470,10 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     entry = entries[0]
+    problem = _check_ranges(msg)
+    if problem:
+        connection.send_error(msg["id"], "invalid_format", problem)
+        return
     options = dict(entry.options)
     entities = list(dict.fromkeys(msg["entities"]))
     options[CONF_ENTITIES] = entities
@@ -562,7 +590,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                 if schedule.get(key) in (None, ""):  # an empty value means "not set"
                     schedule.pop(key, None)
             keep = {
-                "heating": (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW),
+                "heating": (PLAN_TARGET, PLAN_SETBACK, PLAN_WINDOW, PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF),  # (an older heating plan may still carry an air conditioner mode)
                 "cover": (COVER_OPEN_POSITION, COVER_CLOSE_POSITION, COVER_SUNSET_POSITION),
                 "ac": (PLAN_AC_MODE, PLAN_AC_TARGET, PLAN_AC_OFF),
             }

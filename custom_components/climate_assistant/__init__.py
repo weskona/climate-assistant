@@ -117,10 +117,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async_register_websocket(hass)
     await _async_register_panel(hass)
-    await manager.async_start()
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    try:
+        await manager.async_start()
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except Exception:
+        await manager.async_stop()  # do not leave listeners and timers of a failed setup behind
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        raise
+
+    heating_type = manager.heating.heating_type()
 
     async def _options_updated(hass: HomeAssistant, updated: ConfigEntry) -> None:
+        if manager.heating.heating_type() != heating_type:
+            hass.config_entries.async_schedule_reload(updated.entry_id)  # the sensor names depend on the generator type
+            return
         await manager.async_reconfigure()
 
     entry.async_on_unload(entry.add_update_listener(_options_updated))

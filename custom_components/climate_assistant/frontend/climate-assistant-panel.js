@@ -117,7 +117,7 @@ const I18N = {
     diagNone: "Gib die Ausrichtung ein, dann siehst du hier, aus welchem Bereich die Sonne den Rollladen beschattet.",
     cvAngleHint: "Azimut = Kompassrichtung der Sonne, Elevation = ihre Höhe über dem Horizont. Links (L) und rechts (R) gelten vom Fenster nach draußen gesehen; 0 = auf dieser Seite nie. Tipp: Handy-Kompass flach an die Scheibe halten (Oberkante nach draußen) und den Wert eintragen, z. B. „225° SW“.",
     historyTitle: "Haustemperatur", historyMin: "min", historyMax: "max",
-    noHeatPlan: "Kein Heizplan", scaleTitle: "Bewertung: grün gut, rot schlecht.", scaleHdd: "Verbrauch je Gradtag gegenüber den Tagen davor: bis 15 % weniger ist grün, ab 25 % mehr rot.", scaleCycles: "Läufe pro Tag und ihre Länge: bis 4 Läufe und ab 20 min je Lauf ist grün, ab 20 Läufen oder unter 4 min rot.", scaleIdle: "Anteil bei fast geschlossenen Ventilen: bis 5 % grün, ab 35 % rot.", "heatTypeTitle": "Art des Wärmeerzeugers", "heatTypeGas": "Gastherme / Gasbrennwertkessel", "heatTypeHeatpump": "Wärmepumpe (Luft, Erdreich, Wasser)", "heatTypeOther": "Anderer (Fernwärme, Öl, Pellets …)", "heatTypeHint": "Davon hängt ab, was gezählt und wie es beschriftet wird: Bei der Gastherme zählt der Gaszähler, bei der Wärmepumpe der Stromzähler (Strom der Wärmepumpe), und es heißt Verdichterstarts statt Brennerläufe. Die Auswertung selbst (Vorlauf, Ventile, Räume) ist für alle gleich.", "heatKwhPulse": "Energie je Impuls", "heatToday@heatpump": "Strom heute", "heatPerHdd@heatpump": "Strom je Gradtag", "heatCycles@heatpump": "Verdichterstarts pro Tag", "heatIdle@heatpump": "Läuft bei zu Ventilen", "heatDaily@heatpump": "Strom pro Tag", "heatGas@heatpump": "Stromzähler (kWh, aufsummierend)", "heatGasPulse@heatpump": "Strom-Impulssensor (Ein/Aus bei jedem Impuls)", "heatSetTabGas@heatpump": "Stromzähler", "diagGas@heatpump": "Stromzähler", "diagKwhToday@heatpump": "Strom heute nach Art", "diagRuns@heatpump": "Verdichterläufe", "diagNow@heatpump": "Wärmepumpe tut gerade", "heatState@heatpump": "Zustand der Wärmepumpe (HEATING / DHW)", "heatPulseHint@heatpump": "Hat dein Stromzähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt, und erkennt die Läufe der Wärmepumpe. Trage die Energie je Impuls ein (bei 1000 Impulsen je kWh: 0,001). Er hat Vorrang vor einem kWh-Zähler.", "tip_gas@heatpump": "Stromzuwachs seit Mitternacht: Heizen, Warmwasser und Sonstiges zusammen (der Strom der Wärmepumpe). Bei einem Impulssensor zählt jeder Impuls mit der eingestellten Energie. Fällt ein kWh-Zähler auf null zurück, zählt der neue Stand als Verbrauch seit dem Reset.", "tip_hdd@heatpump": "Gradtage zeigen, wie kalt es draußen war und wie viel geheizt werden musste (20 °C minus mittlere Außentemperatur, nur unter 15 °C). Strom je Gradtag = Strom fürs Heizen der letzten 7 Tage geteilt durch deren Gradtage, erst ab 5 Gradtagen. So sind Verbräuche bei verschiedenem Wetter vergleichbar; Warmwasser ist nicht enthalten.", "tip_cycles@heatpump": "Verdichterstarts pro Tag, Schnitt der letzten 7 Tage. Ein Lauf sind Impulse, die weniger als 10 Minuten auseinander liegen. Eine Wärmepumpe soll lange laufen: viele kurze Läufe (Takten) belasten den Verdichter und senken die Effizienz.", "tip_idle@heatpump": "Anteil der Heizzeit der letzten 14 Tage, in der die Wärmepumpe lief, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin; bei der Wärmepumpe kostet jedes Grad mehr Vorlauf spürbar Strom.", "recCyclesTip@heatpump": "Viel Takten ({perday} Läufe pro Tag zu je etwa {minutes} min): Heizkurve vorsichtig senken (siehe oben), Pufferspeicher und Hysterese prüfen. Eine Wärmepumpe soll lange und gleichmäßig laufen.", "recIdleTip@heatpump": "Die Wärmepumpe läuft in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen. Eine niedrigere Vorlauftemperatur spart bei der Wärmepumpe besonders viel.", "heatHintIdle@heatpump": "In {share} % der Heizzeit läuft die Wärmepumpe, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", "heatHintCycles@heatpump": "Im Schnitt {perday} Verdichterläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.", "heatIntegrationHint@heatpump": "Wählst du die Integration deiner Wärmepumpe, werden die passenden Entitäten unten eingetragen. Du kannst jede einzeln ändern; gespeichert wird mit „Speichern“. Den Stromzähler wählst du selbst.", "heatIntegrationChosen@heatpump": "Die Listen unten zeigen zuerst nur Entitäten dieser Integration ({n}). Eigene Sensoren (zum Beispiel den Stromzähler) findest du über „Aus dem ganzen Haus…“ am Ende jeder Liste.", "heatToday@other": "Energie heute", "heatPerHdd@other": "Energie je Gradtag", "heatCycles@other": "Läufe pro Tag", "heatIdle@other": "Läuft bei zu Ventilen", "heatDaily@other": "Energie pro Tag", "heatGas@other": "Energiezähler (kWh, aufsummierend)", "heatGasPulse@other": "Impulssensor des Zählers (Ein/Aus bei jedem Impuls)", "heatSetTabGas@other": "Energiezähler", "diagGas@other": "Energiezähler", "diagKwhToday@other": "Energie heute nach Art", "diagRuns@other": "Läufe", "diagNow@other": "Erzeuger tut gerade", "heatState@other": "Zustand des Erzeugers (HEATING / DHW)", "heatPulseHint@other": "Hat dein Zähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt. Trage die Energie je Impuls ein. Er hat Vorrang vor einem kWh-Zähler.", "tip_gas@other": "Energiezuwachs seit Mitternacht: Heizen, Warmwasser und Sonstiges zusammen. Bei einem Impulssensor zählt jeder Impuls mit der eingestellten Energie.", "tip_cycles@other": "Läufe pro Tag, Schnitt der letzten 7 Tage. Ein Lauf sind Impulse, die weniger als 10 Minuten auseinander liegen. Viele kurze Läufe bedeuten Takten.", "tip_hdd@other": "Gradtage zeigen, wie kalt es draußen war und wie viel geheizt werden musste (20 °C minus mittlere Außentemperatur, nur unter 15 °C). Energie je Gradtag = Heizenergie der letzten 7 Tage geteilt durch deren Gradtage, erst ab 5 Gradtagen.", "tip_idle@other": "Anteil der Heizzeit der letzten 14 Tage, in der der Erzeuger lief, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin.", "recCyclesTip@other": "Viel Takten ({perday} Läufe pro Tag zu je etwa {minutes} min): Heizkurve vorsichtig senken (siehe oben).", "recIdleTip@other": "Der Erzeuger läuft in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen.", "heatHintIdle@other": "In {share} % der Heizzeit läuft der Erzeuger, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", "heatHintCycles@other": "Im Schnitt {perday} Läufe pro Tag, jeder nur etwa {minutes} min: viel Takten.", acHoldBadge: "wartet", acHoldTitle: "Die Klimaanlage läuft in diesen Räumen: der Heizkörper wartet auf seiner Absenktemperatur", acRunTitle: "Betrieb heute", acDevTitle: "Klimaanlage: Heizkörper, Schutz, Grenzen, Filter", acLinked: "Heizkörper in denselben Räumen", acLinkedAdd: "TRV hinzufügen…", acHoldWhen: "Heizkörper absenken, solange die Klimaanlage",
+    noHeatPlan: "Kein Heizplan", configError: "Die Einstellungen konnten nicht geladen werden.", retryBtn: "Erneut versuchen", drying: "trocknet", fan: "Lüfter", defrosting: "taut ab", preheating: "heizt vor", "tip_dhw@heatpump": "Strom in den Zeiten, in denen die Wärmepumpe Warmwasser bereitet, geteilt durch den gesamten Strom der letzten 7 Tage.", "tip_dhw@other": "Energie in den Zeiten, in denen der Erzeuger Warmwasser bereitet, geteilt durch die gesamte Energie der letzten 7 Tage.", scaleTitle: "Bewertung: grün gut, rot schlecht.", scaleHdd: "Verbrauch je Gradtag gegenüber den Tagen davor: bis 15 % weniger ist grün, ab 25 % mehr rot.", scaleCycles: "Läufe pro Tag und ihre Länge: bis 4 Läufe und ab 20 min je Lauf ist grün, ab 20 Läufen oder unter 4 min rot.", scaleIdle: "Anteil bei fast geschlossenen Ventilen: bis 5 % grün, ab 35 % rot.", "heatTypeTitle": "Art des Wärmeerzeugers", "heatTypeGas": "Gastherme / Gasbrennwertkessel", "heatTypeHeatpump": "Wärmepumpe (Luft, Erdreich, Wasser)", "heatTypeOther": "Anderer (Fernwärme, Öl, Pellets …)", "heatTypeHint": "Davon hängt ab, was gezählt und wie es beschriftet wird: Bei der Gastherme zählt der Gaszähler, bei der Wärmepumpe der Stromzähler (Strom der Wärmepumpe), und es heißt Verdichterstarts statt Brennerläufe. Die Auswertung selbst (Vorlauf, Ventile, Räume) ist für alle gleich.", "heatKwhPulse": "Energie je Impuls", "heatToday@heatpump": "Strom heute", "heatPerHdd@heatpump": "Strom je Gradtag", "heatCycles@heatpump": "Verdichterstarts pro Tag", "heatIdle@heatpump": "Läuft bei zu Ventilen", "heatDaily@heatpump": "Strom pro Tag", "heatGas@heatpump": "Stromzähler (kWh, aufsummierend)", "heatGasPulse@heatpump": "Strom-Impulssensor (Ein/Aus bei jedem Impuls)", "heatSetTabGas@heatpump": "Stromzähler", "diagGas@heatpump": "Stromzähler", "diagKwhToday@heatpump": "Strom heute nach Art", "diagRuns@heatpump": "Verdichterläufe", "diagNow@heatpump": "Wärmepumpe tut gerade", "heatState@heatpump": "Zustand der Wärmepumpe (HEATING / DHW)", "heatPulseHint@heatpump": "Hat dein Stromzähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt, und erkennt die Läufe der Wärmepumpe. Trage die Energie je Impuls ein (bei 1000 Impulsen je kWh: 0,001). Er hat Vorrang vor einem kWh-Zähler.", "tip_gas@heatpump": "Stromzuwachs seit Mitternacht: Heizen, Warmwasser und Sonstiges zusammen (der Strom der Wärmepumpe). Bei einem Impulssensor zählt jeder Impuls mit der eingestellten Energie. Fällt ein kWh-Zähler auf null zurück, zählt der neue Stand als Verbrauch seit dem Reset.", "tip_hdd@heatpump": "Gradtage zeigen, wie kalt es draußen war und wie viel geheizt werden musste (20 °C minus mittlere Außentemperatur, nur unter 15 °C). Strom je Gradtag = Strom fürs Heizen der letzten 7 Tage geteilt durch deren Gradtage, erst ab 5 Gradtagen. So sind Verbräuche bei verschiedenem Wetter vergleichbar; Warmwasser ist nicht enthalten.", "tip_cycles@heatpump": "Verdichterstarts pro Tag, Schnitt der letzten 7 Tage. Ein Lauf sind Impulse, die weniger als 10 Minuten auseinander liegen. Eine Wärmepumpe soll lange laufen: viele kurze Läufe (Takten) belasten den Verdichter und senken die Effizienz.", "tip_idle@heatpump": "Anteil der Heizzeit der letzten 14 Tage, in der die Wärmepumpe lief, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin; bei der Wärmepumpe kostet jedes Grad mehr Vorlauf spürbar Strom.", "recCyclesTip@heatpump": "Viel Takten ({perday} Läufe pro Tag zu je etwa {minutes} min): Heizkurve vorsichtig senken (siehe oben), Pufferspeicher und Hysterese prüfen. Eine Wärmepumpe soll lange und gleichmäßig laufen.", "recIdleTip@heatpump": "Die Wärmepumpe läuft in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen. Eine niedrigere Vorlauftemperatur spart bei der Wärmepumpe besonders viel.", "heatHintIdle@heatpump": "In {share} % der Heizzeit läuft die Wärmepumpe, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", "heatHintCycles@heatpump": "Im Schnitt {perday} Verdichterläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.", "heatIntegrationHint@heatpump": "Wählst du die Integration deiner Wärmepumpe, werden die passenden Entitäten unten eingetragen. Du kannst jede einzeln ändern; gespeichert wird mit „Speichern“. Den Stromzähler wählst du selbst.", "heatIntegrationChosen@heatpump": "Die Listen unten zeigen zuerst nur Entitäten dieser Integration ({n}). Eigene Sensoren (zum Beispiel den Stromzähler) findest du über „Aus dem ganzen Haus…“ am Ende jeder Liste.", "heatToday@other": "Energie heute", "heatPerHdd@other": "Energie je Gradtag", "heatCycles@other": "Läufe pro Tag", "heatIdle@other": "Läuft bei zu Ventilen", "heatDaily@other": "Energie pro Tag", "heatGas@other": "Energiezähler (kWh, aufsummierend)", "heatGasPulse@other": "Impulssensor des Zählers (Ein/Aus bei jedem Impuls)", "heatSetTabGas@other": "Energiezähler", "diagGas@other": "Energiezähler", "diagKwhToday@other": "Energie heute nach Art", "diagRuns@other": "Läufe", "diagNow@other": "Erzeuger tut gerade", "heatState@other": "Zustand des Erzeugers (HEATING / DHW)", "heatPulseHint@other": "Hat dein Zähler einen Impulssensor (Ein/Aus), zählt Climate Assistant die Impulse selbst und führt daraus einen eigenen kWh-Zähler, der nie auf null fällt. Trage die Energie je Impuls ein. Er hat Vorrang vor einem kWh-Zähler.", "tip_gas@other": "Energiezuwachs seit Mitternacht: Heizen, Warmwasser und Sonstiges zusammen. Bei einem Impulssensor zählt jeder Impuls mit der eingestellten Energie.", "tip_cycles@other": "Läufe pro Tag, Schnitt der letzten 7 Tage. Ein Lauf sind Impulse, die weniger als 10 Minuten auseinander liegen. Viele kurze Läufe bedeuten Takten.", "tip_hdd@other": "Gradtage zeigen, wie kalt es draußen war und wie viel geheizt werden musste (20 °C minus mittlere Außentemperatur, nur unter 15 °C). Energie je Gradtag = Heizenergie der letzten 7 Tage geteilt durch deren Gradtage, erst ab 5 Gradtagen.", "tip_idle@other": "Anteil der Heizzeit der letzten 14 Tage, in der der Erzeuger lief, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin.", "recCyclesTip@other": "Viel Takten ({perday} Läufe pro Tag zu je etwa {minutes} min): Heizkurve vorsichtig senken (siehe oben).", "recIdleTip@other": "Der Erzeuger läuft in {share} % der Heizzeit bei fast geschlossenen Ventilen: Heizkurve und Abschaltgrenze prüfen.", "heatHintIdle@other": "In {share} % der Heizzeit läuft der Erzeuger, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", "heatHintCycles@other": "Im Schnitt {perday} Läufe pro Tag, jeder nur etwa {minutes} min: viel Takten.", acHoldBadge: "wartet", acHoldTitle: "Die Klimaanlage läuft in diesen Räumen: der Heizkörper wartet auf seiner Absenktemperatur", acRunTitle: "Betrieb heute", acDevTitle: "Klimaanlage: Heizkörper, Schutz, Grenzen, Filter", acLinked: "Heizkörper in denselben Räumen", acLinkedAdd: "TRV hinzufügen…", acHoldWhen: "Heizkörper absenken, solange die Klimaanlage",
     acHoldBoth: "kühlt oder heizt", acHoldCool: "kühlt", acHoldHeat: "heizt", acHoldNever: "nie (Heizkörper nicht anfassen)",
     acLinkedHint: "Läuft die Klimaanlage in den Räumen dieser Heizkörper, werden sie auf ihre Absenktemperatur gestellt, damit nicht beide gegeneinander arbeiten. Dein Wunsch bleibt erhalten und gilt wieder, sobald die Klimaanlage aus ist.",
     acMinOn: "Mindestlaufzeit", acMinOff: "Mindestpause", acProtectHint: "Kompressorschutz: Ein Wechsel (Heizen, Kühlen, Aus) kommt erst, wenn die Anlage so lange gelaufen ist oder so lange aus war. Leer = 5 Minuten, 0 = ohne Schutz. Das Ausschalten wegen eines offenen Fensters ist davon ausgenommen.",
@@ -324,7 +324,7 @@ const I18N = {
     diagNone: "Enter the direction to see here from which range the sun shades the shutter.",
     cvAngleHint: "Azimuth = compass direction of the sun, elevation = its height above the horizon. Left (L) and right (R) are seen looking out of the window; 0 = never on that side. Tip: hold your phone compass flat against the glass (top edge pointing outside) and enter the value, e.g. \"225° SW\".",
     historyTitle: "House temperature", historyMin: "min", historyMax: "max",
-    noHeatPlan: "No heating plan", scaleTitle: "Rating: green good, red bad.", scaleHdd: "Consumption per degree day against the days before: up to 15 % less is green, from 25 % more red.", scaleCycles: "Runs per day and their length: up to 4 runs and from 20 min per run is green, from 20 runs or under 4 min red.", scaleIdle: "Share with almost closed valves: up to 5 % green, from 35 % red.", "heatTypeTitle": "Type of heat generator", "heatTypeGas": "Gas boiler", "heatTypeHeatpump": "Heat pump (air, ground, water)", "heatTypeOther": "Other (district heating, oil, pellets …)", "heatTypeHint": "This decides what is counted and how it is labelled: with a gas boiler the gas meter counts, with a heat pump the electricity meter (the heat pump's power), and it says compressor starts instead of burner runs. The analysis itself (flow, valves, rooms) is the same for all.", "heatKwhPulse": "Energy per pulse", "heatToday@heatpump": "Electricity today", "heatPerHdd@heatpump": "Electricity per degree day", "heatCycles@heatpump": "Compressor starts per day", "heatIdle@heatpump": "Runs with shut valves", "heatDaily@heatpump": "Electricity per day", "heatGas@heatpump": "Electricity meter (kWh, cumulative)", "heatGasPulse@heatpump": "Electricity pulse sensor (on/off on every pulse)", "heatSetTabGas@heatpump": "Electricity meter", "diagGas@heatpump": "Electricity meter", "diagKwhToday@heatpump": "Electricity today by kind", "diagRuns@heatpump": "compressor runs", "diagNow@heatpump": "Heat pump is doing", "heatState@heatpump": "State of the heat pump (HEATING / DHW)", "heatPulseHint@heatpump": "If your electricity meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter that never falls back to zero, and recognises the runs of the heat pump. Enter the energy per pulse (with 1000 pulses per kWh: 0.001). It takes precedence over a kWh meter.", "tip_gas@heatpump": "Increase since midnight: heating, hot water and the rest together (the power of the heat pump). With a pulse sensor every pulse counts with the set energy. If a kWh meter falls back to zero, the new reading counts as consumption since the reset.", "tip_hdd@heatpump": "Degree days show how cold it was and how much heating was needed (20 °C minus the mean outdoor temperature, only below 15 °C). Electricity per degree day = electricity for heating over the last 7 days divided by their degree days, from 5 degree days on. Hot water is not included.", "tip_cycles@heatpump": "Compressor starts per day, mean of the last 7 days. A run is pulses less than 10 minutes apart. A heat pump should run long: many short runs (cycling) strain the compressor and cut efficiency.", "tip_idle@heatpump": "Share of the heating time of the last 14 days in which the heat pump ran while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high; with a heat pump every degree of flow temperature costs noticeable power.", "recCyclesTip@heatpump": "Much cycling ({perday} runs a day of about {minutes} min each): lower the heating curve carefully (see above), check the buffer tank and hysteresis. A heat pump should run long and steadily.", "recIdleTip@heatpump": "The heat pump runs in {share} % of the heating time with almost closed valves: check the heating curve and the cut-off. A lower flow temperature saves especially much with a heat pump.", "heatHintIdle@heatpump": "In {share} % of the heating time the heat pump runs although all valves are almost closed (below 20 %). A possible cause: curve or cut-off too high.", "heatHintCycles@heatpump": "On average {perday} compressor runs a day, each only about {minutes} min: much cycling.", "heatIntegrationHint@heatpump": "If you choose the integration of your heat pump, the matching entities are filled in below. You can change each one; saving is with \"Save\". You choose the electricity meter yourself.", "heatIntegrationChosen@heatpump": "The lists below first show only entities of this integration ({n}). Your own sensors (for example the electricity meter) are under \"From the whole house…\" at the end of each list.", "heatToday@other": "Energy today", "heatPerHdd@other": "Energy per degree day", "heatCycles@other": "Runs per day", "heatIdle@other": "Runs with shut valves", "heatDaily@other": "Energy per day", "heatGas@other": "Energy meter (kWh, cumulative)", "heatGasPulse@other": "Pulse sensor of the meter (on/off on every pulse)", "heatSetTabGas@other": "Energy meter", "diagGas@other": "Energy meter", "diagKwhToday@other": "Energy today by kind", "diagRuns@other": "runs", "diagNow@other": "Generator is doing", "heatState@other": "State of the generator (HEATING / DHW)", "heatPulseHint@other": "If your meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter that never falls back to zero. Enter the energy per pulse. It takes precedence over a kWh meter.", "tip_gas@other": "Increase since midnight: heating, hot water and the rest together. With a pulse sensor every pulse counts with the set energy.", "tip_cycles@other": "Runs per day, mean of the last 7 days. A run is pulses less than 10 minutes apart. Many short runs mean cycling.", "tip_hdd@other": "Degree days show how cold it was and how much heating was needed (20 °C minus the mean outdoor temperature, only below 15 °C). Energy per degree day = heating energy over the last 7 days divided by their degree days, from 5 degree days on.", "tip_idle@other": "Share of the heating time of the last 14 days in which the generator ran while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high.", "recCyclesTip@other": "Much cycling ({perday} runs a day of about {minutes} min each): lower the heating curve carefully (see above).", "recIdleTip@other": "The generator runs in {share} % of the heating time with almost closed valves: check the heating curve and the cut-off.", "heatHintIdle@other": "In {share} % of the heating time the generator runs although all valves are almost closed (below 20 %). A possible cause: curve or cut-off too high.", "heatHintCycles@other": "On average {perday} runs a day, each only about {minutes} min: much cycling.", acHoldBadge: "waits", acHoldTitle: "The air conditioner runs in these rooms: the radiator waits at its setback temperature", acRunTitle: "Operation today", acDevTitle: "Air conditioner: radiators, protection, limits, filter", acLinked: "Radiators in the same rooms", acLinkedAdd: "Add a TRV…", acHoldWhen: "Lower the radiators while the air conditioner",
+    noHeatPlan: "No heating plan", configError: "The settings could not be loaded.", retryBtn: "Try again", drying: "drying", fan: "fan", defrosting: "defrosting", preheating: "preheating", "tip_dhw@heatpump": "Electricity while the heat pump makes hot water divided by all electricity of the last 7 days.", "tip_dhw@other": "Energy while the generator makes hot water divided by all energy of the last 7 days.", scaleTitle: "Rating: green good, red bad.", scaleHdd: "Consumption per degree day against the days before: up to 15 % less is green, from 25 % more red.", scaleCycles: "Runs per day and their length: up to 4 runs and from 20 min per run is green, from 20 runs or under 4 min red.", scaleIdle: "Share with almost closed valves: up to 5 % green, from 35 % red.", "heatTypeTitle": "Type of heat generator", "heatTypeGas": "Gas boiler", "heatTypeHeatpump": "Heat pump (air, ground, water)", "heatTypeOther": "Other (district heating, oil, pellets …)", "heatTypeHint": "This decides what is counted and how it is labelled: with a gas boiler the gas meter counts, with a heat pump the electricity meter (the heat pump's power), and it says compressor starts instead of burner runs. The analysis itself (flow, valves, rooms) is the same for all.", "heatKwhPulse": "Energy per pulse", "heatToday@heatpump": "Electricity today", "heatPerHdd@heatpump": "Electricity per degree day", "heatCycles@heatpump": "Compressor starts per day", "heatIdle@heatpump": "Runs with shut valves", "heatDaily@heatpump": "Electricity per day", "heatGas@heatpump": "Electricity meter (kWh, cumulative)", "heatGasPulse@heatpump": "Electricity pulse sensor (on/off on every pulse)", "heatSetTabGas@heatpump": "Electricity meter", "diagGas@heatpump": "Electricity meter", "diagKwhToday@heatpump": "Electricity today by kind", "diagRuns@heatpump": "compressor runs", "diagNow@heatpump": "Heat pump is doing", "heatState@heatpump": "State of the heat pump (HEATING / DHW)", "heatPulseHint@heatpump": "If your electricity meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter that never falls back to zero, and recognises the runs of the heat pump. Enter the energy per pulse (with 1000 pulses per kWh: 0.001). It takes precedence over a kWh meter.", "tip_gas@heatpump": "Increase since midnight: heating, hot water and the rest together (the power of the heat pump). With a pulse sensor every pulse counts with the set energy. If a kWh meter falls back to zero, the new reading counts as consumption since the reset.", "tip_hdd@heatpump": "Degree days show how cold it was and how much heating was needed (20 °C minus the mean outdoor temperature, only below 15 °C). Electricity per degree day = electricity for heating over the last 7 days divided by their degree days, from 5 degree days on. Hot water is not included.", "tip_cycles@heatpump": "Compressor starts per day, mean of the last 7 days. A run is pulses less than 10 minutes apart. A heat pump should run long: many short runs (cycling) strain the compressor and cut efficiency.", "tip_idle@heatpump": "Share of the heating time of the last 14 days in which the heat pump ran while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high; with a heat pump every degree of flow temperature costs noticeable power.", "recCyclesTip@heatpump": "Much cycling ({perday} runs a day of about {minutes} min each): lower the heating curve carefully (see above), check the buffer tank and hysteresis. A heat pump should run long and steadily.", "recIdleTip@heatpump": "The heat pump runs in {share} % of the heating time with almost closed valves: check the heating curve and the cut-off. A lower flow temperature saves especially much with a heat pump.", "heatHintIdle@heatpump": "In {share} % of the heating time the heat pump runs although all valves are almost closed (below 20 %). A possible cause: curve or cut-off too high.", "heatHintCycles@heatpump": "On average {perday} compressor runs a day, each only about {minutes} min: much cycling.", "heatIntegrationHint@heatpump": "If you choose the integration of your heat pump, the matching entities are filled in below. You can change each one; saving is with \"Save\". You choose the electricity meter yourself.", "heatIntegrationChosen@heatpump": "The lists below first show only entities of this integration ({n}). Your own sensors (for example the electricity meter) are under \"From the whole house…\" at the end of each list.", "heatToday@other": "Energy today", "heatPerHdd@other": "Energy per degree day", "heatCycles@other": "Runs per day", "heatIdle@other": "Runs with shut valves", "heatDaily@other": "Energy per day", "heatGas@other": "Energy meter (kWh, cumulative)", "heatGasPulse@other": "Pulse sensor of the meter (on/off on every pulse)", "heatSetTabGas@other": "Energy meter", "diagGas@other": "Energy meter", "diagKwhToday@other": "Energy today by kind", "diagRuns@other": "runs", "diagNow@other": "Generator is doing", "heatState@other": "State of the generator (HEATING / DHW)", "heatPulseHint@other": "If your meter has a pulse sensor (on/off), Climate Assistant counts the pulses itself and keeps its own kWh meter that never falls back to zero. Enter the energy per pulse. It takes precedence over a kWh meter.", "tip_gas@other": "Increase since midnight: heating, hot water and the rest together. With a pulse sensor every pulse counts with the set energy.", "tip_cycles@other": "Runs per day, mean of the last 7 days. A run is pulses less than 10 minutes apart. Many short runs mean cycling.", "tip_hdd@other": "Degree days show how cold it was and how much heating was needed (20 °C minus the mean outdoor temperature, only below 15 °C). Energy per degree day = heating energy over the last 7 days divided by their degree days, from 5 degree days on.", "tip_idle@other": "Share of the heating time of the last 14 days in which the generator ran while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high.", "recCyclesTip@other": "Much cycling ({perday} runs a day of about {minutes} min each): lower the heating curve carefully (see above).", "recIdleTip@other": "The generator runs in {share} % of the heating time with almost closed valves: check the heating curve and the cut-off.", "heatHintIdle@other": "In {share} % of the heating time the generator runs although all valves are almost closed (below 20 %). A possible cause: curve or cut-off too high.", "heatHintCycles@other": "On average {perday} runs a day, each only about {minutes} min: much cycling.", acHoldBadge: "waits", acHoldTitle: "The air conditioner runs in these rooms: the radiator waits at its setback temperature", acRunTitle: "Operation today", acDevTitle: "Air conditioner: radiators, protection, limits, filter", acLinked: "Radiators in the same rooms", acLinkedAdd: "Add a TRV…", acHoldWhen: "Lower the radiators while the air conditioner",
     acHoldBoth: "cools or heats", acHoldCool: "cools", acHoldHeat: "heats", acHoldNever: "never (do not touch the radiators)",
     acLinkedHint: "While the air conditioner runs in the rooms of these radiators they are set to their setback temperature so the two do not work against each other. Your wish is kept and applies again when the air conditioner is off.",
     acMinOn: "Shortest run", acMinOff: "Shortest pause", acProtectHint: "Compressor protection: a change (heat, cool, off) comes only after the unit has run, or been off, this long. Empty = 5 minutes, 0 = no protection. Switching off because of an open window is exempt.",
@@ -1163,14 +1163,18 @@ class ClimateAssistantPanel extends HTMLElement {
 
   t(k) {
     const g = this._generator();
-    if (g !== "gas") { const w = (I18N[this._lang] || {})[`${k}@${g}`] ?? I18N.en[`${k}@${g}`]; if (w !== undefined) return w; }
-    const v = (I18N[this._lang] || {})[k];
-    return v !== undefined ? v : (I18N.en[k] ?? k);
+    const own = I18N[this._lang] || {};
+    if (g !== "gas" && own[`${k}@${g}`] !== undefined) return own[`${k}@${g}`];
+    if (own[k] !== undefined) return own[k]; // a translation of the language comes before another language's variant
+    if (g !== "gas" && I18N.en[`${k}@${g}`] !== undefined) return I18N.en[`${k}@${g}`];
+    return I18N.en[k] ?? k;
   }
 
   async _init() {
+    const token = this._initToken = (this._initToken || 0) + 1; // a second start (panel put back) replaces this one
     await this._loadConfig();
-    if (this._gone) return;
+    if (this._gone || token !== this._initToken) return;
+    clearInterval(this._historyTimer);
     this._loadHistory();
     this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);
     try {
@@ -1194,29 +1198,36 @@ class ClimateAssistantPanel extends HTMLElement {
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
-      if (this._gone && this._unsub) { this._unsub(); this._unsub = null; }
+      if ((this._gone || token !== this._initToken) && this._unsub) { this._unsub(); this._unsub = null; }
     } catch (e) { /* panel still works from plain states */ }
     try {
       this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
         this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
         if (this._view === "log") this._renderLogRows();
       }, { type: "climate_assistant/subscribe_log" });
-      if (this._gone && this._unsubLog) { this._unsubLog(); this._unsubLog = null; }
+      if ((this._gone || token !== this._initToken) && this._unsubLog) { this._unsubLog(); this._unsubLog = null; }
     } catch (e) { /* log view stays empty */ }
   }
 
   async _loadConfig() {
     try {
       this._config = await this._hass.callWS({ type: "climate_assistant/get_config" });
-    } catch (e) {
-      this._config = { entities: [], profiles: {}, devices: {}, schedules: [] };
+      this._configError = false;
+    } catch (e) { // never show an empty configuration (saving it would wipe the real one): say so and offer a retry
+      this._config = null;
+      this._configError = true;
+      const gear = this._root.querySelector(".gear");
+      if (gear) gear.hidden = true;
+      const grid = this._root.querySelector(".grid");
+      if (grid) this._setHtml(grid, `<div class="empty">${esc(this.t("configError"))}<br><button class="chip" data-act="reload-config">${esc(this.t("retryBtn"))}</button></div>`);
+      return;
     }
     this._render();
   }
 
   _name(id) {
     const s = this._hass.states[id];
-    return (s && s.attributes.friendly_name) || id;
+    return String((s && s.attributes.friendly_name) || id);
   }
 
   /** Name for the card title: without the word "TRV" (it only repeats what every card already is). */
@@ -1529,7 +1540,7 @@ class ClimateAssistantPanel extends HTMLElement {
       : this._summer ? `<span class="badge summer">☀ ${this.t("summerBadge")}</span>`
       // the room header already shows an open window, so the card only says that the device is paused
       : m.paused ? `<span class="badge warn">${this.t(m.window_open && showArea ? "windowOpen" : "windowPaused")}</span>`
-      : action && action !== "off" ? `<span class="badge ${action}">${this.t(action)}</span>` : "";
+      : action && action !== "off" ? `<span class="badge ${esc(action)}">${esc(this.t(action))}</span>` : "";
     return `
       <div class="card ${cardCls}" data-id="${id}" data-step="${step}">
         <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._title(id))}</h2>
@@ -1678,18 +1689,24 @@ class ClimateAssistantPanel extends HTMLElement {
   /** Bring a draft (also an imported backup) into the shape the editors rely on. */
   _normalizeDraft() {
     const d = this._draft;
+    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+    d.entities = (Array.isArray(d.entities) ? d.entities : []).filter((x) => typeof x === "string");
+    d.presence_entities = (Array.isArray(d.presence_entities) ? d.presence_entities : []).filter((x) => typeof x === "string");
+    d.profiles = obj(d.profiles);
     if (!d.devices || typeof d.devices !== "object" || Array.isArray(d.devices)) d.devices = {};
+    for (const [k, v] of Object.entries(d.devices)) d.devices[k] = obj(v);
     if (!Array.isArray(d.schedules)) d.schedules = [];
-    d.schedules = d.schedules.filter((sc) => sc && typeof sc === "object").map((sc) => ({ ...sc, entities: Array.isArray(sc.entities) ? sc.entities : [], entries: Array.isArray(sc.entries) ? sc.entries : [] }));
+    d.schedules = d.schedules.filter((sc) => sc && typeof sc === "object").map((sc) => ({ ...sc, entities: Array.isArray(sc.entities) ? sc.entities : [], entries: (Array.isArray(sc.entries) ? sc.entries : []).filter((e) => e && typeof e === "object") }));
     for (const sc of d.schedules) { // an air conditioner plan of the first version (one mode, one set of windows) is one variant
       if (sc.kind === "ac" && !Array.isArray(sc.variants)) {
         sc.variants = [{ season: "", ac_mode: sc.ac_mode || "cool", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false, entries: sc.entries }];
         sc.entries = [];
         delete sc.ac_mode; delete sc.ac_target; delete sc.ac_off;
       }
-      if (sc.kind === "ac") sc.variants = sc.variants.map((v) => ({ ...v, entries: Array.isArray(v.entries) ? v.entries : [], sensors: Array.isArray(v.sensors) ? v.sensors : [] }));
+      if (sc.kind === "ac") sc.variants = sc.variants.filter((v) => v && typeof v === "object").map((v) => ({ ...v, entries: Array.isArray(v.entries) ? v.entries : [], sensors: Array.isArray(v.sensors) ? v.sensors : [] }));
     }
     if (!d.covers || typeof d.covers !== "object" || Array.isArray(d.covers)) d.covers = {};
+    for (const [k, v] of Object.entries(d.covers)) d.covers[k] = obj(v);
     if (!Array.isArray(d.ignored_contacts)) d.ignored_contacts = [];
     this._draft.devices = this._draft.devices || {};
     this._draft.plan = { target: 21, setback: 17, ...(this._draft.plan || {}) };
@@ -1735,7 +1752,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "settings";
     this._buildDraft();
     this._selCover = null;
-    if (!["general", "devices", "windows", "schedules", "covers", "overview", "heating"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "ac", "windows", "schedules", "covers", "overview", "heating", "backup"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._savedNote = false;
@@ -1919,7 +1936,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <select data-bind="${bind("device_type")}" data-rerender="1"><option value="" ${cfg.device_type ? "" : "selected"}>${this.t("devTypeAuto")} (${this.t(m.device_type === "ac" ? "typeAc" : "typeRadiator")})</option>
           <option value="radiator" ${cfg.device_type === "radiator" ? "selected" : ""}>${this.t("typeRadiator")}</option><option value="ac" ${cfg.device_type === "ac" ? "selected" : ""}>${this.t("typeAc")}</option></select>
         <div class="sub">${this.t("devTypeHint")}</div>
-        ${(cfg.device_type || m.device_type) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
+        ${this._typeOf(id) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
           <div class="sub">${this.t("coolingOnlyHint")}</div>` : ""}</div>
       ${(cfg.device_type || m.device_type) === "ac" ? `<div class="sec"><h4>${this.t("acDevTitle")}</h4>
         <span class="lbl">${this.t("acLinked")}</span>
@@ -2336,7 +2353,7 @@ class ClimateAssistantPanel extends HTMLElement {
     if (cands === undefined) this._loadHeatCandidates();
     const integ = `<label class="in" style="margin-top:10px"><span>${this.t("heatIntegration")}</span><select data-heat-integ="1"><option value="">${this.t("heatIntegrationPick")}</option>
         ${(cands || []).map((c) => `<option value="${esc(c.entry_id)}" ${d.heating_integration === c.entry_id ? "selected" : ""}>${esc(c.domain)} · ${esc(c.title)}</option>`).join("")}</select></label>
-      <div class="sub">${cands === undefined ? "…" : integ0 ? this.t("heatIntegrationChosen").replace("{n}", own.size) : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
+      <div class="sub">${cands == null ? "…" : integ0 ? this.t("heatIntegrationChosen").replace("{n}", own.size) : cands.length ? this.t("heatIntegrationHint") : this.t("heatIntegrationNone")}</div>`;
     const tab = this._heatSetTab = ["heating", "dhw", "gas"].includes(this._heatSetTab) ? this._heatSetTab : "heating";
     const tabs = [["heating", this.t("heatSetTabHeating")], ["dhw", this.t("dhwTitle")], ["gas", this.t("heatSetTabGas")]]
       .map(([id, label]) => `<button role="tab" aria-selected="${tab === id}" class="htab ${tab === id ? "on" : ""}" data-heat-set-tab="${id}">${esc(label)}</button>`).join("");
@@ -2674,7 +2691,7 @@ class ClimateAssistantPanel extends HTMLElement {
       <span><b class="dot ${sc.enabled !== false ? "on" : ""}"></b>${esc(sc.name || "–")}</span>
       <small>${this.t(isCover(sc) ? "kindCover" : isAc(sc) ? "kindAc" : "kindHeating")} · ${(sc.entities || []).length} ${this.t(isCover(sc) ? "coversTab" : (sc.entities || []).length === 1 ? "deviceOne" : "deviceMany")} · ${(sc.kind === "ac" ? (sc.variants || []).reduce((n, v) => n + (v.entries || []).length, 0) : (sc.entries || []).length)} ${this.t("planWindows")}</small></button>`).join("");
     const sc = d.schedules[i];
-    const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
+    const head = !sc ? "" : `<div class="dhead"><input type="text" class="pname" maxlength="64" data-bind="schedules/${i}/name" value="${esc(sc.name)}">
         <label class="row"><input type="checkbox" data-type="bool" data-bind="schedules/${i}/enabled" ${sc.enabled !== false ? "checked" : ""}> ${this.t("enabled")}</label>
         <button class="chip" data-rm-schedule="${i}">${this.t("remove")}</button></div>`;
     // one row per floor: a button for the whole floor (none / some / all of its devices in the plan) and the devices
@@ -2709,7 +2726,7 @@ ${windowsSec()}`;
     // the modes to choose from: what the chosen air conditioners offer (all of them while none is chosen); the stored one stays visible
     const acPicked = (sc && sc.entities || []).filter((x) => this._typeOf(x) === "ac");
     const acModeCount = Object.fromEntries(["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].map((m) => [m, acPicked.filter((x) => (((this._hass.states[x] || {}).attributes || {}).hvac_modes || []).includes(m)).length]));
-    const acModeOptions = ["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].filter((m) => !acPicked.length || acModeCount[m] > 0 || (sc && (sc.ac_mode || "cool") === m));
+    const acModeOptions = ["cool", "heat", "heat_cool", "auto", "dry", "fan_only"].filter((m) => !acPicked.length || acModeCount[m] > 0 || (sc && (sc.variants || []).some((v) => (v.ac_mode || "cool") === m)));
     // fan speeds and swing modes of the chosen air conditioners (what each device offers itself)
     const attrUnion = (key) => [...new Set(acPicked.flatMap((x) => ((this._hass.states[x] || {}).attributes || {})[key] || []))];
     const fanModes = attrUnion("fan_modes"), swingModes = attrUnion("swing_modes"), swingHModes = attrUnion("swing_horizontal_modes");
@@ -2826,7 +2843,7 @@ ${windowsSec()}`;
   /** Keys that make up the settings: they go into a backup file and come back from one. */
   static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "away_delay"];
+    "presence_entities", "away_delay", "away_cool", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -2859,6 +2876,12 @@ ${windowsSec()}`;
   }
 
   async _saveSettings() {
+    if (this._saving) return; // a second click while the first save is on its way
+    this._saving = true;
+    try { await this._saveSettingsNow(); } finally { this._saving = false; }
+  }
+
+  async _saveSettingsNow() {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
       id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: ["cover", "ac"].includes(sc.kind) ? sc.kind : "heating", // every kind keeps its kind when saved
@@ -2866,10 +2889,11 @@ ${windowsSec()}`;
       open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
       entries: sc.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })),
+      ...(sc.kind !== "ac" && sc.kind !== "cover" && sc.ac_mode !== undefined ? { ac_mode: sc.ac_mode, ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false } : {}), // an older heating plan keeps its air conditioner part
       ...(sc.kind === "ac" ? { variants: (sc.variants || []).map((v) => ({ season: v.season || "", ac_mode: v.ac_mode || "cool", ac_target: v.ac_target ?? "", ac_off: v.ac_off !== false,
         sensors: v.sensors || [], sensor_mode: v.sensor_mode || "avg", fan_mode: v.fan_mode || "", swing_mode: v.swing_mode || "", swing_horizontal_mode: v.swing_horizontal_mode || "", preset_mode: v.preset_mode || "",
         ac_target_low: v.ac_target_low ?? "", ac_target_high: v.ac_target_high ?? "", outdoor_min: v.outdoor_min ?? "", outdoor_max: v.outdoor_max ?? "", pv_sensor: v.pv_sensor || "", pv_min: v.pv_min ?? "", pv_delta: v.pv_delta ?? "", humidity_sensor: v.humidity_sensor || "", humidity_target: v.humidity_target ?? "",
-        entries: v.entries.map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })) })) } : {}),
+        entries: v.entries.filter(Boolean).map((e) => ({ days: (e.days || []).slice().sort(), daytype: e.daytype || "", start: e.start || "06:00", end: e.end || "22:00" })) })) } : {}),
     }));
     const devices = {};
     for (const id of d.entities) {
@@ -2937,20 +2961,6 @@ ${windowsSec()}`;
     }
     if (el.dataset.bind && (el.type === "text" || el.type === "number" || el.type === "time")) {
       this._bind(el);
-      const az = /^covers\/(.+)\/azimuth$/.exec(el.dataset.bind);
-      if (az) { // a direction is set: both sides start with where the sun can stand in front of the window at this location
-        const cfg = (this._draft.covers || {})[az[1]];
-        if (cfg && typeof cfg.azimuth === "number") {
-          const auto = this._sunSides(cfg.azimuth, cfg.min_elevation);
-          ["azimuth_left", "azimuth_right"].forEach((side, n) => {
-            if (cfg[side] === undefined || cfg[side] === "" || cfg[side] === null) {
-              cfg[side] = auto[n];
-              const box = this._root.querySelector(`[data-bind="covers/${az[1]}/${side}"]`);
-              if (box) box.value = `${auto[n]}°`;
-            }
-          });
-        }
-      }
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
       this._updateDirty();
     }
@@ -2997,6 +3007,12 @@ ${windowsSec()}`;
         this._renderSettings();
       } else if ((el.dataset.type === "azimuth" || el.dataset.type === "deg" || el.dataset.type === "pos") && el.dataset.bind) {
         this._bind(el);
+        const az = /^covers\/(.+)\/azimuth$/.exec(el.dataset.bind || "");
+        const cfg = az && (this._draft.covers || {})[az[1]];
+        if (cfg && typeof cfg.azimuth === "number") { // a direction is set: both sides start with where the sun can stand in front of the window here
+          const auto = this._sunSides(cfg.azimuth, cfg.min_elevation);
+          ["azimuth_left", "azimuth_right"].forEach((side, n) => { if (cfg[side] === undefined || cfg[side] === "" || cfg[side] === null) cfg[side] = auto[n]; });
+        }
         if (!el.classList.contains("bad")) this._renderSettings(); // normalises the text ("225° SW" becomes 225)
       } else if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
         this._toggleCover(el.dataset.coverToggle);
@@ -3120,6 +3136,7 @@ ${windowsSec()}`;
       }
       return;
     }
+    if (el.dataset.act === "reload-config") { this._loadConfig(); return; }
     if (el.dataset.act === "heating") { this._openHeating(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
@@ -3214,7 +3231,7 @@ ${windowsSec()}`;
     }
     if (ds.floorSched !== undefined) {
       const sc = d.schedules[Number(ds.floorSched)];
-      const pool = sc && sc.kind === "cover" ? Object.keys(d.covers || {}) : d.entities;
+      const pool = sc && sc.kind === "cover" ? Object.keys(d.covers || {}) : d.entities.filter((id) => this._typeOf(id) === (sc && sc.kind === "ac" ? "ac" : "radiator"));
       const group = this._floorGroups(pool.filter((id) => this._hass.states[id])).find((g) => g.key === ds.floorKey);
       if (sc && group) {
         const all = group.ids.every((id) => sc.entities.includes(id));
