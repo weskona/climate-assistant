@@ -796,7 +796,7 @@ const CSS = `
         /* big screens: bigger cards (there is room), everything in them grows with the width */
         @media (min-width:1280px) { .card, .ccard { width:360px; } .cur { font-size:48px; } .setpoint .val { font-size:24px; } .setpoint .mid { min-width:76px; } .round { width:38px; height:38px; }
           .card h2 { font-size:14px; } .card .chip { font-size:14px; } .card .mini { font-size:15px; } .ccard h2 { font-size:14px; } .cards { gap:14px; } }
-        @media (min-width:1600px) { .card, .ccard { width:380px; } .cur { font-size:52px; } .setpoint .val { font-size:26px; } .setpoint .mid { min-width:82px; } .round { width:41px; height:41px; border-radius:12px; }
+        @media (min-width:1600px) { .card, .ccard { width:420px; } .cur { font-size:58px; } .setpoint .val { font-size:28px; } .setpoint .mid { min-width:88px; } .round { width:44px; height:44px; border-radius:13px; }
           .card h2 { font-size:15.5px; } .card .chip { font-size:15px; } .card .mini { font-size:16px; } .ccard h2 { font-size:15.5px; } .cards { gap:16px; } .ccard { grid-template-columns:70px minmax(0,1fr); } }
         @media (min-width:2200px) { .card, .ccard { width:500px; } .cur { font-size:70px; } .setpoint .val { font-size:34px; } .setpoint .mid { min-width:104px; } .round { width:52px; height:52px; border-radius:15px; }
           .card h2 { font-size:18px; } .card .chip { font-size:17px; } .card .mini { font-size:18px; } .ccard h2 { font-size:18px; } .cards { gap:20px; } .ccard { grid-template-columns:84px minmax(0,1fr); } }
