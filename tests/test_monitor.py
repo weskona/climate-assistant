@@ -518,3 +518,50 @@ async def test_an_air_conditioner_without_a_plan_for_summer_is_switched_off_by_s
     await manager.async_set_summer(True)
     await hass.async_block_till_done()
     assert hass.states.get(AC).state == "off"
+
+
+async def test_an_air_conditioner_regulates_by_the_sensors_of_the_running_variant(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), cur=23.0, entity_id=AC)
+    for sensor, value in (("sensor.r1", "24.0"), ("sensor.r2", "26.0"), ("sensor.r3", "25.0")):
+        hass.states.async_set(sensor, value)
+    plan = _ac_variants_plan()
+    plan["variants"][0].update({"sensors": ["sensor.r1", "sensor.r2", "sensor.r3"], "sensor_mode": "max"})  # winter variant: the warmest room counts
+    plan["variants"][1].update({"sensors": ["sensor.r1", "sensor.r2", "sensor.r3"], "sensor_mode": "avg"})
+    manager = await make_manager({"entities": [AC], "schedules": [plan]}, start=False)
+    manager._started = True
+    await manager._async_run_schedules()
+    assert manager.ext_temp(AC) == 26.0  # warmest of the three rooms
+    manager._dev(AC)["ac_sensor_mode"] = "min"
+    assert manager.ext_temp(AC) == 24.0
+    manager._dev(AC)["ac_sensor_mode"] = "avg"
+    assert manager.ext_temp(AC) == 25.0
+    hass.states.async_set("sensor.r2", "unavailable")  # a room without a reading is left out
+    assert manager.ext_temp(AC) == 24.5
+    assert {"sensor.r1", "sensor.r2", "sensor.r3"} <= set(manager._watched())  # and they are watched
+
+
+async def test_the_variant_sets_fan_and_swing_when_it_starts(hass, make_manager):
+    trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
+    attrs = dict(hass.states.get(AC).attributes, fan_modes=["auto", "low", "high"], fan_mode="auto", swing_modes=["off", "vertical", "horizontal", "both"], swing_mode="off")
+    hass.states.async_set(AC, "cool", attrs)
+    sent = []
+
+    async def set_fan(call):
+        sent.append(("fan", call.data["fan_mode"]))
+
+    async def set_swing(call):
+        sent.append(("swing", call.data["swing_mode"]))
+
+    hass.services.async_register("climate", "set_fan_mode", set_fan)
+    hass.services.async_register("climate", "set_swing_mode", set_swing)
+    plan = _ac_variants_plan()
+    plan["variants"][0].update({"fan_mode": "high", "swing_mode": "both", "swing_horizontal_mode": "on"})
+    manager = await make_manager({"entities": [AC], "schedules": [plan]}, start=False)
+    manager._started = True
+    await manager._async_run_schedules()
+    assert ("fan", "high") in sent and ("swing", "both") in sent  # the horizontal swing is not offered by this device: left out
+    sent.clear()
+    manager._data["applied"].clear()
+    hass.states.async_set(AC, "heat", dict(attrs, fan_mode="high", swing_mode="both"))
+    await manager._async_run_schedules()
+    assert sent == []  # already as wanted

@@ -132,6 +132,12 @@ DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: o
 PLAN_AC_MODE = "ac_mode"  # air conditioners in a heating plan: the mode inside the time windows (empty = like a radiator: only the temperature)
 PLAN_AC_TARGET = "ac_target"  # ... and its target temperature (empty = the plan's target)
 PLAN_AC_OFF = "ac_off"  # ... switch off outside the time windows (default on)
+PLAN_AC_SENSORS = "sensors"  # variant of an air conditioner plan: the room temperature sensors it regulates by (several rooms)
+PLAN_AC_SENSOR_MODE = "sensor_mode"  # ... and how their values are combined
+SENSOR_MODES = ("avg", "min", "max")  # mean, coolest room, warmest room
+PLAN_AC_FAN = "fan_mode"  # ... fan speed, vertical and horizontal swing (empty = leave as it is)
+PLAN_AC_SWING = "swing_mode"
+PLAN_AC_SWING_H = "swing_horizontal_mode"
 AC_SEASONS = ("", "summer", "winter")  # a variant of an air conditioner plan: always, in summer mode, in winter mode (summer mode off)
 AC_MODES = ("cool", "heat", "heat_cool", "auto", "dry", "fan_only")
 DEV_PREHEAT = "preheat_minutes"  # start heating this long before a schedule window begins

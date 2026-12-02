@@ -75,8 +75,13 @@ from .const import (
     DEV_COOLING_ONLY,
     DEV_TYPE,
     DEVICE_TYPES,
+    PLAN_AC_FAN,
     PLAN_AC_MODE,
     PLAN_AC_OFF,
+    PLAN_AC_SENSOR_MODE,
+    PLAN_AC_SENSORS,
+    PLAN_AC_SWING,
+    PLAN_AC_SWING_H,
     PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
@@ -624,8 +629,7 @@ class ClimateManager:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
             watched.extend(self.window_sensors(entity_id))
-            if cfg.get(DEV_TEMP_SENSOR):
-                watched.append(cfg[DEV_TEMP_SENSOR])
+            watched.extend(self._ext_sensor_ids(entity_id))
             if cfg.get(DEV_VALVE_SENSOR):
                 watched.append(cfg[DEV_VALVE_SENSOR])
             watched.extend(e for e in (self.battery_entity(entity_id), self.battery_low_entity(entity_id), self.valve_entity(entity_id)) if e)
@@ -1116,20 +1120,37 @@ class ClimateManager:
             self._last_valve[entity_id] = value
             self._event(entity_id, "valve", value=round(value))
 
+    def _ext_sensor_ids(self, entity_id: str) -> list[str]:
+        """Every sensor that can regulate the device: its own one and those of the variants of its air conditioner plans."""
+        ids = [s for s in (self.device_cfg(entity_id).get(DEV_TEMP_SENSOR),) if s]
+        for variant in self._ac_variants(entity_id):
+            ids.extend(variant["sensors"])
+        return list(dict.fromkeys(ids))
+
     def ext_temp(self, entity_id: str) -> float | None:
-        sensor = self.device_cfg(entity_id).get(DEV_TEMP_SENSOR)
-        if not sensor:
+        """The room temperature the device regulates by: the sensors of the running air conditioner variant (mean, coolest or
+        warmest room), else the device's own external sensor. None = the thermostat's own value counts."""
+        dev = self._dev(entity_id)
+        sensors = list(dev.get("ac_sensors") or [])
+        how = dev.get("ac_sensor_mode") or "avg"
+        if not sensors:
+            own = self.device_cfg(entity_id).get(DEV_TEMP_SENSOR)
+            sensors = [own] if own else []
+        values = []
+        for sensor in sensors:
+            state = self.hass.states.get(sensor)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            seen = getattr(state, "last_reported", None) or state.last_updated
+            if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
+                continue  # a sensor that has been silent for hours is not a measurement any more
+            try:
+                values.append(float(state.state))
+            except ValueError:
+                continue
+        if not values:
             return None
-        state = self.hass.states.get(sensor)
-        if state is None or state.state in _UNKNOWN:
-            return None
-        seen = getattr(state, "last_reported", None) or state.last_updated
-        if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
-            return None  # a sensor that has been silent for hours is not a measurement any more: the thermostat's own value is used
-        try:
-            return float(state.state)
-        except ValueError:
-            return None
+        return min(values) if how == "min" else max(values) if how == "max" else sum(values) / len(values)
 
     @staticmethod
     def _clamp(value: float, state) -> float:
@@ -1193,7 +1214,9 @@ class ClimateManager:
                 raw = [{"season": "", PLAN_AC_MODE: sc.get(PLAN_AC_MODE), PLAN_AC_TARGET: sc.get(PLAN_AC_TARGET), PLAN_AC_OFF: sc.get(PLAN_AC_OFF, True), "entries": sc.get("entries", [])}]
             for n, v in enumerate(raw):
                 out.append({"id": f"{sc.get('id')}:{n}", "season": v.get("season") or "", "mode": v.get(PLAN_AC_MODE) or HVACMode.COOL,
-                            "target": v.get(PLAN_AC_TARGET), "off": v.get(PLAN_AC_OFF, True), "entries": v.get("entries", [])})
+                            "target": v.get(PLAN_AC_TARGET), "off": v.get(PLAN_AC_OFF, True), "entries": v.get("entries", []),
+                            "sensors": list(v.get(PLAN_AC_SENSORS) or []), "sensor_mode": v.get(PLAN_AC_SENSOR_MODE) or "avg",
+                            "fan": v.get(PLAN_AC_FAN) or "", "swing": v.get(PLAN_AC_SWING) or "", "swing_h": v.get(PLAN_AC_SWING_H) or ""})
         return out
 
     def _season(self) -> str:
@@ -1226,13 +1249,35 @@ class ClimateManager:
             dev["mode"] = active["mode"]
             if active["target"] not in (None, ""):
                 dev["target"] = float(active["target"])
+            dev["ac_sensors"], dev["ac_sensor_mode"] = active["sensors"], active["sensor_mode"]  # the rooms it regulates by while this variant runs
             self._event(entity_id, "plan_active", value=dev.get("target"))
         else:
+            dev.pop("ac_sensors", None)
+            dev.pop("ac_sensor_mode", None)
             self._event(entity_id, "plan_inactive", value=None)
             if any(v["off"] for v in variants):
                 dev["mode"] = HVACMode.OFF
         self._save()
         await self._async_apply(entity_id)
+        if active:
+            await self._async_apply_ac_extras(entity_id, active)
+
+    async def _async_apply_ac_extras(self, entity_id: str, variant: dict[str, Any]) -> None:
+        """Fan speed and swing of the variant, sent once when the variant starts (a change by hand stays until the next change)."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _UNKNOWN or state.state == HVACMode.OFF:
+            return
+        for key, modes, current, service, field in (
+            ("fan", "fan_modes", "fan_mode", "set_fan_mode", "fan_mode"),
+            ("swing", "swing_modes", "swing_mode", "set_swing_mode", "swing_mode"),
+            ("swing_h", "swing_horizontal_modes", "swing_horizontal_mode", "set_swing_horizontal_mode", "swing_horizontal_mode"),
+        ):
+            want = variant.get(key)
+            if not want or want not in (state.attributes.get(modes) or []) or state.attributes.get(current) == want:
+                continue
+            if not self.hass.services.has_service(CLIMATE_DOMAIN, service):
+                continue  # an older Home Assistant without this service
+            await self._call(entity_id, service, {field: want})
 
     def _ac_plan(self, entity_id: str, plans: list[dict[str, Any]]) -> dict[str, Any] | None:
         """The first plan among ``plans`` that says what an air conditioner does in it (None: it behaves like a radiator)."""
@@ -1374,7 +1419,7 @@ class ClimateManager:
                     self._event(entity_id, "window_open" if now_open else "window_closed", sensor=changed)
                 await self._async_reconcile(entity_id, immediate=False)
                 self._notify()
-            elif changed == cfg.get(DEV_TEMP_SENSOR):
+            elif changed in self._ext_sensor_ids(entity_id):
                 await self._async_update_offset(entity_id)
                 self._notify()
             elif changed == cfg.get(DEV_VALVE_SENSOR):
