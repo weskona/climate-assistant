@@ -33,3 +33,9 @@ def test_the_panel_does_not_rebuild_its_buttons_on_every_state_change():
     src = PANEL.read_text()
     assert "_renderTimer" in src and "_setHtml(R.querySelector(\".bar\")" in src and "this._setHtml(grid," in src
     assert "R.querySelector(\".bar\").innerHTML = list.length" not in src  # the main bar must not be written unconditionally
+
+
+def test_saving_keeps_the_kind_of_every_schedule():
+    """An air conditioner schedule used to come back as a heating schedule after "Save": the kind must be sent as it is."""
+    source = (PANEL.read_text() if hasattr(PANEL, "read_text") else open(PANEL).read())
+    assert '["cover", "ac"].includes(sc.kind) ? sc.kind : "heating"' in source

@@ -2715,7 +2715,7 @@ ${windowsSec()}`;
   async _saveSettings() {
     const d = this._draft;
     const schedules = d.schedules.map((sc) => ({
-      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: sc.kind === "cover" ? "cover" : "heating",
+      id: sc.id, name: sc.name || "Schedule", enabled: sc.enabled !== false, kind: ["cover", "ac"].includes(sc.kind) ? sc.kind : "heating", // every kind keeps its kind when saved
       target: sc.target ?? "", setback: sc.setback ?? "", window: sc.window ?? "", ac_mode: sc.ac_mode ?? "", ac_target: sc.ac_target ?? "", ac_off: sc.ac_off !== false,
       open_position: sc.open_position ?? "", close_position: sc.close_position ?? "", sunset_position: "",
       entities: sc.entities || [],
