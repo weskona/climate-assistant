@@ -87,8 +87,9 @@ class ProblemMonitor:
         for entity_id in self.m.entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in _UNKNOWN:
-                out[(entity_id, "offline")] = {}
                 self._hot.pop(entity_id, None)
+                if not self.m._cooling_only_idle(entity_id):  # a cooling-only air conditioner that is left alone (winter) may well be dead: nobody needs it
+                    out[(entity_id, "offline")] = {}
                 continue
             if entity_id in self.m._retry_count:
                 out[(entity_id, "no_response")] = {}
