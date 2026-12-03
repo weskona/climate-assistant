@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.7] - 2026-12-03
+
+### Added
+
+- Without a state sensor of the boiler (and without "hot water active") heating and hot water cannot be told apart: all consumption now counts as heating energy, so "energy per degree day" and its rating work with just a gas meter or pulse sensor. The card then says "incl. hot water"; the hot water share stays hidden.
+
 ## [0.43.6] - 2026-12-02
 
 ### Added

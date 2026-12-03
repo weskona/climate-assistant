@@ -994,3 +994,18 @@ async def test_pulses_before_home_assistant_has_started_still_count(hass, make_m
     hass.states.async_set("binary_sensor.pulse", "on")
     await hass.async_block_till_done()
     assert manager.heating._pulse_total > 0
+
+
+async def test_without_a_state_all_consumption_counts_as_heating_energy(hass, make_manager):
+    gas(hass, 1000.0)
+    hass.states.async_set(OUT, "3")
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT}})  # no state, no "hot water active"
+    manager.heating.sample(at(0))
+    gas(hass, 1004.0)
+    manager.heating.sample(at(5))
+    report = manager.heating.report()
+    day = report["days"][-1]
+    assert (day["heat"], day["dhw"], day["other"], day["kwh"]) == (4.0, 0.0, 0.0, 4.0)
+    assert report["kpis"]["incl_dhw"] is True
+    assert manager.heating.splits() is False
