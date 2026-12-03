@@ -707,3 +707,16 @@ def test_contradicting_limits_are_refused_by_the_websocket_check():
     assert _check_ranges({"schedules": [{"name": "x", "variants": [{"ac_target_low": 24, "ac_target_high": 24}]}]})
     assert _check_ranges({"schedules": [{"name": "x", "variants": [{"outdoor_min": 30, "outdoor_max": 20}]}]})
     assert _check_ranges({"schedules": [{"name": "x", "variants": [{"outdoor_min": "", "outdoor_max": 20}]}]}) is None
+
+
+async def test_a_cooling_only_air_conditioner_that_is_gone_in_winter_is_not_a_problem(hass, make_manager):
+    manager = await _ac_world(hass, make_manager, ac_cfg={"device_type": "ac", "cooling_only": True}, ac_state="off")
+    manager._started = True
+    hass.states.async_set(AC, "unavailable")  # switched off at the plug / the cloud does not answer
+    await manager.monitor.async_evaluate(minutes(0))
+    await manager.monitor.async_evaluate(minutes(11))
+    assert [p["entity_id"] for p in manager.monitor.active()] == []
+    manager.options["devices"][AC]["cooling_only"] = False  # a unit that is meant to be reachable is reported
+    await manager.monitor.async_evaluate(minutes(12))
+    await manager.monitor.async_evaluate(minutes(23))  # (the grace period of 10 minutes starts again)
+    assert [(p["entity_id"], p["kind"]) for p in manager.monitor.active()] == [(AC, "offline")]

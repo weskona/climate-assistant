@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.9] - 2026-12-03
+
+### Fixed
+
+- An air conditioner marked "Use for cooling only" is no longer reported as "not reachable" while Climate Assistant leaves it alone (winter mode, or summer without a plan for it): units that are switched off at the plug or whose cloud does not answer when idle no longer raise a false alarm. In summer with a cooling plan it is still reported.
+
 ## [0.43.8] - 2026-12-03
 
 ### Changed
