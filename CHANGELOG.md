@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.8] - 2026-12-03
+
+### Changed
+
+- The two charts "Most open valve / Flow by outdoor temperature" are easier to read: the value stands above each bar, the temperature steps are labelled as ranges (4…6), the axis with its guide lines is on the left (no longer hidden behind the bars), and the flow chart starts near its lowest value instead of 0 so the differences are visible.
+
 ## [0.43.7] - 2026-12-03
 
 ### Added

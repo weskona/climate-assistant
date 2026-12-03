@@ -56,7 +56,7 @@ const I18N = {
     heatHintCycles: "Im Schnitt {perday} Brennerläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.",
     heatHintLimit: "An {days} Tagen lag das Tagesmittel bei 15 °C oder wärmer, trotzdem wurden {kwh} kWh zum Heizen verbraucht (Abschaltgrenze: {cutoff} °C).",
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
-    heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Außentemperatur in °C (2-Grad-Stufen); blasse Balken = wenig Daten",
+    heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Unten: Außentemperatur in 2-Grad-Stufen (z. B. 4…6 °C). Zahl über dem Balken = Mittelwert in dieser Stufe. Blasse Balken = wenig Daten.",
     heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
     heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
     heatingSetHint3: "Warmwasser (optional): Speichertemperatur, Zieltemperatur, Zirkulationspumpe und Sonderfunktion (Boost, Legionellenschutz).",
@@ -263,7 +263,7 @@ const I18N = {
     heatHintCycles: "On average {perday} burner runs a day, each only about {minutes} min: a lot of cycling.",
     heatHintLimit: "On {days} days the daily mean was 15 °C or warmer, yet {kwh} kWh were used for heating (cut-off: {cutoff} °C).",
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
-    heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Outdoor temperature in °C (2 degree steps); pale bars = little data",
+    heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Bottom: outdoor temperature in 2 degree steps (e.g. 4…6 °C). Number above a bar = mean in that step. Pale bars = little data.",
     heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
     heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
     heatingSetHint3: "Hot water (optional): storage temperature, target temperature, circulation pump and special function (boost, legionella protection).",
@@ -680,7 +680,7 @@ const CSS = `
         .hsvg { width:100%; height:auto; display:block; }
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
-        .ht { fill:var(--dim); font-size:9px; }
+        .ht { fill:var(--dim); font-size:9px; } .hv { fill:var(--text); font-size:9px; font-weight:600; }
         .rtable { display:flex; flex-direction:column; } .rtr { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(80px,1fr) 110px minmax(160px,2fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:13px; }
         .rtr:first-child { border-top:0; } .rtr .rn { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rtr small { color:var(--dim); font-size:11.5px; }
         .rtr .rb { position:relative; height:8px; background:var(--tile); border-radius:5px; overflow:hidden; } .rtr .rb i { position:absolute; left:0; top:0; bottom:0; background:rgba(251,146,60,.45); }
@@ -2470,17 +2470,20 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="hleg"><span style="--c:#fb923c">${this.t("heatKpiHeat")}</span>${hasDhw ? `<span style="--c:#38bdf8">${this.t("heatDhw")}</span>` : ""}<span style="--c:#e5e7eb" class="hlegtip" tabindex="0" data-text="${esc(this.t("tip_hdd"))}">${this.t("heatHdd")} ⓘ</span></div>`;
     })();
     // value per outdoor temperature (2 degree bins)
-    const binChart = (field, unit, guides, max, labelKey) => {
+    const binChart = (field, unit, guides, max, labelKey, floor = 0) => {
       const bins = (h.bins || []).filter((b) => b[field] != null);
       if (bins.length < 2) return `<div class="sub">${this.t("heatCollecting")}</div>`;
-      const W = 320, H = 100, padB = 16, pad = 6, bw = (W - 2 * pad) / bins.length;
-      const y = (v) => (H - padB - (Math.min(v, max) / max) * (H - padB - 6)).toFixed(1);
+      const W = 320, H = 118, padB = 16, padT = 12, padL = 30, pad = 6, bw = (W - padL - pad) / bins.length;
+      const y = (v) => Number((H - padB - ((Math.min(Math.max(v, floor), max) - floor) / (max - floor)) * (H - padB - padT)).toFixed(1));
       const body = bins.map((b, i) => {
-        const x = (pad + i * bw + bw * 0.12).toFixed(1), w = (bw * 0.76).toFixed(1), thin = b.n < 12;
+        const x = (padL + i * bw + bw * 0.12).toFixed(1), w = (bw * 0.76).toFixed(1), thin = b.n < 12, cx = (padL + i * bw + bw / 2).toFixed(1);
         return `<g><title>${esc(`${b.t}…${b.t + 2} °C: ${n(b[field], 0)}${unit} (${Math.round(b.n * 5 / 60 * 10) / 10} h)`)}</title><rect class="hb3 ${thin ? "thin" : ""}" x="${x}" y="${y(b[field])}" width="${w}" height="${(H - padB - y(b[field])).toFixed(1)}"/>
-          <text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 3}" class="ht" text-anchor="middle">${b.t}</text></g>`;
+          <text x="${cx}" y="${(y(b[field]) - 3).toFixed(1)}" class="hv" text-anchor="middle">${n(b[field], 0)}</text>
+          <text x="${cx}" y="${H - 3}" class="ht" text-anchor="middle">${b.t}…${b.t + 2}</text></g>`;
       }).join("");
-      const g = guides.map((v) => `<line class="hg" x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - pad}" y="${(Number(y(v)) - 2).toFixed(1)}" class="ht" text-anchor="end">${v}${unit}</text>`).join("");
+      // the axis: guide lines (dashed) and the lowest/highest value, labelled in the left margin where no bar hides them
+      const marks = [...new Set([...guides, floor, max])].sort((a, b) => a - b);
+      const g = marks.map((v) => `<line class="hg" x1="${padL}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 3}" y="${(y(v) + 3).toFixed(1)}" class="ht" text-anchor="end">${v}${unit.trim() === "%" ? " %" : "°"}</text>`).join("");
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t(labelKey))}">${g}${body}</svg><div class="sub" style="margin-top:2px">${this.t("heatXaxis")}</div>`;
     };
     const hint = (x) => {
@@ -2579,7 +2582,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
       analysis: `${roomsSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
-        <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.max(60, ...((h.bins || []).map((b) => b.flow || 0))), "heatFlowChart")}</div></div>${hintSec}`,
+        <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.ceil(Math.max(...((h.bins || []).map((b) => b.flow || 0))) / 5) * 5 + 5, "heatFlowChart", Math.floor(Math.min(...((h.bins || []).filter((b) => b.flow != null).map((b) => b.flow)), 60) / 5) * 5 - 5)}</div></div>${hintSec}`,
       dhw: dhwSec,
       diag: diagSec,
     };
