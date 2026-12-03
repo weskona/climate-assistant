@@ -127,6 +127,12 @@ class HeatingAnalyzer:
             return round(DEFAULT_PULSE_M3 * DEFAULT_KWH_PER_M3, 5)
         return round(m3 * factor, 5)
 
+    def splits(self) -> bool:
+        """Can heating and hot water be told apart? Only with a state or a "hot water active" entity; without them all
+        consumption counts as heating energy (hot water included) so that the key figures per degree day still work."""
+        cfg = self.config()
+        return bool(cfg["state"] or cfg["dhw_active"])
+
     def watched(self) -> list[str]:
         out = [e for e in (self.gas_entity(), self.config()["gas_pulse"]) if e]
         return list(dict.fromkeys(out))
@@ -588,9 +594,10 @@ class HeatingAnalyzer:
     def _row(self, key: str) -> dict[str, Any]:
         d = self._days[key]
         mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
+        split = self.splits()
         return {
-            "day": key, "kwh": round(d["kwh"], 1), "heat": round(d["kwh_heat"], 1), "dhw": round(d["kwh_dhw"], 1),
-            "other": round(d["kwh_other"], 1), "t": None if mean is None else round(mean, 1), "hdd": self._hdd(d),
+            "day": key, "kwh": round(d["kwh"], 1), "heat": round(d["kwh_heat"] + (0 if split else d["kwh_other"]), 1), "dhw": round(d["kwh_dhw"], 1),
+            "other": round(d["kwh_other"] if split else 0.0, 1), "t": None if mean is None else round(mean, 1), "hdd": self._hdd(d),
             "cycles": d["cycles"], "cycle_min": round(d["cycle_min"] / d["cycles"], 1) if d["cycles"] else None,
             "idle_min": round(d["idle_min"]), "heat_min": round(d["heat_min"]), "short_min": round(d.get("short_min", 0)),
             "flow": round(d["flow_sum"] / d["flow_n"], 1) if d["flow_n"] else None,
@@ -622,6 +629,7 @@ class HeatingAnalyzer:
         cfg = self.config()
         kpis = {
             "days": len(rows),
+            "incl_dhw": not self.splits(),
             "today_kwh": rows[-1]["kwh"] if rows and rows[-1]["day"] == dt_util.as_local(dt_util.utcnow()).date().isoformat() else 0.0 if rows else None,
             "kwh_per_hdd_7": round(heat7 / hdd7, 2) if hdd7 >= 5 else None,
             "dhw_share_7": round(sum(r["dhw"] for r in week) / total7 * 100) if total7 > 1 else None,
