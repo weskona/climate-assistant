@@ -1344,3 +1344,27 @@ async def test_without_a_door_tolerance_a_door_is_treated_like_a_window(hass, ma
 async def test_the_device_door_tolerance_wins_over_the_general_one(hass, make_manager):
     options = {"door_delay": 60, "device": {"door_open_delay": 90}}
     assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door"], **options) == [90]
+
+
+async def test_a_device_rounding_our_setpoint_is_not_taken_as_a_wish(hass, make_manager):
+    """A thermostat that keeps whole degrees reports 18.5 as 18: that is its rounding, the wish must not drift."""
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"keep_heating": False})
+    await manager.async_set_target(TRV, 22)
+    await hass.async_block_till_done()  # (the events of our own command are processed first)
+    manager._ignore_until.clear()
+    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)  # what we just sent (shifted by the external sensor)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 18.0})  # the device stored 18
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 22.0
+    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 24.0})  # a real change is still adopted
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 24.0
+
+
+def monotonic_time_now():
+    from custom_components.climate_assistant import manager as manager_module
+
+    return manager_module.monotonic_time.monotonic()

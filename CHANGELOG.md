@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-05
+
+### Fixed
+
+- A thermostat that keeps only whole degrees (e.g. a Shelly TRV) reports the shifted setpoint of an external sensor, say 18.5, back as 18 a few seconds later. That rounding was taken for a wish of yours, so the wish drifted down by a little every day. A setpoint that differs by at most 1 °C within two minutes of our own command is now taken for the rounding of the device; real changes on the device are still adopted.
+
 ## [0.44.0] - 2026-12-05
 
 ### Added

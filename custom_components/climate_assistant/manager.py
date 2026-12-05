@@ -127,6 +127,8 @@ _RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a co
 _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
 _SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
+_ROUNDING_WINDOW = 120  # seconds after our own command in which a slightly different setpoint is taken as the device rounding it
+_ROUNDING_MAX = 1.0  # K
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 # climate attributes that commonly carry the valve position (percent)
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
@@ -1751,6 +1753,8 @@ class ClimateManager:
             and new.state != HVACMode.OFF
             and setpoint_changed
             and (last is None or abs(float(target) - last[1]) >= step - 1e-6)
+            # a device that keeps only whole degrees reports our 18.5 back as 18 a few seconds later: that is its rounding, not a wish
+            and not (last is not None and monotonic_time.monotonic() - last[0] < _ROUNDING_WINDOW and abs(float(target) - last[1]) <= _ROUNDING_MAX + 1e-6)
         ):
             shift = 0.0
             ext = self.ext_temp(entity_id)
