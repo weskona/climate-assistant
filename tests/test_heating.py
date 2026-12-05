@@ -1009,3 +1009,13 @@ async def test_without_a_state_all_consumption_counts_as_heating_energy(hass, ma
     assert (day["heat"], day["dhw"], day["other"], day["kwh"]) == (4.0, 0.0, 0.0, 4.0)
     assert report["kpis"]["incl_dhw"] is True
     assert manager.heating.splits() is False
+
+
+async def test_the_heat_load_of_the_house_comes_from_the_energy_per_degree_day(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    fill(manager, [(offset, 5.0, 60.0, 5.0, 60) for offset in range(1, 11)])  # 10 days at 15 degree days with 60 kWh of heating each
+    kpis = manager.heating.report()["kpis"]
+    # 60 kWh / 15 Kd = 4 kWh/Kd -> 4000/24 = 166.7 W/K at the efficiency 0.9 -> 150 W/K -> 4800 W at 32 K
+    assert kpis["house_w_per_k"] == 150 and kpis["house_design_w"] == 4800 and kpis["house_days"] == 10
+    manager.heating._days = {k: v for k, v in list(manager.heating._days.items())[-3:]}  # too little data: no value
+    assert manager.heating.report()["kpis"]["house_design_w"] is None

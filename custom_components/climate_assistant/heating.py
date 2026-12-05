@@ -628,6 +628,7 @@ class HeatingAnalyzer:
         cyc_min7 = sum((r["cycle_min"] or 0) * r["cycles"] for r in week)
         cfg = self.config()
         kpis = {
+            **self._house_load(every),
             "days": len(rows),
             "incl_dhw": not self.splits(),
             "today_kwh": rows[-1]["kwh"] if rows and rows[-1]["day"] == dt_util.as_local(dt_util.utcnow()).date().isoformat() else 0.0 if rows else None,
@@ -810,6 +811,23 @@ class HeatingAnalyzer:
                 entry["before"] = round(sum(r["heat"] for r in before) / hb, 2)
                 entry["after"] = round(sum(r["heat"] for r in after) / ha, 2)
             out.append(entry)
+        return out
+
+    DESIGN_DELTA = 32.0  # K: 20 °C inside, -12 °C outside (the usual design point)
+
+    def _house_load(self, every: list[dict[str, Any]]) -> dict[str, Any]:
+        """The heat load of the whole house as it was measured: heating energy per degree day, turned into watts per kelvin and
+        into the load at the design point. Only with enough cold days; the energy counts at the efficiency of the generator
+        (gas boiler about 0.9, heat pump about 3 times the electricity), so it is an estimate, with sun and inner gains inside."""
+        rows = [r for r in every[-42:] if r["hdd"] is not None and r["hdd"] >= 3 and r["heat"] > 0]
+        hdd = sum(r["hdd"] for r in rows)
+        out: dict[str, Any] = {"house_w_per_k": None, "house_design_w": None, "house_days": len(rows), "house_incl_dhw": not self.splits()}
+        if len(rows) < 7 or hdd < 50:
+            return out
+        factor = {"gas": 0.9, "heatpump": 3.0}.get(self.heating_type(), 1.0)
+        per_k = sum(r["heat"] for r in rows) / hdd * factor * 1000 / 24
+        out["house_w_per_k"] = round(per_k)
+        out["house_design_w"] = round(per_k * self.DESIGN_DELTA / 10) * 10
         return out
 
     @staticmethod
