@@ -286,7 +286,7 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_AC_MAX): _OPT_TEMP,
         vol.Optional(DEV_FILTER_HOURS): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))),
         vol.Optional(DEV_COOLING_ONLY): cv.boolean,
-        vol.Optional(DEV_RAD_TYPE): vol.Any(None, "", vol.In(["10", "11", "20", "21", "22", "30", "33"])),
+        vol.Optional(DEV_RAD_TYPE): vol.Any(None, "", vol.In(["10", "11", "20", "21", "22", "30", "33", "towel"])),
         vol.Optional(DEV_RAD_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=150, max=2500))),
         vol.Optional(DEV_RAD_LENGTH): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=200, max=5000))),
         vol.Optional(DEV_RAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=20000))),
