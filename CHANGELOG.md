@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-05
+
+### Changed
+
+- Two thermostats in the same room (same area) share the room size and height: when one has them and the other none, the settings fill the fields in (with a note; they are stored with "Save"), and entering the values on one thermostat hands them on to the others of the room that have none yet.
+
 ## [0.47.0] - 2026-12-05
 
 ### Added
