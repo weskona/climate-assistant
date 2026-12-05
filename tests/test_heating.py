@@ -1019,3 +1019,33 @@ async def test_the_heat_load_of_the_house_comes_from_the_energy_per_degree_day(h
     assert kpis["house_w_per_k"] == 150 and kpis["house_design_w"] == 4800 and kpis["house_days"] == 10
     manager.heating._days = {k: v for k, v in list(manager.heating._days.items())[-3:]}  # too little data: no value
     assert manager.heating.report()["kpis"]["house_design_w"] is None
+
+
+async def test_room_dynamics_heating_rate_cooling_time_window_time_and_valve_mean(hass, make_manager):
+    await hass.config.async_set_time_zone("UTC")
+    manager = await rooms_manager(hass, make_manager)
+    ids = [TRV, "climate.r2"]
+    manager.options["entities"] = ids
+    for entity in ids:
+        manager._dev(entity)["target"] = 21.0
+    night = datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc)
+    temps = {TRV: 17.0, "climate.r2": 20.0}
+    valves = {TRV: 100.0, "climate.r2": 0.0}
+
+    def valve(entity_id):
+        return valves[entity_id]
+
+    with patch.object(manager, "valve_position", side_effect=valve), patch.object(manager.heating, "_number", side_effect=lambda e: 0.0 if e == "sensor.outdoor" else None):
+        for i in range(60):  # 5 hours
+            now = night + timedelta(minutes=5 * i)
+            temps[TRV] = 17.0 + 0.05 * i  # heats up 0.6 K per hour
+            temps["climate.r2"] = 20.0 - 0.02 * i  # cools about 0.24 K per hour at 20 K above the outside
+            for entity in ids:
+                trv_state(hass, "heat", target=21, cur=round(temps[entity], 3), entity_id=entity)
+            manager._dev("climate.r2")["paused"] = i >= 50  # the window of r2 opens for the last 50 minutes
+            manager.heating.sample(now)
+    rooms = {r["entity_id"]: r for r in manager.heating.report()["rooms"]}
+    assert rooms[TRV]["rise_rate"] == pytest.approx(0.6, abs=0.05) and rooms[TRV]["valve_avg"] == 100
+    assert rooms["climate.r2"]["cool_tau"] == pytest.approx(70, rel=0.2) and rooms["climate.r2"]["valve_avg"] == 0
+    assert rooms["climate.r2"]["win_n"] == 1 and rooms["climate.r2"]["win_h"] >= 0.8
+    assert rooms[TRV]["cool_tau"] is None and rooms[TRV]["win_h"] == 0
