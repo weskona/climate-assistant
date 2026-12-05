@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.2] - 2026-12-05
+
+### Changed
+
+- The radiator type drawings now show the cross-section from above like the manufacturer sketches (wall at the top, room at the bottom): the panels as bars and the convector fins as square-wave (∏∏∏) sheets behind them, and the tiles fill the whole width.
+
 ## [0.45.1] - 2026-12-05
 
 ### Added
