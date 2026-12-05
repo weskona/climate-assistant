@@ -1344,3 +1344,67 @@ async def test_without_a_door_tolerance_a_door_is_treated_like_a_window(hass, ma
 async def test_the_device_door_tolerance_wins_over_the_general_one(hass, make_manager):
     options = {"door_delay": 60, "device": {"door_open_delay": 90}}
     assert await _door_scheduled_delays(hass, make_manager, ["binary_sensor.door"], **options) == [90]
+
+
+async def test_a_device_rounding_our_setpoint_is_not_taken_as_a_wish(hass, make_manager):
+    """A thermostat that keeps whole degrees reports 18.5 as 18: that is its rounding, the wish must not drift."""
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"keep_heating": False})
+    await manager.async_set_target(TRV, 22)
+    await hass.async_block_till_done()  # (the events of our own command are processed first)
+    manager._ignore_until.clear()
+    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)  # what we just sent (shifted by the external sensor)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 18.0})  # the device stored 18
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 22.0
+    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 24.0})  # a real change is still adopted
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 24.0
+
+
+def monotonic_time_now():
+    from custom_components.climate_assistant import manager as manager_module
+
+    return manager_module.monotonic_time.monotonic()
+
+
+async def test_the_external_temperature_goes_to_the_thermostat_and_the_setpoint_is_not_shifted(hass, make_manager):
+    from custom_components.climate_assistant.manager import _PUSH_MIN
+
+    trv_state(hass, "heat", target=21, cur=18.0)
+    hass.states.async_set("sensor.room", "20.0")
+    hass.states.async_set("number.trv_ext", "0", {"min": -10, "max": 50, "step": 0.1})
+    manager = await make_manager({"keep_heating": False, "devices": {TRV: {"temp_sensor": "sensor.room", "ext_push": "number.trv_ext"}}})
+    calls = []
+
+    async def set_value(call):
+        calls.append(dict(call.data))
+
+    hass.services.async_register("number", "set_value", set_value)
+    state = hass.states.get(TRV)
+    assert manager._setpoint(TRV, 21.0, state) == 19.0  # nothing was pushed yet: shifted by the 2 K difference (18 against 20)
+    await manager._async_push_external()
+    assert calls == [{"entity_id": "number.trv_ext", "value": 20.0}]
+    assert manager._setpoint(TRV, 21.0, state) == 21.0  # the thermostat knows the room temperature itself now
+    await manager._async_push_external()
+    assert len(calls) == 1  # not again within 5 minutes
+    manager._pushed[TRV] = (manager._pushed[TRV][0] - _PUSH_MIN - 1, 20.0)
+    hass.states.async_set("sensor.room", "20.5")
+    await manager._async_push_external()
+    assert calls[-1]["value"] == 20.5
+
+
+async def test_a_service_such_as_a_rest_command_gets_the_temperature(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=18.0)
+    hass.states.async_set("sensor.room", "20.04")
+    manager = await make_manager({"keep_heating": False, "devices": {TRV: {"temp_sensor": "sensor.room", "ext_push": "rest_command.kuche_ext"}}})
+    calls = []
+
+    async def rest(call):
+        calls.append(dict(call.data))
+
+    hass.services.async_register("rest_command", "kuche_ext", rest)
+    await manager._async_push_external()
+    assert calls == [{"temperature": 20.0}]

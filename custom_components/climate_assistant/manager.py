@@ -78,6 +78,7 @@ from .const import (
     DEV_AC_MAX,
     DEV_AC_MIN,
     DEV_COOLING_ONLY,
+    DEV_EXT_PUSH,
     DEV_LINKED_TRVS,
     DEV_MIN_OFF,
     DEV_MIN_ON,
@@ -127,6 +128,11 @@ _RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a co
 _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
 _SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
+_PUSH_MIN = 290  # seconds between two pushes of the external temperature to a thermostat
+_PUSH_KEEP = 900  # an unchanged value is sent again after this long (some devices forget it)
+_PUSH_VALID = 1800  # after this long without a successful push the setpoint is shifted again
+_ROUNDING_WINDOW = 120  # seconds after our own command in which a slightly different setpoint is taken as the device rounding it
+_ROUNDING_MAX = 1.0  # K
 _MIN_OFFSET_INTERVAL = 120  # seconds between external-sensor offset updates
 # climate attributes that commonly carry the valve position (percent)
 _VALVE_ATTRIBUTES = ("valve_position", "pi_heating_demand", "position", "valve_opening", "heating_demand")
@@ -221,6 +227,8 @@ class ClimateManager:
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._listeners: list[Callable[[], None]] = []
         self._ignore_until: dict[str, float] = {}
+        self._pushed: dict[str, tuple[float, float]] = {}  # entity -> (time, value) of the last external temperature given to the thermostat
+        self._push_failed: set[str] = set()
         self._last_sent: dict[str, tuple[float, float]] = {}
         self._last_valve: dict[str, float | None] = {}
         self._entity_area: dict[str, str] = {}  # managed entity -> area id
@@ -654,6 +662,9 @@ class ClimateManager:
             if entity_id not in managed:
                 self._retry_timers.pop(entity_id)()
                 self._retry_count.pop(entity_id, None)
+        for entity_id in list(self._pushed):
+            if entity_id not in managed:
+                self._pushed.pop(entity_id, None)
         for entity_id in list(self._ac_timers):
             if entity_id not in managed:
                 self._ac_timers.pop(entity_id)()
@@ -1214,10 +1225,48 @@ class ClimateManager:
             value = min(float(high), value)
         return value
 
+    def _push_active(self, entity_id: str) -> bool:
+        """The external temperature is handed to the thermostat itself (and it did arrive lately): then the setpoint is not shifted."""
+        if not self.device_cfg(entity_id).get(DEV_EXT_PUSH):
+            return False
+        pushed = self._pushed.get(entity_id)
+        return pushed is not None and monotonic_time.monotonic() - pushed[0] < _PUSH_VALID
+
+    def _offset_ext(self, entity_id: str) -> float | None:
+        """The external temperature the setpoint is shifted by: none if the thermostat gets it directly."""
+        return None if self._push_active(entity_id) else self.ext_temp(entity_id)
+
+    async def _async_push_external(self) -> None:
+        """Give each thermostat that can take it the temperature of its external sensor (a number entity, or a service such as a
+        rest_command that is called with ``temperature``): about every 5 minutes, sooner is not needed and costs battery."""
+        for entity_id in self.entities:
+            target = self.device_cfg(entity_id).get(DEV_EXT_PUSH)
+            ext = self.ext_temp(entity_id) if target else None
+            if ext is None:
+                continue
+            value = round(ext, 1)
+            last = self._pushed.get(entity_id)
+            now = monotonic_time.monotonic()
+            if last is not None and (now - last[0] < _PUSH_MIN or (abs(last[1] - value) < 0.1 and now - last[0] < _PUSH_KEEP)):
+                continue
+            domain, _, name = str(target).partition(".")
+            try:
+                if domain == "number":
+                    await self.hass.services.async_call("number", "set_value", {"entity_id": target, "value": value}, blocking=True)
+                else:
+                    await self.hass.services.async_call(domain, name, {"temperature": value}, blocking=True)
+            except Exception as err:  # noqa: BLE001
+                if self._pushed.pop(entity_id, None) is not None or entity_id not in self._push_failed:
+                    _LOGGER.warning("The external temperature could not be sent to %s via %s: %s (the setpoint is shifted instead)", entity_id, target, err)
+                self._push_failed.add(entity_id)
+                continue
+            self._push_failed.discard(entity_id)
+            self._pushed[entity_id] = (now, value)
+
     def _setpoint(self, entity_id: str, target: float, state) -> float:
         """Setpoint sent to the TRV, shifted so it regulates on the external sensor."""
         value = target
-        ext = self.ext_temp(entity_id)
+        ext = self._offset_ext(entity_id)
         cur = state.attributes.get("current_temperature")
         if ext is not None and isinstance(cur, (int, float)):
             value = target + (float(cur) - ext)
@@ -1564,7 +1613,7 @@ class ClimateManager:
             low, high = dev.get("target_low"), dev.get("target_high")
             attrs = state.attributes
             if mode in (HVACMode.HEAT_COOL, HVACMode.AUTO) and low is not None and high is not None and "target_temp_low" in attrs and "target_temp_high" in attrs:
-                ext, cur = self.ext_temp(entity_id), attrs.get("current_temperature")
+                ext, cur = self._offset_ext(entity_id), attrs.get("current_temperature")
                 shift = float(cur) - ext if ext is not None and isinstance(cur, (int, float)) else 0.0  # the same shift by the external sensor for both
                 step = float(attrs.get("target_temp_step") or 0.5)
                 low_limit, high_limit = cfg.get(DEV_AC_MIN), cfg.get(DEV_AC_MAX)
@@ -1751,9 +1800,11 @@ class ClimateManager:
             and new.state != HVACMode.OFF
             and setpoint_changed
             and (last is None or abs(float(target) - last[1]) >= step - 1e-6)
+            # a device that keeps only whole degrees reports our 18.5 back as 18 a few seconds later: that is its rounding, not a wish
+            and not (last is not None and monotonic_time.monotonic() - last[0] < _ROUNDING_WINDOW and abs(float(target) - last[1]) <= _ROUNDING_MAX + 1e-6)
         ):
             shift = 0.0
-            ext = self.ext_temp(entity_id)
+            ext = self._offset_ext(entity_id)
             cur = new.attributes.get("current_temperature")
             if ext is not None and isinstance(cur, (int, float)):
                 shift = float(cur) - ext
@@ -1769,7 +1820,7 @@ class ClimateManager:
         dev = self._dev(entity_id)
         if self._summer_off(entity_id) or dev.get("paused") or dev.get("mode") == HVACMode.OFF or dev.get("target") is None:
             return
-        if self.ext_temp(entity_id) is None:
+        if self._offset_ext(entity_id) is None:
             return
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _UNKNOWN:
@@ -1798,6 +1849,7 @@ class ClimateManager:
             ("shutters", lambda: self.covers.async_evaluate(_now)),
             ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
             ("heating analysis", lambda: self.heating.async_tick(_now)),
+            ("external temperature", lambda: self._async_push_external()),
         ):
             try:
                 await step()

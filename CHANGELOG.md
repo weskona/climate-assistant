@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-05
+
+### Added
+
+- **External temperature straight into the thermostat.** For each radiator thermostat you can choose where Climate Assistant hands over the temperature of its external sensor: a number entity (for example "External temperature" of a Zigbee/MQTT thermostat) or a service such as a `rest_command` (it is called with `temperature`, which fits the Shelly Gen1 `ext_t` commands many people already use). The value is sent about every 5 minutes (and again after 15 minutes if unchanged). The thermostat then regulates by the real room temperature and Climate Assistant no longer shifts its setpoint. If the value does not arrive for 30 minutes, the setpoint is shifted again as before.
+
+## [0.44.1] - 2026-12-05
+
+### Fixed
+
+- A thermostat that keeps only whole degrees (e.g. a Shelly TRV) reports the shifted setpoint of an external sensor, say 18.5, back as 18 a few seconds later. That rounding was taken for a wish of yours, so the wish drifted down by a little every day. A setpoint that differs by at most 1 °C within two minutes of our own command is now taken for the rounding of the device; real changes on the device are still adopted.
+
 ## [0.44.0] - 2026-12-05
 
 ### Added
