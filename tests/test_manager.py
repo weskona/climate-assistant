@@ -1408,3 +1408,42 @@ async def test_a_service_such_as_a_rest_command_gets_the_temperature(hass, make_
     hass.services.async_register("rest_command", "kuche_ext", rest)
     await manager._async_push_external()
     assert calls == [{"temperature": 20.0}]
+
+
+async def test_a_shelly_gen1_gets_the_temperature_at_the_address_of_the_integration(hass, make_manager):
+    from unittest.mock import patch
+
+    trv_state(hass, "heat", target=21, cur=18.0)
+    hass.states.async_set("sensor.room", "20.04")
+    manager = await make_manager({"keep_heating": False, "devices": {TRV: {"temp_sensor": "sensor.room", "ext_push": "shelly.auto"}}})
+    seen = []
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class _Session:
+        def get(self, url, **kwargs):
+            seen.append((url, kwargs["params"]))
+            return _Response()
+
+    with patch.object(manager, "_shelly_target", return_value=("192.168.33.92", None)), patch("custom_components.climate_assistant.manager.async_get_clientsession", return_value=_Session()):
+        await manager._async_push_external()
+    assert seen == [("http://192.168.33.92/ext_t", {"temp": 20.0})]
+    assert manager._push_active(TRV) is True
+
+
+async def test_shelly_auto_refuses_a_device_of_another_integration(hass, make_manager):
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"keep_heating": False})
+    with pytest.raises(HomeAssistantError):
+        manager._shelly_target(TRV)
