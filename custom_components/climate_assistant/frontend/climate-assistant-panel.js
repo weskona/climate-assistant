@@ -1851,17 +1851,19 @@ class ClimateAssistantPanel extends HTMLElement {
       for (let y = 10; y <= 48; y += 7) rungs += `<line x1="26" x2="66" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`;
       return `<svg viewBox="0 0 92 59" width="92" height="59" aria-hidden="true"><line x1="26" x2="26" y1="5" y2="54" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><line x1="66" x2="66" y1="5" y2="54" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>${rungs}</svg>`;
     }
-    // side profile as in the catalogues: the room is on the left, the wall on the right; panels are upright bars, a convector fin is the zigzag behind its panel
+    // seen from above as in the maker's section drawings: the wall at the top, the room at the bottom; a panel is a bar, a convector fin is the square wave behind it
     const plates = Number(type[0]), fins = Number(type[1]);
-    let body = `<line x1="82" x2="82" y1="4" y2="55" stroke="currentColor" stroke-width="1.2" opacity=".45" stroke-dasharray="2 2"/>`;
-    const gap = plates === 3 ? 22 : 26, x0 = plates === 3 ? 8 : plates === 2 ? 14 : 24;
+    let body = `<line x1="6" x2="86" y1="4" y2="4" stroke="currentColor" stroke-width="1.1" opacity=".4" stroke-dasharray="2 2"/>`;
+    const top = 8, base = 52, step = plates === 3 ? 13 : 16; // y of the front panel; distance of the panels
+    const lowest = base - (plates - 1) * step - (fins ? 9 : 0);
+    body += `<rect x="6" y="${Math.min(lowest, base - 8)}" width="2.4" height="${base + 4 - Math.min(lowest, base - 8)}" rx="1" fill="currentColor" opacity=".7"/><rect x="83.6" y="${Math.min(lowest, base - 8)}" width="2.4" height="${base + 4 - Math.min(lowest, base - 8)}" rx="1" fill="currentColor" opacity=".7"/>`; // the end caps
     for (let i = 0; i < plates; i++) {
-      const x = x0 + i * gap; // the front panel (towards the room) first
-      body += `<rect x="${x}" y="6" width="4.2" height="47" rx="1.6" fill="currentColor"/>`;
+      const y = base - i * step; // the front panel (towards the room) first
+      body += `<rect x="10" y="${y}" width="72" height="3.4" rx="1.4" fill="currentColor"/>`;
       if (i < fins) {
-        let pts = "";
-        for (let y = 8, k = 0; y <= 51; y += 3.6, k++) pts += `${(x + 5 + (k % 2 ? 9 : 1.5)).toFixed(1)},${y.toFixed(1)} `;
-        body += `<polyline points="${pts.trim()}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".85"/>`;
+        let pts = `12,${y}`;
+        for (let x = 12, up = true; x < 78; x += 5, up = !up) pts += ` ${x},${up ? y - 8 : y} ${x + 5},${up ? y - 8 : y}`;
+        body += `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" opacity=".85"/>`;
       }
     }
     return `<svg viewBox="0 0 92 59" width="92" height="59" aria-hidden="true">${body}</svg>`;

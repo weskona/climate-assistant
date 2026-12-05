@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The radiator type drawings show the usual side profile as in the catalogues (the room on the left, the wall on the right, upright panels, a zigzag convector fin behind its panel) instead of lying bars, and the tiles fill the whole width.
+- The radiator type drawings now show the cross-section from above like the manufacturer sketches (wall at the top, room at the bottom): the panels as bars and the convector fins as square-wave (∏∏∏) sheets behind them, and the tiles fill the whole width.
 
 ## [0.45.1] - 2026-12-05
 
