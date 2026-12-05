@@ -91,6 +91,7 @@ class HeatingAnalyzer:
         self._pulse_times: list[float] = []  # the last pulses
         self._totals: dict[str, float] = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}  # never decreasing sums for the sensors (Energy dashboard)
         self._kpi_cache: tuple[float, dict[str, Any]] | None = None
+        self._dyn: dict[str, dict[str, Any]] = {}  # per room: the last temperature and window state (to measure how fast it heats up and cools down)
         self._last_gas_change: float | None = None  # when the gas meter last changed
         self.energy_gas: str | None = None  # the gas source of the Energy dashboard, if there is one
 
@@ -309,32 +310,66 @@ class HeatingAnalyzer:
             return None
         return str(state.state).lower() in ("on", "true", "1", "ein", "running", "active")
 
-    def _sample_rooms(self, day: dict[str, Any], minutes: float, outdoor: float | None, flow: float | None) -> bool:
+    _ROOM_FIELDS = ("heated", "full", "short", "deficit", "t", "tn", "flow", "fn", "vsum", "vn", "rise_k", "rise_min", "cool_drop", "cool_x", "cool_min", "win_min", "win_n")
+
+    def _sample_rooms(self, day: dict[str, Any], minutes: float, outdoor: float | None, flow: float | None, now: datetime | None = None) -> bool:
         """Per room: minutes heated, with the valve wide open, and "short" = clearly below target although the valve is wide open
-        (the heating cannot deliver more to this room). True if any room is short."""
+        (the heating cannot deliver more to this room). Also how fast the room heats up and cools down, the mean valve opening and
+        the time the heating was paused by an open window. True if any room is short."""
         any_short = False
+        hour = dt_util.as_local(now).hour if now is not None else None
+        ts = now.timestamp() if now is not None else None
         for entity_id in self.m.entities:
             dev = self.m._dev(entity_id)
             target = dev.get("target")
             room = self.m._current_temperature(entity_id)
             valve = self.m.valve_position(entity_id)
-            if dev.get("paused") or dev.get("mode") == "off" or target is None or room is None or valve is None:
+            paused = bool(dev.get("paused"))
+            prev = self._dyn.get(entity_id)
+            self._dyn[entity_id] = {"ts": ts, "room": room, "paused": paused}
+
+            def entry() -> dict[str, float]:
+                return day["rooms"].setdefault(entity_id, {f: 0.0 for f in self._ROOM_FIELDS})
+
+            if paused:
+                e = entry()
+                e["win_min"] = e.get("win_min", 0.0) + minutes
+                if not (prev or {}).get("paused"):
+                    e["win_n"] = e.get("win_n", 0.0) + 1
+            if paused or dev.get("mode") == "off" or target is None or room is None or valve is None:
                 continue
-            entry = day["rooms"].setdefault(entity_id, {"heated": 0.0, "full": 0.0, "short": 0.0, "deficit": 0.0, "t": 0.0, "tn": 0.0, "flow": 0.0, "fn": 0.0})
-            entry["heated"] += minutes
+            entry_ = entry()
+            entry_["heated"] += minutes
+            entry_["vsum"] = entry_.get("vsum", 0.0) + valve * minutes
+            entry_["vn"] = entry_.get("vn", 0.0) + minutes
+            step = None
+            if prev and prev.get("room") is not None and prev.get("ts") is not None and ts is not None:
+                real = (ts - prev["ts"]) / 60
+                if 0 < real <= 10 and not prev.get("paused"):
+                    step = (room - prev["room"], real / 60)  # temperature change and hours since the last sample
+            if step is not None:
+                d_t, hours = step
+                if valve >= 50 and target - room >= 0.3:  # heating up towards the target
+                    entry_["rise_k"] = entry_.get("rise_k", 0.0) + d_t
+                    entry_["rise_min"] = entry_.get("rise_min", 0.0) + hours * 60
+                elif valve <= 5 and outdoor is not None and hour is not None and (hour >= 22 or hour < 6) and room - outdoor >= 5 and d_t <= 0.2:
+                    # closed valve at night (no sun): the room loses heat to the outside; the sum of the drops over the sum of (room - outdoor) * hours is the loss rate
+                    entry_["cool_drop"] = entry_.get("cool_drop", 0.0) + max(0.0, -d_t)
+                    entry_["cool_x"] = entry_.get("cool_x", 0.0) + (room - outdoor) * hours
+                    entry_["cool_min"] = entry_.get("cool_min", 0.0) + hours * 60
             if valve >= 90:
-                entry["full"] += minutes
+                entry_["full"] += minutes
                 gap = float(target) - room
                 if gap >= 1.0:
                     any_short = True
-                    entry["short"] += minutes
-                    entry["deficit"] += gap * minutes
+                    entry_["short"] += minutes
+                    entry_["deficit"] += gap * minutes
                     if outdoor is not None:
-                        entry["t"] += outdoor * minutes
-                        entry["tn"] += minutes
+                        entry_["t"] += outdoor * minutes
+                        entry_["tn"] += minutes
                     if flow is not None:
-                        entry["flow"] += flow * minutes
-                        entry["fn"] += minutes
+                        entry_["flow"] += flow * minutes
+                        entry_["fn"] += minutes
         return any_short
 
     def _room_table(self, keys: list[str]) -> list[dict[str, Any]]:
@@ -342,18 +377,24 @@ class HeatingAnalyzer:
         agg: dict[str, dict[str, float]] = {}
         for key in keys:
             for entity_id, e in self._days[key].get("rooms", {}).items():
-                a = agg.setdefault(entity_id, {"heated": 0.0, "full": 0.0, "short": 0.0, "deficit": 0.0, "t": 0.0, "tn": 0.0, "flow": 0.0, "fn": 0.0})
+                a = agg.setdefault(entity_id, {f: 0.0 for f in self._ROOM_FIELDS})
                 for field in a:
                     a[field] += e.get(field, 0.0)
         table = []
         for entity_id, a in agg.items():
-            if a["heated"] <= 0 or entity_id not in self.m.entities:
+            if (a["heated"] <= 0 and a["win_min"] <= 0) or entity_id not in self.m.entities:
                 continue
             table.append({
                 "entity_id": entity_id, "heated_h": round(a["heated"] / 60, 1), "full_h": round(a["full"] / 60, 1), "short_h": round(a["short"] / 60, 1),
-                "short_share": round(a["short"] / a["heated"] * 100, 1),
+                "short_share": round(a["short"] / a["heated"] * 100, 1) if a["heated"] else 0.0,
                 "deficit": round(a["deficit"] / a["short"], 1) if a["short"] else None,
                 "t_short": round(a["t"] / a["tn"], 1) if a["tn"] else None, "flow_short": round(a["flow"] / a["fn"], 1) if a["fn"] else None,
+                # the mean valve opening while heated, how fast the room heats up (K per hour, from 1 hour of data), the time constant of its cooling
+                # (hours, from 3 hours of closed valve at night) and the time the heating was paused by an open window
+                "valve_avg": round(a["vsum"] / a["vn"]) if a["vn"] >= 180 else None,
+                "rise_rate": round(a["rise_k"] / a["rise_min"] * 60, 2) if a["rise_min"] >= 60 and a["rise_k"] > 0 else None,
+                "cool_tau": round(a["cool_x"] / a["cool_drop"], 1) if a["cool_min"] >= 180 and a["cool_drop"] > 0 else None,
+                "win_h": round(a["win_min"] / 60, 1), "win_n": int(a["win_n"]),
             })
         return sorted(table, key=lambda r: (-r["short_h"], -r["full_h"], r["entity_id"]))
 
@@ -507,7 +548,7 @@ class HeatingAnalyzer:
             if flow is not None:
                 entry["fl"] += flow
                 entry["fn"] += 1
-        if self._sample_rooms(day, minutes, outdoor, flow):
+        if self._sample_rooms(day, minutes, outdoor, flow, now):
             day["short_min"] += minutes
         self._track_params(dt_util.as_local(now).date().isoformat(), self._number(cfg["curve"]), self._number(cfg["cutoff"]))
         # hot water: storage temperature, target, circulation pump, special functions, new runs of hot water heating

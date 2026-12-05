@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-05
+
+### Changed
+
+- Two thermostats in the same room (same area) share the room size and height: when one has them and the other none, the settings fill the fields in (with a note; they are stored with "Save"), and entering the values on one thermostat hands them on to the others of the room that have none yet.
+
+## [0.47.0] - 2026-12-05
+
+### Added
+
+- **Heating curve advice from the radiators** (tab Radiators): compares the flow temperature now with what the most demanding room needs and names the reserve, with a note about the coldest days; says so if the flow is too low for the tightest room. Not shown while single rooms were too cold.
+- **Rough savings estimate** from that reserve (about 0.4 to 0.7 % of heating energy per degree for a gas boiler, 2 to 3 % for a heat pump, with 3 K kept as a safety margin), as a range in kWh per year. A guide only.
+- **Room behaviour** (tab Rooms & analysis), measured from operation: mean valve opening (hardly open or almost always wide open), heating-up rate in K/h and minutes per Kelvin (with a preheating hint; schedules are not changed), cooling time constant at night with a closed valve (flags rooms that cool strikingly fast or keep their heat well) and the time and number of times a window paused the heating. The new values are collected from now on and need a few days of data.
+- **Weekly report** (tab Overview): the last 7 days against the 7 before, corrected for weather by degree days, rooms that stayed too cold and the open recommendations.
+
+## [0.46.1] - 2026-12-05
+
+### Added
+
+- The analysis "Rooms: does the heat arrive?" now uses the radiator values: for every room that stayed too cold with a wide open valve it compares the output of its radiators at the flow temperature of that moment with the estimated demand at the outdoor temperature of that moment. It says whether the radiator is too small (with the flow temperature that would be enough, or that it is not enough even at 75/65 °C) or enough by calculation (then the cause is more likely air, the valve or balancing), and adds a summary line. Rooms without radiator data get a hint to enter it.
+
 ## [0.46.0] - 2026-12-05
 
 ### Added
