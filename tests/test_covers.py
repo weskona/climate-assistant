@@ -931,3 +931,17 @@ async def test_the_daily_close_waits_while_a_door_contact_does_not_answer(hass, 
     hass.states.async_set(door, "off", {"device_class": "door"})
     await manager.covers.async_evaluate(at(MON, 21, 1))
     assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 0})
+
+
+def test_websocket_accepts_radiator_and_room_data():
+    from custom_components.climate_assistant.websocket_api import _DEVICE
+
+    device = _DEVICE({"radiator_type": "towel", "radiator_height": "1800", "radiator_length": 600, "room_area": "14.5", "room_height": 2.6, "radiator_watt": ""})
+    assert device["radiator_type"] == "towel" and device["radiator_height"] == 1800 and device["room_area"] == 14.5
+    import pytest
+    import voluptuous as vol
+
+    with pytest.raises(vol.Invalid):
+        _DEVICE({"radiator_type": "44"})
+    with pytest.raises(vol.Invalid):
+        _DEVICE({"room_area": 1})

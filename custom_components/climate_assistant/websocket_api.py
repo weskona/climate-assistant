@@ -79,11 +79,14 @@ from .const import (
     AC_MODES,
     AC_SEASONS,
     CONF_AWAY_COOL,
+    CONF_BUILDING,
     DEFAULT_AWAY_COOL,
     DEV_AC_MAX,
     DEV_AC_MIN,
     DEV_FILTER_HOURS,
     DEV_RAD_HEIGHT,
+    DEV_ROOM_AREA,
+    DEV_ROOM_HEIGHT,
     DEV_RAD_LENGTH,
     DEV_RAD_TYPE,
     DEV_RAD_WATT,
@@ -185,6 +188,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
+        "building_standard": options.get(CONF_BUILDING, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -289,6 +293,8 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_RAD_TYPE): vol.Any(None, "", vol.In(["10", "11", "20", "21", "22", "30", "33", "towel"])),
         vol.Optional(DEV_RAD_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=150, max=2500))),
         vol.Optional(DEV_RAD_LENGTH): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=200, max=5000))),
+        vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=300))),
+        vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=6))),
         vol.Optional(DEV_RAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=20000))),
     }
 )
@@ -458,6 +464,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("away_cool"): _OPT_TEMP,
+        vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
         vol.Optional("vacation_entity"): vol.Any(None, "", cv.entity_id),
@@ -574,6 +581,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_AWAY_COOL, None)
         else:
             options[CONF_AWAY_COOL] = msg["away_cool"]
+    if "building_standard" in msg:
+        if msg["building_standard"] in (None, ""):
+            options.pop(CONF_BUILDING, None)
+        else:
+            options[CONF_BUILDING] = msg["building_standard"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "keep_heating" in msg:
