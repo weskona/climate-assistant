@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-05
+
+### Added
+
+- **Radiators.** For each radiator thermostat (TRV) you can choose the design of the panel radiator with a schematic drawing of every type (10, 11, 20, 21, 22, 30, 33; plates and convector fins seen from above), its height and length, and optionally the rated output from the data sheet. The panel shows the estimated output at 75/65 °C and at the current flow temperature (EN 442, exponent 1.3). The estimate comes from typical catalogue values (makers differ by about 10 to 15 %); a rated output you enter replaces it. The data is only displayed for now, it does not change any control.
+
 ## [0.43.9] - 2026-12-03
 
 ### Fixed

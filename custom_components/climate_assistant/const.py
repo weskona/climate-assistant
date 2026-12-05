@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.43.9"
+VERSION = "0.44.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -143,6 +143,10 @@ DEV_MIN_OFF = "min_off_minutes"  # ... and shortest pause before it may start ag
 DEV_AC_MIN = "ac_min_temp"  # air conditioner: the target never goes below / above these
 DEV_AC_MAX = "ac_max_temp"
 DEV_FILTER_HOURS = "filter_hours"  # air conditioner: operating hours after which the filter is to be cleaned (0 = no reminder)
+DEV_RAD_TYPE = "radiator_type"  # panel radiator: 10, 11, 20, 21, 22, 30 or 33 (DIN EN 442)
+DEV_RAD_HEIGHT = "radiator_height"  # mm
+DEV_RAD_LENGTH = "radiator_length"  # mm
+DEV_RAD_WATT = "radiator_watt"  # rated output at 75/65/20 from the data sheet (replaces the estimate)
 DEFAULT_MIN_RUN = 5
 CONF_AWAY_COOL = "away_cool"  # target an air conditioner that cools is raised to while nobody is home
 DEFAULT_AWAY_COOL = 28.0
