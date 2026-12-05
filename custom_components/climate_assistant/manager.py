@@ -26,7 +26,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -37,6 +37,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
 )
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -128,6 +129,7 @@ _RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a co
 _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
 _EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
 _SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
+EXT_PUSH_SHELLY = "shelly.auto"  # the value of the setting: the address comes from the Shelly integration
 _PUSH_MIN = 290  # seconds between two pushes of the external temperature to a thermostat
 _PUSH_KEEP = 900  # an unchanged value is sent again after this long (some devices forget it)
 _PUSH_VALID = 1800  # after this long without a successful push the setpoint is shifted again
@@ -1253,6 +1255,8 @@ class ClimateManager:
             try:
                 if domain == "number":
                     await self.hass.services.async_call("number", "set_value", {"entity_id": target, "value": value}, blocking=True)
+                elif target == EXT_PUSH_SHELLY:
+                    await self._async_push_shelly(entity_id, value)
                 else:
                     await self.hass.services.async_call(domain, name, {"temperature": value}, blocking=True)
             except Exception as err:  # noqa: BLE001
@@ -1262,6 +1266,31 @@ class ClimateManager:
                 continue
             self._push_failed.discard(entity_id)
             self._pushed[entity_id] = (now, value)
+
+    def _shelly_target(self, entity_id: str):
+        """Address (and login, if there is one) of a Shelly Gen1 thermostat, taken from the Shelly integration."""
+        from aiohttp import BasicAuth
+
+        entity = er.async_get(self.hass).async_get(entity_id)
+        entry = self.hass.config_entries.async_get_entry(entity.config_entry_id) if entity and entity.config_entry_id else None
+        if entry is None or entry.domain != "shelly":
+            raise HomeAssistantError(f"{entity_id} is not a device of the Shelly integration")
+        if entry.data.get("gen", 1) != 1:
+            raise HomeAssistantError(f"{entity_id}: only Shelly Gen1 devices take the external temperature this way")
+        host = entry.data.get("host")
+        if not host:
+            raise HomeAssistantError(f"{entity_id}: the Shelly integration has no address for it")
+        user, password = entry.data.get("username"), entry.data.get("password")
+        return host, BasicAuth(user, password) if user and password else None
+
+    async def _async_push_shelly(self, entity_id: str, value: float) -> None:
+        """Shelly Gen1 thermostat: the temperature goes to its own address (``/ext_t?temp=``), no rest_command needed."""
+        from aiohttp import ClientTimeout
+
+        host, auth = self._shelly_target(entity_id)
+        session = async_get_clientsession(self.hass)
+        async with session.get(f"http://{host}/ext_t", params={"temp": value}, auth=auth, timeout=ClientTimeout(total=10)) as response:
+            response.raise_for_status()
 
     def _setpoint(self, entity_id: str, target: float, state) -> float:
         """Setpoint sent to the TRV, shifted so it regulates on the external sensor."""

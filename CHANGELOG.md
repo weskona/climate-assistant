@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-05
+
+### Added
+
+- A Shelly Gen1 thermostat can be given its external temperature without any YAML: choose "Automatic: Shelly Gen1" and Climate Assistant calls `/ext_t?temp=` at the address that the Shelly integration knows (with its login, if there is one). Only for Gen1 devices; other Shelly devices and other integrations still use a number entity or a service such as a `rest_command`.
+
 ## [0.45.0] - 2026-12-05
 
 ### Added
