@@ -79,7 +79,7 @@ const I18N = {
     applyDone: "Gesetzt: {name} auf {new}. Die Wirkung steht später unter „Änderungen und Wirkung“.", applyFailed: "Nicht möglich",
     applyWait: "Nach einer Änderung erst in {h} h wieder.", applyLimit: "Der Vorschlag liegt außerhalb der erlaubten Grenzen (Einstellungen > Heizung).", applyNotNumber: "Dafür muss die Entität eine Zahlen-Entität (number) sein.",
     applyBase: "Deine Ausgangswerte", heatReset: "Zurück auf meine Werte", resetConfirm: "Alle übernommenen Werte auf deine Ausgangswerte zurücksetzen?", resetDone: "Zurückgesetzt auf deine Ausgangswerte.",
-    roomsTitle: "Räume: kommt die Wärme an?", roomsFull: "Ventil voll offen", roomsShort: "zu kalt bei vollem Ventil", roomsOutside: "außen", roomsFlow: "Vorlauf",
+    roomsTitle: "Räume: kommt die Wärme an?", roomsRadSmall: "Heizkörper zu klein: gibt bei {f} °C Vorlauf nur {p} % des geschätzten Bedarfs ab ({h} von {n} W).", roomsRadFlow: "Er würde bei etwa {t} °C Vorlauf reichen.", roomsRadNever: "Er reicht rechnerisch auch bei 75/65 °C nicht.", roomsRadOk: "Heizkörper reicht rechnerisch ({p} % des Bedarfs bei {f} °C Vorlauf): eher Luft, Ventil oder Abgleich prüfen.", roomsRadNone: "Heizkörper und Raumgröße eintragen, dann prüft das Panel, ob er reicht.", roomsRadSum: "Heizkörperwerte: {a} der zu kalten Räume haben einen rechnerisch zu kleinen Heizkörper, bei {b} reicht er rechnerisch.", roomsFull: "Ventil voll offen", roomsShort: "zu kalt bei vollem Ventil", roomsOutside: "außen", roomsFlow: "Vorlauf",
     roomsDiag_none: "Kein Raum war auffällig lange bei vollem Ventil zu kalt (letzte 7 Tage).",
     roomsDiag_house: "Fast alle Räume ({n} von {of}) blieben bei vollem Ventil zu kalt: Das Problem liegt eher im Haus als an einzelnen Heizkörpern, die Heizkurve könnte zu niedrig sein.",
     roomsDiag_single: "Nur {n} von {of} Räumen blieben bei vollem Ventil zu kalt ({names}, zusammen {hours} h in 7 Tagen): Das spricht für einen örtlichen Grund (Luft im Heizkörper, klemmendes Ventil, fehlender hydraulischer Abgleich, zu kleiner Heizkörper), nicht für eine zu niedrige Kurve.",
@@ -286,7 +286,7 @@ const I18N = {
     applyDone: "Set: {name} to {new}. The effect appears later under \"Changes and effect\".", applyFailed: "Not possible",
     applyWait: "Only again in {h} h after a change.", applyLimit: "The suggestion is outside the allowed limits (Settings > Heating).", applyNotNumber: "The entity has to be a number entity for this.",
     applyBase: "Your own values", heatReset: "Back to my values", resetConfirm: "Put all applied values back to your own values?", resetDone: "Put back to your own values.",
-    roomsTitle: "Rooms: does the heat arrive?", roomsFull: "valve fully open", roomsShort: "too cold with a wide open valve", roomsOutside: "outside", roomsFlow: "flow",
+    roomsTitle: "Rooms: does the heat arrive?", roomsRadSmall: "Radiator too small: at a flow of {f} °C it gives only {p} % of the estimated demand ({h} of {n} W).", roomsRadFlow: "It would be enough at a flow of about {t} °C.", roomsRadNever: "By calculation it is not enough even at 75/65 °C.", roomsRadOk: "The radiator is enough by calculation ({p} % of the demand at a flow of {f} °C): check air, valve or balancing instead.", roomsRadNone: "Enter the radiator and the room size and the panel checks whether it is enough.", roomsRadSum: "Radiator values: {a} of the too cold rooms have a radiator that is too small by calculation, in {b} it is enough by calculation.", roomsFull: "valve fully open", roomsShort: "too cold with a wide open valve", roomsOutside: "outside", roomsFlow: "flow",
     roomsDiag_none: "No room was too cold with a wide open valve for a notable time (last 7 days).",
     roomsDiag_house: "Almost all rooms ({n} of {of}) stayed too cold with a wide open valve: the problem is more likely in the house than in single radiators, the heating curve may be too low.",
     roomsDiag_single: "Only {n} of {of} rooms stayed too cold with a wide open valve ({names}, {hours} h together in 7 days): this points to a local reason (air in the radiator, a sticking valve, missing hydraulic balancing, a radiator that is too small), not to a curve that is too low.",
@@ -697,7 +697,7 @@ const CSS = `
         .rconf { font-size:11px; padding:2px 8px; border-radius:9px; border:1px solid var(--tileb); color:var(--dim); white-space:nowrap; }
         .rconf.medium { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); } .rconf.high { color:var(--green, #34d399); border-color:rgba(52,211,153,.4); }
         @media (max-width:640px) { .rrec { grid-template-columns:1fr; } }
-        .hhint.bad { color:#f87171; } .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
+        .hhint.bad, .rtr small.radbad { color:#f87171; } .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
         .hsec .sub { color:var(--muted); font-size:12.5px; margin-top:8px; }
         .hleg { display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hleg span::before { content:""; display:inline-block; width:12px; height:0; border-top:2px solid var(--c); margin-right:5px; vertical-align:middle; }
@@ -2667,13 +2667,36 @@ class ClimateAssistantPanel extends HTMLElement {
     const diag = h.diagnosis || { kind: "none", rooms: [] };
     const roomRows = (h.rooms || []).filter((r) => r.full_h > 0 || r.short_h > 0);
     const maxFull = Math.max(1, ...roomRows.map((r) => r.full_h));
+    // radiator values (saved settings) against the demand at the moment a room was too cold
+    const cfgNow = this._config || {};
+    const radSrc = { entities: cfgNow.entities || [], devices: cfgNow.devices || {}, building_standard: cfgNow.building_standard || "" };
+    const radHouse = k.house_design_w ? { design: k.house_design_w, perK: k.house_w_per_k, days: k.house_days, incl: !!k.house_incl_dhw } : null;
+    const radVerdict = (r) => {
+      if (!(r.short_h > 0) || !radSrc.entities.includes(r.entity_id)) return null;
+      const dev = radSrc.devices[r.entity_id] || {};
+      if (!this._radPower(dev, 50) && !radSrc.entities.some((x) => x !== r.entity_id && this._loc(x).areaId && this._loc(x).areaId === this._loc(r.entity_id).areaId && this._radPower(radSrc.devices[x] || {}, 50))) return { kind: "none" };
+      const ck = r.flow_short != null && r.t_short != null ? this._roomCheck(r.entity_id, r.flow_short, r.t_short, radSrc, radHouse) : null;
+      if (!ck || ck.share == null) return { kind: "none" };
+      return { kind: ck.share < 100 ? "small" : "ok", ck, flow: r.flow_short };
+    };
+    const verdicts = roomRows.map((r) => [r, radVerdict(r)]).filter(([, v]) => v);
+    const radSmall = verdicts.filter(([, v]) => v.kind === "small").length, radOk = verdicts.filter(([, v]) => v.kind === "ok").length;
+    const radLine = (r) => {
+      const v = (verdicts.find(([x]) => x === r) || [])[1];
+      if (!v) return "";
+      if (v.kind === "none") return `<br><small>${esc(this.t("roomsRadNone"))}</small>`;
+      const ck = v.ck;
+      if (v.kind === "ok") return `<br><small>${esc(this.t("roomsRadOk").replace("{p}", ck.share).replace("{f}", n(v.flow, 0)))}</small>`;
+      return `<br><small class="radbad">${esc(this.t("roomsRadSmall").replace("{f}", n(v.flow, 0)).replace("{p}", ck.share).replace("{h}", ck.have).replace("{n}", ck.now))} ${esc(ck.flowNow != null ? this.t("roomsRadFlow").replace("{t}", ck.flowNow) : this.t("roomsRadNever"))}</small>`;
+    };
     const roomsSec = roomRows.length ? `<div class="hsec"><h3>${this.t("roomsTitle")}</h3>
       <div class="hhint" style="padding-top:0">${esc(this.t("roomsDiag_" + diag.kind).replace("{n}", diag.rooms.length).replace("{of}", diag.of ?? "").replace("{names}", diag.rooms.map((id) => this._name(id)).join(", ")).replace("{hours}", diag.hours ?? ""))}</div>
+      ${radSmall || radOk ? `<div class="hhint">${esc(this.t("roomsRadSum").replace("{a}", radSmall).replace("{b}", radOk))}</div>` : ""}
       <div class="rtable">${roomRows.map((r) => `<div class="rtr ${r.short_share >= 5 && r.short_h >= 1 ? "bad" : ""}">
         <span class="rn">${esc(this._name(r.entity_id))}</span>
         <span class="rb"><i style="width:${(r.full_h / maxFull * 100).toFixed(0)}%"></i><i class="s" style="width:${(r.short_h / maxFull * 100).toFixed(0)}%"></i></span>
         <span class="rv">${n(r.full_h)} h <small>${this.t("roomsFull")}</small></span>
-        <span class="rv">${r.short_h > 0 ? `<b>${n(r.short_h)} h</b> <small>${this.t("roomsShort")}${r.deficit != null ? `, Ø −${n(r.deficit)} °C` : ""}${r.t_short != null ? `, ${n(r.t_short, 0)} °C ${this.t("roomsOutside")}` : ""}${r.flow_short != null ? `, ${this.t("roomsFlow")} ${n(r.flow_short, 0)} °C` : ""}</small>` : `<small>–</small>`}</span></div>`).join("")}</div>
+        <span class="rv">${r.short_h > 0 ? `<b>${n(r.short_h)} h</b> <small>${this.t("roomsShort")}${r.deficit != null ? `, Ø −${n(r.deficit)} °C` : ""}${r.t_short != null ? `, ${n(r.t_short, 0)} °C ${this.t("roomsOutside")}` : ""}${r.flow_short != null ? `, ${this.t("roomsFlow")} ${n(r.flow_short, 0)} °C` : ""}</small>${radLine(r)}` : `<small>–</small>`}</span></div>`).join("")}</div>
       <div class="sub">${this.t("roomsNote")}</div></div>` : "";
     const dg = h.diagnostics;
     const age = (m) => (m === null || m === undefined ? "–" : m < 1 ? "<1 min" : m < 120 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
@@ -2734,9 +2757,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const hintSec = `<div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>`;
     // radiators against the heat demand of each room (from the saved settings; the same estimate as in the settings dialog)
     const radSec = (() => {
-      const c = this._config || {};
-      const src = { entities: c.entities || [], devices: c.devices || {}, building_standard: c.building_standard || "" };
-      const house = k.house_design_w ? { design: k.house_design_w, perK: k.house_w_per_k, days: k.house_days, incl: !!k.house_incl_dhw } : null;
+      const src = radSrc, house = radHouse;
       const flow = live.flow != null ? Number(live.flow) : null, outdoor = live.outdoor != null ? Number(live.outdoor) : null;
       const groups = new Map();
       for (const x of src.entities.filter((e) => this._typeOf(e, src) !== "ac")) {

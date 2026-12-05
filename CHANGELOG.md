@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-05
+
+### Added
+
+- The analysis "Rooms: does the heat arrive?" now uses the radiator values: for every room that stayed too cold with a wide open valve it compares the output of its radiators at the flow temperature of that moment with the estimated demand at the outdoor temperature of that moment. It says whether the radiator is too small (with the flow temperature that would be enough, or that it is not enough even at 75/65 °C) or enough by calculation (then the cause is more likely air, the valve or balancing), and adds a summary line. Rooms without radiator data get a hint to enter it.
+
 ## [0.46.0] - 2026-12-05
 
 ### Added
