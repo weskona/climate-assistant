@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-05
+
+### Added
+
+- A new tab **Radiators** in the heating card evaluates all rooms at once: for every room the output of its radiators at the current flow temperature against the estimated heat demand (as a coloured bar with the share in percent), the flow temperature the room needs now and on the coldest days, and a summary (which room limits the flow temperature, which radiators are too small even at 75/65 °C or below the demand now, which are generously sized so that a low flow temperature is possible). Rooms that cannot be evaluated yet are listed with what is missing (radiator type or size, room size, building standard). It uses the same estimate as the settings dialog.
+
 ## [0.45.2] - 2026-12-05
 
 ### Changed
