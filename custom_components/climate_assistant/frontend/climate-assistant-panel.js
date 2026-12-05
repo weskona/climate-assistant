@@ -680,7 +680,7 @@ const CSS = `
         .hsvg { width:100%; height:auto; display:block; }
         .hb1 { fill:#fb923c; } .hb2 { fill:#38bdf8; } .hb3 { fill:#f7b733; opacity:.9; } .hb3.thin { opacity:.35; }
         .hl1 { fill:none; stroke:#e5e7eb; stroke-width:1.2; opacity:.8; } .hg { stroke:var(--tileb); stroke-dasharray:3 3; stroke-width:1; }
-        .radgrid { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+        .radgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:6px; }
         .radbtn { display:flex; flex-direction:column; align-items:center; gap:2px; background:var(--tile); border:1px solid var(--tileb); color:var(--muted); border-radius:10px; padding:8px 10px 6px; cursor:pointer; font:inherit; font-size:12px; }
         .radbtn:hover { color:var(--text); } .radbtn.on { border-color:#fb923c; color:#fb923c; background:rgba(251,146,60,.08); }
         .radres { color:var(--text); font-weight:600; } .radres.ok { color:#4ade80; } .radres.mid { color:#facc15; } .radres.bad { color:#f87171; }
@@ -1851,18 +1851,20 @@ class ClimateAssistantPanel extends HTMLElement {
       for (let y = 10; y <= 48; y += 7) rungs += `<line x1="26" x2="66" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`;
       return `<svg viewBox="0 0 92 59" width="92" height="59" aria-hidden="true"><line x1="26" x2="26" y1="5" y2="54" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><line x1="66" x2="66" y1="5" y2="54" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>${rungs}</svg>`;
     }
+    // side profile as in the catalogues: the room is on the left, the wall on the right; panels are upright bars, a convector fin is the zigzag behind its panel
     const plates = Number(type[0]), fins = Number(type[1]);
-    let body = `<line x1="4" x2="68" y1="4" y2="4" stroke="currentColor" stroke-width="1" opacity=".45" stroke-dasharray="2 2"/>`;
+    let body = `<line x1="82" x2="82" y1="4" y2="55" stroke="currentColor" stroke-width="1.2" opacity=".45" stroke-dasharray="2 2"/>`;
+    const gap = plates === 3 ? 22 : 26, x0 = plates === 3 ? 8 : plates === 2 ? 14 : 24;
     for (let i = 0; i < plates; i++) {
-      const y = 38 - i * 10; // the front plate (towards the room) first
-      body += `<rect x="6" y="${y}" width="60" height="3.6" rx="1.4" fill="currentColor"/>`;
+      const x = x0 + i * gap; // the front panel (towards the room) first
+      body += `<rect x="${x}" y="6" width="4.2" height="47" rx="1.6" fill="currentColor"/>`;
       if (i < fins) {
         let pts = "";
-        for (let x = 8; x <= 64; x += 4) pts += `${x},${(y - ((x - 8) / 4) % 2 * 6 - 1).toFixed(0)} `;
-        body += `<polyline points="${pts.trim()}" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/>`;
+        for (let y = 8, k = 0; y <= 51; y += 3.6, k++) pts += `${(x + 5 + (k % 2 ? 9 : 1.5)).toFixed(1)},${y.toFixed(1)} `;
+        body += `<polyline points="${pts.trim()}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".85"/>`;
       }
     }
-    return `<svg viewBox="0 0 72 46" width="92" height="59" aria-hidden="true">${body}</svg>`;
+    return `<svg viewBox="0 0 92 59" width="92" height="59" aria-hidden="true">${body}</svg>`;
   }
 
   /** Estimated output of a radiator in watts: at 75/65/20 °C and at the given flow temperature (EN 442: output ~ (mean excess temperature)^1.3). */
