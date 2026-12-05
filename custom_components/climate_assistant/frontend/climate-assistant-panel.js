@@ -58,7 +58,7 @@ const I18N = {
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
     heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Unten: Außentemperatur in 2-Grad-Stufen (z. B. 4…6 °C). Zahl über dem Balken = Mittelwert in dieser Stufe. Blasse Balken = wenig Daten.",
     heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
-    heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
+    heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatTabRad: "Heizkörper", radTabTitle: "Heizkörper gegen Wärmebedarf", radTabIntro: "Pro Raum: was die Heizkörper bei dem jetzigen Vorlauf abgeben können, gegen den geschätzten Wärmebedarf. Grundlage sind Typ und Maße der Heizkörper und die Raumgröße aus den Einstellungen unter TRVs.", radTabEmpty: "Noch nichts auszuwerten: Wähle in den Einstellungen unter TRVs bei einem Thermostat den Heizkörpertyp und trage Maße und Raumgröße ein.", radTabSummary: "{a} von {b} Räumen ausgewertet · Heizlast des Hauses an den kältesten Tagen ca. {w} W ({src}) · Vorlauf jetzt {flow} · außen {out}", radTabSrcMeasured: "gemessen", radTabSrcStandard: "pauschal nach Gebäudestandard", radTabHave: "{h} von {n} W", radTabFlowNeed: "Bedarf jetzt: Vorlauf ca. {t} °C", radTabFlowDesign: "kälteste Tage: ca. {t} °C", radTabNever: "reicht auch bei 75/65 °C nicht", radTabLimitDesign: "An den kältesten Tagen bräuchte der Vorlauf etwa {t} °C, damit alle ausgewerteten Räume warm werden. Am anspruchsvollsten ist: {name}.", radTabLimitNow: "Beim heutigen Wetter reichen etwa {t} °C Vorlauf für alle ausgewerteten Räume; am anspruchsvollsten ist: {name}.", radTabTooSmall: "Rechnerisch zu klein, auch bei 75/65 °C: {names}.", radTabLow: "Beim jetzigen Vorlauf unter dem Bedarf: {names}.", radTabBig: "Reichlich ausgelegt (Niedertemperatur gut möglich): {names}.", radTabMissingTitle: "Noch nicht auswertbar", radTabMissingRad: "kein Heizkörpertyp oder keine Maße", radTabMissingSize: "keine Raumgröße", radTabMissingStd: "kein Gebäudestandard und noch keine Verbrauchsdaten", radTabNote: "Eine Schätzung aus Katalogwerten und Raumgrößen, keine Heizlastberechnung. Je mehr Räume Typ, Maße und Größe haben, desto genauer wird die Heizlast aus deinem Verbrauch auf die Räume verteilt.", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
     heatingSetHint3: "Warmwasser (optional): Speichertemperatur, Zieltemperatur, Zirkulationspumpe und Sonderfunktion (Boost, Legionellenschutz).",
     heatDhwTemp: "Speichertemperatur", heatDhwTarget: "Speicher-Zieltemperatur", heatDhwCirc: "Zirkulationspumpe", heatDhwSpecial: "Sonderfunktion",
     dhwTitle: "Warmwasser", dhwTemp: "Speicher", dhwTarget: "Zieltemperatur", dhwCirc: "Zirkulation", dhwCharges: "Nachladungen", dhwPerDay: "pro Tag, 7 Tage Ø", dhwSpecial: "Sonderfunktionen", dhwSpecialShort: "Sonderfunktion",
@@ -265,7 +265,7 @@ const I18N = {
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
     heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Bottom: outdoor temperature in 2 degree steps (e.g. 4…6 °C). Number above a bar = mean in that step. Pale bars = little data.",
     heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
-    heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
+    heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatTabRad: "Radiators", radTabTitle: "Radiators against heat demand", radTabIntro: "Per room: what the radiators can give at the current flow against the estimated heat demand. Based on the type and size of the radiators and the room size from the settings under TRVs.", radTabEmpty: "Nothing to evaluate yet: in the settings under TRVs choose the radiator type for a thermostat and enter its size and the room size.", radTabSummary: "{a} of {b} rooms evaluated · house heat load on the coldest days about {w} W ({src}) · flow now {flow} · outside {out}", radTabSrcMeasured: "measured", radTabSrcStandard: "flat estimate from the building standard", radTabHave: "{h} of {n} W", radTabFlowNeed: "Demand now: flow about {t} °C", radTabFlowDesign: "coldest days: about {t} °C", radTabNever: "not enough even at 75/65 °C", radTabLimitDesign: "On the coldest days the flow would need about {t} °C for all evaluated rooms to get warm. The most demanding one is: {name}.", radTabLimitNow: "In today's weather a flow of about {t} °C is enough for all evaluated rooms; the most demanding one is: {name}.", radTabTooSmall: "Too small by calculation, even at 75/65 °C: {names}.", radTabLow: "Below the demand at the current flow: {names}.", radTabBig: "Generously sized (low temperature is well possible): {names}.", radTabMissingTitle: "Cannot be evaluated yet", radTabMissingRad: "no radiator type or size", radTabMissingSize: "no room size", radTabMissingStd: "no building standard and no consumption data yet", radTabNote: "An estimate from catalogue values and room sizes, not a heat load calculation. The more rooms have type, size and room size, the more precisely the heat load from your consumption is shared among the rooms.", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
     heatingSetHint3: "Hot water (optional): storage temperature, target temperature, circulation pump and special function (boost, legionella protection).",
     heatDhwTemp: "Storage temperature", heatDhwTarget: "Storage target temperature", heatDhwCirc: "Circulation pump", heatDhwSpecial: "Special function",
     dhwTitle: "Hot water", dhwTemp: "Storage", dhwTarget: "Target temperature", dhwCirc: "Circulation", dhwCharges: "Recharges", dhwPerDay: "per day, 7 day mean", dhwSpecial: "Special functions", dhwSpecialShort: "Special function",
@@ -688,7 +688,7 @@ const CSS = `
         .rtable { display:flex; flex-direction:column; } .rtr { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(80px,1fr) 110px minmax(160px,2fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:13px; }
         .rtr:first-child { border-top:0; } .rtr .rn { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rtr small { color:var(--dim); font-size:11.5px; }
         .rtr .rb { position:relative; height:8px; background:var(--tile); border-radius:5px; overflow:hidden; } .rtr .rb i { position:absolute; left:0; top:0; bottom:0; background:rgba(251,146,60,.45); }
-        .rtr .rb i.s { background:#ef4444; } .rtr.bad .rn { color:var(--red, #f87171); } .rtr.bad b { color:var(--red, #f87171); font-weight:600; }
+        .rtr .rb i.s { background:#ef4444; } .rtr .rb i.ok { background:#34d399; } .rtr .rb i.mid { background:#fbbf24; } .rtr .rb i.bad { background:#ef4444; } .radrow .rb { position:relative; } .radrow .rb::after { content:""; position:absolute; left:66.7%; top:0; bottom:0; width:1px; background:var(--text, #e5e7eb); opacity:.6; } .rtr.bad .rn { color:var(--red, #f87171); } .rtr.bad b { color:var(--red, #f87171); font-weight:600; }
         @media (max-width:640px) { .rtr { grid-template-columns:1fr 1fr; } .rtr .rb { grid-column:1 / -1; order:2; } }
         .rside { display:flex; flex-direction:column; align-items:flex-end; gap:6px; } .rrec { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
         .rrec:first-of-type { border-top:0; padding-top:0; } .rrec.muted .rtxt { color:var(--muted); }
@@ -697,7 +697,7 @@ const CSS = `
         .rconf { font-size:11px; padding:2px 8px; border-radius:9px; border:1px solid var(--tileb); color:var(--dim); white-space:nowrap; }
         .rconf.medium { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); } .rconf.high { color:var(--green, #34d399); border-color:rgba(52,211,153,.4); }
         @media (max-width:640px) { .rrec { grid-template-columns:1fr; } }
-        .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
+        .hhint.bad { color:#f87171; } .hhint { padding:8px 0; border-top:1px solid var(--line); font-size:13px; color:var(--text); } .hhint:first-of-type { border-top:0; padding-top:0; }
         .hsec .sub { color:var(--muted); font-size:12.5px; margin-top:8px; }
         .hleg { display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--dim); margin-top:2px; }
         .hleg span::before { content:""; display:inline-block; width:12px; height:0; border-top:2px solid var(--c); margin-right:5px; vertical-align:middle; }
@@ -1795,8 +1795,8 @@ class ClimateAssistantPanel extends HTMLElement {
   _entryKindOf(token) { return this._draft.schedules[Number(String(token).split("~")[0])].kind; }
 
   /** "radiator" or "ac": the choice in the draft, else what the backend recognised, else the modes the device offers. */
-  _typeOf(id) {
-    const chosen = ((this._draft.devices || {})[id] || {}).device_type;
+  _typeOf(id, src = null) {
+    const chosen = (((src || this._draft).devices || {})[id] || {}).device_type;
     if (chosen === "radiator" || chosen === "ac") return chosen;
     const known = (this._managed[id] || {}).device_type;
     if (known) return known;
@@ -1892,19 +1892,19 @@ class ClimateAssistantPanel extends HTMLElement {
   static BUILDING_W_PER_M2 = { old: 110, standard: 75, new: 45 }; // design heat load per m2 at about -12 °C outside (rough guide values)
 
   /** Heat demand of the room of a radiator against the radiators in it (all radiators of the same area), at the current and the coldest outdoor temperature. */
-  _roomCheck(id, flow, outdoor) {
-    const d = this._draft;
+  _roomCheck(id, flow, outdoor, src = null, houseIn = undefined) {
+    const d = src || this._draft;
     const w = ClimateAssistantPanel.BUILDING_W_PER_M2[d.building_standard];
-    const house = this._house || null;
+    const house = (houseIn !== undefined ? houseIn : this._house) || null;
     const area = this._loc(id).areaId;
-    const group = d.entities.filter((x) => this._typeOf(x) !== "ac" && (x === id || (area && this._loc(x).areaId === area)));
+    const group = d.entities.filter((x) => this._typeOf(x, d) !== "ac" && (x === id || (area && this._loc(x).areaId === area)));
     const dev = (x) => (d.devices || {})[x] || {};
     const owner = group.find((x) => Number(dev(x).room_area) > 0);
     if ((!w && !house) || !owner) return null;
     const volume = (x) => Number(dev(x).room_area) * ((Number(dev(x).room_height) || 2.5) / 2.5); // m2, scaled to the usual height
     // all heated rooms (one per area, a radiator without an area is a room of its own) and the volume of those with a size
     const rooms = new Map();
-    for (const x of d.entities.filter((e) => this._typeOf(e) !== "ac")) {
+    for (const x of d.entities.filter((e) => this._typeOf(e, d) !== "ac")) {
       const a = this._loc(x).areaId || x;
       if (!rooms.has(a) || (volume(x) > 0 && !(volume(rooms.get(a)) > 0))) rooms.set(a, x);
     }
@@ -2703,10 +2703,10 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="hchips">${chip(this.t("heatCurve"), n(live.curve, 2))}${chip(this.t("heatCutoff"), n(live.cutoff, 1, " °C"))}${chip(this.t("heatMinFlow"), n(live.min_flow, 1, " °C"))}
           ${live.circulation != null ? chip(this.t("dhwCirc"), live.circulation ? this.t("stateOn") : this.t("stateOff")) : ""}${live.dhw_special != null && !/^(none|off|normal)$/i.test(live.dhw_special) ? chip(this.t("dhwSpecialShort"), esc(live.dhw_special)) : ""}</div>`; };
     this._heatLive = { diag: diagInner, now: nowInner };
-    const tab = this._heatTab = ["overview", "analysis", "dhw", "diag"].includes(this._heatTab) ? this._heatTab : "overview";
+    const tab = this._heatTab = ["overview", "analysis", "rad", "dhw", "diag"].includes(this._heatTab) ? this._heatTab : "overview";
     const available = (id) => (id !== "diag" || h.diagnostics) && (id !== "dhw" || dhwSec);
     if (!available(tab)) this._heatTab = "overview";
-    const tabs = [["overview", this.t("heatTabOverview")], ["analysis", this.t("heatTabAnalysis")], ["dhw", this.t("dhwTitle")], ["diag", this.t("diagTitle")]]
+    const tabs = [["overview", this.t("heatTabOverview")], ["analysis", this.t("heatTabAnalysis")], ["rad", this.t("heatTabRad")], ["dhw", this.t("dhwTitle")], ["diag", this.t("diagTitle")]]
       .filter(([id]) => available(id)).map(([id, label]) => `<button role="tab" aria-selected="${this._heatTab === id}" class="htab ${this._heatTab === id ? "on" : ""}" data-heat-tab="${id}">${esc(label)}</button>`).join("");
     // ratings: energy per degree day against the earlier days of the range (lower is better), runs per day and their length, idle running
     const hddDays = days.slice(0, -7).filter((r) => r.hdd != null && r.hdd >= 3 && r.heat > 0);
@@ -2732,12 +2732,64 @@ class ClimateAssistantPanel extends HTMLElement {
       </div>`;
     const recSec = `<div class="hsec hrecs"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>`;
     const hintSec = `<div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>`;
+    // radiators against the heat demand of each room (from the saved settings; the same estimate as in the settings dialog)
+    const radSec = (() => {
+      const c = this._config || {};
+      const src = { entities: c.entities || [], devices: c.devices || {}, building_standard: c.building_standard || "" };
+      const house = k.house_design_w ? { design: k.house_design_w, perK: k.house_w_per_k, days: k.house_days, incl: !!k.house_incl_dhw } : null;
+      const flow = live.flow != null ? Number(live.flow) : null, outdoor = live.outdoor != null ? Number(live.outdoor) : null;
+      const groups = new Map();
+      for (const x of src.entities.filter((e) => this._typeOf(e, src) !== "ac")) {
+        const a = this._loc(x).areaId || x;
+        if (!groups.has(a)) groups.set(a, []);
+        groups.get(a).push(x);
+      }
+      const rows = [...groups.entries()].map(([a, ids]) => {
+        const name = a !== ids[0] ? (((this._hass.areas || {})[a] || {}).name || this._name(ids[0])) : this._name(ids[0]);
+        const hasRad = ids.some((x) => this._radPower(src.devices[x] || {}, flow));
+        const hasSize = ids.some((x) => Number((src.devices[x] || {}).room_area) > 0);
+        return { name, hasRad, hasSize, check: this._roomCheck(ids[0], flow, outdoor, src, house) };
+      });
+      const done = rows.filter((r) => r.check && r.check.now != null).sort((x, y) => (x.check.share ?? 999) - (y.check.share ?? 999));
+      if (!done.length && !rows.some((r) => r.hasRad)) return `<div class="hsec"><h3>${this.t("radTabTitle")}</h3><div class="sub" style="margin-top:0">${this.t("radTabEmpty")}</div></div>`;
+      const missing = rows.filter((r) => !done.includes(r)).map((r) => `<div class="ovrow"><span>${esc(r.name)}</span><b>${esc(this.t(!r.hasRad ? "radTabMissingRad" : !r.hasSize && !house && !src.building_standard ? "radTabMissingStd" : !r.hasSize ? "radTabMissingSize" : "radTabMissingStd"))}</b></div>`).join("");
+      const names = (list) => list.map((r) => esc(r.name)).join(", ");
+      const never = done.filter((r) => r.check.flowDesign == null);
+      const low = done.filter((r) => r.check.share != null && r.check.share < 100 && !never.includes(r));
+      const big = done.filter((r) => r.check.share != null && r.check.share >= 200);
+      const worst = (key) => done.reduce((a, r) => (r.check[key] != null && (!a || r.check[key] > a.check[key]) ? r : a), null);
+      const wd = worst("flowDesign"), wn = worst("flowNow");
+      const msgs = [
+        never.length ? `<div class="hhint bad">${this.t("radTabTooSmall").replace("{names}", names(never))}</div>` : "",
+        !never.length && wd ? `<div class="hhint">${this.t("radTabLimitDesign").replace("{t}", wd.check.flowDesign).replace("{name}", esc(wd.name))}</div>` : "",
+        wn ? `<div class="hhint">${this.t("radTabLimitNow").replace("{t}", wn.check.flowNow).replace("{name}", esc(wn.name))}</div>` : "",
+        low.length && flow != null ? `<div class="hhint bad">${this.t("radTabLow").replace("{names}", names(low))}</div>` : "",
+        big.length ? `<div class="hhint">${this.t("radTabBig").replace("{names}", names(big))}</div>` : "",
+      ].join("");
+      const c0 = done[0] || rows.find((r) => r.check);
+      const measured = !!(c0 && c0.check && c0.check.measured);
+      const sum = this.t("radTabSummary").replace("{a}", done.length).replace("{b}", rows.length).replace("{w}", house ? house.design : "–").replace("{src}", this.t(measured ? "radTabSrcMeasured" : "radTabSrcStandard")).replace("{flow}", flow != null ? `${n(flow, 0)} °C` : "–").replace("{out}", outdoor != null ? `${n(outdoor, 0)} °C` : "–");
+      const table = done.map((r) => {
+        const ck = r.check, cls = ck.share >= 100 ? "ok" : ck.share >= 70 ? "mid" : "bad";
+        const flows = [ck.flowNow != null ? this.t("radTabFlowNeed").replace("{t}", ck.flowNow) : "", ck.flowDesign != null ? this.t("radTabFlowDesign").replace("{t}", ck.flowDesign) : this.t("radTabNever")].filter(Boolean).join(" · ");
+        return `<div class="rtr radrow ${cls}"><span class="rn">${esc(r.name)}</span>
+          <span class="rb"><i class="${cls}" style="width:${(Math.min(ck.share ?? 0, 150) / 150 * 100).toFixed(0)}%"></i></span>
+          <span class="rv"><b>${ck.share ?? "–"} %</b> <small>${ck.have != null ? this.t("radTabHave").replace("{h}", ck.have).replace("{n}", ck.now) : ""}</small></span>
+          <span class="rv"><small>${esc(flows)}${ck.partial ? ` · ${esc(this.t("roomPartial"))}` : ""}</small></span></div>`;
+      }).join("");
+      return `<div class="hsec"><h3>${this.t("radTabTitle")}</h3>
+        <div class="sub" style="margin-top:0">${this.t("radTabIntro")}</div><div class="sub">${esc(sum)}</div>${msgs}
+        ${table ? `<div class="rtable">${table}</div>` : ""}</div>
+        ${missing ? `<div class="hsec"><h3>${this.t("radTabMissingTitle")}</h3>${missing}</div>` : ""}
+        <div class="hsec"><div class="sub" style="margin-top:0">${this.t("radTabNote")}</div></div>`;
+    })();
     const views = {
       overview: `${kpis}<div class="hmain"><div>${recSec}${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}</div>
         <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
       analysis: `${roomsSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
         <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.ceil(Math.max(...((h.bins || []).map((b) => b.flow || 0))) / 5) * 5 + 5, "heatFlowChart", Math.floor(Math.min(...((h.bins || []).filter((b) => b.flow != null).map((b) => b.flow)), 60) / 5) * 5 - 5)}</div></div>${hintSec}`,
+      rad: radSec,
       dhw: dhwSec,
       diag: diagSec,
     };
