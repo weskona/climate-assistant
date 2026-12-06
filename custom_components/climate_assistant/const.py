@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.49.0"
+VERSION = "0.50.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -150,6 +150,7 @@ DEV_RAD_WATT = "radiator_watt"  # rated output at 75/65/20 from the data sheet (
 DEV_EXT_PUSH = "ext_push"  # a number entity or a service (e.g. rest_command.x) that is given the external room temperature
 DEV_ROOM_AREA = "room_area"  # m2 of the room the radiator heats (several radiators of one area share it)
 DEV_ROOM_HEIGHT = "room_height"  # m
+CONF_ASSUMPTIONS = "assumptions"  # the user's own values for the estimates of the heating analysis: annual_hdd, scop, co2, room_temp_pct
 CONF_PRICE = "energy_price"  # price of one kWh of the heating energy (EUR): costs in the heating analysis
 CONF_WEATHER = "weather_entity"  # a weather entity: the forecast for tomorrow in the heating analysis
 CONF_BUILDING = "building_standard"  # "old", "standard" or "new": how much heat a square metre needs (a rough guide)

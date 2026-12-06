@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-06
+
+### Added
+
+- **Tidier overview**: the heating overview is sorted into four folding groups (Today & week, Improve, Building & history, Data & report); the open groups are remembered.
+- **To-do list** "What you can do now": all findings of the analysis (recommendations, anomalies, balancing, radiators that are too small, windows open for long) in one list sorted by expected benefit. Each item can be set to Done, Later (comes back after 7 days) or Not correct; the choice is stored for all devices and can be brought back.
+- **Unlocking the analysis**: a progress bar shows which entries are still missing (room sizes, radiator data, building standard, price, weather entity, notification target) with a button that jumps to the setting.
+- **How good are the estimates?**: the extrapolation from the four weeks before is compared with the actual consumption of the last weeks (mean error), and the degree days of your own location are measured as soon as there are 330 days of data.
+- **Own assumptions** (settings, General): degree days per year, seasonal performance factor of a heat pump, CO₂ factor and saving per Kelvin of room temperature replace the guide values in the estimates.
+- **Data backup**: the collected analysis data (days, notes, to-do choices) can be exported and imported as a file, and the measured room values can be reset (for example after a radiator was replaced).
+
+### Changed
+
+- The to-do list replaces the separate block of anomalies in the overview (they are items of the list now).
+
 ## [0.49.0] - 2026-12-06
 
 ### Added
