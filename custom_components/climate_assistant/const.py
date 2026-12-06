@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.51.5"
+VERSION = "0.52.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -99,6 +99,7 @@ CONF_HEATING = "heating"  # entities of the central heating (read-only analysis)
 CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off
 CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"
 NOTIFY_PERSISTENT = "persistent_notification"
+CONF_OBSERVED = "observed_sensors"  # temperature sensors of rooms without a controlled radiator (laundry cellar): shown and watched only
 CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
 CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house goes into away mode
 DEFAULT_AWAY_DELAY = 10
@@ -148,6 +149,14 @@ DEV_RAD_HEIGHT = "radiator_height"  # mm
 DEV_RAD_LENGTH = "radiator_length"  # mm
 DEV_RAD_WATT = "radiator_watt"  # rated output at 75/65/20 from the data sheet (replaces the estimate)
 DEV_EXT_PUSH = "ext_push"  # a number entity or a service (e.g. rest_command.x) that is given the external room temperature
+DEV_LOAD_WATT = "load_watt"  # the room heat load from a report (W): replaces the calculation from the building parts
+DEV_LOAD_WALL_LEN = "load_wall_len"  # m of outside wall of the room (optional room heat load)
+DEV_LOAD_WINDOW = "load_window_m2"  # m2 of windows and outside doors
+DEV_LOAD_WALL = "load_wall"  # wall construction preset
+DEV_LOAD_WALL_U = "load_wall_u"  # own U value of the outside wall (replaces the preset)
+DEV_LOAD_GLAZING = "load_glazing"
+DEV_LOAD_CEILING = "load_ceiling"
+DEV_LOAD_FLOOR = "load_floor"
 DEV_ROOM_AREA = "room_area"  # m2 of the room the radiator heats (several radiators of one area share it)
 DEV_ROOM_HEIGHT = "room_height"  # m
 CONF_ASSUMPTIONS = "assumptions"  # the user's own values for the estimates of the heating analysis: annual_hdd, scop, co2, room_temp_pct

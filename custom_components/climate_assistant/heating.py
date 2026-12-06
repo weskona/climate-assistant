@@ -24,6 +24,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     CONF_HEATING,
     CONF_NOTIFY_SERVICE,
+    CONF_OBSERVED,
     CONF_WEATHER,
     NOTIFY_PERSISTENT,
     CONF_HEATING_APPLY,
@@ -68,7 +69,7 @@ def _empty_day() -> dict[str, Any]:
         "kwh": 0.0, "kwh_heat": 0.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "heat_min": 0.0, "idle_min": 0.0,
         "t_sum": 0.0, "t_n": 0, "flow_sum": 0.0, "flow_n": 0, "vmax_sum": 0.0, "vmax_n": 0,
         "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {}, "short_min": 0.0, "rooms": {}, "gas_events": 0,
-        "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {},
+        "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {}, "obs": {},
     }
 
 
@@ -569,6 +570,8 @@ class HeatingAnalyzer:
         if outdoor is not None:
             day["t_sum"] += outdoor
             day["t_n"] += 1
+        if outdoor is not None:
+            self._sample_observed(day, outdoor)
         if flow is not None:
             day["flow_sum"] += flow
             day["flow_n"] += 1
@@ -673,6 +676,42 @@ class HeatingAnalyzer:
             "circulation": self._circulating(),
         }
 
+    def _sample_observed(self, day: dict[str, Any], outdoor: float) -> None:
+        """Rooms without a controlled radiator: their temperature next to the outdoor and the house temperature (sums per day)."""
+        temps = [v for e in self.m.entities if self.m.device_type(e) != "ac" and (v := self.m._current_temperature(e)) is not None]
+        if not temps:
+            return
+        house = sum(temps) / len(temps)  # the controlled rooms (all of them, with or without an area)
+        obs = day.setdefault("obs", {})
+        for entity_id in self.m.options.get(CONF_OBSERVED, []):
+            value = self._number(entity_id)
+            if value is None:
+                continue
+            entry = obs.setdefault(entity_id, {"t": 0.0, "o": 0.0, "h": 0.0, "n": 0})
+            entry["t"] += value
+            entry["o"] += outdoor
+            entry["h"] += house
+            entry["n"] += 1
+
+    def observed(self, days: int = 28) -> list[dict[str, Any]]:
+        """Per observed room: the daily means and the temperature share (room - outdoor) / (house - outdoor) over the heating days."""
+        keys = sorted(self._days)[-days:]
+        out = []
+        for entity_id in self.m.options.get(CONF_OBSERVED, []):
+            rows, num, den = [], 0.0, 0.0
+            for key in keys:
+                e = (self._days[key].get("obs") or {}).get(entity_id)
+                if not e or not e.get("n"):
+                    continue
+                t, o, h = e["t"] / e["n"], e["o"] / e["n"], e["h"] / e["n"]
+                share = (t - o) / (h - o) if h - o >= 5 else None  # a day without a clear difference says nothing
+                if share is not None:
+                    num += t - o
+                    den += h - o
+                rows.append({"day": key, "t": round(t, 1), "out": round(o, 1), "house": round(h, 1), "share": None if share is None else round(max(0.0, min(1.2, share)), 2)})
+            out.append({"entity_id": entity_id, "days": rows, "share": round(max(0.0, min(1.2, num / den)), 2) if den else None, "n": len([r for r in rows if r["share"] is not None])})
+        return out
+
     def _row(self, key: str) -> dict[str, Any]:
         d = self._days[key]
         mean = d["t_sum"] / d["t_n"] if d["t_n"] else None
@@ -746,7 +785,7 @@ class HeatingAnalyzer:
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
             "rooms": rooms, "diagnosis": diagnosis, "months": self._months(every), "anomalies": self._anomalies(),
             "markers": self._marker_effects(every), "dhw_profile": self._dhw_profile(keys), "balance_t": self._balance_point(every),
-            "backtest": self._backtest(every), "hdd_year": self._hdd_year(every), "tasks": self._open_tasks(),
+            "observed": self.observed(days), "backtest": self._backtest(every), "hdd_year": self._hdd_year(every), "tasks": self._open_tasks(),
         }
 
     def set_task(self, task_id: str, state: str) -> None:

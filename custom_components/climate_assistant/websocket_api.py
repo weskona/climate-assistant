@@ -24,6 +24,7 @@ from .const import (
     CONF_HEATING_TYPE,
     HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
+    CONF_OBSERVED,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
@@ -90,6 +91,14 @@ from .const import (
     DEV_FILTER_HOURS,
     DEV_EXT_PUSH,
     DEV_RAD_HEIGHT,
+    DEV_LOAD_CEILING,
+    DEV_LOAD_FLOOR,
+    DEV_LOAD_GLAZING,
+    DEV_LOAD_WALL,
+    DEV_LOAD_WATT,
+    DEV_LOAD_WALL_LEN,
+    DEV_LOAD_WALL_U,
+    DEV_LOAD_WINDOW,
     DEV_ROOM_AREA,
     DEV_ROOM_HEIGHT,
     DEV_RAD_LENGTH,
@@ -198,6 +207,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating_kwh_per_m3": options.get(CONF_HEATING_KWH_PER_M3, ""),
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
+        "observed_sensors": list(options.get(CONF_OBSERVED, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
@@ -312,6 +322,14 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_EXT_PUSH): vol.Any(None, "", vol.All(str, vol.Match(r"^[a-z_]+\.[a-z0-9_]+$"))),
         vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=300))),
         vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=6))),
+        vol.Optional(DEV_LOAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=30000))),
+        vol.Optional(DEV_LOAD_WALL_LEN): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=80))),
+        vol.Optional(DEV_LOAD_WINDOW): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=80))),
+        vol.Optional(DEV_LOAD_WALL): vol.Any(None, "", vol.In(["brick24", "brick36", "aerated36", "brick_ins", "modern"])),
+        vol.Optional(DEV_LOAD_WALL_U): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.1, max=4))),
+        vol.Optional(DEV_LOAD_GLAZING): vol.Any(None, "", vol.In(["single", "double_old", "double_low", "triple"])),
+        vol.Optional(DEV_LOAD_CEILING): vol.Any(None, "", vol.In(["heated", "attic", "roof_ins", "flat"])),
+        vol.Optional(DEV_LOAD_FLOOR): vol.Any(None, "", vol.In(["heated", "cellar", "ground", "outside"])),
         vol.Optional(DEV_RAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=20000))),
     }
 )
@@ -468,6 +486,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("observed_sensors"): [cv.entity_id],
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
         vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
         vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
@@ -597,6 +616,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
         else:
             options.pop(CONF_PRESENCE, None)
+    if "observed_sensors" in msg:
+        if msg["observed_sensors"]:
+            options[CONF_OBSERVED] = list(dict.fromkeys(msg["observed_sensors"]))
+        else:
+            options.pop(CONF_OBSERVED, None)
     if "away_delay" in msg:
         if msg["away_delay"] in (None, ""):
             options.pop(CONF_AWAY_DELAY, None)
