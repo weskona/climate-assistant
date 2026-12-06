@@ -2625,12 +2625,12 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   async _setTask(id, state) {
-    try { await this._hass.callWS({ type: "climate_assistant/set_task", id, state }); } catch (e) { /* the list stays as it is */ }
+    try { await this._hass.callWS({ type: "climate_assistant/set_task", task_id: id, state }); } catch (e) { /* the list stays as it is */ }
     this._openHeating();
   }
 
   async _resetTasks(ids) {
-    for (const id of ids) { try { await this._hass.callWS({ type: "climate_assistant/set_task", id, state: "clear" }); } catch (e) { /* next */ } }
+    for (const id of ids) { try { await this._hass.callWS({ type: "climate_assistant/set_task", task_id: id, state: "clear" }); } catch (e) { /* next */ } }
     this._openHeating();
   }
 
@@ -2673,7 +2673,7 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   async _deleteMarker(id) {
-    try { await this._hass.callWS({ type: "climate_assistant/delete_marker", id }); } catch (e) { /* unchanged */ }
+    try { await this._hass.callWS({ type: "climate_assistant/delete_marker", marker_id: id }); } catch (e) { /* unchanged */ }
     this._openHeating();
   }
 

@@ -708,7 +708,7 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_task", vol.Required("id"): vol.All(str, vol.Length(min=1, max=120)), vol.Required("state"): vol.In(["done", "later", "wrong", "clear"])})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_task", vol.Required("task_id"): vol.All(str, vol.Length(min=1, max=120)), vol.Required("state"): vol.In(["done", "later", "wrong", "clear"])})
 @websocket_api.require_admin
 @callback
 def ws_set_task(hass: HomeAssistant, connection, msg) -> None:
@@ -717,7 +717,7 @@ def ws_set_task(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    manager.heating.set_task(msg["id"], msg["state"])
+    manager.heating.set_task(msg["task_id"], msg["state"])
     connection.send_result(msg["id"], {"ok": True})
 
 
@@ -774,7 +774,7 @@ def ws_add_marker(hass: HomeAssistant, connection, msg) -> None:
     connection.send_result(msg["id"], {"ok": True})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_marker", vol.Required("id"): str})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_marker", vol.Required("marker_id"): str})
 @websocket_api.require_admin
 @callback
 def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
@@ -782,7 +782,7 @@ def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["id"])})
+    connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["marker_id"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_forecast"})

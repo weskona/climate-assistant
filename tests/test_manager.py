@@ -1353,12 +1353,12 @@ async def test_a_device_rounding_our_setpoint_is_not_taken_as_a_wish(hass, make_
     await manager.async_set_target(TRV, 22)
     await hass.async_block_till_done()  # (the events of our own command are processed first)
     manager._ignore_until.clear()
-    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)  # what we just sent (shifted by the external sensor)
+    manager._sent_at[TRV] = manager._last_sent[TRV] = (monotonic_time_now(), 18.5)  # what we just sent (shifted by the external sensor)
     cur = hass.states.get(TRV)
     hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 18.0})  # the device stored 18
     await hass.async_block_till_done()
     assert manager.snapshot()["devices"][0]["target"] == 22.0
-    manager._last_sent[TRV] = (monotonic_time_now(), 18.5)
+    manager._sent_at[TRV] = manager._last_sent[TRV] = (monotonic_time_now(), 18.5)
     hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 24.0})  # a real change is still adopted
     await hass.async_block_till_done()
     assert manager.snapshot()["devices"][0]["target"] == 24.0
@@ -1447,3 +1447,52 @@ async def test_shelly_auto_refuses_a_device_of_another_integration(hass, make_ma
     manager = await make_manager({"keep_heating": False})
     with pytest.raises(HomeAssistantError):
         manager._shelly_target(TRV)
+
+
+async def test_two_quick_user_changes_in_a_row_are_both_taken_as_wishes(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({"keep_heating": False})
+    await hass.async_block_till_done()
+    manager._ignore_until.clear()
+    manager._sent_at.pop(TRV, None)
+    cur = hass.states.get(TRV)
+    hass.states.async_set(TRV, "heat", {**cur.attributes, "temperature": 21.5})
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 21.5
+    hass.states.async_set(TRV, "heat", {**hass.states.get(TRV).attributes, "temperature": 22.0})  # a second click within the window
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["target"] == 22.0
+
+
+async def test_the_shifted_setpoint_is_reset_when_the_external_temperature_is_pushed_for_the_first_time(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=23.0)
+    hass.states.async_set("sensor.room", "21.0")
+    hass.states.async_set("number.trv_ext", "0", {"min": -10, "max": 50, "step": 0.1})
+    manager = await make_manager({"keep_heating": False, "devices": {TRV: {"temp_sensor": "sensor.room", "ext_push": "number.trv_ext"}}})
+
+    async def set_value(call):
+        pass
+
+    hass.services.async_register("number", "set_value", set_value)
+    manager._dev(TRV)["target"] = 21.0
+    await manager._async_apply(TRV)
+    assert manager._last_sent[TRV][1] == 23.0  # shifted by the 2 K between the thermostat and the room sensor
+    await manager._async_push_external()
+    assert manager._last_sent[TRV][1] == 21.0  # the real target now
+
+
+async def test_a_failing_push_is_not_retried_every_minute(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=18.0)
+    hass.states.async_set("sensor.room", "20.0")
+    manager = await make_manager({"keep_heating": False, "devices": {TRV: {"temp_sensor": "sensor.room", "ext_push": "rest_command.nothing"}}})
+    attempts = []
+
+    async def broken(call):
+        attempts.append(1)
+        raise RuntimeError("offline")
+
+    hass.services.async_register("rest_command", "nothing", broken)
+    await manager._async_push_external()
+    await manager._async_push_external()
+    await manager._async_push_external()
+    assert len(attempts) == 1

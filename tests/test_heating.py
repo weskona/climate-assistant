@@ -1151,3 +1151,60 @@ async def test_backtest_year_degree_days_tasks_export_import_and_reset(hass, mak
     assert manager.heating.reset_room_data(TRV) == n and all(set(d["rooms"]) == {"climate.r2"} for d in manager.heating._days.values())
     manager.heating.reset_room_data()
     assert all(d["rooms"] == {} for d in manager.heating._days.values())
+
+
+def test_the_websocket_commands_do_not_reuse_the_message_id():
+    """``id`` is the message number of the protocol: a command that wants it as its own field never validates."""
+    from custom_components.climate_assistant import websocket_api as api
+
+    for func, extra in ((api.ws_set_task, {"task_id": "rec:curve_down", "state": "done"}), (api.ws_delete_marker, {"marker_id": "m1"}), (api.ws_add_marker, {"text": "x", "day": "2026-12-01"})):
+        schema = func._ws_schema
+        msg = {"id": 7, "type": schema.schema["type"], **extra}
+        assert schema(msg)["id"] == 7
+
+
+async def test_a_forecast_in_utc_is_matched_to_the_local_day(hass, make_manager):
+    from datetime import timedelta as td
+
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    gas(hass, 1000.0)
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "state": STATE}, "weather_entity": "weather.home"})
+
+    async def get_forecasts(call):
+        tomorrow_local = (dt_util.as_local(T0) + td(days=1)).date()  # the analyzer's clock stands at T0
+        start_utc = dt_util.as_utc(datetime(tomorrow_local.year, tomorrow_local.month, tomorrow_local.day, tzinfo=dt_util.get_default_time_zone()))
+        return {"weather.home": {"forecast": [{"datetime": (start_utc - td(days=1)).isoformat(), "temperature": 9.0, "templow": 5.0}, {"datetime": start_utc.isoformat(), "temperature": 2.0, "templow": -2.0}]}}
+
+    from homeassistant.core import SupportsResponse
+
+    hass.services.async_register("weather", "get_forecasts", get_forecasts, supports_response=SupportsResponse.ONLY)
+    result = await manager.heating.async_forecast()
+    assert result and result["avg"] == 0.0 and result["high"] == 2.0  # the entry that starts at the local midnight of tomorrow, not today's
+
+
+async def test_import_refuses_wrong_types_and_keeps_the_old_data(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    fill(manager, [(1, 4.0, 48.0, 5.0, 50.0)])
+    before = dict(manager.heating._days)
+    for bad in ({"days": {"2026-11-01": {"rooms": []}}}, {"days": {"2026-11-01": {"t_n": "x"}}}):
+        with pytest.raises(ValueError):
+            manager.heating.import_data(bad)
+    assert manager.heating._days == before
+    manager.heating.import_data({"days": {"2026-11-01": {"kwh": 3.0}}, "tasks": {"a": "done", "b": {"state": "done"}}, "markers": [{"id": 1, "day": "x", "text": "y"}]})
+    assert manager.heating._tasks == {"b": {"state": "done"}} and manager.heating._markers == []
+
+
+async def test_the_outlier_check_runs_once_a_day_from_eight_on(hass, make_manager):
+    await hass.config.async_set_time_zone("UTC")
+    manager = await heating_manager(hass, make_manager)
+    calls = []
+
+    async def check(local):
+        calls.append(local)
+
+    manager.heating._async_check_outlier = check
+    day = datetime(2026, 12, 1, 7, 59, tzinfo=timezone.utc)
+    await manager.heating.async_tick(day)
+    await manager.heating.async_tick(day.replace(hour=8, minute=17))  # not exactly 8:00: still done
+    await manager.heating.async_tick(day.replace(hour=9, minute=0))
+    assert len(calls) == 1
