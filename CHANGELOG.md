@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.52.0] - 2026-12-06
 
 ### Added
-- Observed rooms: for rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut) you can add a temperature sensor in the general settings. The room appears in a separate "Observed" block on the main page with its current temperature and a cold notice below 10 °C (mould / frost risk). It is only shown and watched; it does not enter the heating analysis. (Beobachtete Räume ohne Heizkörper-Steuerung, z. B. der Waschkeller, mit Kältehinweis unter 10 °C.)
+- Observed rooms: for rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut) you can add a temperature sensor in the general settings. The room appears in a separate "Observed" block on the main page with its current temperature and a cold notice below 10 °C (mould / frost risk). (Beobachtete Räume ohne Heizkörper-Steuerung, z. B. der Waschkeller.)
+- Buffer effect in the heating analysis: the room's daily mean is recorded next to the outdoor and the house temperature. The analysis shows a graph and the temperature share (room − outdoor) ÷ (house − outdoor) over days with at least 5 K difference, with an interpretation (almost like outdoors / buffers noticeably / almost as warm as the house). It is a guide, not kWh. The data is part of the export / import of the heating data. (Pufferwirkung ungeheizter Räume in der Auswertung.)
 
 ## [0.51.5] - 2026-12-06
 

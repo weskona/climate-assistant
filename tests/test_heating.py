@@ -1229,3 +1229,23 @@ def test_observed_sensors_are_accepted_by_the_config_schema():
     assert schema({**base, "observed_sensors": ["sensor.waschkeller_temperatur"]})["observed_sensors"] == ["sensor.waschkeller_temperatur"]
     with pytest.raises(Exception):
         schema({**base, "observed_sensors": ["not an entity"]})
+
+
+async def test_an_observed_room_gets_its_temperature_share(hass, make_manager):
+    gas(hass, 1000.0)
+    hass.states.async_set(OUT, "3.0")
+    hass.states.async_set(FLOW, "40")
+    hass.states.async_set(STATE, "HEATING")
+    hass.states.async_set("sensor.keller", "11.5")
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "state": STATE}, "observed_sensors": ["sensor.keller"]})
+    manager.heating.sample(at(0))
+    manager.heating.sample(at(5))
+    rows = manager.heating.observed()
+    assert len(rows) == 1 and rows[0]["entity_id"] == "sensor.keller"
+    assert rows[0]["days"][0]["t"] == 11.5 and rows[0]["share"] == 0.5 and rows[0]["n"] == 1
+    hass.states.async_set(OUT, "18.0")  # house and outdoor 2 K apart: no clear difference, the day does not count
+    manager.heating._days.clear()
+    manager.heating.sample(at(0))
+    assert manager.heating.observed()[0]["share"] is None
+    assert manager.heating.report()["observed"][0]["entity_id"] == "sensor.keller"

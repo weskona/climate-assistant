@@ -95,7 +95,7 @@ const I18N = {
     tip_idle: "Anteil der Heizzeit der letzten 14 Tage, in der der Kessel brannte, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin. Erst ab zwei Stunden Heizzeit angezeigt.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
-    obsTitle: "Beobachtete Räume", obsAdd: "Temperatursensor hinzufügen …", obsHint: "Für Räume ohne gesteuerten Heizkörper (z. B. ein Waschkeller mit dauerhaft geschlossenem Ventil): der Sensor wird nur angezeigt und beobachtet. Unter 10 °C erscheint ein Kältehinweis (Schimmel-/Frostgefahr).", obsSection: "Beobachtet (ohne Heizkörper-Steuerung)", obsCold: "Unter 10 °C: Schimmel- oder Frostgefahr in einem ungeheizten Raum", obsColdShort: "kalt", presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
+    obsAnTitle: "Ungeheizte Räume (Pufferwirkung)", obsAnRoom: "Raum", obsAnHouse: "Haus", obsAnOut: "außen", obsAnShare: "Temperaturanteil an {n} Tagen mit klarem Unterschied: so viel vom Abstand Haus–außen erreicht der Raum.", obsAnNone: "Noch zu wenig Tage mit klarem Unterschied zwischen Haus und außen (mindestens 5 K).", obsAnCold: "Der Raum ist fast so kalt wie draußen: er puffert kaum, die Nachbarräume verlieren viel Wärme an ihn.", obsAnMid: "Der Raum liegt dazwischen: er puffert merklich. Wärme aus den Nachbarräumen geht dort hinein; die Wände zu ihm zu dämmen lohnt sich eher als die nach draußen.", obsAnWarm: "Der Raum bleibt fast so warm wie das Haus: er nimmt viel Wärme aus den Nachbarräumen auf, ohne selbst geheizt zu werden. Wenn er nicht genutzt wird, die Türen geschlossen halten.", obsAnNote: "Anteil = (Raum − außen) ÷ (Haus-Ø − außen), über die Tage gemittelt; ein Richtwert, keine kWh. Das Haus-Ø sind die gesteuerten Räume.", obsTitle: "Beobachtete Räume", obsAdd: "Temperatursensor hinzufügen …", obsHint: "Für Räume ohne gesteuerten Heizkörper (z. B. ein Waschkeller mit dauerhaft geschlossenem Ventil): der Sensor wird angezeigt, beobachtet und in der Heizungsauswertung als Puffer eingeordnet. Unter 10 °C erscheint ein Kältehinweis (Schimmel-/Frostgefahr).", obsSection: "Beobachtet (ohne Heizkörper-Steuerung)", obsCold: "Unter 10 °C: Schimmel- oder Frostgefahr in einem ungeheizten Raum", obsColdShort: "kalt", presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
@@ -302,7 +302,7 @@ const I18N = {
     tip_idle: "Share of the heating time of the last 14 days in which the boiler burned while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high. Shown only from two hours of heating time.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
-    obsTitle: "Observed rooms", obsAdd: "Add a temperature sensor …", obsHint: "For rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut): the sensor is only shown and watched. Below 10 °C a cold notice appears (mould / frost risk).", obsSection: "Observed (no radiator control)", obsCold: "Below 10 °C: mould or frost risk in an unheated room", obsColdShort: "cold", presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
+    obsAnTitle: "Unheated rooms (buffer effect)", obsAnRoom: "Room", obsAnHouse: "House", obsAnOut: "outdoor", obsAnShare: "temperature share over {n} days with a clear difference: how much of the house-to-outdoor gap the room reaches.", obsAnNone: "Not enough days yet with a clear difference between house and outdoor (at least 5 K).", obsAnCold: "The room is almost as cold as outside: it hardly buffers, the neighbouring rooms lose a lot of heat to it.", obsAnMid: "The room is in between: it buffers noticeably. Heat from the neighbouring rooms flows into it; insulating the walls towards it pays off more than the ones to the outside.", obsAnWarm: "The room stays almost as warm as the house: it takes a lot of heat from its neighbours without being heated itself. If it is not used, keep its doors shut.", obsAnNote: "Share = (room − outdoor) ÷ (house avg − outdoor), averaged over the days; a guide, not kWh. The house average is the controlled rooms.", obsTitle: "Observed rooms", obsAdd: "Add a temperature sensor …", obsHint: "For rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut): the sensor is shown, watched and rated as a buffer in the heating analysis. Below 10 °C a cold notice appears (mould / frost risk).", obsSection: "Observed (no radiator control)", obsCold: "Below 10 °C: mould or frost risk in an unheated room", obsColdShort: "cold", presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
@@ -2947,6 +2947,28 @@ class ClimateAssistantPanel extends HTMLElement {
         ${high.length ? `<div class="hhint">${esc(this.t("balHigh").replace("{names}", uniq(high)))}</div>` : ""}
         <div class="sub">${this.t("balNote")}</div></div>`;
     })();
+    // unheated rooms (laundry cellar): how close they stay to the heated house = the buffer they give the neighbours
+    const obsSec = (() => {
+      const list = (h.observed || []).filter((o) => (o.days || []).length);
+      if (!list.length) return "";
+      return `<div class="hsec"><h3>${this.t("obsAnTitle")}</h3>${list.map((o) => {
+        const pts = o.days;
+        const lastDay = pts[pts.length - 1];
+        const W = 220, H = 56, pad = 4;
+        const all = pts.flatMap((q) => [q.t, q.out, q.house]);
+        const lo = Math.min(...all) - 1, hi = Math.max(...all) + 1;
+        const x = (i) => (pts.length < 2 ? W / 2 : pad + (i / (pts.length - 1)) * (W - 2 * pad)).toFixed(1);
+        const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
+        const line = (key, color, dash) => `<path d="${pts.map((q, i) => `${i ? "L" : "M"}${x(i)} ${y(q[key])}`).join(" ")}" fill="none" stroke="${color}" stroke-width="1.6" ${dash ? 'stroke-dasharray="3 3"' : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
+        const share = o.share, pct = share != null ? Math.round(share * 100) : null;
+        const verdict = share == null ? this.t("obsAnNone") : share < 0.3 ? this.t("obsAnCold") : share < 0.6 ? this.t("obsAnMid") : this.t("obsAnWarm");
+        const st = this._hass.states[o.entity_id];
+        return `<div class="rtr behrow" style="display:block"><div><b>${esc(this._name(o.entity_id))}</b> <small>${st && !Number.isNaN(parseFloat(st.state)) ? n(parseFloat(st.state), 1) + " °C" : ""}</small></div>
+          <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;height:auto;display:block;margin:6px 0" role="img" aria-label="${esc(this.t("obsAnTitle"))}">${line("house", "#34d399", true)}${line("out", "#38bdf8", true)}${line("t", "#facc15")}</svg>
+          <small style="color:var(--dim)"><span style="color:#facc15">━</span> ${this.t("obsAnRoom")} · <span style="color:#34d399">╌</span> ${this.t("obsAnHouse")} · <span style="color:#38bdf8">╌</span> ${this.t("obsAnOut")}</small>
+          <div class="hhint">${pct != null ? `<b>${pct} %</b> ${this.t("obsAnShare").replace("{n}", o.n)} ` : ""}${esc(verdict)}</div></div>`;
+      }).join("")}<div class="sub">${this.t("obsAnNote")}</div></div>`;
+    })();
     // (9) comparison of the rooms
     const compareSec = (() => {
       const total = radData.done.reduce((a, r) => a + (r.check.design || 0), 0);
@@ -3288,7 +3310,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const views = {
       overview: `${kpis}<div class="hmain"><div>${grp("today", tasksSec + weekSec + forecastSec)}${grp("improve", whatIfSec + recSec + (effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : "") + markerSec)}${grp("building", buildingSec + yearSec)}${grp("data", readySec + backtestSec + dataSec + exportSec + backupSec)}</div>
         <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
-      analysis: `${roomsSec}${balanceSec}${behSec}${compareSec}<div class="hgrid">
+      analysis: `${roomsSec}${obsSec}${balanceSec}${behSec}${compareSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
         <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.ceil(Math.max(...((h.bins || []).map((b) => b.flow || 0))) / 5) * 5 + 5, "heatFlowChart", Math.floor(Math.min(...((h.bins || []).filter((b) => b.flow != null).map((b) => b.flow)), 60) / 5) * 5 - 5)}</div></div>${hintSec}`,
       rad: radSec + lowTempSec,
