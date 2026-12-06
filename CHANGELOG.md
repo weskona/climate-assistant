@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.2] - 2026-12-06
+
+### Fixed
+- Energy price sensor picker: the filter was too loose and listed power sensors. It now offers only entities with a money or per-kWh unit (€, EUR, ct, €/kWh, ...), the `monetary` device class, or a price-like name (price, preis, tarif, tariff, cost). Power, energy, voltage and temperature sensors are left out. A new "Show all sensors" checkbox lists everything as a fallback, and the current value with its unit is shown next to each entry. (Die Auswahl zeigt jetzt nur noch Preis-Sensoren; mit „Alle Sensoren anzeigen“ gibt es die komplette Liste.)
+
 ## [0.51.1] - 2026-12-06
 
 ### Fixed
