@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.5] - 2026-12-06
+
+### Fixed
+- The outdoor temperature graph in the header looked jagged and thick because the raw sensor values are noisy; they are now averaged into 30-minute buckets and the scale spans at least 4 degrees, so the line is as calm as the room temperature line. (Die Außen-Linie war zu dick und zackig.)
+
 ## [0.51.4] - 2026-12-06
 
 ### Fixed
