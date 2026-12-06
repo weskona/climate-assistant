@@ -149,6 +149,7 @@ DEV_RAD_HEIGHT = "radiator_height"  # mm
 DEV_RAD_LENGTH = "radiator_length"  # mm
 DEV_RAD_WATT = "radiator_watt"  # rated output at 75/65/20 from the data sheet (replaces the estimate)
 DEV_EXT_PUSH = "ext_push"  # a number entity or a service (e.g. rest_command.x) that is given the external room temperature
+DEV_LOAD_WATT = "load_watt"  # the room heat load from a report (W): replaces the calculation from the building parts
 DEV_LOAD_WALL_LEN = "load_wall_len"  # m of outside wall of the room (optional room heat load)
 DEV_LOAD_WINDOW = "load_window_m2"  # m2 of windows and outside doors
 DEV_LOAD_WALL = "load_wall"  # wall construction preset

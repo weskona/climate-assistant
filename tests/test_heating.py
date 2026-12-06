@@ -1254,7 +1254,7 @@ async def test_an_observed_room_gets_its_temperature_share(hass, make_manager):
 def test_the_optional_room_heat_load_fields_are_accepted_by_the_device_schema():
     from custom_components.climate_assistant import websocket_api as api
 
-    fields = {"load_wall_len": 4.5, "load_window_m2": 2.0, "load_wall": "brick36", "load_wall_u": 1.2, "load_glazing": "double_low", "load_ceiling": "attic", "load_floor": "cellar"}
+    fields = {"load_watt": 1250, "load_wall_len": 4.5, "load_window_m2": 2.0, "load_wall": "brick36", "load_wall_u": 1.2, "load_glazing": "double_low", "load_ceiling": "attic", "load_floor": "cellar"}
     result = api._DEVICE(fields)
     assert all(result[k] == v for k, v in fields.items())
     for bad in ({"load_wall": "wood"}, {"load_glazing": "none"}, {"load_wall_len": -1}, {"load_wall_u": 0}):
