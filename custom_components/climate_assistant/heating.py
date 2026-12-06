@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import math
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -23,6 +23,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     CONF_HEATING,
+    CONF_WEATHER,
     CONF_HEATING_APPLY,
     CONF_HEATING_KWH_PER_M3,
     CONF_HEATING_KWH_PULSE,
@@ -310,7 +311,7 @@ class HeatingAnalyzer:
             return None
         return str(state.state).lower() in ("on", "true", "1", "ein", "running", "active")
 
-    _ROOM_FIELDS = ("heated", "full", "short", "deficit", "t", "tn", "flow", "fn", "vsum", "vn", "rise_k", "rise_min", "cool_drop", "cool_x", "cool_min", "win_min", "win_n")
+    _ROOM_FIELDS = ("heated", "full", "short", "deficit", "t", "tn", "flow", "fn", "vsum", "vn", "rise_k", "rise_min", "cool_drop", "cool_x", "cool_min", "win_min", "win_n", "sun_vsum", "sun_vn")
 
     def _sample_rooms(self, day: dict[str, Any], minutes: float, outdoor: float | None, flow: float | None, now: datetime | None = None) -> bool:
         """Per room: minutes heated, with the valve wide open, and "short" = clearly below target although the valve is wide open
@@ -342,6 +343,9 @@ class HeatingAnalyzer:
             entry_["heated"] += minutes
             entry_["vsum"] = entry_.get("vsum", 0.0) + valve * minutes
             entry_["vn"] = entry_.get("vn", 0.0) + minutes
+            if self._shaded(entity_id):  # a shutter of the room is down because of the sun: the valve opening meanwhile
+                entry_["sun_vsum"] = entry_.get("sun_vsum", 0.0) + valve * minutes
+                entry_["sun_vn"] = entry_.get("sun_vn", 0.0) + minutes
             step = None
             if prev and prev.get("room") is not None and prev.get("ts") is not None and ts is not None:
                 real = (ts - prev["ts"]) / 60
@@ -372,6 +376,23 @@ class HeatingAnalyzer:
                         entry_["fn"] += minutes
         return any_short
 
+    def _shaded(self, entity_id: str) -> bool:
+        """Is a shutter in the room of this device down because of the sun?"""
+        covers = getattr(self.m, "covers", None)
+        if covers is None:
+            return False
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(entity_id)
+        area = self.m._area_of(entry) if entry else None
+        if not area:
+            return False
+        states = self.m._data.get("covers", {})
+        for cover_id in covers.ids():
+            cover = registry.async_get(cover_id)
+            if cover and self.m._area_of(cover) == area and (states.get(cover_id) or {}).get("mode") == "shaded":
+                return True
+        return False
+
     def _room_table(self, keys: list[str]) -> list[dict[str, Any]]:
         """Per room over the given days: hours heated, hours with a wide open valve, hours short of heat and under which conditions."""
         agg: dict[str, dict[str, float]] = {}
@@ -395,6 +416,9 @@ class HeatingAnalyzer:
                 "rise_rate": round(a["rise_k"] / a["rise_min"] * 60, 2) if a["rise_min"] >= 60 and a["rise_k"] > 0 else None,
                 "cool_tau": round(a["cool_x"] / a["cool_drop"], 1) if a["cool_min"] >= 180 and a["cool_drop"] > 0 else None,
                 "win_h": round(a["win_min"] / 60, 1), "win_n": int(a["win_n"]),
+                # mean valve opening with a shutter down for the sun against without (not corrected for the weather)
+                "valve_sun": round(a["sun_vsum"] / a["sun_vn"]) if a["sun_vn"] >= 120 and a["vn"] - a["sun_vn"] >= 600 else None,
+                "valve_nosun": round((a["vsum"] - a["sun_vsum"]) / (a["vn"] - a["sun_vn"])) if a["sun_vn"] >= 120 and a["vn"] - a["sun_vn"] >= 600 else None,
             })
         return sorted(table, key=lambda r: (-r["short_h"], -r["full_h"], r["entity_id"]))
 
@@ -703,8 +727,67 @@ class HeatingAnalyzer:
         return {
             "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
-            "rooms": rooms, "diagnosis": diagnosis,
+            "rooms": rooms, "diagnosis": diagnosis, "months": self._months(every), "anomalies": self._anomalies(),
         }
+
+    @staticmethod
+    def _months(every: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Heating energy and degree days per calendar month (all stored days), to compare a month with the same month of the year before."""
+        out: dict[str, dict[str, float]] = {}
+        for r in every:
+            m = out.setdefault(r["day"][:7], {"heat": 0.0, "kwh": 0.0, "hdd": 0.0, "days": 0})
+            m["heat"] += r["heat"] or 0.0
+            m["kwh"] += r["kwh"] or 0.0
+            m["hdd"] += r["hdd"] or 0.0
+            m["days"] += 1
+        return [{"month": k, "heat": round(v["heat"], 1), "kwh": round(v["kwh"], 1), "hdd": round(v["hdd"], 1), "days": int(v["days"])} for k, v in sorted(out.items())]
+
+    def _anomalies(self) -> list[dict[str, Any]]:
+        """Rooms that behave clearly differently in the last 3 days than in the 14 days before: they heat up slower or the valve is open much more."""
+        keys = sorted(self._days)
+        recent, base = keys[-3:], keys[-17:-3]
+        if len(recent) < 3 or len(base) < 7:
+            return []
+
+        def agg(day_keys, entity_id):
+            a = {"vsum": 0.0, "vn": 0.0, "rise_k": 0.0, "rise_min": 0.0}
+            for k in day_keys:
+                e = self._days[k].get("rooms", {}).get(entity_id) or {}
+                for f in a:
+                    a[f] += e.get(f, 0.0)
+            return a
+
+        out = []
+        for entity_id in self.m.entities:
+            now, before = agg(recent, entity_id), agg(base, entity_id)
+            if now["rise_min"] >= 30 and before["rise_min"] >= 120 and now["rise_k"] > 0 and before["rise_k"] > 0:
+                r_now, r_before = now["rise_k"] / now["rise_min"] * 60, before["rise_k"] / before["rise_min"] * 60
+                if r_now < 0.6 * r_before:
+                    out.append({"entity_id": entity_id, "kind": "slower", "now": round(r_now, 2), "before": round(r_before, 2)})
+            if now["vn"] >= 240 and before["vn"] >= 720:
+                v_now, v_before = now["vsum"] / now["vn"], before["vsum"] / before["vn"]
+                if v_now - v_before >= 25:
+                    out.append({"entity_id": entity_id, "kind": "valve", "now": round(v_now), "before": round(v_before)})
+        return out
+
+    async def async_forecast(self) -> dict[str, Any] | None:
+        """Tomorrow's temperatures from the weather entity (daily forecast), or None."""
+        entity_id = self.m.options.get(CONF_WEATHER)
+        if not entity_id:
+            return None
+        try:
+            result = await self.hass.services.async_call("weather", "get_forecasts", {"entity_id": entity_id, "type": "daily"}, blocking=True, return_response=True)
+        except Exception:  # noqa: BLE001 - a weather integration without a forecast is no error for the analysis
+            return None
+        days = ((result or {}).get(entity_id) or {}).get("forecast") or []
+        tomorrow = (dt_util.as_local(dt_util.utcnow()) + timedelta(days=1)).date().isoformat()
+        for d in days:
+            if str(d.get("datetime", ""))[:10] == tomorrow:
+                high, low = d.get("temperature"), d.get("templow")
+                if isinstance(high, (int, float)):
+                    avg = (high + low) / 2 if isinstance(low, (int, float)) else float(high)
+                    return {"day": tomorrow, "high": high, "low": low, "avg": round(avg, 1)}
+        return None
 
     # ------------------------------------------------- applying a recommendation
     def apply_config(self) -> dict[str, Any]:

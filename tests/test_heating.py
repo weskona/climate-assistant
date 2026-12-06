@@ -1049,3 +1049,34 @@ async def test_room_dynamics_heating_rate_cooling_time_window_time_and_valve_mea
     assert rooms["climate.r2"]["cool_tau"] == pytest.approx(70, rel=0.2) and rooms["climate.r2"]["valve_avg"] == 0
     assert rooms["climate.r2"]["win_n"] == 1 and rooms["climate.r2"]["win_h"] >= 0.8
     assert rooms[TRV]["cool_tau"] is None and rooms[TRV]["win_h"] == 0
+
+
+async def test_months_anomalies_and_the_forecast(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    heating_days(manager, 10, vmax=45.0)
+    months = manager.heating.report()["months"]
+    assert months and months[-1]["month"] == at(0).date().isoformat()[:7] and months[-1]["hdd"] > 0
+    # a room that heated up at 1 K/h for two weeks and at 0.4 K/h in the last 3 days, valve open much more
+    keys = sorted(manager.heating._days)
+    for i, key in enumerate(keys):
+        recent = i >= len(keys) - 3
+        manager.heating._days[key]["rooms"] = {TRV: {"heated": 600.0, "vsum": 600.0 * (80 if recent else 40), "vn": 600.0, "rise_k": 0.4 * 3 if recent else 1.0 * 3, "rise_min": 180.0}}
+    out = manager.heating._anomalies()
+    assert {a["kind"] for a in out if a["entity_id"] == TRV} == {"slower", "valve"}
+    # no weather entity, no forecast
+    assert await manager.heating.async_forecast() is None
+
+
+async def test_the_valve_with_a_shutter_down_for_the_sun_is_measured_separately(hass, make_manager):
+    manager = await rooms_manager(hass, make_manager)
+    manager._dev(TRV)["target"] = 21.0
+    trv_state(hass, "heat", target=21, cur=20.0)
+    shaded = {"on": True}
+    with patch.object(manager, "valve_position", return_value=20.0), patch.object(manager.heating, "_shaded", side_effect=lambda e: shaded["on"]):
+        for i in range(30):
+            manager.heating.sample(at(5 * i))
+        shaded["on"] = False
+        for i in range(30, 150):
+            manager.heating.sample(at(5 * i))
+    room = next(r for r in manager.heating.report()["rooms"] if r["entity_id"] == TRV)
+    assert room["valve_sun"] == 20 and room["valve_nosun"] == 20
