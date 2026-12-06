@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-06
+
+### Fixed
+- Energy price sensor picker: it only offered entities with a plain numeric state, so price sensors (e.g. with a decimal comma or text state) were missing. It now lists all sensors / number entities that are available, plus unavailable ones whose name looks like a price, and shows the current value next to each; a decimal comma is understood. (Die Auswahl zeigte nur Zahlen-Entitäten; jetzt werden alle verfügbaren Sensoren mit ihrem Wert angeboten.)
+
 ## [0.51.0] - 2026-12-06
 
 ### Added

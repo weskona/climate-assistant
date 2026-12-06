@@ -2043,7 +2043,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="in2">${this._numIn(this.t("energyPrice"), "energy_price", d.energy_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.12" })}</div>
         <span class="lbl" style="margin-top:8px">${this.t("priceEntity")}</span>
         <select data-bind="energy_price_entity"><option value="">${this.t("priceEntityNone")}</option>
-          ${Object.keys(this._hass.states).filter((x) => /^(sensor|input_number|number)\./.test(x) && Number.isFinite(parseFloat(this._hass.states[x].state))).sort().map((x) => `<option value="${esc(x)}" ${d.energy_price_entity === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+          ${Object.keys(this._hass.states).filter((x) => /^(sensor|input_number|number)\./.test(x) && (x === d.energy_price_entity || !["unavailable", "unknown", "", undefined].includes(this._hass.states[x].state) || /^(sensor|input_number|number)\.[a-z0-9_]*(price|preis|tarif|tariff|kwh|gas|strom|energy)/.test(x))).sort().map((x) => `<option value="${esc(x)}" ${d.energy_price_entity === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)}${Number.isFinite(parseFloat(String(this._hass.states[x].state).replace(",", "."))) ? ` = ${esc(this._hass.states[x].state)}` : ""})</option>`).join("")}</select>
         <div class="sub">${this.t("energyPriceHint")} ${this.t("priceEntityHint")}</div>
         <span class="lbl" style="margin-top:10px">${this.t("weatherTitle")}</span>
         <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
@@ -2877,7 +2877,7 @@ class ClimateAssistantPanel extends HTMLElement {
       return { flow, outdoor, rows, done };
     })();
     const priceSt = cfgNow.energy_price_entity ? this._hass.states[cfgNow.energy_price_entity] : null;
-    const priceLive = priceSt ? parseFloat(priceSt.state) / (/ct|cent/i.test((priceSt.attributes || {}).unit_of_measurement || "") ? 100 : 1) : NaN; // a price in ct/kWh is converted to €
+    const priceLive = priceSt ? parseFloat(String(priceSt.state).replace(",", ".")) / (/ct|cent/i.test((priceSt.attributes || {}).unit_of_measurement || "") ? 100 : 1) : NaN; // a price in ct/kWh is converted to €
     const price = priceLive > 0 ? priceLive : Number(cfgNow.energy_price) > 0 ? Number(cfgNow.energy_price) : null; // the entity wins, the fixed price is the fallback
     const co2 = ass.co2 != null && ass.co2 !== "" ? Number(ass.co2) : this._generator() === "gas" ? 0.2 : this._generator() === "heatpump" ? 0.38 : null; // kg per kWh: natural gas / the German electricity mix (a guide)
     const money = (kwh) => (price ? `${n(kwh * price, 2)} €` : "");
