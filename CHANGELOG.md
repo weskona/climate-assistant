@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.3] - 2026-12-06
+
+### Fixed
+- The progress bar of "Unlocking the analysis" ran from green to red; it now runs from red (nothing set) to green (all set). (Der Farbverlauf der Freischaltungs-Leiste war verkehrt herum.)
+
 ## [0.51.2] - 2026-12-06
 
 ### Fixed

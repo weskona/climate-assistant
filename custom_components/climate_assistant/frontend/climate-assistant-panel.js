@@ -3237,7 +3237,7 @@ class ClimateAssistantPanel extends HTMLElement {
       const done = items.filter((i) => i[0]).length;
       return `<div class="hsec"><h3>${this.t("rdTitle")}</h3>
         <div class="hhint" style="padding-top:0;border-top:0"><b>${esc(this.t("rdProgress").replace("{a}", done).replace("{b}", items.length))}</b>
-          <div class="hscale" style="margin-top:6px"><i style="left:${(done / items.length * 100).toFixed(0)}%;background:#34d399"></i></div></div>
+          <div class="hscale" style="margin-top:6px;background:linear-gradient(90deg,#ef4444,#facc15 50%,#34d399)"><i style="left:${(done / items.length * 100).toFixed(0)}%;background:#34d399"></i></div></div>
         ${items.filter((i) => !i[0]).map((i) => `<div class="ovrow"><span>${esc(i[1])}</span><button class="chip" data-goset="${i[2]}">${this.t("rdSet")}</button></div>`).join("")}</div>`;
     })();
     // how good were the estimates
