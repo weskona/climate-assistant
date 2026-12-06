@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.4] - 2026-12-06
+
+### Fixed
+- The outdoor temperature graph in the header was drawn smaller than the room temperature graph (its width was squeezed, which also shrank its height); both are now the same size. (Der linke Graph im Kopfbereich war zu klein.)
+
 ## [0.51.3] - 2026-12-06
 
 ### Fixed

@@ -442,9 +442,8 @@ const CSS = `
         .spark .area { fill:url(#sparkfill); }
         .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
         .spark .now { fill:var(--heat); }
-        .spark.out { width:84px; }
         .spark .lbl { fill:var(--muted); font-size:9px; }
-        @media (max-width:640px) { .spark { width:92px; } .spark.out { width:56px; } }
+        @media (max-width:640px) { .spark { width:92px; } }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:14px; align-items:start; }
         .card { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line);
                 border-radius:20px; padding:12px 14px; position:relative; overflow:hidden; }
