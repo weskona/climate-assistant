@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-06
+
+### Added
+
+- **What if?** (Overview): enter a change of the flow temperature and/or the room temperature and see the estimated effect on heating energy per year (and on costs with a price), with a warning if the change is larger than the reserve of the radiators.
+- **Measures and their effect** (Overview): note what you did (radiator replaced, window sealed, ...) with a date; the card compares the consumption per degree day in the 14 days before and up to 14 days after, corrected for weather.
+- **Hot water** (Hot water tab): usage profile over the day (when hot water is made) and a hint when the circulation pump runs 14 hours a day or more.
+- **Building** (Overview): the measured heating limit (the outdoor temperature below which the house really uses heat) checked against the cut-off of the boiler, a key figure in kWh per m² and year with an energy-certificate class, the rooms to improve first and a planning aid for a heat pump (electricity need and the part solar power could cover directly). All guide values.
+- **Alert for consumption outliers**: each morning at 8 the day before is compared with what the weather needed; if it was far above (at least 1.5 times and 8 kWh more) a message goes to the notification target, once per day.
+- **Data basis** (Overview): how much data each kind of figure rests on and whether that is enough yet.
+- **Report**: save the monthly values, room values and recommendations as CSV or print them (as PDF).
+
 ## [0.48.0] - 2026-12-06
 
 ### Added

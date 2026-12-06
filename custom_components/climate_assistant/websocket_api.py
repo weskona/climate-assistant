@@ -148,6 +148,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
     websocket_api.async_register_command(hass, ws_get_heating_forecast)
+    websocket_api.async_register_command(hass, ws_add_marker)
+    websocket_api.async_register_command(hass, ws_delete_marker)
     websocket_api.async_register_command(hass, ws_reset_filter)
     websocket_api.async_register_command(hass, ws_apply_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
@@ -686,6 +688,30 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/add_marker", vol.Required("text"): vol.All(str, vol.Length(min=1, max=80)), vol.Optional("day"): vol.Match(r"^\d{4}-\d{2}-\d{2}$")})
+@websocket_api.require_admin
+@callback
+def ws_add_marker(hass: HomeAssistant, connection, msg) -> None:
+    """Note something that was done (a radiator replaced, a window sealed): the heating analysis compares the consumption before and after."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    manager.heating.add_marker(msg["text"].strip(), msg.get("day"))
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_marker", vol.Required("id"): str})
+@websocket_api.require_admin
+@callback
+def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["id"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_forecast"})
