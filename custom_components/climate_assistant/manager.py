@@ -232,6 +232,8 @@ class ClimateManager:
         self._pushed: dict[str, tuple[float, float]] = {}  # entity -> (time, value) of the last external temperature given to the thermostat
         self._push_failed: set[str] = set()
         self._last_sent: dict[str, tuple[float, float]] = {}
+        self._sent_at: dict[str, tuple[float, float]] = {}  # (time, setpoint) of our own last command only (a taken-over wish does not count)
+        self._push_fail_at: dict[str, float] = {}
         self._last_valve: dict[str, float | None] = {}
         self._entity_area: dict[str, str] = {}  # managed entity -> area id
         self._device_entities: dict[str, list[str]] = {}  # managed entity -> other entities of its device
@@ -1251,6 +1253,9 @@ class ClimateManager:
             now = monotonic_time.monotonic()
             if last is not None and (now - last[0] < _PUSH_MIN or (abs(last[1] - value) < 0.1 and now - last[0] < _PUSH_KEEP)):
                 continue
+            if now - self._push_fail_at.get(entity_id, -_PUSH_MIN) < _PUSH_MIN:
+                continue  # it failed lately: not every minute (an offline thermostat would hold the minute step up)
+            was_active = self._push_active(entity_id)
             domain, _, name = str(target).partition(".")
             try:
                 if domain == "number":
@@ -1263,9 +1268,13 @@ class ClimateManager:
                 if self._pushed.pop(entity_id, None) is not None or entity_id not in self._push_failed:
                     _LOGGER.warning("The external temperature could not be sent to %s via %s: %s (the setpoint is shifted instead)", entity_id, target, err)
                 self._push_failed.add(entity_id)
+                self._push_fail_at[entity_id] = now
                 continue
             self._push_failed.discard(entity_id)
+            self._push_fail_at.pop(entity_id, None)
             self._pushed[entity_id] = (now, value)
+            if not was_active:
+                await self._async_apply(entity_id)  # from now on the setpoint is the real target, not shifted by the external sensor
 
     def _shelly_target(self, entity_id: str):
         """Address (and login, if there is one) of a Shelly Gen1 thermostat, taken from the Shelly integration."""
@@ -1665,7 +1674,7 @@ class ClimateManager:
             return
         setpoint = self._setpoint(entity_id, float(target), state)
         current = state.attributes.get(ATTR_TEMPERATURE)
-        self._last_sent[entity_id] = (monotonic_time.monotonic(), setpoint)
+        self._last_sent[entity_id] = self._sent_at[entity_id] = (monotonic_time.monotonic(), setpoint)
         if current is None or abs(float(current) - setpoint) > 1e-6:
             await self._call(entity_id, SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: setpoint}, wish=float(target))
 
@@ -1824,13 +1833,14 @@ class ClimateManager:
         setpoint_changed = target != old.attributes.get(ATTR_TEMPERATURE)
         step = float(new.attributes.get("target_temp_step") or 0.5)
         last = self._last_sent.get(entity_id)
+        own = self._sent_at.get(entity_id)
         if (
             isinstance(target, (int, float))
             and new.state != HVACMode.OFF
             and setpoint_changed
             and (last is None or abs(float(target) - last[1]) >= step - 1e-6)
             # a device that keeps only whole degrees reports our 18.5 back as 18 a few seconds later: that is its rounding, not a wish
-            and not (last is not None and monotonic_time.monotonic() - last[0] < _ROUNDING_WINDOW and abs(float(target) - last[1]) <= _ROUNDING_MAX + 1e-6)
+            and not (own is not None and monotonic_time.monotonic() - own[0] < _ROUNDING_WINDOW and abs(float(target) - own[1]) <= _ROUNDING_MAX + 1e-6)
         ):
             shift = 0.0
             ext = self._offset_ext(entity_id)

@@ -96,6 +96,7 @@ class HeatingAnalyzer:
         self._kpi_cache: tuple[float, dict[str, Any]] | None = None
         self._markers: list[dict[str, Any]] = []  # things the user did (a radiator replaced, ...): the consumption before and after
         self._tasks: dict[str, dict[str, Any]] = {}  # to-dos of the analysis: done, for later or "not correct"
+        self._outlier_checked: str | None = None
         self._outlier_day: str | None = None  # the day an unusually high consumption was last announced
         self._dyn: dict[str, dict[str, Any]] = {}  # per room: the last temperature and window state (to measure how fast it heats up and cools down)
         self._last_gas_change: float | None = None  # when the gas meter last changed
@@ -438,7 +439,7 @@ class HeatingAnalyzer:
         if not affected:
             return {"kind": "none", "rooms": []}
         house = len(with_data) >= 3 and len(affected) >= max(3, 0.6 * len(with_data))
-        return {"kind": "house" if house else "single", "rooms": [r["entity_id"] for r in affected], "hours": round(sum(r["short_h"] for r in affected), 1), "of": max(len(table), len(affected))}
+        return {"kind": "house" if house else "single", "rooms": [r["entity_id"] for r in affected], "hours": round(sum(r["short_h"] for r in affected), 1), "of": max(len([r for r in table if r["heated_h"] > 0]), len(affected))}
 
     def _track_params(self, day_key: str, curve: float | None, cutoff: float | None) -> None:
         for name, value in (("curve", curve), ("cutoff", cutoff)):
@@ -525,7 +526,8 @@ class HeatingAnalyzer:
                 self.m._resubscribe_state()  # another gas meter to watch
         self._close_cycle(now)
         local = dt_util.as_local(now)
-        if local.hour == 8 and local.minute == 0:
+        if local.hour >= 8 and self._outlier_checked != local.date().isoformat():
+            self._outlier_checked = local.date().isoformat()  # once a day, from 8 o'clock on (a restart at 8:00 does not skip it)
             await self._async_check_outlier(local)
         if now.minute % SAMPLE_MINUTES:
             return
@@ -769,18 +771,24 @@ class HeatingAnalyzer:
         days = data.get("days")
         if not isinstance(days, dict) or not days or len(days) > 800:
             raise ValueError("no days in the file")
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
         clean: dict[str, dict[str, Any]] = {}
         for key, day in days.items():
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(key)) or not isinstance(day, dict):
                 raise ValueError(f"not a day: {key}")
-            clean[key] = {**_empty_day(), **day}
-        self._days = clean
-        if isinstance(data.get("markers"), list):
-            self._markers = [m for m in data["markers"] if isinstance(m, dict) and {"id", "day", "text"} <= set(m)][-30:]
-        if isinstance(data.get("changes"), list):
-            self._changes = [c for c in data["changes"] if isinstance(c, dict)][-60:]
-        if isinstance(data.get("tasks"), dict):
-            self._tasks = data["tasks"]
+            merged = {**_empty_day(), **day}
+            for field, default in _empty_day().items():
+                value = merged[field]
+                if isinstance(default, dict):
+                    if not isinstance(value, dict):
+                        raise ValueError(f"{key}: {field} is not a table")
+                elif not number(value) and not (value is None and field == "dhw_target"):
+                    raise ValueError(f"{key}: {field} is not a number")
+            clean[key] = merged
+        markers = [m for m in (data.get("markers") or []) if isinstance(m, dict) and all(isinstance(m.get(f), str) for f in ("id", "day", "text")) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", m["day"])][-30:]
+        changes = [c for c in (data.get("changes") or []) if isinstance(c, dict) and isinstance(c.get("day"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c["day"])][-60:]
+        tasks = {k: v for k, v in (data.get("tasks") or {}).items() if isinstance(k, str) and isinstance(v, dict) and v.get("state") in ("done", "later", "wrong")} if isinstance(data.get("tasks"), dict) else {}
+        self._days, self._markers, self._changes, self._tasks = clean, markers, changes, tasks
         self._save()
         return len(clean)
 
@@ -969,8 +977,13 @@ class HeatingAnalyzer:
             return None
         days = ((result or {}).get(entity_id) or {}).get("forecast") or []
         tomorrow = (dt_util.as_local(dt_util.utcnow()) + timedelta(days=1)).date().isoformat()
+
+        def local_day(value: Any) -> str:
+            parsed = dt_util.parse_datetime(str(value))  # UTC time stamps are turned into the local day; one without a zone is local already
+            return (dt_util.as_local(parsed) if parsed is not None and parsed.tzinfo else parsed).date().isoformat() if parsed is not None else str(value)[:10]
+
         for d in days:
-            if str(d.get("datetime", ""))[:10] == tomorrow:
+            if local_day(d.get("datetime", "")) == tomorrow:
                 high, low = d.get("temperature"), d.get("templow")
                 if isinstance(high, (int, float)):
                     avg = (high + low) / 2 if isinstance(low, (int, float)) else float(high)

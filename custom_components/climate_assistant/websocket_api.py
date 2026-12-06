@@ -82,6 +82,7 @@ from .const import (
     CONF_ASSUMPTIONS,
     CONF_BUILDING,
     CONF_PRICE,
+    CONF_PRICE_ENTITY,
     CONF_WEATHER,
     DEFAULT_AWAY_COOL,
     DEV_AC_MAX,
@@ -201,6 +202,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
         "energy_price": options.get(CONF_PRICE, ""),
+        "energy_price_entity": options.get(CONF_PRICE_ENTITY, ""),
         "assumptions": options.get(CONF_ASSUMPTIONS, {}),
         "weather_entity": options.get(CONF_WEATHER, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -486,6 +488,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
             vol.Optional("room_temp_pct"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=15))),
         }),
         vol.Optional("energy_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
+        vol.Optional("energy_price_entity"): vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
         vol.Optional("weather_entity"): vol.Any(None, "", vol.Match(r"^weather\.[a-z0-9_]+$")),
         vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
@@ -610,7 +613,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_ASSUMPTIONS] = assumptions
         else:
             options.pop(CONF_ASSUMPTIONS, None)
-    for key, option in (("energy_price", CONF_PRICE), ("weather_entity", CONF_WEATHER)):
+    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("weather_entity", CONF_WEATHER)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)
@@ -708,7 +711,7 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_task", vol.Required("id"): vol.All(str, vol.Length(min=1, max=120)), vol.Required("state"): vol.In(["done", "later", "wrong", "clear"])})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_task", vol.Required("task_id"): vol.All(str, vol.Length(min=1, max=120)), vol.Required("state"): vol.In(["done", "later", "wrong", "clear"])})
 @websocket_api.require_admin
 @callback
 def ws_set_task(hass: HomeAssistant, connection, msg) -> None:
@@ -717,7 +720,7 @@ def ws_set_task(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    manager.heating.set_task(msg["id"], msg["state"])
+    manager.heating.set_task(msg["task_id"], msg["state"])
     connection.send_result(msg["id"], {"ok": True})
 
 
@@ -774,7 +777,7 @@ def ws_add_marker(hass: HomeAssistant, connection, msg) -> None:
     connection.send_result(msg["id"], {"ok": True})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_marker", vol.Required("id"): str})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_marker", vol.Required("marker_id"): str})
 @websocket_api.require_admin
 @callback
 def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
@@ -782,7 +785,7 @@ def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
-    connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["id"])})
+    connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["marker_id"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_forecast"})

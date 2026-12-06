@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-06
+
+### Added
+- Energy price from a sensor: in the general settings, next to the fixed price per kWh, you can now pick a sensor / number entity with the current price (e.g. a dynamic tariff). It takes precedence over the fixed price, values in ct/kWh are converted to €, and the fixed price is the fallback when the sensor is unavailable. (Der Energiepreis kann jetzt auch aus einem Sensor kommen; er hat Vorrang vor dem festen Preis.)
+
+## [0.50.1] - 2026-12-06
+
+### Fixed
+- To-do list and markers: the "Done / Later / Not correct" buttons and "delete marker" did nothing, because the commands used the field name `id`, which Home Assistant reserves for the message number. They now use `task_id` / `marker_id`. (Der Task-Status und das Löschen von Markern funktionierten nicht; jetzt behoben.)
+- External temperature push: the thermostat setpoint stayed shifted by the room/thermostat difference until the next change; it is now reset right after the first successful push.
+- Rounding heuristic: it also discarded legitimate quick setpoint changes made by hand; it now only compares against values the integration sent itself.
+- A failing external-temperature push is no longer retried every minute (throttled).
+- Weather forecast: tomorrow's entry is now found when the weather entity reports UTC time stamps.
+- Heating data import is validated thoroughly (types of days, markers, tasks) and leaves the existing data untouched on error.
+- Outlier alert: checked once a day from 08:00 on (not only at exactly 08:00).
+- Diagnosis: the "x of y rooms" count no longer includes rooms without heating time.
+
 ## [0.50.0] - 2026-12-06
 
 ### Added
