@@ -23,7 +23,9 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     CONF_HEATING,
+    CONF_NOTIFY_SERVICE,
     CONF_WEATHER,
+    NOTIFY_PERSISTENT,
     CONF_HEATING_APPLY,
     CONF_HEATING_KWH_PER_M3,
     CONF_HEATING_KWH_PULSE,
@@ -92,6 +94,8 @@ class HeatingAnalyzer:
         self._pulse_times: list[float] = []  # the last pulses
         self._totals: dict[str, float] = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}  # never decreasing sums for the sensors (Energy dashboard)
         self._kpi_cache: tuple[float, dict[str, Any]] | None = None
+        self._markers: list[dict[str, Any]] = []  # things the user did (a radiator replaced, ...): the consumption before and after
+        self._outlier_day: str | None = None  # the day an unusually high consumption was last announced
         self._dyn: dict[str, dict[str, Any]] = {}  # per room: the last temperature and window state (to measure how fast it heats up and cools down)
         self._last_gas_change: float | None = None  # when the gas meter last changed
         self.energy_gas: str | None = None  # the gas source of the Energy dashboard, if there is one
@@ -228,6 +232,8 @@ class HeatingAnalyzer:
         self._last = data.get("last")
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
+        self._markers = list(data.get("markers", []))
+        self._outlier_day = data.get("outlier_day")
         self._pulse_total = float(data.get("pulse_total", 0.0) or 0.0)
         cycle = data.get("cycle")
         if isinstance(cycle, dict) and {"start", "last", "category"} <= set(cycle):
@@ -247,7 +253,7 @@ class HeatingAnalyzer:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "cycle": self._cycle, "pulse_total": self._pulse_total, "totals": self._totals}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "cycle": self._cycle, "pulse_total": self._pulse_total, "totals": self._totals, "markers": self._markers, "outlier_day": self._outlier_day}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -516,6 +522,9 @@ class HeatingAnalyzer:
             if self.energy_gas != old:
                 self.m._resubscribe_state()  # another gas meter to watch
         self._close_cycle(now)
+        local = dt_util.as_local(now)
+        if local.hour == 8 and local.minute == 0:
+            await self._async_check_outlier(local)
         if now.minute % SAMPLE_MINUTES:
             return
         self.sample(now)
@@ -587,6 +596,10 @@ class HeatingAnalyzer:
         special = self._state(cfg["dhw_special"])
         if special is not None and str(special.state).strip().lower() not in ("none", "off", "", "normal"):
             day["special"][str(special.state)] = round(day["special"].get(str(special.state), 0) + minutes, 1)
+        if category == "dhw":  # when hot water is made (a usage profile over the day)
+            profile = day.setdefault("dhw_h", {})
+            hour_key = str(dt_util.as_local(now).hour)
+            profile[hour_key] = round(profile.get(hour_key, 0.0) + minutes, 1)
         if category == "dhw" and (last or {}).get("cat") != "dhw":
             day["dhw_charges"] += 1
         self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category}  # a missing reading keeps the last valid one
@@ -728,7 +741,101 @@ class HeatingAnalyzer:
             "days": rows, "bins": table, "kpis": kpis, "live": live, "hints": hints,
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
             "rooms": rooms, "diagnosis": diagnosis, "months": self._months(every), "anomalies": self._anomalies(),
+            "markers": self._marker_effects(every), "dhw_profile": self._dhw_profile(keys), "balance_t": self._balance_point(every),
         }
+
+    def add_marker(self, text: str, day: str | None = None) -> None:
+        local = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+        self._markers.append({"id": f"m{len(self._markers)}_{int(dt_util.utcnow().timestamp())}", "day": day or local, "text": text[:80]})
+        self._markers = self._markers[-30:]
+        self._save()
+
+    def delete_marker(self, marker_id: str) -> bool:
+        before = len(self._markers)
+        self._markers = [m for m in self._markers if m["id"] != marker_id]
+        self._save()
+        return len(self._markers) != before
+
+    def _marker_effects(self, every: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """For each marker: heating energy per degree day in the 14 days before and in the 14 days after."""
+        from datetime import date, timedelta
+
+        out = []
+        for marker in self._markers:
+            try:
+                day = date.fromisoformat(marker["day"])
+            except ValueError:
+                continue
+            before = [r for r in every if day - timedelta(days=14) <= date.fromisoformat(r["day"]) < day]
+            after = [r for r in every if day < date.fromisoformat(r["day"]) <= day + timedelta(days=14)]
+            hb, ha = sum(r["hdd"] or 0 for r in before), sum(r["hdd"] or 0 for r in after)
+            entry = {**marker, "before": None, "after": None, "days_after": len(after), "t_before": self._mean([r["t"] for r in before]), "t_after": self._mean([r["t"] for r in after])}
+            if hb >= 8 and ha >= 8:
+                entry["before"] = round(sum(r["heat"] for r in before) / hb, 2)
+                entry["after"] = round(sum(r["heat"] for r in after) / ha, 2)
+            out.append(entry)
+        return out
+
+    def _dhw_profile(self, keys: list[str]) -> list[float]:
+        """Minutes of hot water heating per hour of the day, summed over the days."""
+        out = [0.0] * 24
+        for key in keys:
+            for hour, minutes in (self._days[key].get("dhw_h") or {}).items():
+                out[int(hour)] += minutes
+        return [round(v) for v in out]
+
+    @staticmethod
+    def _balance_point(every: list[dict[str, Any]]) -> float | None:
+        """The outdoor temperature below which the house really starts to use heating energy: the best fit of
+        "energy = a * (limit - outdoor temperature)" (only where it is positive) to the daily heating energy."""
+        pts = [(r["t"], r["heat"]) for r in every if r["t"] is not None and r["heat"] is not None]
+        if len(pts) < 30:
+            return None
+        best: tuple[float, float] | None = None
+        for i in range(16, 41):
+            limit = i / 2  # 8.0 ... 20.0
+            xs = [max(0.0, limit - t) for t, _ in pts]
+            denom = sum(x * x for x in xs)
+            if denom <= 0 or sum(1 for x in xs if x > 0) < 10 or sum(1 for x in xs if x == 0) < 5:
+                continue
+            a = sum(x * y for x, (_, y) in zip(xs, pts)) / denom
+            sse = sum((a * x - y) ** 2 for x, (_, y) in zip(xs, pts))
+            if best is None or sse < best[1]:
+                best = (limit, sse)
+        return best[0] if best else None
+
+    async def _async_notify(self, text: str) -> None:
+        target = self.m.options.get(CONF_NOTIFY_SERVICE)
+        if not target:
+            return
+        try:
+            if target == NOTIFY_PERSISTENT:
+                await self.hass.services.async_call("persistent_notification", "create", {"title": "Climate Assistant", "message": text, "notification_id": "climate_assistant_consumption"}, blocking=True)
+            elif target.startswith("notify."):
+                await self.hass.services.async_call("notify", target.split(".", 1)[1], {"title": "Climate Assistant", "message": text}, blocking=True)
+        except Exception:  # noqa: BLE001 - a broken notification target must not stop the analysis
+            _LOGGER.warning("Sending the consumption notification failed", exc_info=True)
+
+    async def _async_check_outlier(self, local: datetime) -> None:
+        """Once a morning: was yesterday's heating energy far above what the weather needed (a window open all night, a boiler fault)?"""
+        from datetime import timedelta
+
+        yesterday = (local.date() - timedelta(days=1)).isoformat()
+        if self._outlier_day == yesterday or yesterday not in self._days:
+            return
+        rows = [self._row(k) for k in sorted(self._days)]
+        row = next((r for r in rows if r["day"] == yesterday), None)
+        base = [r for r in rows if r["day"] < yesterday and (r["hdd"] or 0) >= 3 and r["heat"] > 0][-28:]
+        if row is None or (row["hdd"] or 0) < 4 or len(base) < 10:
+            return
+        expected = sum(r["heat"] for r in base) / sum(r["hdd"] for r in base) * row["hdd"]
+        if row["heat"] > 1.5 * expected and row["heat"] - expected >= 8:
+            self._outlier_day = yesterday
+            self._save()
+            de = str(self.hass.config.language or "").startswith("de")
+            text = (f"Gestern wurden {row['heat']:.0f} kWh Heizenergie verbraucht, das Wetter hätte etwa {expected:.0f} kWh erwarten lassen. Ein Fenster über Nacht offen oder ein Fehler an der Heizung?" if de
+                    else f"Yesterday {row['heat']:.0f} kWh of heating energy were used, the weather would have suggested about {expected:.0f} kWh. A window open overnight or a fault in the heating?")
+            await self._async_notify(text)
 
     @staticmethod
     def _months(every: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -1080,3 +1080,41 @@ async def test_the_valve_with_a_shutter_down_for_the_sun_is_measured_separately(
             manager.heating.sample(at(5 * i))
     room = next(r for r in manager.heating.report()["rooms"] if r["entity_id"] == TRV)
     assert room["valve_sun"] == 20 and room["valve_nosun"] == 20
+
+
+async def test_a_marker_compares_the_consumption_before_and_after(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    fill(manager, [(i, 5.0, 45.0 if i > 14 else 36.0, 5.0, 50.0) for i in range(30)])  # 15 degree days a day: 3.0 before, 2.4 after
+    day = (at(0) - timedelta(days=15)).date().isoformat()
+    manager.heating.add_marker("Heizkörper getauscht", day)
+    marker = manager.heating.report()["markers"][0]
+    assert marker["text"] == "Heizkörper getauscht" and marker["before"] == 3.0 and marker["after"] == 2.4
+    assert manager.heating.delete_marker(marker["id"]) and manager.heating.report()["markers"] == []
+
+
+async def test_the_balance_point_hot_water_profile_and_outlier_alert(hass, make_manager):
+    await hass.config.async_set_time_zone("UTC")
+    manager = await heating_manager(hass, make_manager)
+    rows = []
+    for i in range(40):  # the house heats below 14 degrees: 3 kWh per degree below that
+        t = -4.0 + i * 0.7
+        rows.append((i, t, 3.0 * max(0.0, 14.0 - t), 5.0, 50.0))
+    fill(manager, rows)
+    assert manager.heating.report()["balance_t"] == pytest.approx(14.0, abs=1.0)
+    today = at(0).date().isoformat()
+    manager.heating._days[today]["dhw_h"] = {"7": 30.0, "19": 45.0}
+    profile = manager.heating.report()["dhw_profile"]
+    assert profile[7] >= 30 and profile[19] >= 45 and profile[3] == 0
+    # yesterday far above what the weather needs: one message, not a second one
+    fill(manager, [(1, 2.0, 150.0, 5.0, 50.0)])
+    manager.options["notify_service"] = "persistent_notification"
+    calls = []
+
+    async def create(call):
+        calls.append(call)
+
+    hass.services.async_register("persistent_notification", "create", create)
+    morning = datetime(at(0).year, at(0).month, at(0).day, 8, 0, tzinfo=timezone.utc)
+    await manager.heating._async_check_outlier(morning)
+    await manager.heating._async_check_outlier(morning)
+    assert len(calls) == 1 and "kWh" in calls[0].data["message"]
