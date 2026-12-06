@@ -971,13 +971,20 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   _spark(col = 1, cls = "") {
-    const rows = (this._history || []).filter((r) => typeof r[col] === "number");
+    let rows = (this._history || []).filter((r) => typeof r[col] === "number");
+    if (cls && rows.length > 2) { // the outdoor sensor is noisy and stepped: average it into 30-minute buckets so the line is as calm as the room line
+      const buckets = new Map();
+      for (const r of rows) { const k = Math.floor(r[0] / 1800); const b = buckets.get(k) || [0, 0, 0]; b[0] += r[0]; b[1] += r[col]; b[2]++; buckets.set(k, b); }
+      const out = [...buckets.values()].map((b) => { const row = []; row[0] = b[0] / b[2]; row[col] = b[1] / b[2]; return row; });
+      if (out.length > 1) rows = [...out.slice(0, -1), rows[rows.length - 1]];
+    }
     if (rows.length < 2) return "";
     const W = 132, H = 34, pad = 3;
     const end = rows[rows.length - 1][0], start = end - 24 * 3600;
     const temps = rows.map((r) => r[col]);
     let lo = Math.min(...temps), hi = Math.max(...temps);
-    if (hi - lo < 1.5) { const mid = (hi + lo) / 2; lo = mid - 0.75; hi = mid + 0.75; }
+    const minSpan = cls ? 4 : 1.5; // outdoors: a calm day stays a calm line
+    if (hi - lo < minSpan) { const mid = (hi + lo) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
     const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
     const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
     let d = "", prev = null, first = null;
