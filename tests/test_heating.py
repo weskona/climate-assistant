@@ -1118,3 +1118,36 @@ async def test_the_balance_point_hot_water_profile_and_outlier_alert(hass, make_
     await manager.heating._async_check_outlier(morning)
     await manager.heating._async_check_outlier(morning)
     assert len(calls) == 1 and "kWh" in calls[0].data["message"]
+
+
+async def test_backtest_year_degree_days_tasks_export_import_and_reset(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    fill(manager, [(i + 1, 4.0, 48.0, 5.0, 50.0) for i in range(60)])  # 16 degree days, 3.0 kWh per degree day
+    report = manager.heating.report()
+    assert report["backtest"] and report["backtest"]["mean_error"] == 0 and len(report["backtest"]["weeks"]) >= 3
+    assert report["hdd_year"] is None  # less than 330 days
+    fill(manager, [(i + 1, 4.0, 48.0, 5.0, 50.0) for i in range(340)])
+    assert manager.heating.report()["hdd_year"] == 16 * 365
+    # to-dos: done stays, later comes back after a week, clear removes
+    manager.heating.set_task("rec:curve_down", "done")
+    manager.heating.set_task("bal:low", "later")
+    assert set(manager.heating.report()["tasks"]) == {"rec:curve_down", "bal:low"}
+    manager.heating._tasks["bal:low"]["until"] = 1.0
+    assert set(manager.heating.report()["tasks"]) == {"rec:curve_down"}
+    manager.heating.set_task("rec:curve_down", "clear")
+    assert manager.heating.report()["tasks"] == {}
+    # export and import
+    data = manager.heating.export_data()
+    manager.heating._days = {}
+    assert manager.heating.import_data(data) == len(data["days"]) and manager.heating._days
+    with pytest.raises(ValueError):
+        manager.heating.import_data({"days": {"yesterday": {}}})
+    with pytest.raises(ValueError):
+        manager.heating.import_data({"days": {}})
+    # reset the room data of one room, then of all
+    for day in manager.heating._days.values():
+        day["rooms"] = {TRV: {"heated": 10.0}, "climate.r2": {"heated": 10.0}}
+    n = len(manager.heating._days)
+    assert manager.heating.reset_room_data(TRV) == n and all(set(d["rooms"]) == {"climate.r2"} for d in manager.heating._days.values())
+    manager.heating.reset_room_data()
+    assert all(d["rooms"] == {} for d in manager.heating._days.values())

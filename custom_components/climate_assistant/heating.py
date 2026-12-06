@@ -95,6 +95,7 @@ class HeatingAnalyzer:
         self._totals: dict[str, float] = {"kwh": 0.0, "heat": 0.0, "dhw": 0.0, "other": 0.0}  # never decreasing sums for the sensors (Energy dashboard)
         self._kpi_cache: tuple[float, dict[str, Any]] | None = None
         self._markers: list[dict[str, Any]] = []  # things the user did (a radiator replaced, ...): the consumption before and after
+        self._tasks: dict[str, dict[str, Any]] = {}  # to-dos of the analysis: done, for later or "not correct"
         self._outlier_day: str | None = None  # the day an unusually high consumption was last announced
         self._dyn: dict[str, dict[str, Any]] = {}  # per room: the last temperature and window state (to measure how fast it heats up and cools down)
         self._last_gas_change: float | None = None  # when the gas meter last changed
@@ -233,6 +234,7 @@ class HeatingAnalyzer:
         self._params = dict(data.get("params", {}))
         self._changes = list(data.get("changes", []))
         self._markers = list(data.get("markers", []))
+        self._tasks = dict(data.get("tasks") or {})
         self._outlier_day = data.get("outlier_day")
         self._pulse_total = float(data.get("pulse_total", 0.0) or 0.0)
         cycle = data.get("cycle")
@@ -253,7 +255,7 @@ class HeatingAnalyzer:
         self._store.async_delay_save(self._payload, 60)
 
     def _payload(self) -> dict[str, Any]:
-        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "cycle": self._cycle, "pulse_total": self._pulse_total, "totals": self._totals, "markers": self._markers, "outlier_day": self._outlier_day}
+        return {"days": self._days, "last": self._last, "params": self._params, "changes": self._changes, "base": self._base, "applied": self._applied, "applied_value": self._applied_value, "cycle": self._cycle, "pulse_total": self._pulse_total, "totals": self._totals, "markers": self._markers, "tasks": self._tasks, "outlier_day": self._outlier_day}
 
     async def async_stop(self) -> None:
         await self._store.async_save(self._payload())
@@ -742,7 +744,86 @@ class HeatingAnalyzer:
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
             "rooms": rooms, "diagnosis": diagnosis, "months": self._months(every), "anomalies": self._anomalies(),
             "markers": self._marker_effects(every), "dhw_profile": self._dhw_profile(keys), "balance_t": self._balance_point(every),
+            "backtest": self._backtest(every), "hdd_year": self._hdd_year(every), "tasks": self._open_tasks(),
         }
+
+    def set_task(self, task_id: str, state: str) -> None:
+        if state == "clear":
+            self._tasks.pop(task_id, None)
+        else:
+            self._tasks[task_id] = {"state": state, "until": dt_util.utcnow().timestamp() + 7 * 86400 if state == "later" else None}
+        self._save()
+
+    def _open_tasks(self) -> dict[str, dict[str, Any]]:
+        """The marked to-dos; one set aside "for later" comes back after 7 days."""
+        now = dt_util.utcnow().timestamp()
+        return {k: v for k, v in self._tasks.items() if not (v.get("state") == "later" and (v.get("until") or 0) <= now)}
+
+    def export_data(self) -> dict[str, Any]:
+        return {"version": 1, "days": self._days, "markers": self._markers, "changes": self._changes, "tasks": self._tasks}
+
+    def import_data(self, data: dict[str, Any]) -> int:
+        """Take over exported days (and notes); the energy sums for the Energy dashboard are not touched."""
+        import re
+
+        days = data.get("days")
+        if not isinstance(days, dict) or not days or len(days) > 800:
+            raise ValueError("no days in the file")
+        clean: dict[str, dict[str, Any]] = {}
+        for key, day in days.items():
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(key)) or not isinstance(day, dict):
+                raise ValueError(f"not a day: {key}")
+            clean[key] = {**_empty_day(), **day}
+        self._days = clean
+        if isinstance(data.get("markers"), list):
+            self._markers = [m for m in data["markers"] if isinstance(m, dict) and {"id", "day", "text"} <= set(m)][-30:]
+        if isinstance(data.get("changes"), list):
+            self._changes = [c for c in data["changes"] if isinstance(c, dict)][-60:]
+        if isinstance(data.get("tasks"), dict):
+            self._tasks = data["tasks"]
+        self._save()
+        return len(clean)
+
+    def reset_room_data(self, entity_id: str | None = None) -> int:
+        count = 0
+        for day in self._days.values():
+            rooms = day.get("rooms") or {}
+            if entity_id is None and rooms:
+                day["rooms"] = {}
+                count += 1
+            elif entity_id is not None and entity_id in rooms:
+                del rooms[entity_id]
+                count += 1
+        self._dyn.pop(entity_id, None) if entity_id else self._dyn.clear()
+        self._save()
+        return count
+
+    @staticmethod
+    def _backtest(every: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """How well "consumption per degree day of the 4 weeks before" predicted each of the last weeks: the basis of the what-if
+        and the forecast. Returns the weeks (predicted, actual) and the mean error."""
+        today = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+        rows = [r for r in every if r["day"] < today]
+        weeks = []
+        end = len(rows)
+        while end - 7 >= 28 and len(weeks) < 8:
+            window, base = rows[end - 7:end], [r for r in rows[end - 35:end - 7] if (r["hdd"] or 0) >= 3 and r["heat"] > 0]
+            hw, hb = sum(r["hdd"] or 0 for r in window), sum(r["hdd"] or 0 for r in base)
+            actual = sum(r["heat"] for r in window)
+            if len(base) >= 10 and hw >= 20 and hb > 0 and actual > 0:
+                predicted = sum(r["heat"] for r in base) / hb * hw
+                weeks.append({"from": window[0]["day"], "predicted": round(predicted), "actual": round(actual), "error": round((predicted - actual) / actual * 100)})
+            end -= 7
+        if not weeks:
+            return None
+        weeks.reverse()
+        return {"weeks": weeks, "mean_error": round(sum(abs(w["error"]) for w in weeks) / len(weeks))}
+
+    @staticmethod
+    def _hdd_year(every: list[dict[str, Any]]) -> int | None:
+        """Heating degree days of your own location over the last year (scaled up if a few days are missing); needs 330 days."""
+        rows = [r["hdd"] for r in every[-365:] if r["hdd"] is not None]
+        return round(sum(rows) * 365 / len(rows)) if len(rows) >= 330 else None
 
     def add_marker(self, text: str, day: str | None = None) -> None:
         local = dt_util.as_local(dt_util.utcnow()).date().isoformat()
