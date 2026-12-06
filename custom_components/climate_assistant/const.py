@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.51.5"
+VERSION = "0.52.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -99,6 +99,7 @@ CONF_HEATING = "heating"  # entities of the central heating (read-only analysis)
 CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off
 CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"
 NOTIFY_PERSISTENT = "persistent_notification"
+CONF_OBSERVED = "observed_sensors"  # temperature sensors of rooms without a controlled radiator (laundry cellar): shown and watched only
 CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
 CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house goes into away mode
 DEFAULT_AWAY_DELAY = 10

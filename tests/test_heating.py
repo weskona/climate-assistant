@@ -1219,3 +1219,13 @@ def test_the_price_can_come_from_an_entity():
         assert schema({**base, "energy_price_entity": entity})["energy_price_entity"] == entity
     with pytest.raises(Exception):
         schema({**base, "energy_price_entity": "light.kitchen"})
+
+
+def test_observed_sensors_are_accepted_by_the_config_schema():
+    from custom_components.climate_assistant import websocket_api as api
+
+    schema = api.ws_set_config._ws_schema
+    base = {"id": 3, "type": "climate_assistant/set_config", "entities": [], "profiles": {}}
+    assert schema({**base, "observed_sensors": ["sensor.waschkeller_temperatur"]})["observed_sensors"] == ["sensor.waschkeller_temperatur"]
+    with pytest.raises(Exception):
+        schema({**base, "observed_sensors": ["not an entity"]})

@@ -24,6 +24,7 @@ from .const import (
     CONF_HEATING_TYPE,
     HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
+    CONF_OBSERVED,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
     CONF_KEEP_HEATING,
@@ -198,6 +199,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating_kwh_per_m3": options.get(CONF_HEATING_KWH_PER_M3, ""),
         "heating_integration": options.get(CONF_HEATING_INTEGRATION, ""),
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
+        "observed_sensors": list(options.get(CONF_OBSERVED, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
@@ -468,6 +470,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
+        vol.Optional("observed_sensors"): [cv.entity_id],
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
         vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
         vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
@@ -597,6 +600,11 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
         else:
             options.pop(CONF_PRESENCE, None)
+    if "observed_sensors" in msg:
+        if msg["observed_sensors"]:
+            options[CONF_OBSERVED] = list(dict.fromkeys(msg["observed_sensors"]))
+        else:
+            options.pop(CONF_OBSERVED, None)
     if "away_delay" in msg:
         if msg["away_delay"] in (None, ""):
             options.pop(CONF_AWAY_DELAY, None)

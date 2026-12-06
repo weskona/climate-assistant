@@ -95,7 +95,7 @@ const I18N = {
     tip_idle: "Anteil der Heizzeit der letzten 14 Tage, in der der Kessel brannte, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin. Erst ab zwei Stunden Heizzeit angezeigt.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
-    presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
+    obsTitle: "Beobachtete Räume", obsAdd: "Temperatursensor hinzufügen …", obsHint: "Für Räume ohne gesteuerten Heizkörper (z. B. ein Waschkeller mit dauerhaft geschlossenem Ventil): der Sensor wird nur angezeigt und beobachtet. Unter 10 °C erscheint ein Kältehinweis (Schimmel-/Frostgefahr).", obsSection: "Beobachtet (ohne Heizkörper-Steuerung)", obsCold: "Unter 10 °C: Schimmel- oder Frostgefahr in einem ungeheizten Raum", obsColdShort: "kalt", presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
@@ -302,7 +302,7 @@ const I18N = {
     tip_idle: "Share of the heating time of the last 14 days in which the boiler burned while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high. Shown only from two hours of heating time.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
-    presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
+    obsTitle: "Observed rooms", obsAdd: "Add a temperature sensor …", obsHint: "For rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut): the sensor is only shown and watched. Below 10 °C a cold notice appears (mould / frost risk).", obsSection: "Observed (no radiator control)", obsCold: "Below 10 °C: mould or frost risk in an unheated room", obsColdShort: "cold", presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
@@ -438,6 +438,11 @@ const CSS = `
         .bar .label { font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-right:6px; }
         .outside { display:inline-flex; align-items:center; gap:5px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
         .summary { margin-left:auto; color:var(--muted); font-size:14px; display:flex; align-items:center; gap:12px; }
+        .obsrow { display:flex; flex-wrap:wrap; gap:8px; }
+        .obs { display:flex; align-items:baseline; gap:10px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.02); }
+        .obs span { font-weight:700; font-variant-numeric:tabular-nums; }
+        .obs.cold { border-color:rgba(56,189,248,.5); }
+        .obs small { color:#38bdf8; }
         .spark { display:block; width:132px; height:34px; overflow:visible; }
         .spark .area { fill:url(#sparkfill); }
         .spark .line { fill:none; stroke:var(--heat); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
@@ -1300,7 +1305,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const grid = R.querySelector(".grid");
     if (!list.length) {
       const shutters = this._coversSection();
-      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}`); // a search that only finds shutters needs no "no devices" message
+      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}${this._observedSection()}`); // a search that only finds shutters needs no "no devices" message
       return;
     }
     const groups = this._floorGroups(list.map((s) => s.entity_id));
@@ -1314,7 +1319,22 @@ class ClimateAssistantPanel extends HTMLElement {
           return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
             <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
         })()}</section>`;
-    }).join("")}</div>${this._coversSection()}`);
+    }).join("")}</div>${this._coversSection()}${this._observedSection()}`);
+  }
+
+  /** Rooms without a controlled radiator (e.g. the laundry cellar): a temperature sensor is all there is, so they are only shown and watched. */
+  _observedSection() {
+    const ids = ((this._config || {}).observed_sensors || []).filter((x) => this._hass.states[x]);
+    if (!ids.length) return "";
+    const unit = this._hass.config.unit_system.temperature;
+    const items = ids.map((id) => {
+      const st = this._hass.states[id], v = parseFloat(st.state);
+      if (Number.isNaN(v)) return `<div class="obs"><b>${esc(this._name(id))}</b><span>–</span></div>`;
+      const c = unit === "°F" ? (v - 32) * 5 / 9 : v;
+      const cold = c < 10; // below 10 °C: mould and frost risk in a room nobody heats
+      return `<div class="obs${cold ? " cold" : ""}" ${cold ? `title="${esc(this.t("obsCold"))}"` : ""}><b>${esc(this._name(id))}</b><span style="color:${this._tempColor(v, [16, 19.5, 23, 26])}">${v.toFixed(1)}${esc(unit)}</span>${cold ? `<small>${this.t("obsColdShort")}</small>` : ""}</div>`;
+    }).join("");
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("obsSection")}</span><small>${ids.length}</small></h3><div class="obsrow">${items}</div></section></div>`;
   }
 
   /** Name of a shutter on its card: no "Rollo" in front (the card says it is a shutter) and no doubled name ("Rollo Esszimmer Rollo Esszimmer"). */
@@ -1702,6 +1722,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
     d.entities = (Array.isArray(d.entities) ? d.entities : []).filter((x) => typeof x === "string");
     d.presence_entities = (Array.isArray(d.presence_entities) ? d.presence_entities : []).filter((x) => typeof x === "string");
+    d.observed_sensors = (Array.isArray(d.observed_sensors) ? d.observed_sensors : []).filter((x) => typeof x === "string");
     d.profiles = obj(d.profiles);
     if (!d.devices || typeof d.devices !== "object" || Array.isArray(d.devices)) d.devices = {};
     for (const [k, v] of Object.entries(d.devices)) d.devices[k] = obj(v);
@@ -2051,6 +2072,11 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
+      <div class="scard"><h3>${this.t("obsTitle")}</h3>
+        <div class="chips">${(d.observed_sensors || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="observed_sensors" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
+        <select data-add-observed="1"><option value="">${this.t("obsAdd")}</option>
+          ${Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && ["temperature"].includes((this._hass.states[x].attributes || {}).device_class) && !(d.observed_sensors || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+        <div class="sub">${this.t("obsHint")}</div></div>
       <div class="scard"><h3>${this.t("presenceTitle")}</h3>
         <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-presence="1"><option value="">${this.t("presenceAdd")}</option>
@@ -3538,7 +3564,7 @@ ${windowsSec()}`;
   /** Keys that make up the settings: they go into a backup file and come back from one. */
   static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
+    "presence_entities", "observed_sensors", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -3606,7 +3632,7 @@ ${windowsSec()}`;
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -3772,6 +3798,8 @@ ${windowsSec()}`;
         this._importBackup(el);
       } else if (el.dataset.priceAll !== undefined) {
         this._priceAll = el.checked; this._renderSettings();
+      } else if (el.dataset.addObserved !== undefined) {
+        if (el.value) { this._toggle("observed_sensors", el.value); this._renderSettings(); }
       } else if (el.dataset.addPresence !== undefined) {
         if (el.value) { this._toggle("presence_entities", el.value); this._renderSettings(); }
       } else if (el.dataset.addLinked !== undefined) {
