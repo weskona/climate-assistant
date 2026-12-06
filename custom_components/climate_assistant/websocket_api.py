@@ -80,6 +80,8 @@ from .const import (
     AC_SEASONS,
     CONF_AWAY_COOL,
     CONF_BUILDING,
+    CONF_PRICE,
+    CONF_WEATHER,
     DEFAULT_AWAY_COOL,
     DEV_AC_MAX,
     DEV_AC_MIN,
@@ -145,6 +147,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
+    websocket_api.async_register_command(hass, ws_get_heating_forecast)
     websocket_api.async_register_command(hass, ws_reset_filter)
     websocket_api.async_register_command(hass, ws_apply_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
@@ -190,6 +193,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
+        "energy_price": options.get(CONF_PRICE, ""),
+        "weather_entity": options.get(CONF_WEATHER, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -466,6 +471,8 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("away_cool"): _OPT_TEMP,
+        vol.Optional("energy_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
+        vol.Optional("weather_entity"): vol.Any(None, "", vol.Match(r"^weather\.[a-z0-9_]+$")),
         vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
@@ -583,6 +590,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options.pop(CONF_AWAY_COOL, None)
         else:
             options[CONF_AWAY_COOL] = msg["away_cool"]
+    for key, option in (("energy_price", CONF_PRICE), ("weather_entity", CONF_WEATHER)):
+        if key in msg:
+            if msg[key] in (None, ""):
+                options.pop(option, None)
+            else:
+                options[option] = msg[key]
     if "building_standard" in msg:
         if msg["building_standard"] in (None, ""):
             options.pop(CONF_BUILDING, None)
@@ -673,6 +686,18 @@ def ws_get_heating(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"configured": manager.heating.configured(), "config": manager.heating.config(), "gas_entity": manager.heating.gas_entity(), "diagnostics": manager.heating.diagnostics(), **manager.heating.report(msg["days"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_forecast"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_get_heating_forecast(hass: HomeAssistant, connection, msg) -> None:
+    """Tomorrow's weather from the chosen weather entity (None without one or without a forecast)."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], {"forecast": await manager.heating.async_forecast()})
 
 
 @websocket_api.require_admin

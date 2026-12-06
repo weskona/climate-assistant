@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-06
+
+### Added
+
+- **Hydraulic balancing hints** (Rooms & analysis): from the mean valve opening of each room: which rooms to throttle first (valve hardly open) and which to give more flow afterwards (valve almost always wide open).
+- **Radiator replacement and low temperature** (Radiators): how many rooms get warm at 35, 45 and 55 °C flow on the coldest days and which do not, and for rooms that are too small for 55 °C the rated output they would need with a suggested type and length.
+- **Forecast for tomorrow** (Overview, needs a weather entity under General): expected heating energy from the degree days, the flow temperature the most demanding room would need and a note when it gets much colder.
+- **Costs and CO₂** (weekly report, needs a price per kWh under General): cost of the last 7 days and a CO₂ guide value (natural gas or the electricity mix for a heat pump); per room as a share by heat load in the room comparison.
+- **Shutters and sun** (room behaviour): mean valve opening with a shutter down for the sun against without (not corrected for the weather).
+- **Ventilation habits** (room behaviour): mean time a window is open per opening, with a hint for permanent airing against short bursts.
+- **Anomalies** (Overview): rooms that heat up much slower or whose valve is open much more in the last 3 days than in the 14 days before.
+- **Room comparison** (Rooms & analysis): heat load per m², cooling time, share too cold and cost per week side by side.
+- **Year comparison** (Overview): a month against the same month a year earlier per degree day, as soon as both exist.
+
 ## [0.47.1] - 2026-12-05
 
 ### Changed

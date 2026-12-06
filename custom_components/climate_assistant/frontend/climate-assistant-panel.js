@@ -58,7 +58,7 @@ const I18N = {
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
     heatValveChart: "Offenstes Ventil je Außentemperatur", heatFlowChart: "Vorlauf je Außentemperatur", heatXaxis: "Unten: Außentemperatur in 2-Grad-Stufen (z. B. 4…6 °C). Zahl über dem Balken = Mittelwert in dieser Stufe. Blasse Balken = wenig Daten.",
     heatValveHint: "Liegt der Wert bei milder Witterung weit unter 50 %, braucht kein Raum die hohe Vorlauftemperatur.", heatDaysUnit: "Tage",
-    heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatTabRad: "Heizkörper", radTabReserve: "Vorlauf jetzt {f} °C, für alle ausgewerteten Räume reichen rechnerisch {n} °C: Reserve ca. {r} K. Die Heizkurve lässt sich vorsichtig senken (kleine Schritte, danach ein paar Tage beobachten).", radTabTight: "Vorlauf jetzt {f} °C, der engste Raum ({name}) bräuchte rechnerisch {n} °C: der Vorlauf ist für ihn zu niedrig.", radTabSave: "Grob geschätzt spart jedes Grad weniger Vorlauf {a} bis {b} % Heizenergie, bei {k} K nutzbarer Reserve etwa {x} bis {y} kWh im Jahr (bei etwa 3000 Gradtagen). Reine Richtgröße.", radTabDesignNote: "Die Reserve gilt für das heutige Wetter; an den kältesten Tagen werden etwa {d} °C gebraucht, die Kurve darf dort nicht darunter fallen.", radTabCaution: "Vorsicht: einzelne Räume blieben in den letzten 7 Tagen trotz offenem Ventil zu kalt, erst das klären.", behTitle: "Raumverhalten", behIntro: "Gemessen aus dem Betrieb (Zeitraum oben gewählt). Die Werte werden mit der Zeit genauer; ohne genug Daten steht –.", behRoom: "Raum", behValve: "Ventil Ø", behRise: "Aufheizen", behCool: "Auskühlen", behWin: "Fenster offen", behRiseVal: "{r} K/h, 1 K in ca. {m} min", behCoolVal: "τ ca. {t} h", behWinVal: "{h} h, {n}× geöffnet", behValveLow: "Ventil kaum geöffnet: Heizkörper reichlich bemessen oder der Raum bekommt Wärme von nebenan.", behValveHigh: "Ventil fast immer weit offen: Vorlauf zu niedrig oder Heizkörper zu klein.", behCoolFast: "kühlt auffällig schnell aus (Außenwand, Dämmung, Zugluft?)", behCoolSlow: "hält die Wärme gut", behPre: "Vorheizen: für 2 K mehr etwa {m} min vorher starten (Zeitpläne ändere ich dafür nicht).", behNote: "Aufheizen: Temperaturanstieg bei weit offenem Ventil. Auskühlen: nur nachts bei geschlossenem Ventil, τ = Zeit, in der der Unterschied zur Außentemperatur auf etwa 37 % fällt; kleiner heißt schlechter gedämmt. Alles grobe Näherungen ohne Sonne- und Lüftungsbereinigung.", weekTitle: "Wochenbericht", weekNow: "Letzte 7 Tage: {k} kWh Heizenergie bei {g} Gradtagen ({p} kWh je Gradtag).", weekPrev: "Woche davor: {k} kWh bei {g} Gradtagen ({p} kWh je Gradtag).", weekBetter: "Wetterbereinigt {p} % weniger Verbrauch als in der Woche davor.", weekWorse: "Wetterbereinigt {p} % mehr Verbrauch als in der Woche davor.", weekSame: "Wetterbereinigt etwa wie in der Woche davor.", weekRooms: "Zu kalt bei vollem Ventil: {names}.", weekRoomsNone: "Kein Raum blieb auffällig zu kalt.", weekRecs: "{n} offene Empfehlung(en) unter „Empfehlungen“.", weekNoData: "Noch keine zwei volle Wochen mit Heizbetrieb.", radTabTitle: "Heizkörper gegen Wärmebedarf", radTabIntro: "Pro Raum: was die Heizkörper bei dem jetzigen Vorlauf abgeben können, gegen den geschätzten Wärmebedarf. Grundlage sind Typ und Maße der Heizkörper und die Raumgröße aus den Einstellungen unter TRVs.", radTabEmpty: "Noch nichts auszuwerten: Wähle in den Einstellungen unter TRVs bei einem Thermostat den Heizkörpertyp und trage Maße und Raumgröße ein.", radTabSummary: "{a} von {b} Räumen ausgewertet · Heizlast des Hauses an den kältesten Tagen ca. {w} W ({src}) · Vorlauf jetzt {flow} · außen {out}", radTabSrcMeasured: "gemessen", radTabSrcStandard: "pauschal nach Gebäudestandard", radTabHave: "{h} von {n} W", radTabFlowNeed: "Bedarf jetzt: Vorlauf ca. {t} °C", radTabFlowDesign: "kälteste Tage: ca. {t} °C", radTabNever: "reicht auch bei 75/65 °C nicht", radTabLimitDesign: "An den kältesten Tagen bräuchte der Vorlauf etwa {t} °C, damit alle ausgewerteten Räume warm werden. Am anspruchsvollsten ist: {name}.", radTabLimitNow: "Beim heutigen Wetter reichen etwa {t} °C Vorlauf für alle ausgewerteten Räume; am anspruchsvollsten ist: {name}.", radTabTooSmall: "Rechnerisch zu klein, auch bei 75/65 °C: {names}.", radTabLow: "Beim jetzigen Vorlauf unter dem Bedarf: {names}.", radTabBig: "Reichlich ausgelegt (Niedertemperatur gut möglich): {names}.", radTabMissingTitle: "Noch nicht auswertbar", radTabMissingRad: "kein Heizkörpertyp oder keine Maße", radTabMissingSize: "keine Raumgröße", radTabMissingStd: "kein Gebäudestandard und noch keine Verbrauchsdaten", radTabNote: "Eine Schätzung aus Katalogwerten und Raumgrößen, keine Heizlastberechnung. Je mehr Räume Typ, Maße und Größe haben, desto genauer wird die Heizlast aus deinem Verbrauch auf die Räume verteilt.", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
+    heatTabOverview: "Übersicht", heatTabAnalysis: "Räume & Analyse", heatTabRad: "Heizkörper", anoTitle: "Auffälligkeiten (letzte 3 Tage)", anoSlower: "{room}: heizt seit 3 Tagen langsamer auf ({now} statt {before} K/h). Mögliche Ursachen: Luft im Heizkörper, Ventil klemmt, Batterie schwach.", anoValve: "{room}: das Ventil ist seit 3 Tagen im Schnitt zu {now} % offen statt {before} %. Mögliche Ursachen: Fenster, geänderter Sollwert, Heizkörper schafft es nicht mehr.", balTitle: "Hydraulischer Abgleich", balLow: "Erst drosseln (Voreinstellung am Ventil verringern): {names}. Das Ventil ist dort kaum geöffnet, der Raum bekommt mehr als er braucht.", balHigh: "Danach mehr Durchfluss geben (Voreinstellung erhöhen, Vorlauf prüfen): {names}. Das Ventil ist dort fast immer weit offen.", balNote: "Abgeleitet aus dem mittleren Ventil jedes Raums (mindestens 20 Heizstunden). Ein echter hydraulischer Abgleich rechnet mit den Rohrnetzdaten; das hier ist ein Anhaltspunkt, in welcher Reihenfolge du die Voreinstellungen anfassen solltest.", cmpTitle: "Raumvergleich", cmpLoad: "Heizlast", cmpCold: "zu kalt", cmpCost: "Kosten/Woche", cmpNote: "Heizlast je m² aus Raumgröße und Bedarf, Kosten als Anteil am Heizverbrauch der letzten 7 Tage nach Heizlast (Preis in den Einstellungen unter Allgemein). Ein Anhaltspunkt, keine Messung je Raum.", lowTitle: "Niedertemperatur: welcher Vorlauf reicht?", lowLine: "Bis {t} °C Vorlauf reichen an den kältesten Tagen {a} von {b} Räumen.", lowNot: "Nicht: {names}", swapTitle: "Heizkörper, die für 55 °C Vorlauf zu klein sind", swapLine: "{name}: für 55 °C bräuchte der Raum etwa {w} W Normleistung (jetzt {have} W), zum Beispiel Typ {type}, {h} mm hoch und {l} mm lang.", swapNone: "{name}: für 55 °C bräuchte der Raum etwa {w} W Normleistung (jetzt {have} W), das ist mit einem normalen Heizkörper nicht zu erreichen.", lowNote: "Gerechnet mit der Heizlast an den kältesten Tagen und typischen Katalogwerten; eine grobe Orientierung zur Frage, ob eine Wärmepumpe mit niedrigem Vorlauf passt, keine Planung.", fcTitle: "Morgen", fcNone: "Keine Vorhersage von der Wetter-Entität erhalten.", fcLine: "Vorhersage morgen: Ø {avg} °C ({lo} bis {hi} °C).", fcKwh: "Erwartete Heizenergie morgen etwa {k} kWh ({g} Gradtage).", fcFlow: "Der anspruchsvollste Raum bräuchte morgen etwa {t} °C Vorlauf.", fcColder: "Morgen etwa {d} K kälter als jetzt: Raumtemperaturen eher nicht absenken.", yearTitle: "Jahresvergleich", yearLine: "{m}: {a} kWh je Gradtag, {o}: {b} ({p} %)", yearNone: "Ein Vergleich erscheint, sobald ein Monat zweimal erfasst ist (mit genug Heiztagen).", behSun: "Mit Beschattung durch die Sonne: Ventil Ø {a} % statt {b} % (nicht wetterbereinigt).", behWinLong: "Fenster im Schnitt {m} min offen: eher Dauerlüften, kurzes Stoßlüften spart Heizung.", behWinShort: "Fenster im Schnitt nur {m} min offen: kurzes Stoßlüften, gut.", weekCost: "Kosten letzte 7 Tage: ca. {c} € ({k} kWh zu {p} €/kWh).", weekCo2: "CO₂ ca. {x} kg (Richtwert).", energyPrice: "Preis je kWh", energyPriceHint: "Preis der Energie, die die Heizung verbraucht (Gas oder Strom der Wärmepumpe), für die Kosten in der Heizungsauswertung.", weatherTitle: "Wetter-Entität (Vorhersage)", weatherNone: "Keine", weatherHint: "Für die Vorhersage von morgen in der Heizungsauswertung.", radTabReserve: "Vorlauf jetzt {f} °C, für alle ausgewerteten Räume reichen rechnerisch {n} °C: Reserve ca. {r} K. Die Heizkurve lässt sich vorsichtig senken (kleine Schritte, danach ein paar Tage beobachten).", radTabTight: "Vorlauf jetzt {f} °C, der engste Raum ({name}) bräuchte rechnerisch {n} °C: der Vorlauf ist für ihn zu niedrig.", radTabSave: "Grob geschätzt spart jedes Grad weniger Vorlauf {a} bis {b} % Heizenergie, bei {k} K nutzbarer Reserve etwa {x} bis {y} kWh im Jahr (bei etwa 3000 Gradtagen). Reine Richtgröße.", radTabDesignNote: "Die Reserve gilt für das heutige Wetter; an den kältesten Tagen werden etwa {d} °C gebraucht, die Kurve darf dort nicht darunter fallen.", radTabCaution: "Vorsicht: einzelne Räume blieben in den letzten 7 Tagen trotz offenem Ventil zu kalt, erst das klären.", behTitle: "Raumverhalten", behIntro: "Gemessen aus dem Betrieb (Zeitraum oben gewählt). Die Werte werden mit der Zeit genauer; ohne genug Daten steht –.", behRoom: "Raum", behValve: "Ventil Ø", behRise: "Aufheizen", behCool: "Auskühlen", behWin: "Fenster offen", behRiseVal: "{r} K/h, 1 K in ca. {m} min", behCoolVal: "τ ca. {t} h", behWinVal: "{h} h, {n}× geöffnet", behValveLow: "Ventil kaum geöffnet: Heizkörper reichlich bemessen oder der Raum bekommt Wärme von nebenan.", behValveHigh: "Ventil fast immer weit offen: Vorlauf zu niedrig oder Heizkörper zu klein.", behCoolFast: "kühlt auffällig schnell aus (Außenwand, Dämmung, Zugluft?)", behCoolSlow: "hält die Wärme gut", behPre: "Vorheizen: für 2 K mehr etwa {m} min vorher starten (Zeitpläne ändere ich dafür nicht).", behNote: "Aufheizen: Temperaturanstieg bei weit offenem Ventil. Auskühlen: nur nachts bei geschlossenem Ventil, τ = Zeit, in der der Unterschied zur Außentemperatur auf etwa 37 % fällt; kleiner heißt schlechter gedämmt. Alles grobe Näherungen ohne Sonne- und Lüftungsbereinigung.", weekTitle: "Wochenbericht", weekNow: "Letzte 7 Tage: {k} kWh Heizenergie bei {g} Gradtagen ({p} kWh je Gradtag).", weekPrev: "Woche davor: {k} kWh bei {g} Gradtagen ({p} kWh je Gradtag).", weekBetter: "Wetterbereinigt {p} % weniger Verbrauch als in der Woche davor.", weekWorse: "Wetterbereinigt {p} % mehr Verbrauch als in der Woche davor.", weekSame: "Wetterbereinigt etwa wie in der Woche davor.", weekRooms: "Zu kalt bei vollem Ventil: {names}.", weekRoomsNone: "Kein Raum blieb auffällig zu kalt.", weekRecs: "{n} offene Empfehlung(en) unter „Empfehlungen“.", weekNoData: "Noch keine zwei volle Wochen mit Heizbetrieb.", radTabTitle: "Heizkörper gegen Wärmebedarf", radTabIntro: "Pro Raum: was die Heizkörper bei dem jetzigen Vorlauf abgeben können, gegen den geschätzten Wärmebedarf. Grundlage sind Typ und Maße der Heizkörper und die Raumgröße aus den Einstellungen unter TRVs.", radTabEmpty: "Noch nichts auszuwerten: Wähle in den Einstellungen unter TRVs bei einem Thermostat den Heizkörpertyp und trage Maße und Raumgröße ein.", radTabSummary: "{a} von {b} Räumen ausgewertet · Heizlast des Hauses an den kältesten Tagen ca. {w} W ({src}) · Vorlauf jetzt {flow} · außen {out}", radTabSrcMeasured: "gemessen", radTabSrcStandard: "pauschal nach Gebäudestandard", radTabHave: "{h} von {n} W", radTabFlowNeed: "Bedarf jetzt: Vorlauf ca. {t} °C", radTabFlowDesign: "kälteste Tage: ca. {t} °C", radTabNever: "reicht auch bei 75/65 °C nicht", radTabLimitDesign: "An den kältesten Tagen bräuchte der Vorlauf etwa {t} °C, damit alle ausgewerteten Räume warm werden. Am anspruchsvollsten ist: {name}.", radTabLimitNow: "Beim heutigen Wetter reichen etwa {t} °C Vorlauf für alle ausgewerteten Räume; am anspruchsvollsten ist: {name}.", radTabTooSmall: "Rechnerisch zu klein, auch bei 75/65 °C: {names}.", radTabLow: "Beim jetzigen Vorlauf unter dem Bedarf: {names}.", radTabBig: "Reichlich ausgelegt (Niedertemperatur gut möglich): {names}.", radTabMissingTitle: "Noch nicht auswertbar", radTabMissingRad: "kein Heizkörpertyp oder keine Maße", radTabMissingSize: "keine Raumgröße", radTabMissingStd: "kein Gebäudestandard und noch keine Verbrauchsdaten", radTabNote: "Eine Schätzung aus Katalogwerten und Raumgrößen, keine Heizlastberechnung. Je mehr Räume Typ, Maße und Größe haben, desto genauer wird die Heizlast aus deinem Verbrauch auf die Räume verteilt.", heatNow: "Jetzt", heatPower: "Leistung (geschätzt)", heatValveMax: "Offenstes Ventil",
     heatingSetHint3: "Warmwasser (optional): Speichertemperatur, Zieltemperatur, Zirkulationspumpe und Sonderfunktion (Boost, Legionellenschutz).",
     heatDhwTemp: "Speichertemperatur", heatDhwTarget: "Speicher-Zieltemperatur", heatDhwCirc: "Zirkulationspumpe", heatDhwSpecial: "Sonderfunktion",
     dhwTitle: "Warmwasser", dhwTemp: "Speicher", dhwTarget: "Zieltemperatur", dhwCirc: "Zirkulation", dhwCharges: "Nachladungen", dhwPerDay: "pro Tag, 7 Tage Ø", dhwSpecial: "Sonderfunktionen", dhwSpecialShort: "Sonderfunktion",
@@ -265,7 +265,7 @@ const I18N = {
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
     heatValveChart: "Most open valve by outdoor temperature", heatFlowChart: "Flow by outdoor temperature", heatXaxis: "Bottom: outdoor temperature in 2 degree steps (e.g. 4…6 °C). Number above a bar = mean in that step. Pale bars = little data.",
     heatValveHint: "If the value stays far below 50 % in mild weather, no room needs the high flow temperature.", heatDaysUnit: "days",
-    heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatTabRad: "Radiators", radTabReserve: "Flow now {f} °C, by calculation {n} °C is enough for all evaluated rooms: a reserve of about {r} K. The heating curve can be lowered carefully (small steps, then watch a few days).", radTabTight: "Flow now {f} °C, the tightest room ({name}) would need {n} °C by calculation: the flow is too low for it.", radTabSave: "As a rough estimate every degree less flow saves {a} to {b} % of heating energy, with {k} K of usable reserve about {x} to {y} kWh a year (at about 3000 degree days). A guide only.", radTabDesignNote: "The reserve is for today's weather; on the coldest days about {d} °C are needed, the curve must not fall below that there.", radTabCaution: "Careful: single rooms stayed too cold with an open valve in the last 7 days, clear that up first.", behTitle: "Room behaviour", behIntro: "Measured from operation (the range chosen above). The values get more precise over time; without enough data it shows –.", behRoom: "Room", behValve: "Valve avg", behRise: "Heating up", behCool: "Cooling", behWin: "Window open", behRiseVal: "{r} K/h, 1 K in about {m} min", behCoolVal: "τ about {t} h", behWinVal: "{h} h, opened {n}×", behValveLow: "Valve hardly open: radiator generously sized or the room gets heat from next door.", behValveHigh: "Valve almost always wide open: flow too low or radiator too small.", behCoolFast: "cools down strikingly fast (outer wall, insulation, draught?)", behCoolSlow: "keeps its heat well", behPre: "Preheating: for 2 K more start about {m} min earlier (I do not change schedules for this).", behNote: "Heating up: temperature rise with a wide open valve. Cooling: only at night with a closed valve, τ = time for the difference to the outdoor temperature to fall to about 37 %; smaller means worse insulated. All rough approximations without correction for sun and ventilation.", weekTitle: "Weekly report", weekNow: "Last 7 days: {k} kWh heating energy at {g} degree days ({p} kWh per degree day).", weekPrev: "Week before: {k} kWh at {g} degree days ({p} kWh per degree day).", weekBetter: "Corrected for weather {p} % less consumption than the week before.", weekWorse: "Corrected for weather {p} % more consumption than the week before.", weekSame: "Corrected for weather about the same as the week before.", weekRooms: "Too cold with a wide open valve: {names}.", weekRoomsNone: "No room stayed noticeably too cold.", weekRecs: "{n} open recommendation(s) under \"Recommendations\".", weekNoData: "Not yet two full weeks of heating.", radTabTitle: "Radiators against heat demand", radTabIntro: "Per room: what the radiators can give at the current flow against the estimated heat demand. Based on the type and size of the radiators and the room size from the settings under TRVs.", radTabEmpty: "Nothing to evaluate yet: in the settings under TRVs choose the radiator type for a thermostat and enter its size and the room size.", radTabSummary: "{a} of {b} rooms evaluated · house heat load on the coldest days about {w} W ({src}) · flow now {flow} · outside {out}", radTabSrcMeasured: "measured", radTabSrcStandard: "flat estimate from the building standard", radTabHave: "{h} of {n} W", radTabFlowNeed: "Demand now: flow about {t} °C", radTabFlowDesign: "coldest days: about {t} °C", radTabNever: "not enough even at 75/65 °C", radTabLimitDesign: "On the coldest days the flow would need about {t} °C for all evaluated rooms to get warm. The most demanding one is: {name}.", radTabLimitNow: "In today's weather a flow of about {t} °C is enough for all evaluated rooms; the most demanding one is: {name}.", radTabTooSmall: "Too small by calculation, even at 75/65 °C: {names}.", radTabLow: "Below the demand at the current flow: {names}.", radTabBig: "Generously sized (low temperature is well possible): {names}.", radTabMissingTitle: "Cannot be evaluated yet", radTabMissingRad: "no radiator type or size", radTabMissingSize: "no room size", radTabMissingStd: "no building standard and no consumption data yet", radTabNote: "An estimate from catalogue values and room sizes, not a heat load calculation. The more rooms have type, size and room size, the more precisely the heat load from your consumption is shared among the rooms.", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
+    heatTabOverview: "Overview", heatTabAnalysis: "Rooms & analysis", heatTabRad: "Radiators", anoTitle: "Anomalies (last 3 days)", anoSlower: "{room}: has been heating up slower for 3 days ({now} instead of {before} K/h). Possible causes: air in the radiator, a sticking valve, a weak battery.", anoValve: "{room}: the valve has been open {now} % on average for 3 days instead of {before} %. Possible causes: a window, a changed target, a radiator that no longer keeps up.", balTitle: "Hydraulic balancing", balLow: "Throttle first (lower the preset at the valve): {names}. The valve is hardly open there, the room gets more than it needs.", balHigh: "Then give more flow (raise the preset, check the flow temperature): {names}. The valve is almost always wide open there.", balNote: "Derived from the mean valve opening of each room (at least 20 heating hours). A real hydraulic balancing calculates with the pipe network; this is a guide to the order in which to touch the presets.", cmpTitle: "Room comparison", cmpLoad: "Heat load", cmpCold: "too cold", cmpCost: "Cost/week", cmpNote: "Heat load per m² from room size and demand, cost as a share of the heating consumption of the last 7 days by heat load (price in the settings under General). A guide, not a measurement per room.", lowTitle: "Low temperature: which flow is enough?", lowLine: "Up to {t} °C flow is enough for {a} of {b} rooms on the coldest days.", lowNot: "Not: {names}", swapTitle: "Radiators that are too small for a 55 °C flow", swapLine: "{name}: for 55 °C the room would need about {w} W rated output (now {have} W), for example type {type}, {h} mm high and {l} mm long.", swapNone: "{name}: for 55 °C the room would need about {w} W rated output (now {have} W), which an ordinary radiator cannot reach.", lowNote: "Calculated with the heat load on the coldest days and typical catalogue values; a rough orientation on whether a heat pump with a low flow temperature fits, not a plan.", fcTitle: "Tomorrow", fcNone: "No forecast received from the weather entity.", fcLine: "Forecast for tomorrow: mean {avg} °C ({lo} to {hi} °C).", fcKwh: "Expected heating energy tomorrow about {k} kWh ({g} degree days).", fcFlow: "The most demanding room would need a flow of about {t} °C tomorrow.", fcColder: "About {d} K colder than now tomorrow: better do not lower the room temperatures.", yearTitle: "Year comparison", yearLine: "{m}: {a} kWh per degree day, {o}: {b} ({p} %)", yearNone: "A comparison appears once a month has been recorded twice (with enough heating days).", behSun: "With a shutter down for the sun: valve avg {a} % instead of {b} % (not corrected for the weather).", behWinLong: "Window open {m} min on average: rather permanent airing, short bursts of ventilation save heating.", behWinShort: "Window open only {m} min on average: short bursts of ventilation, good.", weekCost: "Cost last 7 days: about {c} € ({k} kWh at {p} €/kWh).", weekCo2: "CO₂ about {x} kg (a guide).", energyPrice: "Price per kWh", energyPriceHint: "Price of the energy the heating uses (gas or the heat pump's electricity), for the costs in the heating analysis.", weatherTitle: "Weather entity (forecast)", weatherNone: "None", weatherHint: "For the forecast for tomorrow in the heating analysis.", radTabReserve: "Flow now {f} °C, by calculation {n} °C is enough for all evaluated rooms: a reserve of about {r} K. The heating curve can be lowered carefully (small steps, then watch a few days).", radTabTight: "Flow now {f} °C, the tightest room ({name}) would need {n} °C by calculation: the flow is too low for it.", radTabSave: "As a rough estimate every degree less flow saves {a} to {b} % of heating energy, with {k} K of usable reserve about {x} to {y} kWh a year (at about 3000 degree days). A guide only.", radTabDesignNote: "The reserve is for today's weather; on the coldest days about {d} °C are needed, the curve must not fall below that there.", radTabCaution: "Careful: single rooms stayed too cold with an open valve in the last 7 days, clear that up first.", behTitle: "Room behaviour", behIntro: "Measured from operation (the range chosen above). The values get more precise over time; without enough data it shows –.", behRoom: "Room", behValve: "Valve avg", behRise: "Heating up", behCool: "Cooling", behWin: "Window open", behRiseVal: "{r} K/h, 1 K in about {m} min", behCoolVal: "τ about {t} h", behWinVal: "{h} h, opened {n}×", behValveLow: "Valve hardly open: radiator generously sized or the room gets heat from next door.", behValveHigh: "Valve almost always wide open: flow too low or radiator too small.", behCoolFast: "cools down strikingly fast (outer wall, insulation, draught?)", behCoolSlow: "keeps its heat well", behPre: "Preheating: for 2 K more start about {m} min earlier (I do not change schedules for this).", behNote: "Heating up: temperature rise with a wide open valve. Cooling: only at night with a closed valve, τ = time for the difference to the outdoor temperature to fall to about 37 %; smaller means worse insulated. All rough approximations without correction for sun and ventilation.", weekTitle: "Weekly report", weekNow: "Last 7 days: {k} kWh heating energy at {g} degree days ({p} kWh per degree day).", weekPrev: "Week before: {k} kWh at {g} degree days ({p} kWh per degree day).", weekBetter: "Corrected for weather {p} % less consumption than the week before.", weekWorse: "Corrected for weather {p} % more consumption than the week before.", weekSame: "Corrected for weather about the same as the week before.", weekRooms: "Too cold with a wide open valve: {names}.", weekRoomsNone: "No room stayed noticeably too cold.", weekRecs: "{n} open recommendation(s) under \"Recommendations\".", weekNoData: "Not yet two full weeks of heating.", radTabTitle: "Radiators against heat demand", radTabIntro: "Per room: what the radiators can give at the current flow against the estimated heat demand. Based on the type and size of the radiators and the room size from the settings under TRVs.", radTabEmpty: "Nothing to evaluate yet: in the settings under TRVs choose the radiator type for a thermostat and enter its size and the room size.", radTabSummary: "{a} of {b} rooms evaluated · house heat load on the coldest days about {w} W ({src}) · flow now {flow} · outside {out}", radTabSrcMeasured: "measured", radTabSrcStandard: "flat estimate from the building standard", radTabHave: "{h} of {n} W", radTabFlowNeed: "Demand now: flow about {t} °C", radTabFlowDesign: "coldest days: about {t} °C", radTabNever: "not enough even at 75/65 °C", radTabLimitDesign: "On the coldest days the flow would need about {t} °C for all evaluated rooms to get warm. The most demanding one is: {name}.", radTabLimitNow: "In today's weather a flow of about {t} °C is enough for all evaluated rooms; the most demanding one is: {name}.", radTabTooSmall: "Too small by calculation, even at 75/65 °C: {names}.", radTabLow: "Below the demand at the current flow: {names}.", radTabBig: "Generously sized (low temperature is well possible): {names}.", radTabMissingTitle: "Cannot be evaluated yet", radTabMissingRad: "no radiator type or size", radTabMissingSize: "no room size", radTabMissingStd: "no building standard and no consumption data yet", radTabNote: "An estimate from catalogue values and room sizes, not a heat load calculation. The more rooms have type, size and room size, the more precisely the heat load from your consumption is shared among the rooms.", heatNow: "Now", heatPower: "Power (estimated)", heatValveMax: "Most open valve",
     heatingSetHint3: "Hot water (optional): storage temperature, target temperature, circulation pump and special function (boost, legionella protection).",
     heatDhwTemp: "Storage temperature", heatDhwTarget: "Storage target temperature", heatDhwCirc: "Circulation pump", heatDhwSpecial: "Special function",
     dhwTitle: "Hot water", dhwTemp: "Storage", dhwTarget: "Target temperature", dhwCirc: "Circulation", dhwCharges: "Recharges", dhwPerDay: "per day, 7 day mean", dhwSpecial: "Special functions", dhwSpecialShort: "Special function",
@@ -2039,6 +2039,13 @@ class ClimateAssistantPanel extends HTMLElement {
         <select data-bind="building_standard"><option value="">${this.t("buildingNone")}</option>
           ${[["old", "buildingOld"], ["standard", "buildingStandard"], ["new", "buildingNew"]].map(([k, l]) => `<option value="${k}" ${d.building_standard === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
         <div class="sub">${this.t("buildingHint")}</div></div>
+      <div class="scard"><h3>${this.t("energyPrice")}</h3>
+        <div class="in2">${this._numIn(this.t("energyPrice"), "energy_price", d.energy_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.12" })}</div>
+        <div class="sub">${this.t("energyPriceHint")}</div>
+        <span class="lbl" style="margin-top:10px">${this.t("weatherTitle")}</span>
+        <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
+          ${Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")).sort().map((x) => `<option value="${esc(x)}" ${d.weather_entity === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select>
+        <div class="sub">${this.t("weatherHint")}</div></div>
       <div class="scard"><h3>${this.t("notifyTitle")}</h3>
         <select data-bind="notify_service"><option value="">${this.t("notifyNone")}</option>
           <option value="persistent_notification" ${d.notify_service === "persistent_notification" ? "selected" : ""}>${this.t("notifyPersistent")}</option>
@@ -2611,7 +2618,17 @@ class ClimateAssistantPanel extends HTMLElement {
     if (this._view === "heating") { this._renderHeating(); this._startHeatLive(); }
   }
 
+  async _loadForecast() {
+    if (this._forecastBusy || !(this._config || {}).weather_entity) return;
+    this._forecastBusy = true;
+    try { this._forecast = ((await this._hass.callWS({ type: "climate_assistant/get_heating_forecast" })) || {}).forecast || null; } catch (e) { this._forecast = null; }
+    this._forecastBusy = false;
+    this._forecastAt = Date.now();
+    if (this._view === "heating") this._renderHeating();
+  }
+
   _renderHeating() {
+    if (!this._forecastAt || Date.now() - this._forecastAt > 3600000) this._loadForecast();
     const R = this._root, h = this._heat;
     const grid = R.querySelector(".grid");
     if (!h || !h.configured) { grid.innerHTML = `<div class="empty">${this.t("heatNoData")}</div>`; return; }
@@ -2727,6 +2744,8 @@ class ClimateAssistantPanel extends HTMLElement {
         if (r.valve_avg != null && r.heated_h >= 20) { if (r.valve_avg < 25) notes.push(this.t("behValveLow")); else if (r.valve_avg >= 70) notes.push(this.t("behValveHigh")); }
         if (med != null && r.cool_tau != null) { if (r.cool_tau < 0.6 * med) notes.push(this.t("behCoolFast")); else if (r.cool_tau > 1.5 * med) notes.push(this.t("behCoolSlow")); }
         if (r.rise_rate != null) notes.push(this.t("behPre").replace("{m}", Math.round(120 / r.rise_rate)));
+        if (r.valve_sun != null) notes.push(this.t("behSun").replace("{a}", r.valve_sun).replace("{b}", r.valve_nosun));
+        if (r.win_n >= 3) { const avg = r.win_h * 60 / r.win_n; if (avg >= 30) notes.push(this.t("behWinLong").replace("{m}", Math.round(avg))); else if (avg <= 12) notes.push(this.t("behWinShort").replace("{m}", Math.round(avg))); }
         return notes.length ? `<div class="sub" style="margin:2px 0 0">${notes.map(esc).join(" · ")}</div>` : "";
       };
       return `<div class="hsec"><h3>${this.t("behTitle")}</h3><div class="sub" style="margin-top:0">${this.t("behIntro")}</div>
@@ -2737,6 +2756,116 @@ class ClimateAssistantPanel extends HTMLElement {
           <span class="rv"><small>${this.t("behWin")}</small> <b>${r.win_h > 0 ? esc(this.t("behWinVal").replace("{h}", n(r.win_h)).replace("{n}", r.win_n)) : "–"}</b></span>
           <div style="grid-column:1 / -1">${cell(r)}</div></div>`).join("")}</div>
         <div class="sub">${this.t("behNote")}</div></div>`;
+    })();
+    // radiators against the heat demand of each room (from the saved settings; the same estimate as in the settings dialog)
+    const radData = (() => {
+      const src = radSrc, house = radHouse;
+      const flow = live.flow != null ? Number(live.flow) : null, outdoor = live.outdoor != null ? Number(live.outdoor) : null;
+      const groups = new Map();
+      for (const x of src.entities.filter((e) => this._typeOf(e, src) !== "ac")) {
+        const a = this._loc(x).areaId || x;
+        if (!groups.has(a)) groups.set(a, []);
+        groups.get(a).push(x);
+      }
+      const rows = [...groups.entries()].map(([a, ids]) => {
+        const name = a !== ids[0] ? (((this._hass.areas || {})[a] || {}).name || this._name(ids[0])) : this._name(ids[0]);
+        const hasRad = ids.some((x) => this._radPower(src.devices[x] || {}, flow));
+        const hasSize = ids.some((x) => Number((src.devices[x] || {}).room_area) > 0);
+        const area = Number(((ids.map((x) => src.devices[x] || {}).find((d) => Number(d.room_area) > 0)) || {}).room_area) || null;
+        const norm = ids.reduce((a2, x) => a2 + ((this._radPower(src.devices[x] || {}, flow) || {}).norm || 0), 0);
+        return { name, ids, hasRad, hasSize, area, norm, check: this._roomCheck(ids[0], flow, outdoor, src, house) };
+      });
+      const done = rows.filter((r) => r.check && r.check.now != null).sort((x, y) => (x.check.share ?? 999) - (y.check.share ?? 999));
+      return { flow, outdoor, rows, done };
+    })();
+    const price = Number(cfgNow.energy_price) > 0 ? Number(cfgNow.energy_price) : null;
+    const co2 = this._generator() === "gas" ? 0.2 : this._generator() === "heatpump" ? 0.38 : null; // kg per kWh: natural gas / the German electricity mix (a guide)
+    const money = (kwh) => (price ? `${n(kwh * price, 2)} €` : "");
+    const roomOf = (r) => (h.rooms || []).find((x) => r.ids.includes(x.entity_id)) || {};
+    const rowName = (entityId) => { const r = radData.rows.find((x) => x.ids.includes(entityId)); return r ? r.name : this._name(entityId); };
+    // (8) anomalies: rooms that behave differently in the last 3 days
+    const anomalySec = (h.anomalies || []).length ? `<div class="hsec"><h3>${this.t("anoTitle")}</h3>${h.anomalies.map((a) => `<div class="hhint bad">${esc(this.t(a.kind === "slower" ? "anoSlower" : "anoValve").replace("{room}", rowName(a.entity_id)).replace("{now}", a.kind === "slower" ? n(a.now, 1) : a.now).replace("{before}", a.kind === "slower" ? n(a.before, 1) : a.before))}</div>`).join("")}</div>` : "";
+    // (1) hydraulic balancing hints from valve opening and radiator reserve
+    const balanceSec = (() => {
+      const rooms = (h.rooms || []).filter((r) => r.valve_avg != null && r.heated_h >= 20);
+      const high = rooms.filter((r) => r.valve_avg >= 70).map((r) => rowName(r.entity_id));
+      const low = rooms.filter((r) => r.valve_avg < 25).map((r) => rowName(r.entity_id));
+      if (!high.length && !low.length) return "";
+      const uniq = (l) => [...new Set(l)].join(", ");
+      return `<div class="hsec"><h3>${this.t("balTitle")}</h3>
+        ${low.length ? `<div class="hhint">${esc(this.t("balLow").replace("{names}", uniq(low)))}</div>` : ""}
+        ${high.length ? `<div class="hhint">${esc(this.t("balHigh").replace("{names}", uniq(high)))}</div>` : ""}
+        <div class="sub">${this.t("balNote")}</div></div>`;
+    })();
+    // (9) comparison of the rooms
+    const compareSec = (() => {
+      const total = radData.done.reduce((a, r) => a + (r.check.design || 0), 0);
+      const week = days.slice(-7).reduce((a, r) => a + (r.heat || 0), 0);
+      const rows = radData.rows.map((r) => ({ r, d: roomOf(r), wm2: r.check && r.area ? r.check.design / r.area : null })).filter((x) => x.wm2 != null || x.d.cool_tau != null || x.d.short_share != null);
+      if (rows.length < 2) return "";
+      rows.sort((a, b) => (b.wm2 ?? -1) - (a.wm2 ?? -1));
+      return `<div class="hsec"><h3>${this.t("cmpTitle")}</h3><div class="rtable">${rows.map(({ r, d, wm2 }) => `<div class="rtr behrow"><span class="rn">${esc(r.name)}</span>
+        <span class="rv"><small>${this.t("cmpLoad")}</small> <b>${wm2 != null ? n(wm2, 0) + " W/m²" : "–"}</b></span>
+        <span class="rv"><small>${this.t("behCool")}</small> <b>${d.cool_tau != null ? "τ " + n(d.cool_tau, 0) + " h" : "–"}</b></span>
+        <span class="rv"><small>${this.t("cmpCold")}</small> <b>${d.short_share != null ? n(d.short_share, 0) + " %" : "–"}</b></span>
+        <span class="rv"><small>${this.t("cmpCost")}</small> <b>${price && total && r.check && week ? money(week * (r.check.design / total)) : "–"}</b></span></div>`).join("")}</div>
+        <div class="sub">${this.t("cmpNote")}</div></div>`;
+    })();
+    // (2) radiator replacement and (3) low temperature: what the radiators would have to be for a lower flow temperature
+    const lowTempSec = (() => {
+      const done = radData.done;
+      if (!done.length) return "";
+      const lines = [35, 45, 55].map((T) => {
+        const ok = done.filter((r) => r.check.flowDesign != null && r.check.flowDesign <= T);
+        const bad = done.filter((r) => !ok.includes(r));
+        return `<div class="hhint">${esc(this.t("lowLine").replace("{t}", T).replace("{a}", ok.length).replace("{b}", done.length))}${bad.length && T <= 55 ? ` <small style="color:var(--dim)">${esc(this.t("lowNot").replace("{names}", bad.map((r) => r.name).join(", ")))}</small>` : ""}</div>`;
+      }).join("");
+      const need55 = (design) => design / Math.pow((55 - 25) / 49.83, 1.3);
+      const swaps = done.filter((r) => r.check.design && (r.check.flowDesign == null || r.check.flowDesign > 55) && (radSrc.devices[r.ids[0]] || {}).radiator_type !== "towel").slice(0, 5).map((r) => {
+        const dev = radSrc.devices[r.ids[0]] || {};
+        const height = Number(dev.radiator_height) || 600;
+        const want = need55(r.check.design);
+        const others = r.norm - ((this._radPower(dev, null) || {}).norm || 0);
+        const order = ["11", "21", "22", "33"];
+        const cur = order.indexOf(dev.radiator_type);
+        for (const t of order.slice(Math.max(0, cur))) {
+          const perM = (this._radPower({ radiator_type: t, radiator_height: height, radiator_length: 1000 }, null) || {}).norm;
+          if (!perM) continue;
+          const len = Math.ceil(Math.max(0, want - others) / perM * 10) * 100;
+          if (len <= 2000) return `<div class="hhint">${esc(this.t("swapLine").replace("{name}", r.name).replace("{w}", Math.round(want / 10) * 10).replace("{have}", r.norm).replace("{type}", t).replace("{h}", height).replace("{l}", Math.max(400, len)))}</div>`;
+        }
+        return `<div class="hhint">${esc(this.t("swapNone").replace("{name}", r.name).replace("{w}", Math.round(want / 10) * 10).replace("{have}", r.norm))}</div>`;
+      }).join("");
+      return `<div class="hsec"><h3>${this.t("lowTitle")}</h3>${lines}${swaps ? `<div class="hhint" style="font-weight:600;border-top:0">${this.t("swapTitle")}</div>${swaps}` : ""}<div class="sub">${this.t("lowNote")}</div></div>`;
+    })();
+    // (4) tomorrow: weather forecast and the heating it needs
+    const fc = this._forecast && this._forecast.avg != null ? this._forecast : null;
+    const forecastSec = (() => {
+      if (!cfgNow.weather_entity) return "";
+      if (!fc) return `<div class="hsec"><h3>${this.t("fcTitle")}</h3><div class="sub" style="margin-top:0">${this.t("fcNone")}</div></div>`;
+      const hdd = fc.avg < 15 ? Math.max(0, 20 - fc.avg) : 0;
+      const kwh = k.kwh_per_hdd_7 != null ? k.kwh_per_hdd_7 * hdd : null;
+      const flows = radData.rows.map((r) => (radSrc.entities.length ? this._roomCheck(r.ids[0], radData.flow, fc.avg, radSrc, radHouse) : null)).filter((c) => c && c.flowNow != null).map((c) => c.flowNow);
+      const colder = radData.outdoor != null && fc.avg <= radData.outdoor - 3;
+      return `<div class="hsec"><h3>${this.t("fcTitle")}</h3>
+        <div class="hhint" style="padding-top:0;border-top:0">${esc(this.t("fcLine").replace("{avg}", n(fc.avg, 0)).replace("{lo}", fc.low != null ? n(fc.low, 0) : "–").replace("{hi}", n(fc.high, 0)))}</div>
+        ${kwh != null ? `<div class="hhint">${esc(this.t("fcKwh").replace("{k}", n(kwh, 0)).replace("{g}", n(hdd, 1)))}${price ? ` (${esc(money(kwh))})` : ""}</div>` : ""}
+        ${flows.length ? `<div class="hhint">${esc(this.t("fcFlow").replace("{t}", Math.max(...flows)))}</div>` : ""}
+        ${colder ? `<div class="hhint">${esc(this.t("fcColder").replace("{d}", n(radData.outdoor - fc.avg, 0)))}</div>` : ""}</div>`;
+    })();
+    // (10) the same month a year earlier, corrected for the weather by degree days
+    const yearSec = (() => {
+      const ms = h.months || [];
+      const by = Object.fromEntries(ms.map((m) => [m.month, m]));
+      const lines = ms.slice().reverse().map((m) => {
+        const [y, mo] = m.month.split("-");
+        const old = by[`${Number(y) - 1}-${mo}`];
+        if (!old || m.hdd < 30 || old.hdd < 30 || m.days < 20 || old.days < 20) return null;
+        const a = m.heat / m.hdd, b = old.heat / old.hdd, ch = Math.round((a / b - 1) * 100);
+        return `<div class="hhint">${esc(this.t("yearLine").replace("{m}", `${mo}/${y}`).replace("{a}", n(a, 2)).replace("{o}", `${mo}/${Number(y) - 1}`).replace("{b}", n(b, 2)).replace("{p}", (ch > 0 ? "+" : "") + ch))}</div>`;
+      }).filter(Boolean).slice(0, 4);
+      if (!ms.length) return "";
+      return `<div class="hsec"><h3>${this.t("yearTitle")}</h3>${lines.length ? lines.join("") : `<div class="sub" style="margin-top:0">${this.t("yearNone")}</div>`}</div>`;
     })();
     const dg = h.diagnostics;
     const age = (m) => (m === null || m === undefined ? "–" : m < 1 ? "<1 min" : m < 120 ? `${Math.round(m)} min` : `${Math.round(m / 60)} h`);
@@ -2806,6 +2935,9 @@ class ClimateAssistantPanel extends HTMLElement {
         const ch = Math.round((a.k / a.g) / (b.k / b.g) * 100 - 100);
         lines.push(Math.abs(ch) < 4 ? this.t("weekSame") : ch < 0 ? this.t("weekBetter").replace("{p}", -ch) : this.t("weekWorse").replace("{p}", ch));
       }
+      const wk = last.reduce((x, r) => x + (r.kwh || 0), 0);
+      if (price) lines.push(this.t("weekCost").replace("{c}", n(wk * price, 2)).replace("{k}", n(wk, 0)).replace("{p}", n(price, 2)) + (co2 ? " " + this.t("weekCo2").replace("{x}", n(wk * co2, 0)) : ""));
+      else if (co2) lines.push(this.t("weekCo2").replace("{x}", n(wk * co2, 0)));
       const cold = (diag.rooms || []).map((id) => this._name(id));
       lines.push(cold.length ? this.t("weekRooms").replace("{names}", cold.join(", ")) : this.t("weekRoomsNone"));
       const open = (h.recommendations || []).filter((r) => r.suggest !== undefined || /_tip$/.test(r.kind)).length;
@@ -2814,23 +2946,9 @@ class ClimateAssistantPanel extends HTMLElement {
     })();
     const recSec = `<div class="hsec hrecs"><h3>${this.t("recTitle")}</h3>${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}${recs}${resetBar}<div class="sub">${this.t("recNote")}</div></div>`;
     const hintSec = `<div class="hsec"><h3>${this.t("heatHints")}</h3>${(h.hints || []).length ? h.hints.map(hint).join("") : `<div class="sub" style="margin-top:0">${this.t("heatNoHints").replace("{n}", k.days || 0)}</div>`}</div>`;
-    // radiators against the heat demand of each room (from the saved settings; the same estimate as in the settings dialog)
     const radSec = (() => {
       const src = radSrc, house = radHouse;
-      const flow = live.flow != null ? Number(live.flow) : null, outdoor = live.outdoor != null ? Number(live.outdoor) : null;
-      const groups = new Map();
-      for (const x of src.entities.filter((e) => this._typeOf(e, src) !== "ac")) {
-        const a = this._loc(x).areaId || x;
-        if (!groups.has(a)) groups.set(a, []);
-        groups.get(a).push(x);
-      }
-      const rows = [...groups.entries()].map(([a, ids]) => {
-        const name = a !== ids[0] ? (((this._hass.areas || {})[a] || {}).name || this._name(ids[0])) : this._name(ids[0]);
-        const hasRad = ids.some((x) => this._radPower(src.devices[x] || {}, flow));
-        const hasSize = ids.some((x) => Number((src.devices[x] || {}).room_area) > 0);
-        return { name, hasRad, hasSize, check: this._roomCheck(ids[0], flow, outdoor, src, house) };
-      });
-      const done = rows.filter((r) => r.check && r.check.now != null).sort((x, y) => (x.check.share ?? 999) - (y.check.share ?? 999));
+      const { flow, outdoor, rows, done } = radData;
       if (!done.length && !rows.some((r) => r.hasRad)) return `<div class="hsec"><h3>${this.t("radTabTitle")}</h3><div class="sub" style="margin-top:0">${this.t("radTabEmpty")}</div></div>`;
       const missing = rows.filter((r) => !done.includes(r)).map((r) => `<div class="ovrow"><span>${esc(r.name)}</span><b>${esc(this.t(!r.hasRad ? "radTabMissingRad" : !r.hasSize && !house && !src.building_standard ? "radTabMissingStd" : !r.hasSize ? "radTabMissingSize" : "radTabMissingStd"))}</b></div>`).join("");
       const names = (list) => list.map((r) => esc(r.name)).join(", ");
@@ -2877,12 +2995,12 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="hsec"><div class="sub" style="margin-top:0">${this.t("radTabNote")}</div></div>`;
     })();
     const views = {
-      overview: `${kpis}<div class="hmain"><div>${weekSec}${recSec}${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}</div>
+      overview: `${kpis}${anomalySec}<div class="hmain"><div>${weekSec}${forecastSec}${recSec}${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}${yearSec}</div>
         <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
-      analysis: `${roomsSec}${behSec}<div class="hgrid">
+      analysis: `${roomsSec}${balanceSec}${behSec}${compareSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
         <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.ceil(Math.max(...((h.bins || []).map((b) => b.flow || 0))) / 5) * 5 + 5, "heatFlowChart", Math.floor(Math.min(...((h.bins || []).filter((b) => b.flow != null).map((b) => b.flow)), 60) / 5) * 5 - 5)}</div></div>${hintSec}`,
-      rad: radSec,
+      rad: radSec + lowTempSec,
       dhw: dhwSec,
       diag: diagSec,
     };
@@ -3155,7 +3273,7 @@ ${windowsSec()}`;
   /** Keys that make up the settings: they go into a backup file and come back from one. */
   static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "away_delay", "away_cool", "building_standard", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
+    "presence_entities", "away_delay", "away_cool", "building_standard", "energy_price", "weather_entity", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -3223,7 +3341,7 @@ ${windowsSec()}`;
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", weather_entity: d.weather_entity || "", heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
