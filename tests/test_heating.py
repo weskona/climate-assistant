@@ -1208,3 +1208,14 @@ async def test_the_outlier_check_runs_once_a_day_from_eight_on(hass, make_manage
     await manager.heating.async_tick(day.replace(hour=8, minute=17))  # not exactly 8:00: still done
     await manager.heating.async_tick(day.replace(hour=9, minute=0))
     assert len(calls) == 1
+
+
+def test_the_price_can_come_from_an_entity():
+    from custom_components.climate_assistant import websocket_api as api
+
+    schema = api.ws_set_config._ws_schema
+    base = {"id": 3, "type": "climate_assistant/set_config", "entities": [], "profiles": {}}
+    for entity in ("sensor.tibber_price", "input_number.gas_price", "number.p", "", None):
+        assert schema({**base, "energy_price_entity": entity})["energy_price_entity"] == entity
+    with pytest.raises(Exception):
+        schema({**base, "energy_price_entity": "light.kitchen"})

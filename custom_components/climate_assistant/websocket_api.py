@@ -82,6 +82,7 @@ from .const import (
     CONF_ASSUMPTIONS,
     CONF_BUILDING,
     CONF_PRICE,
+    CONF_PRICE_ENTITY,
     CONF_WEATHER,
     DEFAULT_AWAY_COOL,
     DEV_AC_MAX,
@@ -201,6 +202,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
         "energy_price": options.get(CONF_PRICE, ""),
+        "energy_price_entity": options.get(CONF_PRICE_ENTITY, ""),
         "assumptions": options.get(CONF_ASSUMPTIONS, {}),
         "weather_entity": options.get(CONF_WEATHER, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -486,6 +488,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
             vol.Optional("room_temp_pct"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=15))),
         }),
         vol.Optional("energy_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
+        vol.Optional("energy_price_entity"): vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
         vol.Optional("weather_entity"): vol.Any(None, "", vol.Match(r"^weather\.[a-z0-9_]+$")),
         vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
@@ -610,7 +613,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_ASSUMPTIONS] = assumptions
         else:
             options.pop(CONF_ASSUMPTIONS, None)
-    for key, option in (("energy_price", CONF_PRICE), ("weather_entity", CONF_WEATHER)):
+    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("weather_entity", CONF_WEATHER)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)

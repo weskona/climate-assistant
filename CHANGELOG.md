@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-06
+
+### Added
+- Energy price from a sensor: in the general settings, next to the fixed price per kWh, you can now pick a sensor / number entity with the current price (e.g. a dynamic tariff). It takes precedence over the fixed price, values in ct/kWh are converted to €, and the fixed price is the fallback when the sensor is unavailable. (Der Energiepreis kann jetzt auch aus einem Sensor kommen; er hat Vorrang vor dem festen Preis.)
+
 ## [0.50.1] - 2026-12-06
 
 ### Fixed
