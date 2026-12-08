@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-08
+
+### Changed
+- The room heat load has its own settings tab "Heat load" now, with one card per room as Home Assistant knows the areas (a thermostat without an area counts as a room of its own): room size and height, the figure from a heat load report, outside wall, windows, wall construction, glazing, ceiling and floor, and the result next to the radiators of the whole room. The block is gone from the individual thermostat editor. The values you already entered are kept. The result updates as soon as a field is left. (Eigener Tab „Heizlast“ mit einem Kasten je Raum nach den Bereichen aus Home Assistant.)
+
 ## [0.53.1] - 2026-12-08
 
 ### Fixed
