@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.3] - 2026-12-08
+
+### Changed
+- HACS now installs and updates from the `climate_assistant.zip` attached to each release (`zip_release` in `hacs.json`) instead of the source archive of the repository. Installations through HACS are therefore counted by GitHub's download counter. Nothing changes for you; update as usual. (HACS lädt jetzt die ZIP-Datei des Releases; dadurch zählt der Download-Zähler auch HACS-Installationen.)
+
 ## [0.52.2] - 2026-12-08
 
 ### Added
