@@ -267,3 +267,57 @@ async def test_set_config_refuses_contradicting_limits(hass, panel):
     conn = await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21},
                       devices={"climate.trv": {"window_sensors": [], "ac_min_temp": 25, "ac_max_temp": 20}})
     assert conn.errors and conn.errors[0][1] == "invalid_format"
+
+
+async def test_heating_data_commands_report_a_missing_setup(hass):
+    for func, fields in ((api.ws_set_task, {"task_id": "x", "state": "done"}), (api.ws_export_heating_data, {}),
+                         (api.ws_import_heating_data, {"data": {"days": {}}}), (api.ws_reset_room_data, {}),
+                         (api.ws_add_marker, {"text": "x"}), (api.ws_delete_marker, {"marker_id": "m"}),
+                         (api.ws_subscribe_state, None), (api.ws_subscribe_log, None)):
+        if fields is None:
+            conn = Connection()
+            conn.subscriptions = {}
+            func(hass, conn, {"id": 1, "type": "x"})
+        else:
+            conn = await call(hass, func, **fields)
+        assert conn.errors and conn.errors[0][1] == "not_found", func.__name__
+
+
+async def test_get_config_without_a_manager_gives_defaults(hass):
+    config = (await call(hass, api.ws_get_config)).results[0][1]
+    assert config["entities"] == [] and config["schedules"] == [] and "comfort" in config["profiles"]
+
+
+async def test_set_config_without_an_entry_is_refused(hass, monkeypatch):
+    monkeypatch.setattr(hass.config_entries, "async_entries", lambda *a, **k: [])
+    conn = await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21})
+    assert conn.errors[0][1] == "not_found"
+
+
+async def test_commands_are_registered_once(hass):
+    registered = []
+    from homeassistant.components import websocket_api
+
+    hass.data.setdefault(DOMAIN, {})
+    orig = websocket_api.async_register_command
+    websocket_api.async_register_command = lambda hass, cmd: registered.append(cmd)
+    try:
+        api.async_register_websocket(hass)
+        api.async_register_websocket(hass)
+    finally:
+        websocket_api.async_register_command = orig
+    assert len(registered) == 18 and api.ws_set_config in registered
+
+
+@pytest.mark.parametrize("check,good,bad", [
+    (api._schedule_entity, "cover.a", "light.a"), (api._schedule_entity, "climate.a", "switch.a"),
+    (api._climate_id, "climate.a", "cover.a"), (api._contact_id, "binary_sensor.a", "light.a"),
+    (api._contact_id, "number.tilt", "climate.a"), (api._domain_id("binary_sensor"), "binary_sensor.w", "sensor.w"),
+    (api._time, "06:30", "25:00"), (api._time, "6:05", "ab"),
+])
+def test_the_entity_and_time_validators(check, good, bad):
+    import voluptuous as vol
+
+    assert check(good)
+    with pytest.raises((vol.Invalid, ValueError)):
+        check(bad)

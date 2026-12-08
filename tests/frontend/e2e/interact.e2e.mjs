@@ -1,0 +1,136 @@
+// Using the panel: clicking, typing, saving. Plus a click-everything run over every settings tab and the heating page.
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { S, start, root, launch } from "./harness.mjs";
+
+const CONFIG = {
+  schedules: [
+    { id: "h1", name: "Heizen", kind: "heating", enabled: true, entities: ["climate.wz", "climate.bad"], target: 21, setback: 17, entries: [{ days: [0, 1, 2, 3, 4], start: "06:00", end: "22:00" }] },
+    { id: "c1", name: "Rollläden", kind: "cover", enabled: true, entities: ["cover.wz"], entries: [{ daytype: "workday", start: "07:00", end: "20:00" }] },
+    { id: "a1", name: "Klima", kind: "ac", enabled: true, entities: ["climate.ac"], variants: [{ season: "summer", ac_mode: "cool", ac_off: true, sensors: [], entries: [{ days: [0], start: "10:00", end: "12:00" }] }], entries: [] },
+  ],
+  covers: { "cover.wz": { azimuth: 180, shade_position: 30 } },
+  devices: { "climate.ac": { device_type: "ac", ac_min_temp: 18, ac_max_temp: 26 }, "climate.bad": { room_area: 8, room_height: 2.5 } },
+  entities: ["climate.wz", "climate.bad", "climate.ac"],
+  heating: { gas: "sensor.gas", outdoor: "sensor.out", flow: "sensor.flow" },
+};
+const HEAT = { configured: true, kpis: { house_design_w: 7200, house_w_per_k: 225, house_days: 20 }, days: [], tasks: [], recommendations: [], config: { gas: "sensor.gas" }, diagnostics: {}, markers: [] };
+
+before(async () => { await launch(); });
+after(async () => { await S.browser.close(); });
+
+async function begin(extra = CONFIG, opts = { heating: HEAT }) {
+  await start(extra, opts);
+  await S.page.evaluate(() => {
+    window.confirm = () => true;
+    window.__el._hass.states["cover.wz"] = { entity_id: "cover.wz", state: "open", attributes: { friendly_name: "WZ Rollladen", current_position: 100 } };
+    window.__el._hass.states["climate.ac"] = { entity_id: "climate.ac", state: "cool", attributes: { friendly_name: "Klima", current_temperature: 25, temperature: 23, hvac_modes: ["off", "cool", "heat", "heat_cool"], min_temp: 16, max_temp: 30 } };
+    window.__el.hass = { ...window.__el._hass };
+  });
+  await S.page.waitForTimeout(300);
+}
+const calls = (pred) => S.page.evaluate((src) => window.__calls.filter(new Function("c", `return ${src}`)), pred);
+
+test("plus and minus on a card send one debounced temperature, a mode button sets the mode", async () => {
+  await begin();
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('.card[data-id="climate.wz"] [data-step-dir="1"]').click());
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('.card[data-id="climate.wz"] [data-step-dir="1"]').click());
+  await S.page.waitForTimeout(900);
+  const sent = await calls("c.s === 'set_temperature'");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].data.temperature, 22);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('.card[data-id="climate.wz"] [data-mode="auto"]').click());
+  assert.equal((await calls("c.s === 'set_hvac_mode'"))[0].data.hvac_mode, "auto");
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("adding a schedule of each kind and saving sends them", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "schedules"; e._renderSettings(); });
+  for (const kind of ["heating", "cover", "ac"]) {
+    await S.page.evaluate((k) => window.__el.shadowRoot.querySelector(`[data-add-schedule="${k}"]`).click(), kind);
+  }
+  const names = await S.page.evaluate(() => window.__el._draft.schedules.map((s) => s.kind));
+  assert.deepEqual(names, ["heating", "cover", "ac", "heating", "cover", "ac"]);
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const saved = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(saved.schedules.length, 6);
+  assert.equal(await S.page.evaluate(() => window.__el._isDirty()), false);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("leaving the settings with unsaved changes asks first", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._draft.profiles.comfort = 23; window.__asked = 0; window.confirm = () => { window.__asked++; return false; }; });
+  assert.equal(await S.page.evaluate(() => window.__el._goMain()), false);
+  assert.equal(await S.page.evaluate(() => window.__asked), 1);
+  assert.equal(await S.page.evaluate(() => { window.confirm = () => true; return window.__el._goMain(); }), true);
+  await S.page.close();
+});
+
+async function clickAll(scope) {
+  // every button once, newest DOM each time; confirm answers yes. Navigation buttons are left out so the run stays on the page.
+  const skip = /back|cancel|^save$|^import$|heat-import|heat-print|heat-csv|heat-backup|^export$/;
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const clicked = await S.page.evaluate(([sel, skipSrc, k]) => {
+      const R = window.__el.shadowRoot;
+      const skipRe = new RegExp(skipSrc);
+      const buttons = [...R.querySelectorAll(sel)].filter((b) => !b.disabled && !skipRe.test(b.dataset.act || "") && !b.classList.contains("snb") && !b.closest("[hidden]"));
+      if (k >= buttons.length) return false;
+      buttons[k].click();
+      return true;
+    }, [scope, skip.source, i]);
+    if (!clicked) break;
+    n++;
+  }
+  return n;
+}
+
+test("clicking every button of every settings tab throws nothing", async () => {
+  await begin();
+  const tabs = ["general", "schedules", "devices", "ac", "covers", "windows", "heating", "load", "backup", "overview"];
+  let total = 0;
+  for (const tab of tabs) {
+    await S.page.evaluate((t) => { const e = window.__el; e._openSettings(); e._tab = t; e._renderSettings(); }, tab);
+    total += await clickAll(".sbody button");
+    await S.page.evaluate((t) => { const e = window.__el; e._tab = t; e._renderSettings(); }, tab);
+  }
+  assert.ok(total > 30, `only ${total} buttons were clicked`);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("clicking every control on the heating page and the log throws nothing", async () => {
+  await begin();
+  await S.page.evaluate(async () => { await window.__el._openHeating(); });
+  await S.page.waitForTimeout(300);
+  const total = await clickAll(".grid button");
+  assert.ok(total >= 3, `only ${total} buttons`);
+  await S.page.evaluate(async () => { await window.__el._openLog(); });
+  await clickAll(".grid button");
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("typing in a settings field updates the draft and marks it unsaved; cancelling drops it", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
+  const field = await root((r) => { const i = r.querySelector('.sbody input[data-bind="profiles/comfort"]'); return !!i; });
+  assert.ok(field, "comfort field exists");
+  await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('input[data-bind="profiles/comfort"]'); i.value = "22.5"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); });
+  assert.equal(await S.page.evaluate(() => window.__el._draft.profiles.comfort), 22.5);
+  assert.equal(await S.page.evaluate(() => window.__el._isDirty()), true);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="cancel"]').click());
+  assert.equal(await S.page.evaluate(() => window.__el._config.profiles.comfort), 21);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("the browser tests together execute enough of the panel", async () => {
+  const { panelCoverage } = await import("./harness.mjs");
+  console.log(`# panel code executed by this file: ${(panelCoverage() * 100).toFixed(1)} %`);
+  assert.ok(panelCoverage() > 0.3);
+});

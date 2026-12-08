@@ -47,3 +47,28 @@ async def test_setup_registers_services_and_unload_removes_them(hass, integratio
 async def test_a_failed_unload_of_the_platforms_changes_nothing(hass, integration):
     hass.config_entries.async_unload_platforms = AsyncMock(return_value=False)
     assert not await integration.async_unload_entry(hass, MagicMock())
+
+
+async def test_the_services_reach_only_managed_thermostats(hass, integration, monkeypatch):
+    from .conftest import trv_state
+
+    monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
+    monkeypatch.setattr(integration, "_async_register_panel", AsyncMock())
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    entry = MagicMock()
+    entry.entry_id = "abc"
+    entry.options = {"entities": [TRV], "profiles": {}, "devices": {}, "schedules": []}
+    trv_state(hass, "heat", target=21, cur=20.0)
+    assert await integration.async_setup_entry(hass, entry)
+    manager = hass.data[DOMAIN]["abc"]
+
+    await hass.services.async_call(DOMAIN, "set_temperature", {"temperature": 22.5, "entity_id": [TRV, "climate.stranger"]}, blocking=True)
+    assert hass.states.get(TRV).attributes["temperature"] == 22.5
+    await hass.services.async_call(DOMAIN, "set_hvac_mode", {"hvac_mode": "auto"}, blocking=True)
+    assert hass.states.get(TRV).state == "auto"
+    await hass.services.async_call(DOMAIN, "apply_profile", {"profile": "eco"}, blocking=True)
+    assert hass.states.get(TRV).attributes["temperature"] == manager.profiles()["eco"]
+    await hass.services.async_call(DOMAIN, "set_vacation", {"enabled": True}, blocking=True)
+    assert manager.vacation is True
+    await hass.services.async_call(DOMAIN, "set_summer_mode", {"enabled": True}, blocking=True)
+    await manager.async_stop()

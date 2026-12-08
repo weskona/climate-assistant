@@ -2,68 +2,13 @@
 // Run: npm i --no-save playwright && npx playwright install chromium && node --test tests/frontend/e2e/
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
-let chromium;
-try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(join(process.env.NODE_PATH || "", "playwright"))); }
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../custom_components/climate_assistant/frontend");
-const HTML = `<!doctype html><html><body style="margin:0"><climate-assistant-panel></climate-assistant-panel>
-<script type="module" src="http://ha.test/climate-assistant-panel.js"></script></body></html>`;
+import { S, start as begin, root, launch } from "./harness.mjs";
 
 let browser, page, errors;
+const start = async (extra, opts) => { await begin(extra, opts); page = S.page; errors = S.errors; };
 
-const mk = (name, state, cur, target) => ({ state, attributes: { friendly_name: name, current_temperature: cur, temperature: target, hvac_action: "idle", hvac_modes: ["off", "heat", "auto"], min_temp: 5, max_temp: 30 } });
-
-async function start(extra = {}) {
-  page = await browser.newPage({ viewport: { width: 1150, height: 900 } });
-  errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await page.route("http://ha.test/**", (r) => {
-    const u = new URL(r.request().url());
-    if (u.pathname === "/") return r.fulfill({ status: 200, contentType: "text/html", body: HTML });
-    r.fulfill({ status: 200, body: readFileSync(join(ROOT, u.pathname)), contentType: u.pathname.endsWith(".js") ? "text/javascript" : "font/woff2" });
-  });
-  await page.goto("http://ha.test/");
-  await page.evaluate(async (extraConfig) => {
-    await customElements.whenDefined("climate-assistant-panel");
-    const states = {
-      "climate.wz": { entity_id: "climate.wz", ...{ state: "heat", attributes: { friendly_name: "WZ TRV", current_temperature: 20.4, temperature: 21, hvac_action: "heating", hvac_modes: ["off", "heat", "auto"], min_temp: 5, max_temp: 30 } } },
-      "climate.bad": { entity_id: "climate.bad", state: "heat", attributes: { friendly_name: "Bad TRV", current_temperature: 22, temperature: 22, hvac_action: "idle", hvac_modes: ["off", "heat", "auto"], min_temp: 5, max_temp: 30 } },
-      "input_boolean.sommermodus": { state: "off", attributes: { friendly_name: "Sommermodus" } },
-      "sensor.keller_temp": { state: "8.5", attributes: { friendly_name: "Waschkeller Temperatur", device_class: "temperature", unit_of_measurement: "°C" } },
-    };
-    for (let i = 0; i < 40; i++) states[`input_boolean.t${i}`] = { state: "off", attributes: { friendly_name: `Schalter ${i % 2 ? "Drucker" : "Pool"} ${i}` } };
-    for (const [k, v] of Object.entries(states)) v.entity_id = k;
-    window.__calls = [];
-    let config = { plan: { target: 21, setback: 17 }, entities: ["climate.wz", "climate.bad"], profiles: { comfort: 21, eco: 18, away: 16 }, devices: {}, schedules: [], covers: {}, cover_settings: {}, ...extraConfig };
-    const el = document.querySelector("climate-assistant-panel");
-    window.__el = el;
-    const areas = { wz: { area_id: "wz", name: "Wohnzimmer" }, bad: { area_id: "bad", name: "Bad" }, garage: { area_id: "garage", name: "Garage" } };
-    el.hass = {
-      floors: {}, areas, devices: {}, entities: { "climate.wz": { area_id: "wz" }, "climate.bad": { area_id: "bad" } }, states, language: "en", user: { is_admin: true }, config: { unit_system: { temperature: "°C" } },
-      callWS: async (m) => {
-        window.__calls.push(m);
-        if (m.type === "climate_assistant/get_heating") return { configured: false };
-        if (m.type === "climate_assistant/get_history") return { history: [], devices: {} };
-        if (m.type === "climate_assistant/set_config") { config = { ...config, ...m }; return config; }
-        return config;
-      },
-      connection: { subscribeMessage: async (cb, req) => { if (req.type === "climate_assistant/subscribe_log") cb({ history: true, entries: [] }); else cb({ devices: [], summer: false, vacation: false }); return () => {}; } },
-      callService: (d, s, data) => window.__calls.push({ d, s, data }),
-    };
-  }, extra);
-  await page.waitForTimeout(500);
-}
-
-const root = (fn, ...args) => page.evaluate(([src, a]) => new Function("r", "args", `return (${src})(r, ...args)`)(window.__el.shadowRoot, a), [fn.toString(), args]);
-
-before(async () => { browser = await chromium.launch(); });
+before(async () => { browser = await launch(); });
 after(async () => { await browser.close(); });
 
 test("the panel starts without a script error and shows both thermostats", async () => {
