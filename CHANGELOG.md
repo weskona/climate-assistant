@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-08
+
+### Changed
+- Entity pickers: every long drop-down for entities in the settings (summer and vacation mode, presence, sensors, outdoor and flow sensor, price sensor, window sensors, shutters and so on) is now a search field. Type part of a name or an entity id and only the matches are offered, or paste an entity id (also one the list does not show). The choice works as before. (Lange Entity-Listen sind jetzt Suchfelder: tippen filtert, Entity-IDs lassen sich einfügen.)
+
 ## [0.52.3] - 2026-12-08
 
 ### Changed
