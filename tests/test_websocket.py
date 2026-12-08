@@ -1,0 +1,162 @@
+"""The websocket commands of the panel: saving and reading the configuration and the heating data (called the way Home Assistant calls them)."""
+from __future__ import annotations
+
+import copy
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from custom_components.climate_assistant import websocket_api as api
+from custom_components.climate_assistant.const import DOMAIN
+
+from .conftest import trv_state
+from .test_heating import GAS, FLOW, OUT, STATE, gas
+
+
+T0 = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+
+
+class Connection:
+    """What a websocket connection offers the handlers."""
+
+    def __init__(self, admin: bool = True) -> None:
+        self.user = SimpleNamespace(is_admin=admin)
+        self.results: list = []
+        self.errors: list = []
+
+    def send_result(self, msg_id, result=None) -> None:
+        self.results.append((msg_id, result))
+
+    def send_error(self, msg_id, code, message) -> None:
+        self.errors.append((msg_id, code, message))
+
+    def send_message(self, message) -> None:  # require_admin answers unauthorized this way
+        self.errors.append(message)
+
+
+async def call(hass, func, admin=True, **fields):
+    """Validate the message like Home Assistant does, then run the handler and wait for it."""
+    conn = Connection(admin)
+    msg = {"id": 1, "type": f"{DOMAIN}/{func.__name__[3:]}", **fields}
+    if func._ws_schema:  # a command without any fields has no schema to check
+        msg = func._ws_schema(msg)
+    func(hass, conn, msg)
+    await hass.async_block_till_done()
+    return conn
+
+
+@pytest.fixture
+async def panel(hass, make_manager, monkeypatch):
+    """A manager that is also the config entry the commands save to."""
+    gas(hass, 1000.0)
+    hass.states.async_set(OUT, "3.0")
+    hass.states.async_set(FLOW, "40")
+    hass.states.async_set(STATE, "HEATING")
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "state": STATE}})
+    hass.data.setdefault(DOMAIN, {})["manager"] = manager
+    entry = manager.entry
+    monkeypatch.setattr(hass.config_entries, "async_entries", lambda domain=None, **_: [entry])
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", lambda e, options=None, **_: setattr(e, "options", dict(options)) or True)
+    return manager
+
+
+async def test_get_config_returns_the_options(hass, panel):
+    conn = await call(hass, api.ws_get_config)
+    config = conn.results[0][1]
+    assert config["entities"] == ["climate.trv"]
+    assert config["energy_price"] == "" and config["energy_price_entity"] == "" and config["observed_sensors"] == [] and config["room_loads"] == {}
+
+
+async def test_the_new_settings_survive_a_save_and_come_back(hass, panel):
+    fields = {
+        "entities": ["climate.trv"], "profiles": {"comfort": 21},
+        "energy_price": 0.12, "energy_price_entity": "sensor.gas_price", "weather_entity": "weather.home",
+        "observed_sensors": ["sensor.keller", "sensor.keller"],
+        "room_loads": {
+            "wohnzimmer": {"include": True, "room_area": 24, "load_wall_len": 5.5, "load_wall": "brick36", "load_ceiling": ""},
+            "garage": {"include": False}, "leer": {"load_wall": ""},
+        },
+        "assumptions": {"annual_hdd": 3200, "scop": ""},
+    }
+    saved = await call(hass, api.ws_set_config, **fields)
+    assert not saved.errors
+    config = (await call(hass, api.ws_get_config)).results[0][1]
+    assert config["energy_price"] == 0.12 and config["energy_price_entity"] == "sensor.gas_price" and config["weather_entity"] == "weather.home"
+    assert config["observed_sensors"] == ["sensor.keller"]  # no doubles
+    assert config["room_loads"] == {"wohnzimmer": {"include": True, "room_area": 24.0, "load_wall_len": 5.5, "load_wall": "brick36"}, "garage": {"include": False}}  # empty values and empty rooms are dropped, "off" is kept
+    assert config["assumptions"] == {"annual_hdd": 3200.0}
+
+
+async def test_clearing_a_setting_removes_it(hass, panel):
+    base = {"entities": ["climate.trv"], "profiles": {"comfort": 21}}
+    await call(hass, api.ws_set_config, **base, energy_price=0.2, energy_price_entity="sensor.p", observed_sensors=["sensor.k"], room_loads={"a": {"include": True}})
+    await call(hass, api.ws_set_config, **base, energy_price="", energy_price_entity="", observed_sensors=[], room_loads={})
+    config = (await call(hass, api.ws_get_config)).results[0][1]
+    assert config["energy_price"] == "" and config["energy_price_entity"] == "" and config["observed_sensors"] == [] and config["room_loads"] == {}
+
+
+async def test_a_setting_that_is_left_out_stays_as_it_was(hass, panel):
+    base = {"entities": ["climate.trv"], "profiles": {"comfort": 21}}
+    await call(hass, api.ws_set_config, **base, energy_price=0.2, room_loads={"a": {"include": True}})
+    await call(hass, api.ws_set_config, **base)
+    config = (await call(hass, api.ws_get_config)).results[0][1]
+    assert config["energy_price"] == 0.2 and config["room_loads"] == {"a": {"include": True}}
+
+
+@pytest.mark.parametrize("bad", [{"energy_price": 99}, {"energy_price_entity": "light.kitchen"}, {"room_loads": {"x": {"load_wall": "wood"}}}])
+async def test_set_config_refuses_wrong_values(hass, panel, bad):
+    with pytest.raises(Exception):
+        await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, **bad)
+
+
+async def test_only_admins_may_change_the_heating_data(hass, panel):
+    from homeassistant.exceptions import Unauthorized
+
+    for func, fields in ((api.ws_set_task, {"task_id": "t", "state": "done"}), (api.ws_add_marker, {"text": "x"}), (api.ws_reset_room_data, {}), (api.ws_export_heating_data, {})):
+        with pytest.raises(Unauthorized):
+            await call(hass, func, admin=False, **fields)
+    assert not panel.heating._tasks and not panel.heating._markers
+
+
+async def test_tasks_markers_export_and_import_work_through_the_commands(hass, panel):
+    heating = panel.heating
+    await call(hass, api.ws_set_task, task_id="rec:curve_down", state="done")
+    assert heating._tasks["rec:curve_down"]["state"] == "done"
+    await call(hass, api.ws_set_task, task_id="rec:curve_down", state="clear")
+    assert "rec:curve_down" not in heating._tasks
+
+    await call(hass, api.ws_add_marker, text="Heizkurve gesenkt", day="2026-12-01")
+    assert [m["text"] for m in heating._markers] == ["Heizkurve gesenkt"]
+    exported = (await call(hass, api.ws_export_heating_data)).results[0][1]
+    assert exported["markers"][0]["text"] == "Heizkurve gesenkt"
+    marker_id = heating._markers[0]["id"]
+    await call(hass, api.ws_delete_marker, marker_id=marker_id)
+    assert heating._markers == []
+
+    heating.sample(T0)
+    exported = copy.deepcopy((await call(hass, api.ws_export_heating_data)).results[0][1])  # the export hands out the live data; the file is written at once
+    assert exported["days"], "the sample made a day"
+    heating._days.clear()
+    back = await call(hass, api.ws_import_heating_data, data=exported)
+    assert not back.errors and back.results[0][1]["days"] >= 1 and heating._days
+
+
+async def test_an_import_with_the_wrong_shape_is_refused_and_keeps_the_data(hass, panel):
+    heating = panel.heating
+    heating.sample(T0)
+    before = dict(heating._days)
+    conn = await call(hass, api.ws_import_heating_data, data={"days": {"2026-12-01": {"t_n": "x"}}})
+    assert conn.errors and not conn.results
+    assert heating._days == before
+
+
+async def test_resetting_the_room_data_clears_only_the_rooms(hass, panel):
+    heating = panel.heating
+    heating.sample(T0)
+    day = next(iter(heating._days.values()))
+    day["rooms"] = {"climate.trv": {"heated": 5.0}}
+    kwh = day["kwh"]
+    conn = await call(hass, api.ws_reset_room_data)
+    assert not conn.errors and day["rooms"] == {} and day["kwh"] == kwh
