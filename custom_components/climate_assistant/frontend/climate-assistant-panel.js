@@ -2118,7 +2118,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const legacy = r.ids.map(dev).find((d) => ClimateAssistantPanel.LOAD_KEYS.some((k) => d[k] !== undefined && d[k] !== "")) || {};
     const size = r.ids.map(dev).find((d) => Number(d.room_area) > 0) || {};
     const pick = (k, alt) => (loads[k] !== undefined && loads[k] !== "" ? loads[k] : alt);
-    const out = { room_area: pick("room_area", size.room_area), room_height: pick("room_height", size.room_height) };
+    // size and height of a room with a thermostat are the ones of the radiator settings (one value, edited in either place); a room without one keeps its own
+    const out = r.ids.length ? { room_area: size.room_area, room_height: size.room_height } : { room_area: pick("room_area", undefined), room_height: pick("room_height", undefined) };
     for (const k of ClimateAssistantPanel.LOAD_KEYS) out[k] = pick(k, legacy[k]);
     return out;
   }
@@ -2735,11 +2736,13 @@ class ClimateAssistantPanel extends HTMLElement {
       const on = this._roomIncluded(r);
       const cfg = this._roomLoadCfg(r);
       const bind = (k) => `room_loads/${esc(r.key)}/${k}`;
+      const sizeDev = r.ids.find((x) => Number(((this._draft.devices || {})[x] || {}).room_area) > 0) || r.ids[0];
+      const sizeBind = (k) => (sizeDev ? `devices/${esc(sizeDev)}/${k}` : bind(k)); // the size is the one of the radiator settings
       return `<div class="scard"><h3>${esc(r.name)}${r.ids.length ? "" : ` <small style="color:var(--dim);font-weight:400">${this.t("loadNoTrv")}</small>`}</h3>
         ${r.ids.length ? `<div class="sub" style="margin-top:0">${r.ids.map((x) => esc(this._name(x))).join(" · ")}</div>` : ""}
         <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${bind("include")}" data-rerender="1" ${on ? "checked" : ""}> ${this.t("loadIncl")}</label>
-        ${on ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), bind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
-          ${this._numIn(this.t("roomHeight"), bind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
+        ${on ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), sizeBind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
+          ${this._numIn(this.t("roomHeight"), sizeBind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
         ${this._loadSection(`room_loads/${r.key}`, cfg, true, r.ids)}` : ""}</div>`;
     }).join("");
     return `<div class="scard"><h3>${this.t("loadTabTitle")}</h3><div class="sub" style="margin-top:0">${this.t("loadTabHint")}</div></div>${rooms.length ? cards : `<div class="sub">${this.t("loadTabNone")}</div>`}`;
@@ -3952,7 +3955,7 @@ ${windowsSec()}`;
         }
       }
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
-      if (/^room_loads\/.+/.test(el.dataset.bind) && e.type === "change") this._renderSettings(); // the heat load result follows the inputs
+      if (/^(room_loads\/.+|devices\/.+\/(room_area|room_height))$/.test(el.dataset.bind) && e.type === "change") this._renderSettings(); // the heat load result follows the inputs
       this._updateDirty();
     }
   }
