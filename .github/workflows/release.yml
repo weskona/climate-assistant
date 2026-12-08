@@ -52,3 +52,11 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "v${{ steps.v.outputs.version }}" \
             --notes-file notes.md
+
+      - name: Attach the integration as a zip
+        if: steps.tag.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd custom_components/climate_assistant && zip -qr ../../climate_assistant.zip . -x "__pycache__/*" "*.pyc")
+          gh release upload "v${{ steps.v.outputs.version }}" climate_assistant.zip
