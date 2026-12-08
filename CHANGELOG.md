@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.1] - 2026-12-08
+
+### Fixed
+- Entity search fields: the result list was the browser's own drop-down, which could span the whole screen. It is now the panel's own list under the field: as wide as the field, at most about 240 px high, with the first 40 matches (a note says how many more), several search words (all must match), arrow keys, Enter and Escape. Pasting an entity id still works. (Die Trefferliste ist jetzt kompakt und so breit wie das Feld.)
+
 ## [0.53.0] - 2026-12-08
 
 ### Changed
