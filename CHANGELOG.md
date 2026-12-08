@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-08
+
+### Added
+- Tests only, no change in behaviour: websocket command tests and tests of the edge cases of the manager, heating analysis, shutters, monitor and sensors (settings round trip, rights, export/import, reset, history, heating, subscriptions), tests of the setup and unload of the integration, its services and the options flow, unit tests of the panel's heat load calculation and settings handling, browser tests of the panel with a mocked Home Assistant (Playwright: a tour through every page in English and German, clicking through all settings tabs, the heating page and the log, saving and discarding), and a coverage gate (at least 97 %) in the CI. (Nur Tests: Websocket-, Setup-, Service-, Panel- und Browser-Tests sowie eine Mindest-Testabdeckung in der CI.)
+
 ## [0.54.0] - 2026-12-08
 
 ### Changed

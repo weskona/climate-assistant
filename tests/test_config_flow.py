@@ -46,3 +46,27 @@ def test_options_keep_the_profiles_when_only_the_devices_change():
     existing = {"entities": ["climate.a"], "profiles": {"comfort": 22.0, "eco": 17.0, "away": 15.0}, "schedules": [{"id": "x"}]}
     options = _to_options({"entities": ["climate.a", "climate.b"]}, existing)
     assert options["profiles"] == {"comfort": 22.0, "eco": 17.0, "away": 15.0} and options["schedules"] == [{"id": "x"}]
+
+
+async def test_options_flow_needs_a_thermostat_and_keeps_the_rest(hass):
+    from types import SimpleNamespace
+
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from custom_components.climate_assistant.config_flow import ClimateAssistantConfigFlow, ClimateAssistantOptionsFlow
+
+    entry = SimpleNamespace(options={"entities": ["climate.a"], "profiles": {"comfort": 22.0, "eco": 17.0, "away": 15.0}, "schedules": [{"id": "x"}]})
+    assert isinstance(ClimateAssistantConfigFlow.async_get_options_flow(entry), ClimateAssistantOptionsFlow)
+    flow = ClimateAssistantOptionsFlow()
+    flow.hass = hass
+    flow.__class__.config_entry = property(lambda self: entry)  # the flow reads the entry it belongs to
+    try:
+        form = await flow.async_step_init()
+        assert form["type"] == FlowResultType.FORM
+        assert (await flow.async_step_init({"entities": []}))["errors"] == {"entities": "no_device"}
+        flow.handler = "entry"
+        done = await flow.async_step_init({"entities": ["climate.a", "climate.b"]})
+        assert done["type"] == FlowResultType.CREATE_ENTRY
+        assert done["data"]["entities"] == ["climate.a", "climate.b"] and done["data"]["schedules"] == [{"id": "x"}]
+    finally:
+        del flow.__class__.config_entry

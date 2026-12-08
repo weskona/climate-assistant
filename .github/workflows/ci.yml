@@ -26,7 +26,7 @@ jobs:
           echo "setuptools<80" > constraints.txt
           pip install -r requirements_test.txt
       - run: python -m compileall custom_components
-      - run: python -m pytest -q tests
+      - run: python -m pytest -q tests --cov=custom_components/climate_assistant --cov-report=term --cov-fail-under=97
 
   frontend:
     name: Frontend syntax
@@ -40,6 +40,20 @@ jobs:
       - run: |
           cp custom_components/climate_assistant/frontend/climate-assistant-panel.js "$RUNNER_TEMP/climate-assistant-panel.mjs"
           node --check "$RUNNER_TEMP/climate-assistant-panel.mjs"
+      - name: Panel unit tests
+        run: node --test tests/frontend/*.test.mjs
+
+  frontend-e2e:
+    name: Panel browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/frontend/e2e/*.e2e.mjs
 
   hassfest:
     name: Hassfest
