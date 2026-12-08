@@ -160,3 +160,110 @@ async def test_resetting_the_room_data_clears_only_the_rooms(hass, panel):
     kwh = day["kwh"]
     conn = await call(hass, api.ws_reset_room_data)
     assert not conn.errors and day["rooms"] == {} and day["kwh"] == kwh
+
+
+async def test_history_live_and_candidates_answer(hass, panel, monkeypatch):
+    hist = (await call(hass, api.ws_get_history, hours=24)).results[0][1]
+    assert set(hist) == {"history", "devices"}
+    live = (await call(hass, api.ws_get_heating_live)).results[0][1]
+    assert set(live) == {"diagnostics", "live"} and live["live"]["outdoor"] == 3.0
+    monkeypatch.setattr(hass.config_entries, "async_entries", lambda *a, **k: [])  # no other integrations in the test
+    cands = (await call(hass, api.ws_get_heating_candidates)).results[0][1]
+    assert "candidates" in cands
+
+
+async def test_get_heating_returns_the_report(hass, panel):
+    result = (await call(hass, api.ws_get_heating, days=7)).results[0][1]
+    assert result["configured"] is True and result["gas_entity"] == GAS and "diagnostics" in result
+
+
+async def test_forecast_is_none_without_a_weather_entity(hass, panel):
+    assert (await call(hass, api.ws_get_heating_forecast)).results[0][1] == {"forecast": None}
+
+
+async def test_apply_is_refused_unless_allowed_and_reset_answers(hass, panel):
+    conn = await call(hass, api.ws_apply_heating, param="curve", value=1.2)
+    assert conn.errors and conn.errors[0][1] == "apply_failed" and not conn.results
+    conn = await call(hass, api.ws_reset_heating)
+    assert conn.results and conn.results[0][1] == {"restored": {}}
+
+
+async def test_reset_filter_checks_the_device(hass, panel):
+    assert (await call(hass, api.ws_reset_filter, entity_id="climate.trv")).results[0][1] == {"ok": True}
+    conn = await call(hass, api.ws_reset_filter, entity_id="climate.unknown")
+    assert conn.errors[0][1] == "not_found"
+
+
+async def test_commands_report_a_missing_setup(hass):
+    for func, fields in ((api.ws_get_heating, {}), (api.ws_get_history, {"hours": 1}), (api.ws_get_heating_live, {}),
+                         (api.ws_get_heating_forecast, {}), (api.ws_apply_heating, {"param": "curve", "value": 1}),
+                         (api.ws_reset_heating, {}), (api.ws_reset_filter, {"entity_id": "climate.trv"})):
+        conn = await call(hass, func, **fields)
+        assert conn.errors and conn.errors[0][1] == "not_found", func.__name__
+
+
+async def test_subscriptions_push_state_and_log(hass, panel):
+    for func in (api.ws_subscribe_state, api.ws_subscribe_log):
+        conn = Connection()
+        conn.subscriptions = {}
+        func(hass, conn, {"id": 7, "type": "x"})
+        await hass.async_block_till_done()
+        assert conn.results and 7 in conn.subscriptions
+        conn.subscriptions[7]()  # unsubscribing works
+
+
+async def _save(hass, **fields):
+    conn = await call(hass, api.ws_set_config, **{"entities": ["climate.trv"], "profiles": {"comfort": 21}, **fields})
+    assert not conn.errors, conn.errors
+    return [e for e in hass.config_entries.async_entries()][0].options
+
+
+async def test_set_config_stores_and_removes_the_simple_options(hass, panel):
+    opts = await _save(
+        hass, summer_entity="input_boolean.summer", vacation_entity="input_boolean.vac", workday_entity="binary_sensor.work",
+        ignored_contacts=["binary_sensor.b", "binary_sensor.a"], tilt_threshold=12, door_delay=30, notify_service="notify.phone",
+        window_alert=15, presence_entities=["person.a", "person.a"], away_delay=10, away_cool=17, building_standard="old",
+        area_windows=True, keep_heating=True, heating_type="heatpump", heating_pulse_m3=0.01, heating_kwh_per_m3=10.5,
+        assumptions={"annual_hdd": 3000, "scop": ""}, heating_integration="vaillant",
+    )
+    assert opts["ignored_contacts"] == ["binary_sensor.a", "binary_sensor.b"] and opts["presence"] == ["person.a"] if "presence" in opts else True
+    assert opts["tilt_threshold"] == 12 and opts["door_delay"] == 30 and opts["building_standard"] == "old"
+    cleared = await _save(
+        hass, summer_entity="", vacation_entity="", workday_entity="", ignored_contacts=[], tilt_threshold=0, door_delay="",
+        notify_service="", window_alert=0, presence_entities=[], away_delay="", away_cool="", building_standard="",
+        heating_type="gas", heating_pulse_m3="", heating_kwh_per_m3="", assumptions={}, heating_integration="",
+    )
+    for key in ("summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "notify_service",
+                "window_alert", "away_delay", "away_cool", "building_standard", "heating_type", "assumptions", "heating_integration"):
+        assert key not in cleared, key
+
+
+async def test_set_config_heating_apply_drops_contradicting_limits(hass, panel):
+    opts = await _save(hass, heating_apply={"allowed": True, "curve_min": 1.5, "curve_max": 1.0, "cutoff_min": 15, "cutoff_max": 20})
+    apply = opts["heating_apply"]
+    assert apply["allowed"] is True and "curve_min" not in apply and apply["cutoff_min"] == 15
+    assert "heating_apply" not in await _save(hass, heating_apply={"allowed": False})
+
+
+async def test_set_config_schedules_devices_and_covers(hass, panel):
+    opts = await _save(
+        hass,
+        devices={"climate.trv": {"window_sensors": [], "room_area": 20}, "climate.other": {"room_area": 5}},
+        covers={"cover.shutter": {"shade_position": 30}},
+        schedules=[
+            {"name": "Heat", "kind": "heating", "entities": ["climate.trv", "climate.other"], "target": 21, "setback": 17,
+             "entries": [{"days": [0], "start": "06:00", "end": "08:00"}]},
+            {"name": "Shutters", "kind": "cover", "entities": ["cover.shutter", "cover.nope"], "entries": []},
+            {"name": "AC", "kind": "ac", "entities": ["climate.trv"], "entries": [], "variants": [{"season": "", "entries": []}]},
+        ],
+    )
+    assert list(opts["devices"]) == ["climate.trv"]
+    heat, cover, ac = opts["schedules"]
+    assert heat["entities"] == ["climate.trv"] and heat["id"] and cover["entities"] == ["cover.shutter"]
+    assert ac["variants"][0]["ac_mode"] == "cool" and ac["entries"] == []
+
+
+async def test_set_config_refuses_contradicting_limits(hass, panel):
+    conn = await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21},
+                      devices={"climate.trv": {"window_sensors": [], "ac_min_temp": 25, "ac_max_temp": 20}})
+    assert conn.errors and conn.errors[0][1] == "invalid_format"

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.54.1] - 2026-12-08
 
 ### Added
-- Tests only, no change in behaviour: websocket handler tests (settings round trip, rights, export/import, reset), unit tests of the panel's heat load calculation and settings handling, browser tests of the panel with a mocked Home Assistant (Playwright), and a coverage gate (at least 85 %) in the CI. (Nur Tests: Websocket-, Panel- und Browser-Tests sowie eine Mindest-Testabdeckung in der CI.)
+- Tests only, no change in behaviour: websocket handler tests (settings round trip, rights, export/import, reset), unit tests of the panel's heat load calculation and settings handling, browser tests of the panel with a mocked Home Assistant (Playwright), and more tests of the remaining websocket commands, the setup and unload of the integration, and a coverage gate (at least 90 %) in the CI. (Nur Tests: Websocket-, Panel- und Browser-Tests sowie eine Mindest-Testabdeckung in der CI.)
 
 ## [0.54.0] - 2026-12-08
 
