@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-08
+
+### Changed
+- The room heat load has its own settings tab "Heat load" now, with one card per area of Home Assistant (a thermostat without an area counts as a room of its own). A switch per room decides whether it enters the calculation: rooms with a thermostat are on by default, areas without one (garage, driveway, laundry cellar ...) stay off until you switch them on, and a room with a thermostat can be switched off. Each card holds room size and height (for a room with a thermostat these are the same values as in the radiator settings, so a change in either place shows in both), the figure from a heat load report, outside wall, windows, wall construction, glazing, ceiling and floor, and the result next to the radiators of the whole room. The analysis and the comparison with the measured heat load only count the switched-on rooms. The block is gone from the individual thermostat editor, and values entered there are taken over. The result updates as soon as a field is left. (Eigener Tab „Heizlast“ mit einem Kasten je Bereich aus Home Assistant und einem Schalter, welche Räume in die Berechnung einfließen.)
+
 ## [0.53.1] - 2026-12-08
 
 ### Fixed

@@ -95,7 +95,7 @@ const I18N = {
     tip_idle: "Anteil der Heizzeit der letzten 14 Tage, in der der Kessel brannte, während das offenste Ventil aller beheizten Räume unter 20 % stand. Ein hoher Wert deutet auf eine zu hohe Heizkurve oder Abschaltgrenze hin. Erst ab zwei Stunden Heizzeit angezeigt.",
     devHistory: "Verlauf 24 h", devRoom: "Raum", devWish: "Soll", devValve: "Ventil",
     prTitle: "Das braucht Aufmerksamkeit", modeAway: "Abwesend",
-    loadWatt: "Heizlast aus Heizlastbericht", loadWattHint: "Hast du die Raum-Heizlast von einem Fachbetrieb oder aus einem Programm? Trage sie hier ein: sie ersetzt die Rechnung aus den Bauteilen unten.", loadResManual: "Heizlast (eingetragen): {w} W ({m} W/m²)", loadAnManual: "eingetragen", loadTitle: "Heizlast aus Bauteilen (optional)", loadHint: "Rechnet die Heizlast dieses Raums bei −12 °C außen und 20 °C innen aus Wänden, Fenstern, Decke, Boden und Lüftung (Luftwechsel 0,5 pro Stunde). Richtwerte, keine Normrechnung. Raumgröße und -höhe stehen oben im Heizkörper-Block.", loadWallLen: "Außenwand (Länge)", loadWindow: "Fenster/Außentüren", loadWall: "Wandaufbau", loadWallU: "Eigener U-Wert der Wand", loadGlazing: "Verglasung", loadCeiling: "Decke grenzt an", loadFloor: "Boden grenzt an", loadPick: "– wählen –", lwBrick24: "Vollziegel 24 cm, ungedämmt", lwBrick36: "Ziegel 36,5 cm, ungedämmt", lwAerated36: "Porenbeton 36,5 cm", lwBrickIns: "Ziegel mit 12 cm Dämmung", lwModern: "Neubau / gut gedämmt", lgSingle: "Einfachglas", lgDoubleOld: "Zweifach, alt", lgDoubleLow: "Zweifach Wärmeschutz", lgTriple: "Dreifach", lcHeated: "beheizten Raum", lcAttic: "kalten Dachboden", lcRoofIns: "gedämmtes Dach", lcFlat: "Flachdach/außen", lfHeated: "beheizten Raum", lfCellar: "unbeheizten Keller", lfGround: "Erdreich", lfOutside: "außen (Erker)", loadRes: "Heizlast bei −12 °C: {w} W ({m} W/m²)", loadParts: "Wand {a} · Fenster {b} · Decke {c} · Boden {d} · Lüftung {e} W", loadVsRad: "Heizkörper bei 55 °C Vorlauf: {w} W = {p} % der Heizlast", loadMissing: "Es fehlt noch: {list}", loadMissArea: "Raumgröße", loadMissLen: "Länge der Außenwand", loadMissWall: "Wandaufbau oder U-Wert", loadMissGlazing: "Verglasung", loadMissCeiling: "Decke", loadMissFloor: "Boden", loadAnTitle: "Berechnete Heizlast je Raum", loadAnPartialRoom: "unvollständig", loadAnLoad: "Heizlast", loadAnRad: "Heizkörper bei 55 °C", loadAnCover: "Deckung", loadAnSum: "Summe der berechneten Räume: {a} W, gemessene Hauslast: {b} W (Abweichung {p} %). Die Messung liegt meist 10 bis 30 % unter der Rechnung (Sicherheitszuschläge, Sonne, innere Wärme).", loadAnPartial: "{n} von {m} Räumen sind vollständig erfasst; die Summe lässt sich erst vergleichen, wenn alle Räume eingetragen sind.", loadAnNote: "Deckung = Leistung des Heizkörpers bei 55 °C Vorlauf ÷ berechnete Heizlast. Unter 100 % braucht der Raum mehr Vorlauf; stark abweichende Räume noch einmal auf Eingabefehler prüfen.", obsAnTitle: "Ungeheizte Räume (Pufferwirkung)", obsAnRoom: "Raum", obsAnHouse: "Haus", obsAnOut: "außen", obsAnShare: "Temperaturanteil an {n} Tagen mit klarem Unterschied: so viel vom Abstand Haus–außen erreicht der Raum.", obsAnNone: "Noch zu wenig Tage mit klarem Unterschied zwischen Haus und außen (mindestens 5 K).", obsAnCold: "Der Raum ist fast so kalt wie draußen: er puffert kaum, die Nachbarräume verlieren viel Wärme an ihn.", obsAnMid: "Der Raum liegt dazwischen: er puffert merklich. Wärme aus den Nachbarräumen geht dort hinein; die Wände zu ihm zu dämmen lohnt sich eher als die nach draußen.", obsAnWarm: "Der Raum bleibt fast so warm wie das Haus: er nimmt viel Wärme aus den Nachbarräumen auf, ohne selbst geheizt zu werden. Wenn er nicht genutzt wird, die Türen geschlossen halten.", obsAnNote: "Anteil = (Raum − außen) ÷ (Haus-Ø − außen), über die Tage gemittelt; ein Richtwert, keine kWh. Das Haus-Ø sind die gesteuerten Räume.", pickSearch: "Suchen oder Entity-ID einfügen …", pickMore: "… {n} weitere: weiter tippen, um einzugrenzen", pickNone: "Kein Treffer", obsTitle: "Beobachtete Räume", obsAdd: "Temperatursensor hinzufügen …", obsHint: "Für Räume ohne gesteuerten Heizkörper (z. B. ein Waschkeller mit dauerhaft geschlossenem Ventil): der Sensor wird angezeigt, beobachtet und in der Heizungsauswertung als Puffer eingeordnet. Unter 10 °C erscheint ein Kältehinweis (Schimmel-/Frostgefahr).", obsSection: "Beobachtet (ohne Heizkörper-Steuerung)", obsCold: "Unter 10 °C: Schimmel- oder Frostgefahr in einem ungeheizten Raum", obsColdShort: "kalt", presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
+    loadWatt: "Heizlast aus Heizlastbericht", loadWattHint: "Hast du die Raum-Heizlast von einem Fachbetrieb oder aus einem Programm? Trage sie hier ein: sie ersetzt die Rechnung aus den Bauteilen unten.", loadResManual: "Heizlast (eingetragen): {w} W ({m} W/m²)", loadAnManual: "eingetragen", loadIncl: "In der Heizlast-Berechnung berücksichtigen", loadNoTrv: "(kein Thermostat)", loadTab: "Heizlast", loadTabTitle: "Heizlast je Raum", loadTabHint: "Ein Kasten je Bereich (Area) aus Home Assistant; Thermostate ohne Bereich zählen als eigener Raum. Mit dem Schalter bestimmst du, welche Räume in die Berechnung einfließen: Räume mit Thermostat sind vorgewählt, Bereiche ohne Thermostat (Garage, Einfahrt …) sind aus, bis du sie einschaltest. Trage Größe und Bauteile ein oder die Heizlast aus einem Bericht. Das Ergebnis steht im Kasten und im Tab „Räume & Analyse“ der Heizungskarte. Alles ist optional.", loadTabNone: "Noch keine Heizkörper-Thermostate eingerichtet.", loadTitle: "Heizlast aus Bauteilen (optional)", loadHint: "Rechnet die Heizlast dieses Raums bei −12 °C außen und 20 °C innen aus Wänden, Fenstern, Decke, Boden und Lüftung (Luftwechsel 0,5 pro Stunde). Richtwerte, keine Normrechnung.", loadWallLen: "Außenwand (Länge)", loadWindow: "Fenster/Außentüren", loadWall: "Wandaufbau", loadWallU: "Eigener U-Wert der Wand", loadGlazing: "Verglasung", loadCeiling: "Decke grenzt an", loadFloor: "Boden grenzt an", loadPick: "– wählen –", lwBrick24: "Vollziegel 24 cm, ungedämmt", lwBrick36: "Ziegel 36,5 cm, ungedämmt", lwAerated36: "Porenbeton 36,5 cm", lwBrickIns: "Ziegel mit 12 cm Dämmung", lwModern: "Neubau / gut gedämmt", lgSingle: "Einfachglas", lgDoubleOld: "Zweifach, alt", lgDoubleLow: "Zweifach Wärmeschutz", lgTriple: "Dreifach", lcHeated: "beheizten Raum", lcAttic: "kalten Dachboden", lcRoofIns: "gedämmtes Dach", lcFlat: "Flachdach/außen", lfHeated: "beheizten Raum", lfCellar: "unbeheizten Keller", lfGround: "Erdreich", lfOutside: "außen (Erker)", loadRes: "Heizlast bei −12 °C: {w} W ({m} W/m²)", loadParts: "Wand {a} · Fenster {b} · Decke {c} · Boden {d} · Lüftung {e} W", loadVsRad: "Heizkörper bei 55 °C Vorlauf: {w} W = {p} % der Heizlast", loadMissing: "Es fehlt noch: {list}", loadMissArea: "Raumgröße", loadMissLen: "Länge der Außenwand", loadMissWall: "Wandaufbau oder U-Wert", loadMissGlazing: "Verglasung", loadMissCeiling: "Decke", loadMissFloor: "Boden", loadAnTitle: "Berechnete Heizlast je Raum", loadAnPartialRoom: "unvollständig", loadAnLoad: "Heizlast", loadAnRad: "Heizkörper bei 55 °C", loadAnCover: "Deckung", loadAnSum: "Summe der berechneten Räume: {a} W, gemessene Hauslast: {b} W (Abweichung {p} %). Die Messung liegt meist 10 bis 30 % unter der Rechnung (Sicherheitszuschläge, Sonne, innere Wärme).", loadAnPartial: "{n} von {m} Räumen sind vollständig erfasst; die Summe lässt sich erst vergleichen, wenn alle Räume eingetragen sind.", loadAnNote: "Deckung = Leistung des Heizkörpers bei 55 °C Vorlauf ÷ berechnete Heizlast. Unter 100 % braucht der Raum mehr Vorlauf; stark abweichende Räume noch einmal auf Eingabefehler prüfen.", obsAnTitle: "Ungeheizte Räume (Pufferwirkung)", obsAnRoom: "Raum", obsAnHouse: "Haus", obsAnOut: "außen", obsAnShare: "Temperaturanteil an {n} Tagen mit klarem Unterschied: so viel vom Abstand Haus–außen erreicht der Raum.", obsAnNone: "Noch zu wenig Tage mit klarem Unterschied zwischen Haus und außen (mindestens 5 K).", obsAnCold: "Der Raum ist fast so kalt wie draußen: er puffert kaum, die Nachbarräume verlieren viel Wärme an ihn.", obsAnMid: "Der Raum liegt dazwischen: er puffert merklich. Wärme aus den Nachbarräumen geht dort hinein; die Wände zu ihm zu dämmen lohnt sich eher als die nach draußen.", obsAnWarm: "Der Raum bleibt fast so warm wie das Haus: er nimmt viel Wärme aus den Nachbarräumen auf, ohne selbst geheizt zu werden. Wenn er nicht genutzt wird, die Türen geschlossen halten.", obsAnNote: "Anteil = (Raum − außen) ÷ (Haus-Ø − außen), über die Tage gemittelt; ein Richtwert, keine kWh. Das Haus-Ø sind die gesteuerten Räume.", pickSearch: "Suchen oder Entity-ID einfügen …", pickMore: "… {n} weitere: weiter tippen, um einzugrenzen", pickNone: "Kein Treffer", obsTitle: "Beobachtete Räume", obsAdd: "Temperatursensor hinzufügen …", obsHint: "Für Räume ohne gesteuerten Heizkörper (z. B. ein Waschkeller mit dauerhaft geschlossenem Ventil): der Sensor wird angezeigt, beobachtet und in der Heizungsauswertung als Puffer eingeordnet. Unter 10 °C erscheint ein Kältehinweis (Schimmel-/Frostgefahr).", obsSection: "Beobachtet (ohne Heizkörper-Steuerung)", obsCold: "Unter 10 °C: Schimmel- oder Frostgefahr in einem ungeheizten Raum", obsColdShort: "kalt", presenceTitle: "Anwesenheit", presenceAdd: "Person oder Gerät hinzufügen…", awayDelay: "Abwesend nach (min)",
     presenceHint: "Ist keine dieser Personen oder keines dieser Geräte zu Hause, halten alle Thermostate nach der eingestellten Zeit die Temperatur des Profils „Abwesend“ (nie höher als ihr Soll), und die Zeitpläne pausieren. Kommt jemand heim, gilt sofort wieder der Plan. Urlaubs- und Sommermodus haben Vorrang. Leer = aus.",
     notifyTitle: "Benachrichtigung bei Problemen", notifyNone: "Keine", notifyPersistent: "Benachrichtigung in Home Assistant",
     notifyHint: "Wird gemeldet, wenn ein Thermostat nicht erreichbar ist oder keine Befehle annimmt, die Batterie schwach ist oder ein Heizkörper trotz offenem Ventil kalt bleibt. Die Probleme stehen auch im Panel, im Protokoll und im Sensor „Braucht Aufmerksamkeit“.",
@@ -302,7 +302,7 @@ const I18N = {
     tip_idle: "Share of the heating time of the last 14 days in which the boiler burned while the most open valve of all heated rooms was below 20 %. A high value points to a heating curve or cut-off that is too high. Shown only from two hours of heating time.",
     devHistory: "Last 24 h", devRoom: "Room", devWish: "Target", devValve: "Valve",
     prTitle: "Needs attention", modeAway: "Away",
-    loadWatt: "Heat load from a report", loadWattHint: "Do you have the room heat load from a heating contractor or a program? Enter it here: it replaces the calculation from the building parts below.", loadResManual: "Heat load (entered): {w} W ({m} W/m²)", loadAnManual: "entered", loadTitle: "Heat load from building parts (optional)", loadHint: "Calculates this room's heat load at −12 °C outside and 20 °C inside from walls, windows, ceiling, floor and ventilation (0.5 air changes per hour). Guide values, not a standard calculation. Room size and height are in the radiator block above.", loadWallLen: "Outside wall (length)", loadWindow: "Windows / outside doors", loadWall: "Wall construction", loadWallU: "Own wall U value", loadGlazing: "Glazing", loadCeiling: "Ceiling borders", loadFloor: "Floor borders", loadPick: "– choose –", lwBrick24: "Solid brick 24 cm, uninsulated", lwBrick36: "Brick 36.5 cm, uninsulated", lwAerated36: "Aerated concrete 36.5 cm", lwBrickIns: "Brick with 12 cm insulation", lwModern: "New build / well insulated", lgSingle: "Single glazing", lgDoubleOld: "Double, old", lgDoubleLow: "Double, low-e", lgTriple: "Triple", lcHeated: "a heated room", lcAttic: "a cold attic", lcRoofIns: "an insulated roof", lcFlat: "a flat roof / outside", lfHeated: "a heated room", lfCellar: "an unheated cellar", lfGround: "the ground", lfOutside: "outside (bay)", loadRes: "Heat load at −12 °C: {w} W ({m} W/m²)", loadParts: "Wall {a} · windows {b} · ceiling {c} · floor {d} · ventilation {e} W", loadVsRad: "Radiator at 55 °C flow: {w} W = {p} % of the heat load", loadMissing: "Still missing: {list}", loadMissArea: "room size", loadMissLen: "outside wall length", loadMissWall: "wall construction or U value", loadMissGlazing: "glazing", loadMissCeiling: "ceiling", loadMissFloor: "floor", loadAnTitle: "Calculated heat load per room", loadAnPartialRoom: "incomplete", loadAnLoad: "Heat load", loadAnRad: "Radiator at 55 °C", loadAnCover: "Coverage", loadAnSum: "Sum of the calculated rooms: {a} W, measured house load: {b} W (deviation {p} %). The measurement is usually 10 to 30 % below the calculation (safety margins, sun, internal heat).", loadAnPartial: "{n} of {m} rooms are complete; the sum can only be compared once all rooms are entered.", loadAnNote: "Coverage = radiator output at 55 °C flow ÷ calculated heat load. Below 100 % the room needs a higher flow temperature; check rooms that deviate strongly for input mistakes.", obsAnTitle: "Unheated rooms (buffer effect)", obsAnRoom: "Room", obsAnHouse: "House", obsAnOut: "outdoor", obsAnShare: "temperature share over {n} days with a clear difference: how much of the house-to-outdoor gap the room reaches.", obsAnNone: "Not enough days yet with a clear difference between house and outdoor (at least 5 K).", obsAnCold: "The room is almost as cold as outside: it hardly buffers, the neighbouring rooms lose a lot of heat to it.", obsAnMid: "The room is in between: it buffers noticeably. Heat from the neighbouring rooms flows into it; insulating the walls towards it pays off more than the ones to the outside.", obsAnWarm: "The room stays almost as warm as the house: it takes a lot of heat from its neighbours without being heated itself. If it is not used, keep its doors shut.", obsAnNote: "Share = (room − outdoor) ÷ (house avg − outdoor), averaged over the days; a guide, not kWh. The house average is the controlled rooms.", pickSearch: "Search or paste an entity id …", pickMore: "… {n} more: keep typing to narrow down", pickNone: "No match", obsTitle: "Observed rooms", obsAdd: "Add a temperature sensor …", obsHint: "For rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut): the sensor is shown, watched and rated as a buffer in the heating analysis. Below 10 °C a cold notice appears (mould / frost risk).", obsSection: "Observed (no radiator control)", obsCold: "Below 10 °C: mould or frost risk in an unheated room", obsColdShort: "cold", presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
+    loadWatt: "Heat load from a report", loadWattHint: "Do you have the room heat load from a heating contractor or a program? Enter it here: it replaces the calculation from the building parts below.", loadResManual: "Heat load (entered): {w} W ({m} W/m²)", loadAnManual: "entered", loadIncl: "Include in the heat load calculation", loadNoTrv: "(no thermostat)", loadTab: "Heat load", loadTabTitle: "Heat load per room", loadTabHint: "One card per area of Home Assistant; a thermostat without an area counts as a room of its own. The switch decides which rooms enter the calculation: rooms with a thermostat are on by default, areas without one (garage, driveway ...) stay off until you switch them on. Enter the size and the building parts, or the heat load from a report. The result shows in the card and in the \"Rooms & analysis\" tab of the heating card. Everything is optional.", loadTabNone: "No radiator thermostats set up yet.", loadTitle: "Heat load from building parts (optional)", loadHint: "Calculates this room's heat load at −12 °C outside and 20 °C inside from walls, windows, ceiling, floor and ventilation (0.5 air changes per hour). Guide values, not a standard calculation.", loadWallLen: "Outside wall (length)", loadWindow: "Windows / outside doors", loadWall: "Wall construction", loadWallU: "Own wall U value", loadGlazing: "Glazing", loadCeiling: "Ceiling borders", loadFloor: "Floor borders", loadPick: "– choose –", lwBrick24: "Solid brick 24 cm, uninsulated", lwBrick36: "Brick 36.5 cm, uninsulated", lwAerated36: "Aerated concrete 36.5 cm", lwBrickIns: "Brick with 12 cm insulation", lwModern: "New build / well insulated", lgSingle: "Single glazing", lgDoubleOld: "Double, old", lgDoubleLow: "Double, low-e", lgTriple: "Triple", lcHeated: "a heated room", lcAttic: "a cold attic", lcRoofIns: "an insulated roof", lcFlat: "a flat roof / outside", lfHeated: "a heated room", lfCellar: "an unheated cellar", lfGround: "the ground", lfOutside: "outside (bay)", loadRes: "Heat load at −12 °C: {w} W ({m} W/m²)", loadParts: "Wall {a} · windows {b} · ceiling {c} · floor {d} · ventilation {e} W", loadVsRad: "Radiator at 55 °C flow: {w} W = {p} % of the heat load", loadMissing: "Still missing: {list}", loadMissArea: "room size", loadMissLen: "outside wall length", loadMissWall: "wall construction or U value", loadMissGlazing: "glazing", loadMissCeiling: "ceiling", loadMissFloor: "floor", loadAnTitle: "Calculated heat load per room", loadAnPartialRoom: "incomplete", loadAnLoad: "Heat load", loadAnRad: "Radiator at 55 °C", loadAnCover: "Coverage", loadAnSum: "Sum of the calculated rooms: {a} W, measured house load: {b} W (deviation {p} %). The measurement is usually 10 to 30 % below the calculation (safety margins, sun, internal heat).", loadAnPartial: "{n} of {m} rooms are complete; the sum can only be compared once all rooms are entered.", loadAnNote: "Coverage = radiator output at 55 °C flow ÷ calculated heat load. Below 100 % the room needs a higher flow temperature; check rooms that deviate strongly for input mistakes.", obsAnTitle: "Unheated rooms (buffer effect)", obsAnRoom: "Room", obsAnHouse: "House", obsAnOut: "outdoor", obsAnShare: "temperature share over {n} days with a clear difference: how much of the house-to-outdoor gap the room reaches.", obsAnNone: "Not enough days yet with a clear difference between house and outdoor (at least 5 K).", obsAnCold: "The room is almost as cold as outside: it hardly buffers, the neighbouring rooms lose a lot of heat to it.", obsAnMid: "The room is in between: it buffers noticeably. Heat from the neighbouring rooms flows into it; insulating the walls towards it pays off more than the ones to the outside.", obsAnWarm: "The room stays almost as warm as the house: it takes a lot of heat from its neighbours without being heated itself. If it is not used, keep its doors shut.", obsAnNote: "Share = (room − outdoor) ÷ (house avg − outdoor), averaged over the days; a guide, not kWh. The house average is the controlled rooms.", pickSearch: "Search or paste an entity id …", pickMore: "… {n} more: keep typing to narrow down", pickNone: "No match", obsTitle: "Observed rooms", obsAdd: "Add a temperature sensor …", obsHint: "For rooms without a controlled radiator (e.g. a laundry cellar whose valve stays shut): the sensor is shown, watched and rated as a buffer in the heating analysis. Below 10 °C a cold notice appears (mould / frost risk).", obsSection: "Observed (no radiator control)", obsCold: "Below 10 °C: mould or frost risk in an unheated room", obsColdShort: "cold", presenceTitle: "Presence", presenceAdd: "Add a person or device…", awayDelay: "Away after (min)",
     presenceHint: "If none of these persons or devices is home, all thermostats hold the temperature of the \"Away\" profile after the set time (never higher than their target) and the schedules pause. When somebody comes home the plan applies again at once. Vacation and summer mode take precedence. Empty = off.",
     notifyTitle: "Notification for problems", notifyNone: "None", notifyPersistent: "Home Assistant notification",
     notifyHint: "Sent when a thermostat is not reachable or accepts no commands, the battery is low, or a radiator stays cold although its valve is open. The problems are also shown in the panel, in the log and in the sensor \"Needs attention\".",
@@ -1805,6 +1805,13 @@ class ClimateAssistantPanel extends HTMLElement {
     d.entities = (Array.isArray(d.entities) ? d.entities : []).filter((x) => typeof x === "string");
     d.presence_entities = (Array.isArray(d.presence_entities) ? d.presence_entities : []).filter((x) => typeof x === "string");
     d.observed_sensors = (Array.isArray(d.observed_sensors) ? d.observed_sensors : []).filter((x) => typeof x === "string");
+    d.room_loads = obj(d.room_loads);
+    for (const [id, dv] of Object.entries(obj(d.devices))) { // values an earlier version kept on the thermostat move to its room
+      const old = ClimateAssistantPanel.LOAD_KEYS.filter((k) => dv && dv[k] !== undefined && dv[k] !== "");
+      if (!old.length) continue;
+      const key = this._loc(id).areaId || id, tgt = (d.room_loads[key] = obj(d.room_loads[key]));
+      for (const k of old) { if (tgt[k] === undefined || tgt[k] === "") tgt[k] = dv[k]; dv[k] = ""; }
+    }
     d.profiles = obj(d.profiles);
     if (!d.devices || typeof d.devices !== "object" || Array.isArray(d.devices)) d.devices = {};
     for (const [k, v] of Object.entries(d.devices)) d.devices[k] = obj(v);
@@ -1877,7 +1884,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "settings";
     this._buildDraft();
     this._selCover = null;
-    if (!["general", "devices", "ac", "windows", "schedules", "covers", "overview", "heating", "backup"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "ac", "windows", "schedules", "covers", "overview", "heating", "load", "backup"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._savedNote = false;
@@ -1925,8 +1932,8 @@ class ClimateAssistantPanel extends HTMLElement {
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "trvTab", d.entities.filter((x) => this._typeOf(x) === "radiator").length], ["ac", "acTab", d.entities.filter((x) => this._typeOf(x) === "ac").length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices("radiator"), ac: () => this._setDevices("ac"), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "trvTab", d.entities.filter((x) => this._typeOf(x) === "radiator").length], ["ac", "acTab", d.entities.filter((x) => this._typeOf(x) === "ac").length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["load", "loadTab", this._loadRooms().filter((r) => this._roomIncluded(r)).length], ["backup", "backupTitle", ""]];
+    const body = { general: () => this._setGeneral(), devices: () => this._setDevices("radiator"), ac: () => this._setDevices("ac"), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), load: () => this._setLoad(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -2089,27 +2096,60 @@ class ClimateAssistantPanel extends HTMLElement {
     return { parts, total, wm2: total / area, missing, complete: !missing.length };
   }
 
-  /** The load inputs of a room (all thermostats of an area): size and height from the owner, the construction from the first one that has it. */
-  _roomLoad(ids, devices) {
-    const dev = (x) => devices[x] || {};
-    const owner = ids.find((x) => Number(dev(x).room_area) > 0);
-    const src = ids.find((x) => Number(dev(x).load_watt) > 0 || Number(dev(x).load_wall_len) > 0 || Number(dev(x).load_window_m2) > 0 || dev(x).load_wall || dev(x).load_ceiling);
-    if (!src) return null;
-    return this._loadCalc({ ...dev(src), room_area: owner ? dev(owner).room_area : undefined, room_height: owner ? dev(owner).room_height : undefined });
+  static LOAD_KEYS = ["load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"];
+
+  /** The rooms for the heat load: every Home Assistant area (with or without a thermostat) and every thermostat that has no area. */
+  _loadRooms(src = this._draft) {
+    const groups = new Map();
+    for (const x of (src.entities || []).filter((e) => this._typeOf(e, src) !== "ac")) {
+      const a = this._loc(x).areaId || x;
+      if (!groups.has(a)) groups.set(a, []);
+      groups.get(a).push(x);
+    }
+    for (const a of Object.keys(this._hass.areas || {})) if (!groups.has(a)) groups.set(a, []);
+    return [...groups.entries()].map(([key, ids]) => ({ key, ids, name: ids.length && key === ids[0] ? this._name(ids[0]) : (((this._hass.areas || {})[key] || {}).name || (ids[0] ? this._name(ids[0]) : key)) }))
+      .sort((x, y) => x.name.localeCompare(y.name));
   }
 
-  _loadSection(id, cfg) {
-    const C = ClimateAssistantPanel, bind = (k) => `devices/${esc(id)}/${k}`;
+  /** The stored inputs of a room; values an earlier version kept on the thermostat are the fallback. */
+  _roomLoadCfg(r, src = this._draft) {
+    const loads = (src.room_loads || {})[r.key] || {};
+    const dev = (x) => (src.devices || {})[x] || {};
+    const legacy = r.ids.map(dev).find((d) => ClimateAssistantPanel.LOAD_KEYS.some((k) => d[k] !== undefined && d[k] !== "")) || {};
+    const size = r.ids.map(dev).find((d) => Number(d.room_area) > 0) || {};
+    const pick = (k, alt) => (loads[k] !== undefined && loads[k] !== "" ? loads[k] : alt);
+    // size and height of a room with a thermostat are the ones of the radiator settings (one value, edited in either place); a room without one keeps its own
+    const out = r.ids.length ? { room_area: size.room_area, room_height: size.room_height } : { room_area: pick("room_area", undefined), room_height: pick("room_height", undefined) };
+    for (const k of ClimateAssistantPanel.LOAD_KEYS) out[k] = pick(k, legacy[k]);
+    return out;
+  }
+
+  /** A room with a thermostat counts unless it is switched off; an area without one only when it is switched on (garage, driveway ...). */
+  _roomIncluded(r, src = this._draft) {
+    const v = ((src.room_loads || {})[r.key] || {}).include;
+    return v !== undefined && v !== "" ? !!v : r.ids.length > 0;
+  }
+
+  /** The result for one room, or null when it is left out or nothing about its building parts is entered. */
+  _roomLoad(r, src = this._draft) {
+    if (!this._roomIncluded(r, src)) return null;
+    const c = this._roomLoadCfg(r, src);
+    const has = ClimateAssistantPanel.LOAD_KEYS.some((k) => c[k] !== undefined && c[k] !== "" && c[k] !== null);
+    return has ? this._loadCalc(c) : null;
+  }
+
+  _loadSection(base, cfg, plain = false, ids = []) {
+    const C = ClimateAssistantPanel, bind = (k) => `${esc(base)}/${k}`;
     const sel = (key, table, label, names, blank) => `<span class="lbl" style="margin-top:8px">${this.t(label)}</span>
-      <select data-bind="${bind(key)}"><option value="">${this.t(blank || "loadPick")}</option>${Object.keys(table).map((k) => `<option value="${k}" ${cfg[key] === k ? "selected" : ""}>${esc(this.t(names[k]))}${Array.isArray(table[k]) ? "" : ` (U ${table[k]})`}</option>`).join("")}</select>`;
+      <select data-bind="${bind(key)}" data-rerender="1"><option value="">${this.t(blank || "loadPick")}</option>${Object.keys(table).map((k) => `<option value="${k}" ${cfg[key] === k ? "selected" : ""}>${esc(this.t(names[k]))}${Array.isArray(table[k]) ? "" : ` (U ${table[k]})`}</option>`).join("")}</select>`;
     const calc = this._loadCalc(cfg);
     const W = (v) => Math.round(v / 10) * 10;
     const parts = calc.manual ? this.t("loadResManual").replace("{w}", W(calc.total)).replace("{m}", calc.wm2 != null ? Math.round(calc.wm2) : "–") : calc.parts ? `${this.t("loadRes").replace("{w}", W(calc.total)).replace("{m}", Math.round(calc.wm2))}
       <small>${this.t("loadParts").replace("{a}", W(calc.parts.wall)).replace("{b}", W(calc.parts.window)).replace("{c}", W(calc.parts.ceiling)).replace("{d}", W(calc.parts.floor)).replace("{e}", W(calc.parts.vent))}</small>` : "";
-    const rad = this._radPower(cfg, 55);
+    const radParts = ids.map((x) => this._radPower(((this._draft.devices || {})[x]) || {}, 55)).filter(Boolean);
+    const rad = radParts.length ? { now: radParts.reduce((a, r) => a + (r.now || 0), 0) } : null; // all radiators of the room
     const vs = calc.total != null && rad && rad.now ? `<div class="sub radres ${rad.now >= calc.total ? "ok" : rad.now >= calc.total * 0.8 ? "mid" : "bad"}">${this.t("loadVsRad").replace("{w}", W(rad.now)).replace("{p}", Math.round(rad.now / calc.total * 100))}</div>` : "";
-    return `<details class="sec" ${calc.total != null || cfg.load_wall_len || cfg.load_window_m2 ? "open" : ""}><summary><h4 style="display:inline">${this.t("loadTitle")}</h4></summary>
-        <div class="sub">${this.t("loadHint")}</div>
+    return `<${plain ? 'div class="sec"' : `details class="sec" ${calc.total != null || cfg.load_wall_len || cfg.load_window_m2 ? "open" : ""}`}>${plain ? "" : `<summary><h4 style="display:inline">${this.t("loadTitle")}</h4></summary>`}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWatt"), bind("load_watt"), cfg.load_watt, { type: "int", min: 20, max: 30000, step: 10, unit: "W", placeholder: "–" })}</div>
         <div class="sub">${this.t("loadWattHint")}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWallLen"), bind("load_wall_len"), cfg.load_wall_len, { type: "float", min: 0, max: 80, step: 0.1, unit: "m", placeholder: "–" })}
@@ -2120,7 +2160,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${sel("load_ceiling", C.LOAD_CEILING, "loadCeiling", { heated: "lcHeated", attic: "lcAttic", roof_ins: "lcRoofIns", flat: "lcFlat" })}
         ${sel("load_floor", C.LOAD_FLOOR, "loadFloor", { heated: "lfHeated", cellar: "lfCellar", ground: "lfGround", outside: "lfOutside" })}
         ${parts ? `<div class="sub radres">${parts}</div>` : ""}${vs}
-        ${calc.missing && calc.missing.length ? `<div class="sub">${this.t("loadMissing").replace("{list}", calc.missing.map((k) => this.t(k)).join(", "))}</div>` : ""}</details>`;
+        ${calc.missing && calc.missing.length ? `<div class="sub">${this.t("loadMissing").replace("{list}", calc.missing.map((k) => this.t(k)).join(", "))}</div>` : ""}</${plain ? "div" : "details"}>`;
   }
 
   _radSection(id, cfg) {
@@ -2338,7 +2378,6 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="sub">${this.t("acRunInfo").replace("{today}", m.run_today != null ? (m.run_today / 60).toFixed(1) : "–").replace("{filter}", m.filter_hours != null ? m.filter_hours : "–")}
           <button class="chip" data-reset-filter="${esc(id)}" style="margin-left:6px">${this.t("acFilterReset")}</button></div></div>` : ""}
       ${this._typeOf(id) !== "ac" ? this._radSection(id, cfg) : ""}
-      ${this._typeOf(id) !== "ac" ? this._loadSection(id, cfg) : ""}
       <div class="sec"><h4>${this.t("devicePlan")}</h4>
         ${plans.length ? `<div class="chips">${plans.map((sc) => `<button class="chip ${(sc.entities || []).includes(id) ? "on" : ""}" data-dev-sched="${sc._i}" data-dev="${esc(id)}">${esc(sc.name || "–")}${sc.enabled === false ? ` <small>(${this.t("planOff")})</small>` : ""}</button>`).join("")}</div>
           <div class="sub">${this.t(hasPlan ? "planMulti" : "noPlan")}</div>`
@@ -2690,6 +2729,25 @@ class ClimateAssistantPanel extends HTMLElement {
   }
 
   /** The entities of the central heating (read-only analysis). */
+  /** Settings tab "Heat load": one card per room (Home Assistant area); a switch decides whether the room counts. */
+  _setLoad() {
+    const rooms = this._loadRooms();
+    const cards = rooms.map((r) => {
+      const on = this._roomIncluded(r);
+      const cfg = this._roomLoadCfg(r);
+      const bind = (k) => `room_loads/${esc(r.key)}/${k}`;
+      const sizeDev = r.ids.find((x) => Number(((this._draft.devices || {})[x] || {}).room_area) > 0) || r.ids[0];
+      const sizeBind = (k) => (sizeDev ? `devices/${esc(sizeDev)}/${k}` : bind(k)); // the size is the one of the radiator settings
+      return `<div class="scard"><h3>${esc(r.name)}${r.ids.length ? "" : ` <small style="color:var(--dim);font-weight:400">${this.t("loadNoTrv")}</small>`}</h3>
+        ${r.ids.length ? `<div class="sub" style="margin-top:0">${r.ids.map((x) => esc(this._name(x))).join(" · ")}</div>` : ""}
+        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${bind("include")}" data-rerender="1" ${on ? "checked" : ""}> ${this.t("loadIncl")}</label>
+        ${on ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), sizeBind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
+          ${this._numIn(this.t("roomHeight"), sizeBind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
+        ${this._loadSection(`room_loads/${r.key}`, cfg, true, r.ids)}` : ""}</div>`;
+    }).join("");
+    return `<div class="scard"><h3>${this.t("loadTabTitle")}</h3><div class="sub" style="margin-top:0">${this.t("loadTabHint")}</div></div>${rooms.length ? cards : `<div class="sub">${this.t("loadTabNone")}</div>`}`;
+  }
+
   _setHeating() {
     const d = this._draft, h = d.heating || (d.heating = {});
     // What each role looks like, so a list shows only entities that can be meant (not every sensor of the house) and the likeliest first.
@@ -3096,13 +3154,15 @@ class ClimateAssistantPanel extends HTMLElement {
     })();
     // optional room heat load (walls, windows, ...) next to the radiators and the measured load of the house
     const loadSec = (() => {
-      const rows = radData.rows.map((r) => ({ r, c: this._roomLoad(r.ids, radSrc.devices) })).filter((x) => x.c && x.c.total != null);
+      const src = { ...radSrc, room_loads: cfgNow.room_loads || {} };
+      const incl = this._loadRooms(src).filter((r) => this._roomIncluded(r, src));
+      const rows = incl.map((r) => ({ r, c: this._roomLoad(r, src) })).filter((x) => x.c && x.c.total != null);
       if (!rows.length) return "";
       const W = (v) => Math.round(v / 10) * 10;
       const full = rows.filter((x) => x.c.complete);
       const sum = full.reduce((a, x) => a + x.c.total, 0);
       const measured = this._house && this._house.design ? this._house.design : null;
-      const comparable = measured && full.length === radData.rows.length;
+      const comparable = measured && full.length === incl.length;
       return `<div class="hsec"><h3>${this.t("loadAnTitle")}</h3><div class="rtable">${rows.map(({ r, c }) => {
         const have = r.ids.reduce((a, x) => a + ((this._radPower(radSrc.devices[x] || {}, 55) || {}).now || 0), 0);
         const cover = have && c.total ? Math.round(have / c.total * 100) : null;
@@ -3111,7 +3171,7 @@ class ClimateAssistantPanel extends HTMLElement {
           <span class="rv"><small>${this.t("loadAnRad")}</small> <b>${have ? W(have) + " W" : "–"}</b></span>
           <span class="rv"><small>${this.t("loadAnCover")}</small> <b style="color:${cover == null ? "inherit" : cover >= 100 ? "#34d399" : cover >= 80 ? "#facc15" : "#ef4444"}">${cover != null ? cover + " %" : "–"}</b></span></div>`;
       }).join("")}</div>
-        ${comparable ? `<div class="hhint">${esc(this.t("loadAnSum").replace("{a}", W(sum)).replace("{b}", W(measured)).replace("{p}", Math.round((sum - measured) / measured * 100)))}</div>` : `<div class="hhint">${esc(this.t("loadAnPartial").replace("{n}", full.length).replace("{m}", radData.rows.length))}</div>`}
+        ${comparable ? `<div class="hhint">${esc(this.t("loadAnSum").replace("{a}", W(sum)).replace("{b}", W(measured)).replace("{p}", Math.round((sum - measured) / measured * 100)))}</div>` : `<div class="hhint">${esc(this.t("loadAnPartial").replace("{n}", full.length).replace("{m}", incl.length))}</div>`}
         <div class="sub">${this.t("loadAnNote")}</div></div>`;
     })();
     // unheated rooms (laundry cellar): how close they stay to the heated house = the buffer they give the neighbours
@@ -3753,7 +3813,7 @@ ${windowsSec()}`;
   /** Keys that make up the settings: they go into a backup file and come back from one. */
   static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "observed_sensors", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
+    "presence_entities", "observed_sensors", "room_loads", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -3821,7 +3881,7 @@ ${windowsSec()}`;
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
@@ -3895,6 +3955,7 @@ ${windowsSec()}`;
         }
       }
       if (/\/(azimuth|azimuth_left|azimuth_right|min_elevation)$/.test(el.dataset.bind)) this._updateAzDiagram();
+      if (/^(room_loads\/.+|devices\/.+\/(room_area|room_height))$/.test(el.dataset.bind) && e.type === "change") this._renderSettings(); // the heat load result follows the inputs
       this._updateDirty();
     }
   }

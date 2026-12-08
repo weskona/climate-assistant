@@ -1261,3 +1261,15 @@ def test_the_optional_room_heat_load_fields_are_accepted_by_the_device_schema():
         with pytest.raises(Exception):
             api._DEVICE(bad)
     api._DEVICE({k: "" for k in fields})  # empty values clear a field
+
+
+def test_room_loads_are_accepted_per_area_and_validated():
+    from custom_components.climate_assistant import websocket_api as api
+
+    schema = api.ws_set_config._ws_schema
+    base = {"id": 3, "type": "climate_assistant/set_config", "entities": [], "profiles": {}}
+    loads = {"wohnzimmer": {"include": True, "room_area": 24, "load_wall_len": 5.5, "load_wall": "brick36"}, "garage": {"include": False}, "climate.bad": {"load_watt": 900}}
+    assert schema({**base, "room_loads": loads})["room_loads"]["garage"] == {"include": False}
+    for bad in ({"x": {"load_wall": "wood"}}, {"x": {"unknown": 1}}, {"bad key!": {"include": True}}):
+        with pytest.raises(Exception):
+            schema({**base, "room_loads": bad})
