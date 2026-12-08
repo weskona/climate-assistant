@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-08
+
+### Added
+- Download counters: the README (English and German) now shows badges for the latest release, the total downloads, the downloads of the latest release and the stars. Each release gets the integration attached as `climate_assistant.zip`, which is what the download counters count. (Download-Zähler in der README; jedes Release enthält jetzt eine `climate_assistant.zip`.)
+
 ## [0.52.0] - 2026-12-06
 
 ### Added

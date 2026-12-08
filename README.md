@@ -2,6 +2,13 @@
   <img src="https://raw.githubusercontent.com/weskona/climate-assistant/main/docs/logo.svg" alt="Climate Assistant" width="400">
 </p>
 
+<p align="center">
+  <a href="https://github.com/weskona/climate-assistant/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/weskona/climate-assistant"></a>
+  <a href="https://github.com/weskona/climate-assistant/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/weskona/climate-assistant/total"></a>
+  <a href="https://github.com/weskona/climate-assistant/releases/latest"><img alt="Downloads of the latest release" src="https://img.shields.io/github/downloads/weskona/climate-assistant/latest/total"></a>
+  <a href="https://github.com/weskona/climate-assistant/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/weskona/climate-assistant"></a>
+</p>
+
 # Climate Assistant
 
 Home Assistant integration with its own sidebar panel for central control of radiator
