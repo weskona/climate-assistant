@@ -3,10 +3,18 @@
 </p>
 
 <p align="center">
+  <a href="https://hacs.xyz"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-orange"></a>
+  <a href="https://www.home-assistant.io"><img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-2024.11%2B-blue"></a>
   <a href="https://github.com/weskona/climate-assistant/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/weskona/climate-assistant"></a>
+  <a href="https://github.com/weskona/climate-assistant/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/weskona/climate-assistant/ci.yml?branch=main&label=CI"></a>
   <a href="https://github.com/weskona/climate-assistant/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/weskona/climate-assistant/total"></a>
   <a href="https://github.com/weskona/climate-assistant/releases/latest"><img alt="Downloads of the latest release" src="https://img.shields.io/github/downloads/weskona/climate-assistant/latest/total"></a>
   <a href="https://github.com/weskona/climate-assistant/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/weskona/climate-assistant"></a>
+  <a href="https://github.com/weskona/climate-assistant/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/weskona/climate-assistant"></a>
+  <a href="https://github.com/weskona/climate-assistant/issues"><img alt="Issues" src="https://img.shields.io/github/issues/weskona/climate-assistant"></a>
+  <a href="https://github.com/weskona/climate-assistant/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/weskona/climate-assistant"></a>
+  <img alt="Languages" src="https://img.shields.io/badge/languages-DE%20%7C%20EN-blue">
+  <img alt="Sidebar panel" src="https://img.shields.io/badge/sidebar%20panel-yes-8b5cf6">
 </p>
 
 # Climate Assistant
