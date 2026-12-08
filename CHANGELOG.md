@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-08
+
+### Changed
+- The heating page is tidier. The overview now starts with one verdict line (green, amber or red, from the four ratings, with the open tasks and recommendations and a button to them), followed by four rating cards and, side by side, the to-dos with the weekly report and the daily gas chart. The recommendations, the what-if calculation, the measures and their effect now have their own tab "Improve"; the building, the data checks, the export and the backup their own tab "Building & data". The folding groups are gone, the hot water share lives on the hot water tab, the live header is more compact, and on a phone the page no longer runs wider than the screen. (Heizungsseite aufgeräumt: Ampel-Zusammenfassung, vier Kennzahlen, eigene Tabs „Verbessern“ und „Gebäude & Daten“, kompakterer Kopf, auf dem Handy keine seitliche Verbreiterung mehr.)
+
 ## [0.54.1] - 2026-12-08
 
 ### Added

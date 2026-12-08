@@ -134,3 +134,26 @@ test("the browser tests together execute enough of the panel", async () => {
   console.log(`# panel code executed by this file: ${(panelCoverage() * 100).toFixed(1)} %`);
   assert.ok(panelCoverage() > 0.3);
 });
+
+test("the heating overview shows one verdict and four ratings; the other contents sit on their own tabs", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const heat = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7.6, cycles_per_day_7: 21, cycle_minutes_7: 55, idle_share_14: 9 },
+    live: { state: "HEATING", outdoor: 4.5, flow: 49 }, diagnostics: { category: "heat" }, tasks: [], recommendations: [], hints: [], bins: [] };
+  await begin(CONFIG, { heating: heat });
+  await S.page.evaluate(async () => { await window.__el._openHeating(); });
+  const ov = await root((r) => ({ verdict: (r.querySelector(".hverdict") || {}).className, cards: r.querySelectorAll(".hcards .hcard").length, folds: r.querySelectorAll(".grph").length, tabs: [...r.querySelectorAll(".htab")].map((t) => t.dataset.heatTab) }));
+  assert.match(ov.verdict, /hverdict (ok|mid|bad|none)/);
+  assert.equal(ov.cards, 4);
+  assert.equal(ov.folds, 0, "no folding groups any more");
+  assert.deepEqual(ov.tabs.slice(0, 3), ["overview", "improve", "analysis"]);
+  assert.ok(ov.tabs.includes("data"));
+  for (const tab of ["improve", "data"]) {
+    await S.page.evaluate((t) => window.__el.shadowRoot.querySelector(`[data-heat-tab="${t}"]`).click(), tab);
+    assert.ok((await root((r) => r.querySelector(".heatwrap").textContent.length)) > 200, tab);
+  }
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-heat-tab="overview"]').click());
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector(".hverdict [data-heat-tab]").click());
+  assert.equal(await S.page.evaluate(() => window.__el._heatTab), "improve");
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
