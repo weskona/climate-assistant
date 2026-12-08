@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.2] - 2026-12-08
+
+### Added
+- More badges in the README (English and German): HACS custom repository, minimum Home Assistant version, CI status, last commit, open issues, license, languages and sidebar panel, next to the release, download and star badges. (Weitere Badges in der README.)
+
 ## [0.52.1] - 2026-12-08
 
 ### Added
