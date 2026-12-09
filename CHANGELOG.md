@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.1] - 2026-12-09
+
+### Fixed
+- Heat load tab: while parts of the calculation are still missing (for example the length of the outside wall), the heat load is too low, so "radiator at 55 °C flow: 1300 W = 381 % of the heat load" looked like a green all-clear. The comparison is now grey and marked "provisional" until the calculation is complete, then it is coloured as before. (Der Vergleich Heizkörper zu Heizlast ist grau und „vorläufig“, solange die Berechnung unvollständig ist.)
+
 ## [0.55.0] - 2026-12-08
 
 ### Changed
