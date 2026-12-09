@@ -211,3 +211,51 @@ test("the underfloor area typed into the radiator settings is sent when saving a
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("a measured electric heating: power sensor choice is saved, its peak adds to the room, the overview shows kWh and cost", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const heat = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7, cycles_per_day_7: 10, cycle_minutes_7: 40, idle_share_14: 9 }, live: { state: "HEATING", flow: 49 }, diagnostics: { category: "heat" }, tasks: [], recommendations: [], hints: [], bins: [],
+    electric: [{ key: "bad", entity_id: "sensor.floor_power", today_kwh: 1.2, kwh_7: 14.5, kwh: 50, peak_w: 900, days: [] }] };
+  await begin({ ...CONFIG, electricity_price: 0.3, room_loads: { bad: { power_sensor: "sensor.floor_power" } } }, { heating: heat });
+  await S.page.evaluate(() => { window.__el._hass.states["sensor.floor_power"] = { entity_id: "sensor.floor_power", state: "120", attributes: { friendly_name: "Bad Boden Leistung", device_class: "power", unit_of_measurement: "W" } }; window.__el.hass = { ...window.__el._hass }; });
+  await S.page.evaluate(async () => { const e = window.__el; await e._loadHouse(); e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  await S.page.waitForTimeout(300);
+  // the room card offers the sensor and keeps the choice
+  assert.equal(await root((r) => r.querySelector('select[data-bind="room_loads/bad/power_sensor"]').value), "sensor.floor_power");
+  // its peak (900 W) is part of the output the heat load is compared with
+  const text = await root((r) => [...r.querySelectorAll(".radres")].map((x) => x.textContent.replace(/\s+/g, " ")).join(" | "));
+  assert.match(text, /900 W/);
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.room_loads.bad.power_sensor, "sensor.floor_power");
+  assert.equal(sent.electricity_price, 0.3);
+  // overview: a card with 14.5 kWh and the cost 4.35 EUR
+  await S.page.evaluate(() => { window.__el._isDirty = () => false; });
+  await S.page.evaluate(async () => { await window.__el._openHeating(); });
+  const card = await root((r) => [...r.querySelectorAll(".hcards .hcard")].map((c) => c.textContent.replace(/\s+/g, " ")).find((t) => /14\.5/.test(t)) || "");
+  assert.match(card, /14\.5/);
+  assert.match(card, /4\.35/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("the rooms analysis compares days with and without the electric heating", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const base = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7, cycles_per_day_7: 10, cycle_minutes_7: 40, idle_share_14: 9 }, live: { state: "HEATING", flow: 49 }, diagnostics: { category: "heat" }, tasks: [], recommendations: [], hints: [], bins: [] };
+  const el = (compare) => [{ key: "bad", entity_id: "sensor.floor_power", today_kwh: 1, kwh_7: 10, kwh: 40, peak_w: 900, days: [], compare }];
+  const run = async (compare) => {
+    await begin({ ...CONFIG, electricity_price: 0.3, energy_price: 0.09, room_loads: { bad: { power_sensor: "sensor.floor_power" } } }, { heating: { ...base, electric: el(compare) } });
+    await S.page.evaluate(async () => { window.__el._heatTab = "analysis"; await window.__el._openHeating(); });
+    const text = await root((r) => [...r.querySelectorAll(".hsec")].map((x) => x.textContent.replace(/\s+/g, " ")).find((t) => /Elektro-Heizung im Vergleich|Electric heating compared/.test(t)) || "");
+    await S.page.close();
+    return text;
+  };
+  const full = await run({ trvs: ["climate.bad"], days: [], on: { n: 5, valve: 20, out: 4, kwh: 2 }, off: { n: 6, valve: 45, out: 5, kwh: 0 } });
+  assert.match(full, /20 % open/);
+  assert.match(full, /45 %/);
+  assert.match(full, /25 points less/);
+  assert.match(full, /3 times as expensive/); // 0.30 / (0.09 / 0.9) = 3
+  assert.match(full, /0\.60 € a day/); // 2 kWh x 0.30
+  const few = await run({ trvs: ["climate.bad"], days: [], on: { n: 1, valve: 20, out: 4, kwh: 2 }, off: { n: 6, valve: 45, out: 5, kwh: 0 } });
+  assert.match(few, /Too few days/);
+});
