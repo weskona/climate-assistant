@@ -84,6 +84,8 @@ from .const import (
     CONF_ASSUMPTIONS,
     CONF_BUILDING,
     CONF_PRICE,
+    CONF_PRICE_EL,
+    CONF_PRICE_EL_ENTITY,
     CONF_PRICE_ENTITY,
     CONF_WEATHER,
     DEFAULT_AWAY_COOL,
@@ -216,6 +218,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "building_standard": options.get(CONF_BUILDING, ""),
         "energy_price": options.get(CONF_PRICE, ""),
         "energy_price_entity": options.get(CONF_PRICE_ENTITY, ""),
+        "electricity_price": options.get(CONF_PRICE_EL, ""),
+        "electricity_price_entity": options.get(CONF_PRICE_EL_ENTITY, ""),
         "assumptions": options.get(CONF_ASSUMPTIONS, {}),
         "weather_entity": options.get(CONF_WEATHER, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
@@ -343,6 +347,7 @@ _OPT_TIME = vol.Any(None, "", _time)
 _ROOM_LOAD = vol.Schema(
     {
         vol.Optional("include"): cv.boolean,
+        vol.Optional("power_sensor"): vol.Any(None, "", _domain_id("sensor")),  # an electric heating of the room, measured (for example a Shelly): shown and counted, not controlled
         vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=300))),
         vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=6))),
         vol.Optional(DEV_LOAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=30000))),
@@ -529,6 +534,8 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         }),
         vol.Optional("energy_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
         vol.Optional("energy_price_entity"): vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
+        vol.Optional("electricity_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
+        vol.Optional("electricity_price_entity"): vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
         vol.Optional("weather_entity"): vol.Any(None, "", vol.Match(r"^weather\.[a-z0-9_]+$")),
         vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
@@ -668,7 +675,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_ASSUMPTIONS] = assumptions
         else:
             options.pop(CONF_ASSUMPTIONS, None)
-    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("weather_entity", CONF_WEATHER)):
+    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("electricity_price", CONF_PRICE_EL), ("electricity_price_entity", CONF_PRICE_EL_ENTITY), ("weather_entity", CONF_WEATHER)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)

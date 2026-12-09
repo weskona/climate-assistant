@@ -52,7 +52,7 @@ const I18N = {
     heatDhwShare: "Warmwasser-Anteil", last7: "letzte 7 Tage", heatCycles: "Brennerläufe pro Tag", heatIdle: "Brennt bei zu Ventilen", heatIdleSub: "Anteil der Heizzeit, 14 Tage",
     heatHints: "Beobachtungen", heatNoHints: "Keine Auffälligkeiten. Oder noch zu wenig Daten (gesammelt: {n} Tage). Beobachtungen sind keine Anweisungen.",
     heatHintMild: "Bei 4 bis 14 °C draußen ist das offenste Ventil im Schnitt nur zu {vmax} % geöffnet, bei einem Vorlauf von etwa {flow} °C. Die Heizkurve könnte dort niedriger sein.",
-    heatHintIdle: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", floorLabel: "Fußbodenheizung im Raum (mechanisch geregelt)", floorHint: "Nur ausfüllen, wenn im Raum eine Fußbodenheizung hängt, die ein Rücklauftemperaturbegrenzer (RTL) regelt und nicht Climate Assistant. Sie heizt unabhängig vom Thermostat. Die Fläche geht als grobe Schätzung (ca. 40 W/m²) in den Vergleich mit der Heizlast ein; steuern kann die App sie nicht.", loadFloorHeating: "darin ca. {w} W Fußbodenheizung (grobe Schätzung)", heatIdleSubFloor: "Anteil der Heizzeit, 14 Tage (Fußbodenheizung: teils gewollt)", heatHintIdleFloor: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Ein Teil davon ist gewollt: Eine mechanisch geregelte Fußbodenheizung nimmt auch bei geschlossenen Thermostaten Wärme ab. Bleibt der Wert hoch, prüfe die Kurve und die Abschaltgrenze.",
+    heatHintIdle: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", floorLabel: "Fußbodenheizung im Raum (mechanisch geregelt)", floorHint: "Nur ausfüllen, wenn im Raum eine Fußbodenheizung hängt, die ein Rücklauftemperaturbegrenzer (RTL) regelt und nicht Climate Assistant. Sie heizt unabhängig vom Thermostat. Die Fläche geht als grobe Schätzung (ca. 40 W/m²) in den Vergleich mit der Heizlast ein; steuern kann die App sie nicht.", loadFloorHeating: "darin ca. {w} W Fußbodenheizung (grobe Schätzung)", elPrice: "Strompreis", elPriceHint: "Für die Kosten einer Elektro-Heizung, die mit einem Leistungssensor gemessen wird (zum Beispiel Elektro-Fußbodenheizung). Fester Preis in € je kWh oder ein Sensor mit dem aktuellen Preis; der Sensor gilt vorrangig.", elSensor: "Elektro-Heizung: Leistungssensor", elNone: "– keiner –", elSensorHint: "Nur für eine Elektro-Heizung in diesem Raum, die Home Assistant nur misst (zum Beispiel ein Shelly mit Leistungsmessung). Die App zeichnet den Verbrauch auf und rechnet die höchste gemessene Leistung zur Heizleistung des Raums. Steuern kann sie die Heizung dadurch nicht.", loadElec: "darin ca. {w} W Elektro-Heizung (höchste gemessene Leistung)", elCardTitle: "Strom für Heizung", elCmpTitle: "Elektro-Heizung im Vergleich", elCmpValve: "Ventil der Thermostate im Raum: mit Elektro-Heizung im Schnitt {a} % offen ({n} Tage, Ø außen {oa} °C), ohne {b} % ({m} Tage, Ø außen {ob} °C).", elCmpLess: "Mit der Elektro-Heizung öffnet das Ventil im Schnitt {d} Punkte weniger: sie ersetzt einen Teil der Heizkörperwärme.", elCmpSame: "Kaum Unterschied am Ventil: die Elektro-Heizung kommt zusätzlich zur Heizkörperwärme dazu und erhöht den Verbrauch.", elCmpWeather: "Die Außentemperatur war in beiden Gruppen unterschiedlich ({a} / {b} °C): der Vergleich ist nur eine grobe Orientierung.", elCmpFew: "Noch zu wenig Tage für den Vergleich: mit Elektro-Heizung {n}, ohne {m} (mindestens je 3, mit zwei Stunden Heizdaten der Thermostate).", elCmpUse: "Strom an Tagen mit Elektro-Heizung: Ø {k} kWh je Tag.", elCmpCost: "Das sind {c} € je Tag.", elCmpPrice: "Eine kWh Wärme kostet aus Strom {e} €, aus Gas etwa {g} € (Wirkungsgrad 90 %): Strom ist {x}-mal so teuer.", elCmpNote: "Ob Elektro-Heizung und Heizkörper zusammen mehr kosten, lässt sich nur grob sagen: das Gas wird nur für das ganze Haus gemessen. Die Ventilöffnung zeigt, wie viel Heizkörperwärme der Raum noch braucht; ein Tag mit und ohne Elektro-Heizung ist nie ganz gleich (Wetter, Nutzung).", elCardSub: "heute {t} kWh · Spitze {w} W", elCost: "{c} € in 7 Tagen", tip_el: "Verbrauch der Elektro-Heizungen, die du in den Räumen (Reiter Heizlast) mit einem Leistungssensor angegeben hast: kWh der letzten 7 Tage. Die Gasanalyse bleibt davon unberührt; die Kosten brauchen einen Strompreis in den Einstellungen.", heatIdleSubFloor: "Anteil der Heizzeit, 14 Tage (Fußbodenheizung: teils gewollt)", heatHintIdleFloor: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Ein Teil davon ist gewollt: Eine mechanisch geregelte Fußbodenheizung nimmt auch bei geschlossenen Thermostaten Wärme ab. Bleibt der Wert hoch, prüfe die Kurve und die Abschaltgrenze.",
     heatHintCycles: "Im Schnitt {perday} Brennerläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.",
     heatHintLimit: "An {days} Tagen lag das Tagesmittel bei 15 °C oder wärmer, trotzdem wurden {kwh} kWh zum Heizen verbraucht (Abschaltgrenze: {cutoff} °C).",
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
@@ -259,7 +259,7 @@ const I18N = {
     heatDhwShare: "Hot water share", last7: "last 7 days", heatCycles: "Burner runs per day", heatIdle: "Burning with shut valves", heatIdleSub: "share of heating time, 14 days",
     heatHints: "Observations", heatNoHints: "Nothing unusual, or not enough data yet (collected: {n} days). Observations are not instructions.",
     heatHintMild: "At 4 to 14 °C outside the most open valve is only {vmax} % open on average, with a flow of about {flow} °C. The heating curve could be lower there.",
-    heatHintIdle: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Possible cause: curve or cut-off too high.", floorLabel: "Underfloor heating in the room (mechanically regulated)", floorHint: "Only fill in if the room has an underfloor loop that a return temperature limiter (RTL) regulates and not Climate Assistant. It heats independently of the thermostat. The area enters the comparison with the heat load as a rough estimate (about 40 W/m²); the app cannot control it.", loadFloorHeating: "including about {w} W underfloor heating (rough estimate)", heatIdleSubFloor: "share of heating time, 14 days (underfloor heating: partly intended)", heatHintIdleFloor: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Part of this is intended: a mechanically regulated underfloor loop draws heat even when the thermostats are closed. If the value stays high, check the curve and the cut-off.",
+    heatHintIdle: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Possible cause: curve or cut-off too high.", floorLabel: "Underfloor heating in the room (mechanically regulated)", floorHint: "Only fill in if the room has an underfloor loop that a return temperature limiter (RTL) regulates and not Climate Assistant. It heats independently of the thermostat. The area enters the comparison with the heat load as a rough estimate (about 40 W/m²); the app cannot control it.", loadFloorHeating: "including about {w} W underfloor heating (rough estimate)", elPrice: "Electricity price", elPriceHint: "For the cost of an electric heating that is measured with a power sensor (for example an electric underfloor heating). A fixed price in € per kWh or a sensor with the current price; the sensor wins.", elSensor: "Electric heating: power sensor", elNone: "– none –", elSensorHint: "Only for an electric heating in this room that Home Assistant just measures (for example a Shelly with power metering). The app records the consumption and adds the highest power seen to the heating output of the room. It cannot control the heating.", loadElec: "including about {w} W electric heating (highest power measured)", elCardTitle: "Electricity for heating", elCmpTitle: "Electric heating compared", elCmpValve: "Valves of the thermostats in the room: on days with the electric heating {a} % open on average ({n} days, outdoor {oa} °C), without {b} % ({m} days, outdoor {ob} °C).", elCmpLess: "With the electric heating the valve opens {d} points less on average: it replaces part of the radiator heat.", elCmpSame: "Hardly any difference at the valve: the electric heating comes on top of the radiator heat and raises the consumption.", elCmpWeather: "The outdoor temperature differed between the two groups ({a} / {b} °C): the comparison is only a rough guide.", elCmpFew: "Too few days for the comparison yet: with electric heating {n}, without {m} (at least 3 each, with two hours of thermostat data).", elCmpUse: "Electricity on days with the electric heating: {k} kWh a day on average.", elCmpCost: "That is {c} € a day.", elCmpPrice: "One kWh of heat costs {e} € from electricity and about {g} € from gas (efficiency 90 %): electricity is {x} times as expensive.", elCmpNote: "Whether the electric heating and the radiators together cost more can only be said roughly: gas is measured for the whole house only. The valve opening shows how much radiator heat the room still needs; a day with and one without the electric heating are never quite alike (weather, use).", elCardSub: "today {t} kWh · peak {w} W", elCost: "{c} € in 7 days", tip_el: "Consumption of the electric heaters you gave a power sensor in the rooms (heat load tab): kWh of the last 7 days. The gas analysis is not affected; the cost needs an electricity price in the settings.", heatIdleSubFloor: "share of heating time, 14 days (underfloor heating: partly intended)", heatHintIdleFloor: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Part of this is intended: a mechanically regulated underfloor loop draws heat even when the thermostats are closed. If the value stays high, check the curve and the cut-off.",
     heatHintCycles: "On average {perday} burner runs a day, each only about {minutes} min: a lot of cycling.",
     heatHintLimit: "On {days} days the daily mean was 15 °C or warmer, yet {kwh} kWh were used for heating (cut-off: {cutoff} °C).",
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
@@ -1875,13 +1875,15 @@ class ClimateAssistantPanel extends HTMLElement {
 
   /** The measured heat load of the house (from the heating analysis), asked once when the settings open. */
   async _loadHouse() {
-    if (!Object.values(this._config.heating || {}).some(Boolean)) { this._house = null; return; }
+    const hasElectric = Object.values(this._config.room_loads || {}).some((c) => c && c.power_sensor);
+    if (!Object.values(this._config.heating || {}).some(Boolean) && !hasElectric) { this._house = null; this._elec = {}; return; }
     try {
       const r = await this._hass.callWS({ type: "climate_assistant/get_heating", days: 28 });
+      this._elec = Object.fromEntries(((r && r.electric) || []).map((e) => [e.key, e.peak_w]));
       const k = (r && r.kpis) || {};
       this._house = k.house_design_w ? { design: k.house_design_w, perK: k.house_w_per_k, days: k.house_days, incl: !!k.house_incl_dhw } : null;
     } catch (e) { this._house = null; }
-    if (this._view === "settings" && ["devices"].includes(this._tab)) this._renderSettings();
+    if (this._view === "settings" && ["devices", "load"].includes(this._tab)) this._renderSettings();
   }
 
   _openSettings() {
@@ -2131,6 +2133,7 @@ class ClimateAssistantPanel extends HTMLElement {
     // size and height of a room with a thermostat are the ones of the radiator settings (one value, edited in either place); a room without one keeps its own
     const out = r.ids.length ? { room_area: size.room_area, room_height: size.room_height } : { room_area: pick("room_area", undefined), room_height: pick("room_height", undefined) };
     for (const k of ClimateAssistantPanel.LOAD_KEYS) out[k] = pick(k, legacy[k]);
+    out.power_sensor = loads.power_sensor || ""; // a measured electric heating (not part of the heat load inputs)
     return out;
   }
 
@@ -2148,6 +2151,15 @@ class ClimateAssistantPanel extends HTMLElement {
     return has ? this._loadCalc(c) : null;
   }
 
+  /** An electric heating of the room that is only measured (for example a Shelly with a power sensor). */
+  _powerSensorField(bind, selected) {
+    const st = this._hass.states;
+    const ids = Object.keys(st).filter((x) => x.startsWith("sensor.") && (x === selected || (st[x].attributes || {}).device_class === "power" || /^k?w$/i.test(String((st[x].attributes || {}).unit_of_measurement || "").trim()))).sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    return `<span class="lbl" style="margin-top:8px">${this.t("elSensor")}</span>
+        <select data-bind="${bind}"><option value="">${this.t("elNone")}</option>${ids.map((x) => `<option value="${esc(x)}" ${selected === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)} = ${esc(st[x].state)} ${esc((st[x].attributes || {}).unit_of_measurement || "")})</option>`).join("")}</select>
+        <div class="sub">${this.t("elSensorHint")}</div>`;
+  }
+
   _loadSection(base, cfg, plain = false, ids = []) {
     const C = ClimateAssistantPanel, bind = (k) => `${esc(base)}/${k}`;
     const sel = (key, table, label, names, blank) => `<span class="lbl" style="margin-top:8px">${this.t(label)}</span>
@@ -2157,13 +2169,15 @@ class ClimateAssistantPanel extends HTMLElement {
     const parts = calc.manual ? this.t("loadResManual").replace("{w}", W(calc.total)).replace("{m}", calc.wm2 != null ? Math.round(calc.wm2) : "–") : calc.parts ? `${this.t("loadRes").replace("{w}", W(calc.total)).replace("{m}", Math.round(calc.wm2))}
       <small>${this.t("loadParts").replace("{a}", W(calc.parts.wall)).replace("{b}", W(calc.parts.window)).replace("{c}", W(calc.parts.ceiling)).replace("{d}", W(calc.parts.floor)).replace("{e}", W(calc.parts.vent))}</small>` : "";
     const radParts = ids.map((x) => this._radPower(((this._draft.devices || {})[x]) || {}, 55)).filter(Boolean);
-    const floorW = this._floorWatt(ids.map((x) => ((this._draft.devices || {})[x]) || {}));
+    const elecW = Math.round((((this._elec || {})[base.split("/")[1]]) || 0) / 10) * 10; // measured electric heating of the room (its highest power seen)
+    const floorW = this._floorWatt(ids.map((x) => ((this._draft.devices || {})[x]) || {})) + elecW;
     const rad = radParts.length || floorW ? { now: radParts.reduce((a, r) => a + (r.now || 0), 0) + floorW } : null; // all radiators of the room, plus an underfloor loop
     const prov = !!(calc.missing && calc.missing.length); // parts are still missing: the heat load is too low, so the comparison is only provisional (grey instead of a green all-clear)
-    const vs = calc.total != null && rad && rad.now ? `<div class="sub radres ${prov ? "prov" : rad.now >= calc.total ? "ok" : rad.now >= calc.total * 0.8 ? "mid" : "bad"}">${this.t("loadVsRad").replace("{w}", W(rad.now)).replace("{p}", Math.round(rad.now / calc.total * 100))}${prov ? ` <small>${this.t("loadProv")}</small>` : ""}${floorW ? `<br><small>${this.t("loadFloorHeating").replace("{w}", floorW)}</small>` : ""}</div>` : "";
+    const vs = calc.total != null && rad && rad.now ? `<div class="sub radres ${prov ? "prov" : rad.now >= calc.total ? "ok" : rad.now >= calc.total * 0.8 ? "mid" : "bad"}">${this.t("loadVsRad").replace("{w}", W(rad.now)).replace("{p}", Math.round(rad.now / calc.total * 100))}${prov ? ` <small>${this.t("loadProv")}</small>` : ""}${floorW - elecW ? `<br><small>${this.t("loadFloorHeating").replace("{w}", floorW - elecW)}</small>` : ""}${elecW ? `<br><small>${this.t("loadElec").replace("{w}", elecW)}</small>` : ""}</div>` : "";
     return `<${plain ? 'div class="sec"' : `details class="sec" ${calc.total != null || cfg.load_wall_len || cfg.load_window_m2 ? "open" : ""}`}>${plain ? "" : `<summary><h4 style="display:inline">${this.t("loadTitle")}</h4></summary>`}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWatt"), bind("load_watt"), cfg.load_watt, { type: "int", min: 20, max: 30000, step: 10, unit: "W", placeholder: "–" })}</div>
         <div class="sub">${this.t("loadWattHint")}</div>
+        ${base.startsWith("room_loads/") ? this._powerSensorField(bind("power_sensor"), cfg.power_sensor) : ""}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWallLen"), bind("load_wall_len"), cfg.load_wall_len, { type: "float", min: 0, max: 80, step: 0.1, unit: "m", placeholder: "–" })}
           ${this._numIn(this.t("loadWindow"), bind("load_window_m2"), cfg.load_window_m2, { type: "float", min: 0, max: 80, step: 0.1, unit: "m²", placeholder: "–" })}</div>
         ${sel("load_wall", C.LOAD_WALLS, "loadWall", { brick24: "lwBrick24", brick36: "lwBrick36", aerated36: "lwAerated36", brick_ins: "lwBrickIns", modern: "lwModern" })}
@@ -2233,6 +2247,13 @@ class ClimateAssistantPanel extends HTMLElement {
     }).sort((x, y) => this._name(x).localeCompare(this._name(y)));
   }
 
+  /** The drop-down for a price sensor (the list is narrowed to price-like entities unless "show all" is ticked). */
+  _priceSelect(bind, selected) {
+    const st = this._hass.states;
+    return `<select data-bind="${bind}"><option value="">${this.t("priceEntityNone")}</option>
+          ${this._priceEntities(selected).map((x) => `<option value="${esc(x)}" ${selected === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)}${Number.isFinite(parseFloat(String(st[x].state).replace(",", "."))) ? ` = ${esc(st[x].state)}${esc((st[x].attributes || {}).unit_of_measurement ? " " + st[x].attributes.unit_of_measurement : "")}` : ""})</option>`).join("")}</select>`;
+  }
+
   _numIn(label, bind, value, { type = "float", min = 5, max = 35, step = 0.5, placeholder = "", unit = null } = {}) {
     const u = unit === null ? this._hass.config.unit_system.temperature : unit;
     return `<label class="in"><span>${label}</span><div class="inw"><input type="number" min="${min}" max="${max}" step="${step}" data-type="${type}"
@@ -2291,10 +2312,13 @@ class ClimateAssistantPanel extends HTMLElement {
       <div class="scard"><h3>${this.t("energyPrice")}</h3>
         <div class="in2">${this._numIn(this.t("energyPrice"), "energy_price", d.energy_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.12" })}</div>
         <span class="lbl" style="margin-top:8px">${this.t("priceEntity")}</span>
-        <select data-bind="energy_price_entity"><option value="">${this.t("priceEntityNone")}</option>
-          ${this._priceEntities(d.energy_price_entity).map((x) => `<option value="${esc(x)}" ${d.energy_price_entity === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)}${Number.isFinite(parseFloat(String(this._hass.states[x].state).replace(",", "."))) ? ` = ${esc(this._hass.states[x].state)}${esc((this._hass.states[x].attributes || {}).unit_of_measurement ? " " + this._hass.states[x].attributes.unit_of_measurement : "")}` : ""})</option>`).join("")}</select>
+        ${this._priceSelect("energy_price_entity", d.energy_price_entity)}
         <label class="row" style="margin-top:6px"><input type="checkbox" data-price-all="1" ${this._priceAll ? "checked" : ""}> ${this.t("priceAll")}</label>
         <div class="sub">${this.t("energyPriceHint")} ${this.t("priceEntityHint")}</div>
+        <span class="lbl" style="margin-top:10px">${this.t("elPrice")}</span>
+        <div class="in2">${this._numIn(this.t("elPrice"), "electricity_price", d.electricity_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.30" })}</div>
+        ${this._priceSelect("electricity_price_entity", d.electricity_price_entity)}
+        <div class="sub">${this.t("elPriceHint")}</div>
         <span class="lbl" style="margin-top:10px">${this.t("weatherTitle")}</span>
         <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
           ${Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")).sort().map((x) => `<option value="${esc(x)}" ${d.weather_entity === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select>
@@ -3147,6 +3171,12 @@ class ClimateAssistantPanel extends HTMLElement {
     })();
     const priceSt = cfgNow.energy_price_entity ? this._hass.states[cfgNow.energy_price_entity] : null;
     const priceLive = priceSt ? parseFloat(String(priceSt.state).replace(",", ".")) / (/ct|cent/i.test((priceSt.attributes || {}).unit_of_measurement || "") ? 100 : 1) : NaN; // a price in ct/kWh is converted to €
+    const elSt = cfgNow.electricity_price_entity ? this._hass.states[cfgNow.electricity_price_entity] : null;
+    const elLive = elSt ? parseFloat(String(elSt.state).replace(",", ".")) / (/ct|cent/i.test((elSt.attributes || {}).unit_of_measurement || "") ? 100 : 1) : NaN;
+    const elPrice = elLive > 0 ? elLive : Number(cfgNow.electricity_price) > 0 ? Number(cfgNow.electricity_price) : null;
+    const electric = h.electric || [];
+    this._elec = Object.fromEntries(electric.map((e) => [e.key, e.peak_w]));
+    const elKwh7 = electric.reduce((a, e) => a + (e.kwh_7 || 0), 0), elToday = electric.reduce((a, e) => a + (e.today_kwh || 0), 0), elPeak = Math.max(0, ...electric.map((e) => e.peak_w || 0));
     const price = priceLive > 0 ? priceLive : Number(cfgNow.energy_price) > 0 ? Number(cfgNow.energy_price) : null; // the entity wins, the fixed price is the fallback
     const co2 = ass.co2 != null && ass.co2 !== "" ? Number(ass.co2) : this._generator() === "gas" ? 0.2 : this._generator() === "heatpump" ? 0.38 : null; // kg per kWh: natural gas / the German electricity mix (a guide)
     const money = (kwh) => (price ? `${n(kwh * price, 2)} €` : "");
@@ -3424,6 +3454,7 @@ class ClimateAssistantPanel extends HTMLElement {
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t(k.incl_dhw ? "heatPerHddSubAll" : "heatPerHddSub"), "hdd", hddScore, this.t(hddOwn ? "scaleHdd" : "scaleHddGuide"))}
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"), "cycles", cycScore, this.t("scaleCycles"))}
         ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t(floorHouse ? "heatIdleSubFloor" : "heatIdleSub"), "idle", idleScore, this.t("scaleIdle"))}
+        ${electric.length ? card(this.t("elCardTitle"), `${n(elKwh7)} <small>kWh</small>`, `${this.t("elCardSub").replace("{t}", n(elToday, 1)).replace("{w}", Math.round(elPeak))}${elPrice ? ` · ${this.t("elCost").replace("{c}", n(elKwh7 * elPrice, 2))}` : ""}`, "el") : ""}
       </div>`;
     // weekly report: the last 7 days against the 7 before, weather corrected by degree days
     const weekSec = (() => {
@@ -3545,6 +3576,25 @@ class ClimateAssistantPanel extends HTMLElement {
     })();
     const backupSec = `<div class="hsec"><h3>${this.t("bkTitle")}</h3><div class="chips"><button class="chip" data-act="heat-backup">${this.t("bkBackup")}</button><button class="chip" data-act="heat-import">${this.t("bkImport")}</button><button class="chip" data-act="heat-reset-rooms">${this.t("bkReset")}</button></div>
       ${this._heatMsg ? `<div class="hhint">${esc(this._heatMsg)}</div>` : ""}<input type="file" accept="application/json,.json" data-heat-import-file="1" hidden><div class="sub">${this.t("bkNote")}</div></div>`;
+    // electric heating (measured): the thermostat valves of the room on days with and without it, and what the electricity costs
+    const elecSec = (() => {
+      if (!electric.length) return "";
+      const names = Object.fromEntries(this._loadRooms(this._config).map((r) => [r.key, r.name]));
+      const gasPrice = price ? price / 0.9 : null; // gas price per kWh of heat (boiler efficiency about 90 %)
+      const blocks = electric.map((e) => {
+        const c = e.compare || { on: { n: 0 }, off: { n: 0 } }, on = c.on, off = c.off, lines = [];
+        if (on.n >= 3 && off.n >= 3 && on.valve != null && off.valve != null) {
+          lines.push(this.t("elCmpValve").replace("{a}", n(on.valve, 0)).replace("{n}", on.n).replace("{oa}", n(on.out, 1)).replace("{b}", n(off.valve, 0)).replace("{m}", off.n).replace("{ob}", n(off.out, 1)));
+          const diff = off.valve - on.valve;
+          lines.push(this.t(diff >= 5 ? "elCmpLess" : "elCmpSame").replace("{d}", n(diff, 0)));
+          if (on.out != null && off.out != null && Math.abs(on.out - off.out) > 3) lines.push(this.t("elCmpWeather").replace("{a}", n(on.out, 1)).replace("{b}", n(off.out, 1)));
+        } else lines.push(this.t("elCmpFew").replace("{n}", on.n).replace("{m}", off.n));
+        if (on.kwh != null) lines.push(this.t("elCmpUse").replace("{k}", n(on.kwh, 1)) + (elPrice ? " " + this.t("elCmpCost").replace("{c}", n(on.kwh * elPrice, 2)) : ""));
+        if (elPrice && gasPrice) lines.push(this.t("elCmpPrice").replace("{e}", n(elPrice, 2)).replace("{g}", n(gasPrice, 2)).replace("{x}", n(elPrice / gasPrice, 1)));
+        return `<div class="hhint" style="padding-top:0;border-top:0"><b>${esc(names[e.key] || e.key)}</b></div>${lines.map((l) => `<div class="hhint">${esc(l)}</div>`).join("")}`;
+      }).join("");
+      return `<div class="hsec"><h3>${this.t("elCmpTitle")}</h3>${blocks}<div class="sub">${this.t("elCmpNote")}</div></div>`;
+    })();
     // one sentence for the whole page: the worst of the four ratings above
     const rated = [[todayScore, "heatToday"], [hddScore, "heatPerHdd"], [cycScore, "heatCycles"], [idleScore, "heatIdle"]].filter(([sc]) => sc != null);
     const badOnes = rated.filter(([sc]) => sc >= 0.67).map(([, key]) => this.t(key)), midOnes = rated.filter(([sc]) => sc >= 0.34 && sc < 0.67).map(([, key]) => this.t(key));
@@ -3557,7 +3607,7 @@ class ClimateAssistantPanel extends HTMLElement {
         <div><div class="hsec"><h3>${this.t("heatDaily")}</h3>${bars}</div></div></div>`,
       improve: `${recSec}${whatIfSec}${effects ? `<div class="hsec"><h3>${this.t("effTitle")}</h3>${effects}</div>` : ""}${markerSec}`,
       data: `${buildingSec}${yearSec}${readySec}${backtestSec}${dataSec}${exportSec}${backupSec}`,
-      analysis: `${roomsSec}${loadSec}${obsSec}${balanceSec}${behSec}${compareSec}<div class="hgrid">
+      analysis: `${roomsSec}${elecSec}${loadSec}${obsSec}${balanceSec}${behSec}${compareSec}<div class="hgrid">
         <div class="hsec"><h3>${this.t("heatValveChart")}</h3>${binChart("vmax", " %", [50, 80], 100, "heatValveChart")}<div class="sub">${this.t("heatValveHint")}</div></div>
         <div class="hsec"><h3>${this.t("heatFlowChart")}</h3>${binChart("flow", " °C", [], Math.ceil(Math.max(...((h.bins || []).map((b) => b.flow || 0))) / 5) * 5 + 5, "heatFlowChart", Math.floor(Math.min(...((h.bins || []).filter((b) => b.flow != null).map((b) => b.flow)), 60) / 5) * 5 - 5)}</div></div>${hintSec}`,
       rad: radSec + lowTempSec,
@@ -3833,7 +3883,7 @@ ${windowsSec()}`;
   /** Keys that make up the settings: they go into a backup file and come back from one. */
   static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "observed_sensors", "room_loads", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
+    "presence_entities", "observed_sensors", "room_loads", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "electricity_price", "electricity_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -3896,12 +3946,12 @@ ${windowsSec()}`;
       devices[id].device_type = c.device_type || "";
       devices[id].cooling_only = !!c.cooling_only;
       devices[id].linked_trvs = c.linked_trvs || [];
-      for (const k of ["trv_hold", "min_on_minutes", "min_off_minutes", "ac_min_temp", "ac_max_temp", "filter_hours", "radiator_type", "radiator_height", "radiator_length", "radiator_watt", "room_area", "room_height", "ext_push", "load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"]) devices[id][k] = c[k] ?? "";
+      for (const k of ["trv_hold", "min_on_minutes", "min_off_minutes", "ac_min_temp", "ac_max_temp", "filter_hours", "radiator_type", "radiator_height", "radiator_length", "radiator_watt", "room_area", "room_height", "floor_heating_m2", "ext_push", "load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"]) devices[id][k] = c[k] ?? "";
       for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", electricity_price: d.electricity_price ?? "", electricity_price_entity: d.electricity_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

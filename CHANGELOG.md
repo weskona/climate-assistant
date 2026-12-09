@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-09
+
+### Added
+- Measured electric heating (for example an electric underfloor heating with a Shelly that only reports its power): in the "Heat load" tab each room has a field "Electric heating: power sensor". The app records the energy per day, adds the highest power seen to the heating output of the room in the comparison with the heat load, and shows a card "Electricity for heating" on the heating overview (kWh of the last 7 days, today, peak and the cost). It cannot control the heating. A new price "Electricity price" (fixed in € per kWh or a sensor, like the gas price) is in the general settings. (Gemessene Elektro-Heizung: Leistungssensor je Raum im Reiter „Heizlast“, Strom-Karte auf der Heizungsübersicht und ein Strompreis in den Einstellungen.)
+- "Rooms & analysis": a comparison of days with and without the electric heating of a room: how far the valves of the room's thermostats were open (and the weather), the electricity a day and its cost, and what a kWh of heat costs from electricity compared with gas. The gas is only measured for the whole house, so this stays a rough guide and says so.
+
+## [0.56.1] - 2026-12-09
+
+### Fixed
+- The area of the underfloor heating (0.56.0) vanished from the field when saving: the panel did not send it to the server. It is saved and shown again now. (Die Fläche der Fußbodenheizung verschwand beim Speichern aus dem Feld.)
+
 ## [0.56.0] - 2026-12-09
 
 ### Added

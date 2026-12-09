@@ -25,6 +25,7 @@ from .const import (
     CONF_HEATING,
     CONF_NOTIFY_SERVICE,
     CONF_OBSERVED,
+    CONF_ROOM_LOADS,
     CONF_WEATHER,
     NOTIFY_PERSISTENT,
     CONF_HEATING_APPLY,
@@ -69,7 +70,7 @@ def _empty_day() -> dict[str, Any]:
         "kwh": 0.0, "kwh_heat": 0.0, "kwh_dhw": 0.0, "kwh_other": 0.0, "heat_min": 0.0, "idle_min": 0.0,
         "t_sum": 0.0, "t_n": 0, "flow_sum": 0.0, "flow_n": 0, "vmax_sum": 0.0, "vmax_n": 0,
         "cycles": 0, "cycles_heat": 0, "cycle_min": 0.0, "bins": {}, "short_min": 0.0, "rooms": {}, "gas_events": 0,
-        "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {}, "obs": {},
+        "dhw_t_sum": 0.0, "dhw_t_n": 0, "dhw_target": None, "dhw_charges": 0, "circ_min": 0.0, "special": {}, "obs": {}, "el": {},
     }
 
 
@@ -572,6 +573,7 @@ class HeatingAnalyzer:
             day["t_n"] += 1
         if outdoor is not None:
             self._sample_observed(day, outdoor)
+        self._sample_electric(day, minutes)
         if flow is not None:
             day["flow_sum"] += flow
             day["flow_n"] += 1
@@ -693,6 +695,84 @@ class HeatingAnalyzer:
             entry["h"] += house
             entry["n"] += 1
 
+    def _electric_sensors(self) -> dict[str, str]:
+        """Rooms with a measured electric heating: room key -> power sensor."""
+        return {key: cfg["power_sensor"] for key, cfg in (self.m.options.get(CONF_ROOM_LOADS) or {}).items() if isinstance(cfg, dict) and cfg.get("power_sensor")}
+
+    def _power_w(self, entity_id: str) -> float | None:
+        """The power of a sensor in W (a sensor in kW is converted)."""
+        value = self._number(entity_id)
+        if value is None or value < 0:
+            return None
+        state = self._state(entity_id)
+        unit = str((state.attributes or {}).get("unit_of_measurement", "")).strip().lower() if state is not None else ""
+        return value * 1000 if unit == "kw" else value
+
+    def _sample_electric(self, day: dict[str, Any], minutes: float) -> None:
+        """Energy (Wh) and the highest power (W) of the electric heating per room and day."""
+        for key, entity_id in self._electric_sensors().items():
+            watt = self._power_w(entity_id)
+            if watt is None:
+                continue
+            entry = day.setdefault("el", {}).setdefault(key, {"wh": 0.0, "peak": 0.0})
+            entry["wh"] += watt * minutes / 60
+            entry["peak"] = max(entry["peak"], watt)
+
+    def _room_key(self, entity_id: str) -> str:
+        """The key of the room of a thermostat in the room settings: its area, else the thermostat itself."""
+        from homeassistant.helpers import entity_registry as er
+
+        entry = er.async_get(self.hass).async_get(entity_id)
+        return (self.m._area_of(entry) if entry else None) or entity_id
+
+    ELECTRIC_ON_KWH = 0.3  # from this much electricity a day the electric heating counts as "on" that day
+
+    def _electric_compare(self, room: str, keys: list[str]) -> dict[str, Any]:
+        """Days with and without the electric heating of a room: how far the valves of the room's thermostats were open and the weather."""
+        trvs = [e for e in self.m.entities if self.m.device_type(e) != "ac" and self._room_key(e) == room]
+        groups: dict[str, list[dict[str, float]]] = {"on": [], "off": []}
+        days = []
+        for key in keys:
+            d = self._days[key]
+            el = (d.get("el") or {}).get(room)
+            vsum = sum((d.get("rooms") or {}).get(e, {}).get("vsum", 0.0) for e in trvs)
+            vn = sum((d.get("rooms") or {}).get(e, {}).get("vn", 0.0) for e in trvs)
+            if el is None or vn < 120:  # no measurement, or less than two hours of heating data from the thermostats
+                continue
+            kwh = el["wh"] / 1000
+            out = d["t_sum"] / d["t_n"] if d["t_n"] else None
+            row = {"day": key, "kwh": round(kwh, 2), "valve": round(vsum / vn, 1), "out": None if out is None else round(out, 1)}
+            days.append(row)
+            groups["on" if kwh >= self.ELECTRIC_ON_KWH else "off"].append(row)
+
+        def mean(rows: list[dict[str, float]], field: str) -> float | None:
+            values = [r[field] for r in rows if r[field] is not None]
+            return round(sum(values) / len(values), 1) if values else None
+
+        return {
+            "trvs": trvs, "days": days,
+            **{g: {"n": len(rows), "valve": mean(rows, "valve"), "out": mean(rows, "out"), "kwh": mean(rows, "kwh")} for g, rows in groups.items()},
+        }
+
+    def electric(self, days: int = 28) -> list[dict[str, Any]]:
+        """Per room with an electric heating: kWh today, in 7 days and in the range, and the highest power seen."""
+        keys = sorted(self._days)[-days:]
+        today = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+        out = []
+        for room, entity_id in self._electric_sensors().items():
+            rows = [(k, (self._days[k].get("el") or {}).get(room)) for k in keys]
+            rows = [(k, e) for k, e in rows if e]
+            out.append({
+                "key": room, "entity_id": entity_id,
+                "today_kwh": round(sum(e["wh"] for k, e in rows if k == today) / 1000, 2),
+                "kwh_7": round(sum(e["wh"] for k, e in rows[-7:]) / 1000, 1),
+                "kwh": round(sum(e["wh"] for k, e in rows) / 1000, 1),
+                "peak_w": round(max((e["peak"] for k, e in rows), default=0)),
+                "days": [{"day": k, "kwh": round(e["wh"] / 1000, 2)} for k, e in rows],
+                "compare": self._electric_compare(room, keys),
+            })
+        return out
+
     def observed(self, days: int = 28) -> list[dict[str, Any]]:
         """Per observed room: the daily means and the temperature share (room - outdoor) / (house - outdoor) over the heating days."""
         keys = sorted(self._days)[-days:]
@@ -785,7 +865,7 @@ class HeatingAnalyzer:
             "recommendations": recommendations, "effects": self._effects(every), "apply": apply,
             "rooms": rooms, "diagnosis": diagnosis, "months": self._months(every), "anomalies": self._anomalies(),
             "markers": self._marker_effects(every), "dhw_profile": self._dhw_profile(keys), "balance_t": self._balance_point(every),
-            "observed": self.observed(days), "backtest": self._backtest(every), "hdd_year": self._hdd_year(every), "tasks": self._open_tasks(),
+            "observed": self.observed(days), "electric": self.electric(days), "backtest": self._backtest(every), "hdd_year": self._hdd_year(every), "tasks": self._open_tasks(),
         }
 
     def set_task(self, task_id: str, state: str) -> None:
