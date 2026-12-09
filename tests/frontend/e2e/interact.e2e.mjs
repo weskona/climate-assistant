@@ -157,3 +157,43 @@ test("the heating overview shows one verdict and four ratings; the other content
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("the radiator comparison is grey and marked provisional while the heat load is incomplete, and coloured once it is complete", async () => {
+  await begin({ ...CONFIG, devices: { "climate.bad": { room_area: 10, room_height: 2.5, radiator_watt: 1300 } } });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  const bad = (r) => [...r.querySelectorAll(".radres")].map((x) => ({ cls: x.className, txt: x.textContent.replace(/\s+/g, " ") })).find((x) => /Radiator at|Heizkörper bei/.test(x.txt));
+  const before = await root(bad);
+  assert.ok(before, "the comparison is shown");
+  assert.match(before.cls, /prov/);
+  assert.match(before.txt, /vorläufig|provisional/);
+  await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('input[data-bind$="/load_wall_len"]'); i.value = "4"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); });
+  for (const [key, value] of [["load_wall", "brick36"], ["load_ceiling", "heated"], ["load_floor", "heated"]]) {
+    await S.page.evaluate(([k, v]) => { const sel = window.__el.shadowRoot.querySelector(`select[data-bind$="/${k}"]`); sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); }, [key, value]);
+  }
+  await S.page.waitForTimeout(200);
+  const after = await root(bad);
+  assert.ok(after && !/prov/.test(after.cls) && !/vorläufig|provisional/.test(after.txt), JSON.stringify(after));
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("an underfloor loop (mechanically regulated) adds to the radiator output of the room and softens the idle rating", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const heat = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7, cycles_per_day_7: 10, cycle_minutes_7: 40, idle_share_14: 34 }, live: { state: "HEATING", flow: 49 }, diagnostics: { category: "heat" }, tasks: [], recommendations: [], hints: [{ kind: "idle", share: 34 }], bins: [] };
+  await begin({ ...CONFIG, devices: { "climate.bad": { room_area: 10, room_height: 2.5, radiator_watt: 1000, floor_heating_m2: 5 } } }, { heating: heat });
+  // heat load tab: 5 m² x 40 W/m² = 200 W more
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  const text = await root((r) => [...r.querySelectorAll(".radres")].map((x) => x.textContent.replace(/\s+/g, " ")).join(" | "));
+  assert.match(text, /200 W/);
+  // the radiator editor has the field
+  await S.page.evaluate(() => { const e = window.__el; e._tab = "devices"; e._selDev = "climate.bad"; e._renderSettings(); });
+  assert.ok(await root((r) => !!r.querySelector('input[data-bind="devices/climate.bad/floor_heating_m2"]')));
+  // heating page: 34 % idle would be red; with the loop it is capped at amber and the note is shown
+  await S.page.evaluate(() => { window.__el._isDirty = () => false; });
+  await S.page.evaluate(async () => { await window.__el._openHeating(); });
+  const ov = await root((r) => ({ verdict: r.querySelector(".hverdict").className, note: r.querySelector(".hcards").textContent }));
+  assert.doesNotMatch(ov.verdict, /bad/);
+  assert.match(ov.note, /Fußbodenheizung|underfloor/i);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

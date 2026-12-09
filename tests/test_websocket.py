@@ -321,3 +321,24 @@ def test_the_entity_and_time_validators(check, good, bad):
     assert check(good)
     with pytest.raises((vol.Invalid, ValueError)):
         check(bad)
+
+
+async def test_the_underfloor_area_of_a_device_is_saved_and_checked(hass, panel):
+    opts = await _save(hass, devices={"climate.trv": {"window_sensors": [], "floor_heating_m2": 6.5}})
+    assert opts["devices"]["climate.trv"]["floor_heating_m2"] == 6.5
+    for bad in (0, 500, "x"):
+        conn = await call_checked(hass, devices={"climate.trv": {"window_sensors": [], "floor_heating_m2": bad}})
+        assert conn is False, bad
+    opts = await _save(hass, devices={"climate.trv": {"window_sensors": [], "floor_heating_m2": ""}})
+    assert "floor_heating_m2" not in opts["devices"]["climate.trv"]
+
+
+async def call_checked(hass, **fields):
+    """True if the message passes the schema, False if the schema refuses it."""
+    import voluptuous as vol
+
+    try:
+        api.ws_set_config._ws_schema({"id": 1, "type": f"{DOMAIN}/set_config", "entities": ["climate.trv"], "profiles": {"comfort": 21}, **fields})
+    except vol.Invalid:
+        return False
+    return True
