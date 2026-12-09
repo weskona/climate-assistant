@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-09
+
+### Added
+- Underfloor heating that is regulated mechanically (for example by a return temperature limiter, "RTL", in a bathroom next to a towel radiator) can be entered at the radiator of the room: its area in m². It heats independently of the thermostat, so the app cannot control it, but it is taken into account: about 40 W/m² (a rough guide) are added to the radiator output in the comparison with the heat load (heat load tab and radiator settings), and the share of "burning while the valves are shut" is not rated red any more (the card, the hint and the verdict say that part of it is intended). (Mechanisch geregelte Fußbodenheizung (z. B. über einen RTL) kann am Heizkörper des Raums mit ihrer Fläche angegeben werden: grob 40 W/m² gehen in den Vergleich mit der Heizlast ein, und „Brennt bei zu Ventilen“ wird dadurch nicht mehr rot bewertet.)
+
 ## [0.55.1] - 2026-12-09
 
 ### Fixed

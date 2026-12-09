@@ -52,7 +52,7 @@ const I18N = {
     heatDhwShare: "Warmwasser-Anteil", last7: "letzte 7 Tage", heatCycles: "Brennerläufe pro Tag", heatIdle: "Brennt bei zu Ventilen", heatIdleSub: "Anteil der Heizzeit, 14 Tage",
     heatHints: "Beobachtungen", heatNoHints: "Keine Auffälligkeiten. Oder noch zu wenig Daten (gesammelt: {n} Tage). Beobachtungen sind keine Anweisungen.",
     heatHintMild: "Bei 4 bis 14 °C draußen ist das offenste Ventil im Schnitt nur zu {vmax} % geöffnet, bei einem Vorlauf von etwa {flow} °C. Die Heizkurve könnte dort niedriger sein.",
-    heatHintIdle: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.",
+    heatHintIdle: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Mögliche Ursache: Kurve oder Abschaltgrenze zu hoch.", floorLabel: "Fußbodenheizung im Raum (mechanisch geregelt)", floorHint: "Nur ausfüllen, wenn im Raum eine Fußbodenheizung hängt, die ein Rücklauftemperaturbegrenzer (RTL) regelt und nicht Climate Assistant. Sie heizt unabhängig vom Thermostat. Die Fläche geht als grobe Schätzung (ca. 40 W/m²) in den Vergleich mit der Heizlast ein; steuern kann die App sie nicht.", loadFloorHeating: "darin ca. {w} W Fußbodenheizung (grobe Schätzung)", heatIdleSubFloor: "Anteil der Heizzeit, 14 Tage (Fußbodenheizung: teils gewollt)", heatHintIdleFloor: "In {share} % der Heizzeit brennt der Kessel, obwohl alle Ventile fast zu sind (unter 20 %). Ein Teil davon ist gewollt: Eine mechanisch geregelte Fußbodenheizung nimmt auch bei geschlossenen Thermostaten Wärme ab. Bleibt der Wert hoch, prüfe die Kurve und die Abschaltgrenze.",
     heatHintCycles: "Im Schnitt {perday} Brennerläufe pro Tag, jeder nur etwa {minutes} min: viel Takten.",
     heatHintLimit: "An {days} Tagen lag das Tagesmittel bei 15 °C oder wärmer, trotzdem wurden {kwh} kWh zum Heizen verbraucht (Abschaltgrenze: {cutoff} °C).",
     heatDaily: "Gas pro Tag", heatKpiHeat: "Heizen", heatDhw: "Warmwasser", heatHdd: "Gradtage", heatCollecting: "Noch zu wenig Daten.",
@@ -259,7 +259,7 @@ const I18N = {
     heatDhwShare: "Hot water share", last7: "last 7 days", heatCycles: "Burner runs per day", heatIdle: "Burning with shut valves", heatIdleSub: "share of heating time, 14 days",
     heatHints: "Observations", heatNoHints: "Nothing unusual, or not enough data yet (collected: {n} days). Observations are not instructions.",
     heatHintMild: "At 4 to 14 °C outside the most open valve is only {vmax} % open on average, with a flow of about {flow} °C. The heating curve could be lower there.",
-    heatHintIdle: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Possible cause: curve or cut-off too high.",
+    heatHintIdle: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Possible cause: curve or cut-off too high.", floorLabel: "Underfloor heating in the room (mechanically regulated)", floorHint: "Only fill in if the room has an underfloor loop that a return temperature limiter (RTL) regulates and not Climate Assistant. It heats independently of the thermostat. The area enters the comparison with the heat load as a rough estimate (about 40 W/m²); the app cannot control it.", loadFloorHeating: "including about {w} W underfloor heating (rough estimate)", heatIdleSubFloor: "share of heating time, 14 days (underfloor heating: partly intended)", heatHintIdleFloor: "For {share} % of the heating time the boiler burns although all valves are nearly shut (below 20 %). Part of this is intended: a mechanically regulated underfloor loop draws heat even when the thermostats are closed. If the value stays high, check the curve and the cut-off.",
     heatHintCycles: "On average {perday} burner runs a day, each only about {minutes} min: a lot of cycling.",
     heatHintLimit: "On {days} days the daily mean was 15 °C or warmer, yet {kwh} kWh were used for heating (cut-off: {cutoff} °C).",
     heatDaily: "Gas per day", heatKpiHeat: "Heating", heatDhw: "Hot water", heatHdd: "Degree days", heatCollecting: "Not enough data yet.",
@@ -2013,6 +2013,11 @@ class ClimateAssistantPanel extends HTMLElement {
   static BUILDING_W_PER_M2 = { old: 110, standard: 75, new: 45 }; // design heat load per m2 at about -12 °C outside (rough guide values)
 
   /** Heat demand of the room of a radiator against the radiators in it (all radiators of the same area), at the current and the coldest outdoor temperature. */
+  static FLOOR_W_PER_M2 = 40; // a rough guide for a loop behind a return temperature limiter (low water temperature), not a measurement
+
+  /** Estimated output (W) of the mechanically regulated underfloor heating loops given for these devices. */
+  _floorWatt(cfgs) { return Math.round(cfgs.reduce((a, c) => a + (Number(c.floor_heating_m2) > 0 ? Number(c.floor_heating_m2) : 0), 0) * ClimateAssistantPanel.FLOOR_W_PER_M2); }
+
   _roomCheck(id, flow, outdoor, src = null, houseIn = undefined) {
     const d = src || this._draft;
     const w = ClimateAssistantPanel.BUILDING_W_PER_M2[d.building_standard];
@@ -2037,7 +2042,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const powers = group.map((x) => this._radPower(dev(x), flow)).filter(Boolean);
     const norm = powers.reduce((a, r) => a + r.norm, 0);
     if (!norm) return null;
-    const have = flow != null ? powers.reduce((a, r) => a + (r.now || 0), 0) : null;
+    const have = flow != null ? powers.reduce((a, r) => a + (r.now || 0), 0) + this._floorWatt(group.map(dev)) : null;
     const need = (outTemp) => design * Math.max(0, (20 - outTemp)) / 32; // linear between 20 °C (no demand) and -12 °C (design)
     const flowFor = (watt) => { const ratio = watt / norm; return ratio > 1 ? null : Math.round(49.83 * Math.pow(ratio, 1 / 1.3) + 25); };
     const now = outdoor != null ? need(outdoor) : null;
@@ -2152,9 +2157,10 @@ class ClimateAssistantPanel extends HTMLElement {
     const parts = calc.manual ? this.t("loadResManual").replace("{w}", W(calc.total)).replace("{m}", calc.wm2 != null ? Math.round(calc.wm2) : "–") : calc.parts ? `${this.t("loadRes").replace("{w}", W(calc.total)).replace("{m}", Math.round(calc.wm2))}
       <small>${this.t("loadParts").replace("{a}", W(calc.parts.wall)).replace("{b}", W(calc.parts.window)).replace("{c}", W(calc.parts.ceiling)).replace("{d}", W(calc.parts.floor)).replace("{e}", W(calc.parts.vent))}</small>` : "";
     const radParts = ids.map((x) => this._radPower(((this._draft.devices || {})[x]) || {}, 55)).filter(Boolean);
-    const rad = radParts.length ? { now: radParts.reduce((a, r) => a + (r.now || 0), 0) } : null; // all radiators of the room
+    const floorW = this._floorWatt(ids.map((x) => ((this._draft.devices || {})[x]) || {}));
+    const rad = radParts.length || floorW ? { now: radParts.reduce((a, r) => a + (r.now || 0), 0) + floorW } : null; // all radiators of the room, plus an underfloor loop
     const prov = !!(calc.missing && calc.missing.length); // parts are still missing: the heat load is too low, so the comparison is only provisional (grey instead of a green all-clear)
-    const vs = calc.total != null && rad && rad.now ? `<div class="sub radres ${prov ? "prov" : rad.now >= calc.total ? "ok" : rad.now >= calc.total * 0.8 ? "mid" : "bad"}">${this.t("loadVsRad").replace("{w}", W(rad.now)).replace("{p}", Math.round(rad.now / calc.total * 100))}${prov ? ` <small>${this.t("loadProv")}</small>` : ""}</div>` : "";
+    const vs = calc.total != null && rad && rad.now ? `<div class="sub radres ${prov ? "prov" : rad.now >= calc.total ? "ok" : rad.now >= calc.total * 0.8 ? "mid" : "bad"}">${this.t("loadVsRad").replace("{w}", W(rad.now)).replace("{p}", Math.round(rad.now / calc.total * 100))}${prov ? ` <small>${this.t("loadProv")}</small>` : ""}${floorW ? `<br><small>${this.t("loadFloorHeating").replace("{w}", floorW)}</small>` : ""}</div>` : "";
     return `<${plain ? 'div class="sec"' : `details class="sec" ${calc.total != null || cfg.load_wall_len || cfg.load_window_m2 ? "open" : ""}`}>${plain ? "" : `<summary><h4 style="display:inline">${this.t("loadTitle")}</h4></summary>`}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWatt"), bind("load_watt"), cfg.load_watt, { type: "int", min: 20, max: 30000, step: 10, unit: "W", placeholder: "–" })}</div>
         <div class="sub">${this.t("loadWattHint")}</div>
@@ -2204,6 +2210,8 @@ class ClimateAssistantPanel extends HTMLElement {
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("radWatt"), bind("radiator_watt"), cfg.radiator_watt, { type: "int", min: 20, max: 20000, step: 10, unit: "W", placeholder: "–" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), bind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
           ${this._numIn(this.t("roomHeight"), bind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("floorLabel"), bind("floor_heating_m2"), cfg.floor_heating_m2, { type: "float", min: 1, max: 200, step: 0.5, unit: "m²", placeholder: "–" })}</div>
+        <div class="sub">${this.t("floorHint")}</div>
         ${taken ? `<div class="sub">${this.t("roomTaken").replace("{name}", esc(this._name(taken)))}</div>` : ""}
         ${result}${roomHtml}<div class="sub">${this.t("radHint")}</div></div>`;
   }
@@ -3034,7 +3042,7 @@ class ClimateAssistantPanel extends HTMLElement {
       return `<svg viewBox="0 0 ${W} ${H}" class="hsvg" role="img" aria-label="${esc(this.t(labelKey))}">${g}${body}</svg><div class="sub" style="margin-top:2px">${this.t("heatXaxis")}</div>`;
     };
     const hint = (x) => {
-      const key = { mild_valves: "heatHintMild", idle: "heatHintIdle", cycles: "heatHintCycles", limit: "heatHintLimit", circ: "heatHintCirc", charges: "heatHintCharges" }[x.kind];
+      const key = { mild_valves: "heatHintMild", idle: this._floorWatt(Object.values(this._config.devices || {})) > 0 ? "heatHintIdleFloor" : "heatHintIdle", cycles: "heatHintCycles", limit: "heatHintLimit", circ: "heatHintCirc", charges: "heatHintCharges" }[x.kind];
       return `<div class="hhint">${esc(this.t(key).replace("{vmax}", x.vmax).replace("{flow}", x.flow ?? "–").replace("{share}", x.share).replace("{perday}", x.perday).replace("{minutes}", x.minutes).replace("{days}", x.days).replace("{kwh}", x.kwh).replace("{cutoff}", x.cutoff ?? "–").replace("{hours}", x.hours).replace("{perday}", x.perday))}</div>`;
     };
     const conf = (c) => `<span class="rconf ${c}">${this.t("recConf_" + c)}</span>`;
@@ -3409,12 +3417,13 @@ class ClimateAssistantPanel extends HTMLElement {
     const todayScore = todayOk ? this._score(today.heat / (baseHdd * today.hdd * frac), 0.8, 1.4) : null;
     const hddScore = hddOwn ? this._score(k.kwh_per_hdd_7 / baseHdd, 0.85, 1.25) : guide && k.kwh_per_hdd_7 != null ? this._score(k.kwh_per_hdd_7, guide[0], guide[1]) : null;
     const cycScore = k.cycles_per_day_7 == null ? null : Math.max(this._score(k.cycles_per_day_7, 4, 20), k.cycle_minutes_7 != null ? this._score(k.cycle_minutes_7, 20, 4) ?? 0 : 0);
-    const idleScore = this._score(k.idle_share_14, 5, 35);
+    const floorHouse = this._floorWatt(Object.values(this._config.devices || {})) > 0; // a mechanically regulated underfloor loop draws heat while every valve is shut: part of the idle share is intended
+    const idleScore = floorHouse && k.idle_share_14 != null ? Math.min(0.45, this._score(k.idle_share_14, 5, 35)) : this._score(k.idle_share_14, 5, 35);
     const kpis = `<div class="hcards">
         ${card(this.t("heatToday"), `${n(k.today_kwh)} <small>kWh</small>`, "", "gas", todayScore, this.t("scaleToday"))}
         ${card(this.t("heatPerHdd"), k.kwh_per_hdd_7 != null ? `${n(k.kwh_per_hdd_7, 2)} <small>kWh</small>` : "–", this.t(k.incl_dhw ? "heatPerHddSubAll" : "heatPerHddSub"), "hdd", hddScore, this.t(hddOwn ? "scaleHdd" : "scaleHddGuide"))}
         ${card(this.t("heatCycles"), k.cycles_per_day_7 != null ? `${n(k.cycles_per_day_7)}` : "–", k.cycle_minutes_7 != null ? `Ø ${n(k.cycle_minutes_7)} min` : this.t("last7"), "cycles", cycScore, this.t("scaleCycles"))}
-        ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t("heatIdleSub"), "idle", idleScore, this.t("scaleIdle"))}
+        ${card(this.t("heatIdle"), k.idle_share_14 != null ? `${k.idle_share_14} <small>%</small>` : "–", this.t(floorHouse ? "heatIdleSubFloor" : "heatIdleSub"), "idle", idleScore, this.t("scaleIdle"))}
       </div>`;
     // weekly report: the last 7 days against the 7 before, weather corrected by degree days
     const weekSec = (() => {

@@ -176,3 +176,24 @@ test("the radiator comparison is grey and marked provisional while the heat load
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("an underfloor loop (mechanically regulated) adds to the radiator output of the room and softens the idle rating", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const heat = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7, cycles_per_day_7: 10, cycle_minutes_7: 40, idle_share_14: 34 }, live: { state: "HEATING", flow: 49 }, diagnostics: { category: "heat" }, tasks: [], recommendations: [], hints: [{ kind: "idle", share: 34 }], bins: [] };
+  await begin({ ...CONFIG, devices: { "climate.bad": { room_area: 10, room_height: 2.5, radiator_watt: 1000, floor_heating_m2: 5 } } }, { heating: heat });
+  // heat load tab: 5 m² x 40 W/m² = 200 W more
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  const text = await root((r) => [...r.querySelectorAll(".radres")].map((x) => x.textContent.replace(/\s+/g, " ")).join(" | "));
+  assert.match(text, /200 W/);
+  // the radiator editor has the field
+  await S.page.evaluate(() => { const e = window.__el; e._tab = "devices"; e._selDev = "climate.bad"; e._renderSettings(); });
+  assert.ok(await root((r) => !!r.querySelector('input[data-bind="devices/climate.bad/floor_heating_m2"]')));
+  // heating page: 34 % idle would be red; with the loop it is capped at amber and the note is shown
+  await S.page.evaluate(() => { window.__el._isDirty = () => false; });
+  await S.page.evaluate(async () => { await window.__el._openHeating(); });
+  const ov = await root((r) => ({ verdict: r.querySelector(".hverdict").className, note: r.querySelector(".hcards").textContent }));
+  assert.doesNotMatch(ov.verdict, /bad/);
+  assert.match(ov.note, /Fußbodenheizung|underfloor/i);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

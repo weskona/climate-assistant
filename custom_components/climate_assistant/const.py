@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.55.1"
+VERSION = "0.56.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -158,6 +158,7 @@ DEV_LOAD_WALL_U = "load_wall_u"  # own U value of the outside wall (replaces the
 DEV_LOAD_GLAZING = "load_glazing"
 DEV_LOAD_CEILING = "load_ceiling"
 DEV_LOAD_FLOOR = "load_floor"
+DEV_FLOOR_M2 = "floor_heating_m2"  # m2 of an underfloor heating loop in the room that is regulated mechanically (a return temperature limiter) and not by this integration
 DEV_ROOM_AREA = "room_area"  # m2 of the room the radiator heats (several radiators of one area share it)
 DEV_ROOM_HEIGHT = "room_height"  # m
 CONF_ASSUMPTIONS = "assumptions"  # the user's own values for the estimates of the heating analysis: annual_hdd, scop, co2, room_temp_pct
