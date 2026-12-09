@@ -3896,7 +3896,7 @@ ${windowsSec()}`;
       devices[id].device_type = c.device_type || "";
       devices[id].cooling_only = !!c.cooling_only;
       devices[id].linked_trvs = c.linked_trvs || [];
-      for (const k of ["trv_hold", "min_on_minutes", "min_off_minutes", "ac_min_temp", "ac_max_temp", "filter_hours", "radiator_type", "radiator_height", "radiator_length", "radiator_watt", "room_area", "room_height", "ext_push", "load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"]) devices[id][k] = c[k] ?? "";
+      for (const k of ["trv_hold", "min_on_minutes", "min_off_minutes", "ac_min_temp", "ac_max_temp", "filter_hours", "radiator_type", "radiator_height", "radiator_length", "radiator_watt", "room_area", "room_height", "floor_heating_m2", "ext_push", "load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"]) devices[id][k] = c[k] ?? "";
       for (const k of ["target_temp", "setback_temp", "window_temp"]) devices[id][k] = ""; // moved into the heating plans
     }
     try {

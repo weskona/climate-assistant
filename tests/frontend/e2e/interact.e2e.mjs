@@ -197,3 +197,17 @@ test("an underfloor loop (mechanically regulated) adds to the radiator output of
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("the underfloor area typed into the radiator settings is sent when saving and is still there afterwards", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "devices"; e._selDev = "climate.bad"; e._renderSettings(); });
+  await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('input[data-bind="devices/climate.bad/floor_heating_m2"]'); i.value = "6"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); });
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.devices["climate.bad"].floor_heating_m2, 6);
+  // what the server stores comes back: reopen the settings and read the field
+  await S.page.evaluate(() => { const e = window.__el; e._goMain(); e._openSettings(); e._tab = "devices"; e._selDev = "climate.bad"; e._renderSettings(); });
+  assert.equal(await root((r) => r.querySelector('input[data-bind="devices/climate.bad/floor_heating_m2"]').value), "6");
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

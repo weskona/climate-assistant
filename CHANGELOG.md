@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-09
+
+### Fixed
+- The area of the underfloor heating (0.56.0) vanished from the field when saving: the panel did not send it to the server. It is saved and shown again now. (Die Fläche der Fußbodenheizung verschwand beim Speichern aus dem Feld.)
+
 ## [0.56.0] - 2026-12-09
 
 ### Added
