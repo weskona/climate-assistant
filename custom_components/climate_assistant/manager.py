@@ -592,6 +592,7 @@ class ClimateManager:
     async def _async_startup(self) -> None:
         """After (re)start: check every window contact and reconcile."""
         self._started = True
+        self.covers.begin_grace()  # shutters in the ventilation position must not move because of stale start-up values
         self._event(None, "start", count=len(self.entities))
         await self._async_sync_summer(startup=True)
         for entity_id in self.entities:

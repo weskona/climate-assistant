@@ -205,6 +205,65 @@ async def test_closed_shutter_goes_to_the_ventilation_position_and_back(hass, ma
     assert [e["kind"] for e in manager.log if e["kind"].startswith("cover")] == ["cover_vent", "cover_vent_end"]
 
 
+async def _venting(hass, make_manager):
+    cover_state(hass, 0)
+    hass.states.async_set(WINDOW, "off")
+    manager = await manager_with(hass, make_manager, cover={"vent_position": 30, "contacts": [WINDOW]})
+    hass.states.async_set(WINDOW, "on")
+    await manager.covers.async_contacts_changed()
+    assert manager.snapshot()["covers"][0]["mode"] == "vent"
+    return manager
+
+
+async def test_restart_with_a_stale_closed_contact_keeps_the_ventilation_position(hass, make_manager, cover_calls):
+    manager = await _venting(hass, make_manager)
+    cover_calls.clear()
+    manager.covers.begin_grace()  # Home Assistant just restarted
+    hass.states.async_set(WINDOW, "off")  # the contact reports a stale "closed" for a moment
+    await manager.covers.async_contacts_changed()
+    assert COVER not in manager.covers._timers  # no restore timer is started
+    await manager.covers._async_vent(COVER)
+    # even a timer that was already running does not end the ventilation during the protection
+    manager.covers._timers.clear()
+    hass.states.async_set(WINDOW, "on")
+    manager.covers.stop()
+    assert cover_calls == []
+    assert manager.snapshot()["covers"][0]["mode"] == "vent"
+
+
+async def test_after_the_start_up_protection_a_really_closed_window_ends_the_ventilation(hass, make_manager, cover_calls):
+    manager = await _venting(hass, make_manager)
+    with patch("custom_components.climate_assistant.covers.async_call_later") as later:
+        manager.covers.begin_grace()
+        done = later.call_args.args[2]
+        hass.states.async_set(WINDOW, "off")
+        await manager.covers.async_contacts_changed()
+        assert manager.covers.starting and COVER not in manager.covers._timers
+        await done(None)  # the protection ran out
+    assert not manager.covers.starting
+    assert COVER in manager.covers._timers  # now the closed window counts: the shutter goes back after the short delay
+    await manager.covers._async_end_vent(COVER)
+    assert hass.states.get(COVER).attributes["current_position"] == 0
+
+
+async def test_restart_does_not_read_a_stale_position_as_a_manual_move(hass, make_manager, cover_calls):
+    manager = await _venting(hass, make_manager)
+    manager.covers.begin_grace()
+    cover_state(hass, 100)  # the entity briefly reports "open" after the restart
+    await manager.covers.async_evaluate(dt_util.utcnow() + timedelta(minutes=5))
+    assert manager.snapshot()["covers"][0]["mode"] == "vent"
+    assert "cover_manual" not in [e["kind"] for e in manager.log]
+    manager.covers.stop()
+    assert not manager.covers.starting
+
+
+async def test_startup_begins_the_protection(hass, make_manager, cover_calls):
+    manager = await manager_with(hass, make_manager)
+    await manager._async_startup()
+    assert manager.covers.starting
+    manager.covers.stop()
+
+
 async def test_shutter_above_the_ventilation_position_stays_put(hass, make_manager, cover_calls):
     cover_state(hass, 60)
     hass.states.async_set(WINDOW, "off")
