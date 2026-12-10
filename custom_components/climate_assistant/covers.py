@@ -65,6 +65,7 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = ("unknown", "unavailable", None)
 _MOVING = ("opening", "closing")
 _VENT_RESTORE_DELAY = 20  # seconds the window must stay closed before the shutter goes back
+_START_GRACE = 180  # seconds after (re)start in which nothing is trusted yet: contacts and shutters may still report stale values
 _SETTLE = 90  # seconds after our own command before a different position counts as a manual move
 _TOLERANCE = 5  # percent difference that counts as "moved"
 
@@ -96,6 +97,7 @@ class CoverController:
         self._now = None  # the time of the evaluation that is running (commands are stamped with it)
         self._last_eval = None  # the time of the last evaluation
         self._logged: dict[str, float] = {}  # shutter -> the position last written to the log
+        self._grace: CALLBACK_TYPE | None = None  # running while the start-up protection is active
 
     # ------------------------------------------------------------ daily times
     def is_workday(self, local) -> bool:
@@ -472,6 +474,24 @@ class CoverController:
         except Exception as err:  # noqa: BLE001 - a failing shutter must not stop the others
             self.m._event(entity_id, "error", service=f"cover.{service}", error=str(err))
 
+    # ------------------------------------------------------------ start-up protection
+    @property
+    def starting(self) -> bool:
+        return self._grace is not None
+
+    def begin_grace(self) -> None:
+        """After a restart contacts and shutters often report stale or default values for a moment ("closed", "open", 0 %).
+        During this time a ventilation position is neither ended nor a different position taken for a manual move;
+        afterwards everything is looked at again with the settled values."""
+        if self._grace:
+            self._grace()
+
+        async def _done(_now) -> None:
+            self._grace = None
+            await self.async_contacts_changed()
+
+        self._grace = async_call_later(self.hass, _START_GRACE, _done)
+
     # ------------------------------------------------------------ ventilation
     async def async_contacts_changed(self) -> None:
         for entity_id in self.ids():
@@ -490,12 +510,12 @@ class CoverController:
                 st["vent_prev"], st["vent_from"] = position, st.get("mode")
                 st["mode"] = "vent"
                 await self._move(entity_id, float(vent), "cover_vent", previous=round(position))
-        elif is_open is False and st.get("mode") == "vent":
+        elif is_open is False and st.get("mode") == "vent" and not self.starting:  # (re-checked when the start-up protection ends)
             self._cancel(entity_id)
 
             async def _restore(_now) -> None:
                 self._timers.pop(entity_id, None)
-                if self.contacts_open(entity_id) is True:
+                if self.starting or self.contacts_open(entity_id) is True:
                     return
                 await self._async_end_vent(entity_id)
 
@@ -530,6 +550,9 @@ class CoverController:
             cancel()
 
     def stop(self) -> None:
+        if self._grace:
+            self._grace()
+            self._grace = None
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
@@ -555,7 +578,8 @@ class CoverController:
         if position is None or self._moving(entity_id):
             return
         cmd = st.get("cmd")
-        if cmd is not None and now_ts - st.get("cmd_ts", 0) > _SETTLE and abs(position - cmd) > _TOLERANCE:
+        # right after a restart the shutter may still report a stale position: no manual-move detection until it settled
+        if not self.starting and cmd is not None and now_ts - st.get("cmd_ts", 0) > _SETTLE and abs(position - cmd) > _TOLERANCE:
             pause = int(self.settings()[COVER_MANUAL_PAUSE])
             for key in ("mode", "cmd", "shade_prev", "vent_prev", "vent_from"):
                 st.pop(key, None)

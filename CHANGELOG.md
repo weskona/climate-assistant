@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.1] - 2026-12-10
+
+### Fixed
+- Shutters in the ventilation position no longer move because of a Home Assistant restart. For the first 3 minutes after the start the app does not end a ventilation position (a window contact often reports a stale "closed" right after a restart) and does not take a different reported position for a manual move. After that everything is checked once again with the settled values, so a window that is really closed still brings the shutter back. (Rollläden in Lüften-Stellung fahren nach einem HA-Neustart nicht mehr: 3 Minuten lang wird die Lüften-Stellung nicht beendet und keine manuelle Bedienung erkannt, danach wird neu bewertet.)
+
 ## [0.57.0] - 2026-12-09
 
 ### Added
