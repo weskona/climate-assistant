@@ -31,6 +31,33 @@ async function begin(extra = CONFIG, opts = { heating: HEAT }) {
 }
 const calls = (pred) => S.page.evaluate((src) => window.__calls.filter(new Function("c", `return ${src}`)), pred);
 
+test("room card: the thermostat and the shutter of a room share one block, problems are listed under the room name", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el;
+    e._hass.entities["cover.wz"] = { area_id: "wz" };
+    e._hass.entities["cover.nowhere"] = {};
+    e._hass.states["cover.nowhere"] = { entity_id: "cover.nowhere", state: "open", attributes: { friendly_name: "Keller Rollladen", current_position: 50 } };
+    e._covers = [{ entity_id: "cover.wz", position: 100 }, { entity_id: "cover.nowhere", position: 50 }, { entity_id: "cover.x", position: null }];
+    e._hass.states["cover.x"] = { entity_id: "cover.x", state: "open", attributes: { friendly_name: "X" } };
+    e._hass.entities["cover.x"] = { area_id: "bad" };
+    e._managed = { "climate.wz": { unreachable: true, battery: 9, battery_low: true } };
+    e._render();
+    const R = e.shadowRoot, block = R.querySelector('.area-block.room [data-id="climate.wz"]').closest(".area-block");
+    return {
+      together: !!block.querySelector('.ccard[data-id="cover.wz"]'),
+      issues: [...block.querySelectorAll(".issue")].map((i) => i.textContent),
+      badIssue: [...R.querySelector('.area-block.room [data-id="cover.x"]').closest(".area-block").querySelectorAll(".issue")].map((i) => i.textContent),
+      separate: !!R.querySelector('.ccard[data-id="cover.nowhere"]') && !R.querySelector('.area-block .ccard[data-id="cover.nowhere"]'),
+    };
+  });
+  assert.equal(r.together, true);
+  assert.deepEqual(r.issues, ["⚠ WZ: thermostat does not answer", "⚠ WZ: battery low (9 %)"]);
+  assert.deepEqual(r.badIssue, ["⚠ Shutter: position unknown"]);
+  assert.equal(r.separate, true);
+  await S.page.screenshot({ path: process.env.ROOM_SHOT || "/tmp/room.png" });
+});
+
 test("plus and minus on a card send one debounced temperature, a mode button sets the mode", async () => {
   await begin();
   await S.page.evaluate(() => window.__el.shadowRoot.querySelector('.card[data-id="climate.wz"] [data-step-dir="1"]').click());
