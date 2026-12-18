@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from custom_components.climate_assistant.const import DEV_HUM_SENSOR
@@ -321,3 +322,49 @@ async def test_the_offset_update_does_not_fight_the_humidity_boost(hass, make_ma
     manager._last_sent[TRV] = (time.monotonic() - 1000, boosted)  # the boosted value is what the device holds
     await manager._async_update_offset(TRV)
     assert sent == []  # nothing to correct
+
+
+async def test_the_boost_and_the_air_history_survive_a_restart(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 60)
+    rows = [[1000, 20.0, 55.0, None, None]]
+    manager = await make_manager(
+        {"humidity_boost": True, "devices": {TRV: {DEV_HUM_SENSOR: HUM}}},
+        stored={"devices": {TRV: {"mode": "heat", "target": 21.0}}, "applied": {}, "hum_boost": [TRV, "climate.gone"], "air_history": {TRV: rows}},
+    )
+    assert manager._hum_boost == {TRV}  # (an entity that is no longer managed is dropped)
+    assert manager._data["air_history"][TRV][0] == rows[0]  # (the start adds a new sample behind it)
+
+
+async def test_a_silent_sensor_keeps_the_boost_for_a_while_only(hass, make_manager):
+    from custom_components.climate_assistant import manager as mgr
+
+    manager = await _boost_manager(hass, make_manager)
+    hum(hass, 80)
+    await manager._async_update_humidity_boost()
+    hass.states.async_set(HUM, "unavailable")
+    await manager._async_update_humidity_boost()
+    assert manager.snapshot()["devices"][0]["hum_boost"]  # a short gap
+    manager._hum_lost[TRV] -= mgr._HUM_OUTAGE + 1
+    await manager._async_update_humidity_boost()
+    assert not manager.snapshot()["devices"][0]["hum_boost"]  # a long outage
+
+
+async def test_what_airing_achieved_is_taken_from_window_events_and_humidity(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 60)
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}})
+    base = dt_util.utcnow().timestamp() - 7200
+    rows = [[base + i * 300, 20.0, 75.0 if i < 3 else 60.0, None, None] for i in range(20)]
+    stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()  # noqa: E731
+    manager._data["log"] = [
+        {"ts": stamp(base + 900), "entity_id": TRV, "kind": "window_open", "data": {}, "msg": ""},
+        {"ts": stamp(base + 1500), "entity_id": TRV, "kind": "window_closed", "data": {}, "msg": ""},
+        {"ts": stamp(base + 3000), "entity_id": TRV, "kind": "window_open", "data": {}, "msg": ""},  # open for 30 s only: ignored
+        {"ts": stamp(base + 3030), "entity_id": TRV, "kind": "window_closed", "data": {}, "msg": ""},
+    ]
+    result = manager._venting([TRV], rows)
+    assert result["count"] == 1 and result["avg_drop"] == 15.0 and result["avg_minutes"] == 10
+    assert manager._venting([TRV], []) is None
+    manager._data["log"] = []
+    assert manager._venting([TRV], rows) is None

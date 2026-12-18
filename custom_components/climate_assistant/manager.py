@@ -161,6 +161,7 @@ _FREQUENT_EVENTS = {"check", "send", "valve", "battery", "offset", "retry", "ret
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
 _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
+_HUM_OUTAGE = 1800  # seconds a silent humidity sensor keeps the boost
 _AIR_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of air samples per room (temperature, humidity, CO2, VOC)
 _DEVICE_HISTORY_LIMIT = 24 * 60 // _HISTORY_STEP  # a day of samples per device (room, wish, valve)
 _LEARN_LIMIT = 40  # heat-up observations kept per device
@@ -240,7 +241,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": []}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -274,6 +275,7 @@ class ClimateManager:
         self._away_timer: CALLBACK_TYPE | None = None
         self._learning: dict[str, dict[str, Any]] = {}  # device -> a heat-up that is being observed
         self._hum_boost: set[str] = set()  # devices whose setpoint is raised by the humidity boost
+        self._hum_lost: dict[str, float] = {}  # device -> since when its humidity sensor gives no value
 
     # ------------------------------------------------------------------ config
     @property
@@ -584,7 +586,10 @@ class ClimateManager:
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
                 "covers": dict(stored.get("covers", {})),
                 "ac_run": dict(stored.get("ac_run", {})),
+                "air_history": dict(stored.get("air_history", {})),
+                "hum_boost": list(stored.get("hum_boost", [])),
             }
+            self._hum_boost = {e for e in self._data["hum_boost"] if e in self.entities}  # a boost survives a restart
         if migrated:
             self._event(None, "migrated")
         await self.heating.async_load()
@@ -1442,28 +1447,39 @@ class ClimateManager:
         return bool(self.options.get(CONF_HUM_BOOST, False))
 
     async def _async_update_humidity_boost(self) -> None:
-        """Once a minute: switch the boost on at mould-risk humidity, off again below the clear level (hysteresis)."""
+        """Once a minute: switch the boost on at mould-risk humidity, off again below the clear level (hysteresis).
+        A sensor that is silent for a short while keeps the state (a longer outage ends it)."""
         changed: list[str] = []
         if not self.humidity_boost() or self.summer or self.vacation or self.away:
             changed = list(self._hum_boost)
             self._hum_boost.clear()
         else:
+            now = monotonic_time.monotonic()
             for entity_id in self.entities:
                 dev = self._data["devices"].get(entity_id, {})
                 humidity = self.humidity(entity_id)
+                on = entity_id in self._hum_boost
+                if humidity is None:
+                    since = self._hum_lost.setdefault(entity_id, now)
+                    silent = on and now - since < _HUM_OUTAGE
+                else:
+                    self._hum_lost.pop(entity_id, None)
+                    silent = False
                 eligible = (
-                    humidity is not None and self.device_type(entity_id) != "ac" and self._is_heater(entity_id)
+                    (humidity is not None or silent) and self.device_type(entity_id) != "ac" and self._is_heater(entity_id)
                     and dev.get("mode") != HVACMode.OFF and not dev.get("paused") and dev.get("target") is not None
                 )
-                on = entity_id in self._hum_boost
-                if eligible and not on and humidity >= HUM_MOULD:
+                if eligible and not on and humidity is not None and humidity >= HUM_MOULD:
                     self._hum_boost.add(entity_id)
                     changed.append(entity_id)
                     self._event(entity_id, "hum_boost_on", humidity=round(humidity), delta=HUM_BOOST_K)
-                elif on and (not eligible or humidity < HUM_MOULD_CLEAR):
+                elif on and (not eligible or (humidity is not None and humidity < HUM_MOULD_CLEAR)):
                     self._hum_boost.discard(entity_id)
                     changed.append(entity_id)
                     self._event(entity_id, "hum_boost_off")
+        if sorted(self._hum_boost) != self._data.get("hum_boost"):
+            self._data["hum_boost"] = sorted(self._hum_boost)
+            self._save()
         for entity_id in changed:
             await self._async_apply(entity_id)
 
@@ -2227,6 +2243,37 @@ class ClimateManager:
         state = self.hass.states.get(devices[0])
         return state.name if state else devices[0]
 
+    def _venting(self, devices: list[str], rows: list[list[Any]]) -> dict[str, Any] | None:
+        """What airing achieved: for every window opening of 3 to 60 minutes the humidity at the start and 5 minutes after the end.
+        Needs the humidity history and the window events of the log. None without a single usable opening."""
+        hum = [(r[0], r[2]) for r in rows if r[2] is not None]
+        if not hum:
+            return None
+        opened: dict[str, float] = {}
+        drops, minutes = [], []
+        for e in self._data["log"]:
+            if e.get("entity_id") not in devices or e.get("kind") not in ("window_open", "window_closed"):
+                continue
+            ts = dt_util.parse_datetime(e["ts"])
+            if ts is None:
+                continue
+            t = ts.timestamp()
+            if e["kind"] == "window_open":
+                opened.setdefault(e["entity_id"], t)
+                continue
+            start = opened.pop(e["entity_id"], None)
+            if start is None or not 180 <= t - start <= 3600:
+                continue
+            before = [h for s_, h in hum if start - _HISTORY_STEP * 60 <= s_ <= start + 60]
+            after = [h for s_, h in hum if t + 120 <= s_ <= t + 600]
+            if before and after:
+                drops.append(before[0] - after[-1])
+                minutes.append((t - start) / 60)
+        if not drops:
+            return None
+        return {"count": len(drops), "avg_drop": round(sum(drops) / len(drops), 1), "avg_minutes": round(sum(minutes) / len(minutes)),
+                "best_drop": round(max(drops), 1)}
+
     def air_report(self, days: float = 7) -> dict[str, Any]:
         """The evaluation of the room air: current values, how long the humidity and the CO2 were in the critical ranges, a verdict."""
         cutoff = dt_util.utcnow().timestamp() - days * 86400
@@ -2265,6 +2312,7 @@ class ClimateManager:
             step = max(1, -(-len(day) // 96))  # (rounded up: at most 96 points)
             dew = None if now["hum"] is None or now["temp"] is None else self.dew_point(now["temp"], now["hum"])
             rooms.append({
+                "venting": self._venting(devices, rows),
                 "key": key, "name": self._room_name(key, devices), "devices": devices,
                 "now": {**now, "dew": None if dew is None else round(dew, 1)}, "stats": stats, "flags": flags, "verdict": verdict,
                 "series": [[r[0], r[2], r[3]] for r in day[::step]],
