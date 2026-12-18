@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The humidity boost survives a restart and keeps its state for up to 30 minutes when the humidity sensor is silent. (Der Boost bleibt nach einem Neustart und bei kurzem Sensor-Ausfall erhalten.)
 - Humidity boost (opt-in, off by default; setting "Raise the setpoint by 1 °C at high humidity" under general settings): at 70 % humidity or more a radiator is set 1 °C higher, and back to the plan below 65 %. It needs a humidity sensor and does not apply with an open window, away, vacation or summer mode, nor to air conditioners; the card shows "+1" next to the humidity and the log records start and end. (Schalter „Bei hoher Feuchte Soll um 1 °C anheben“, standardmäßig aus: ab 70 % Feuchte Heizkörper-Soll +1 °C, unter 65 % zurück; nicht bei Fenster offen, Abwesenheit, Urlaub, Sommer.)
 
+### Changed
+- The panel's source (one file of 4500 lines) is split into parts: `climate-assistant-panel.js` (core) and `panel/` with the texts, the styles and the views (main, log, settings, room air, heating, events). Nothing changes for the user. The parts are loaded with the version in the address, so an update never mixes old and new files. (Das Panel ist in mehrere Dateien aufgeteilt; für die Nutzung ändert sich nichts.)
+
 ### Fixed
 - The recorded room air history (humidity, CO2, VOC) was lost at every Home Assistant restart; it is now loaded again. (Der Luftverlauf ging bei jedem Neustart verloren.)
 - With an external temperature sensor the offset correction no longer fights the humidity boost. (Offset-Nachregelung arbeitet nicht mehr gegen den Feuchte-Boost.)

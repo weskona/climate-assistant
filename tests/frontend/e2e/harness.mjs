@@ -10,9 +10,9 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../custom_components/climate_assistant/frontend");
 const HTML = `<!doctype html><html><body style="margin:0"><climate-assistant-panel></climate-assistant-panel>
-<script type="module" src="http://ha.test/climate-assistant-panel.js"></script></body></html>`;
+<script type="module" src="http://ha.test/climate-assistant-panel.js?v=test"></script></body></html>`;
 
-export const COVERAGE = { bytes: null };
+export const COVERAGE = { files: {} }; // executed bytes per panel file
 export const S = { browser: null, page: null, errors: [] };
 let page, errors;
 
@@ -26,9 +26,9 @@ export async function start(extra = {}, opts = {}) {
   const close = page.close.bind(page);
   page.close = async () => { // keep what the page executed: the panel's share of executed code is reported at the end
     const cov = await page.coverage.stopJSCoverage();
-    const mine = cov.find((c) => c.url.endsWith("climate-assistant-panel.js"));
-    if (mine) {
-      const bytes = (COVERAGE.bytes ||= new Uint8Array(mine.source.length));
+    for (const mine of cov.filter((c) => c.url.includes("/climate-assistant-panel.js") || c.url.includes("/panel/"))) {
+      const name = new URL(mine.url).pathname;
+      const bytes = (COVERAGE.files[name] ||= new Uint8Array(mine.source.length));
       const hit = new Uint8Array(mine.source.length);
       for (const f of mine.functions) for (const r of f.ranges) hit.fill(r.count > 0 ? 1 : 0, r.startOffset, r.endOffset); // nested ranges: the inner one wins
       for (let i = 0; i < hit.length; i++) bytes[i] |= hit[i];
@@ -80,4 +80,8 @@ export const root = (fn, ...args) => S.page.evaluate(([src, a]) => new Function(
 export const launch = async () => { S.browser = await chromium.launch(); return S.browser; };
 
 /** Share of the panel's code that the run executed (0..1). */
-export const panelCoverage = () => (COVERAGE.bytes ? COVERAGE.bytes.reduce((a, b) => a + b, 0) / COVERAGE.bytes.length : 0);
+export const panelCoverage = () => {
+  const all = Object.values(COVERAGE.files);
+  const total = all.reduce((n, b) => n + b.length, 0);
+  return total ? all.reduce((n, b) => n + b.reduce((x, y) => x + y, 0), 0) / total : 0;
+};
