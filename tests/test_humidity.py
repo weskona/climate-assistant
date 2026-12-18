@@ -301,3 +301,23 @@ async def test_humidity_boost_skips_paused_off_and_unsensed_devices(hass, make_m
     manager._data["devices"][TRV]["paused"] = True  # a window opens: the boost ends
     await manager._async_update_humidity_boost()
     assert not manager.snapshot()["devices"][0]["hum_boost"]
+
+
+async def test_the_offset_update_does_not_fight_the_humidity_boost(hass, make_manager):
+    import time
+
+    hass.states.async_set("sensor.ext", "20.0")
+    manager = await _boost_manager(hass, make_manager, devices={TRV: {DEV_HUM_SENSOR: HUM, "temp_sensor": "sensor.ext"}})
+    hum(hass, 80)
+    await manager._async_update_humidity_boost()
+    state = hass.states.get(TRV)
+    boosted = manager._setpoint(TRV, 22.0, state)
+    sent = []
+
+    async def apply(entity_id):
+        sent.append(entity_id)
+
+    manager._async_apply = apply
+    manager._last_sent[TRV] = (time.monotonic() - 1000, boosted)  # the boosted value is what the device holds
+    await manager._async_update_offset(TRV)
+    assert sent == []  # nothing to correct

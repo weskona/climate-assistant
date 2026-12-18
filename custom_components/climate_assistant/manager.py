@@ -2022,7 +2022,8 @@ class ClimateManager:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _UNKNOWN:
             return
-        setpoint = self._setpoint(entity_id, float(dev["target"]), state)
+        boost = HUM_BOOST_K if entity_id in self._hum_boost and self.device_type(entity_id) != "ac" else 0.0
+        setpoint = self._setpoint(entity_id, float(dev["target"]) + boost, state)  # the same value _async_apply would send
         step = float(state.attributes.get("target_temp_step") or 0.5)
         last = self._last_sent.get(entity_id)
         if last is not None:
