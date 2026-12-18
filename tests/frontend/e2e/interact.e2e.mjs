@@ -259,3 +259,45 @@ test("the rooms analysis compares days with and without the electric heating", a
   const few = await run({ trvs: ["climate.bad"], days: [], on: { n: 1, valve: 20, out: 4, kwh: 2 }, off: { n: 6, valve: 45, out: 5, kwh: 0 } });
   assert.match(few, /Too few days/);
 });
+
+test("humidity: the sensor choice is saved, the card shows humidity (red when high) and the airing hint", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el;
+    e._hass.states["sensor.bad_feuchte"] = { entity_id: "sensor.bad_feuchte", state: "55", attributes: { friendly_name: "Bad Feuchte", device_class: "humidity", unit_of_measurement: "%" } };
+    e.hass = { ...e._hass };
+    e._openSettings(); e._tab = "devices"; e._selDev = "climate.bad"; e._renderSettings();
+  });
+  // the select offers the humidity sensor and the choice is sent when saving
+  assert.ok(await root((r) => [...r.querySelectorAll('select[data-bind="devices/climate.bad/humidity_sensor"] option')].some((o) => o.value === "sensor.bad_feuchte")));
+  await S.page.evaluate(() => { const s = window.__el.shadowRoot.querySelector('select[data-bind="devices/climate.bad/humidity_sensor"]'); s.value = "sensor.bad_feuchte"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await S.page.evaluate(() => window.__calls.filter((c) => c.type === "climate_assistant/set_config")))[0];
+  assert.equal(sent.devices["climate.bad"].humidity_sensor, "sensor.bad_feuchte");
+  // the card
+  const html = await S.page.evaluate(() => {
+    const e = window.__el, s = e._hass.states["climate.bad"];
+    e._managed = { "climate.bad": { humidity: 74.4, dew_point: 17.1, vent_hint: true } };
+    const a = e._card(s, "°C", true);
+    e._managed = { "climate.bad": { humidity: 48, dew_point: 9, vent_hint: false } };
+    const b = e._card(s, "°C", true);
+    e._managed = { "climate.bad": {} };
+    return [a, b, e._card(s, "°C", true)];
+  });
+  assert.match(html[0], /mini hum high[^>]*>💧 74 %/);
+  assert.match(html[0], /mini vent/);
+  const air = await S.page.evaluate(() => {
+    const e = window.__el;
+    e._managed = { "climate.bad": { co2: 1650, co2_level: "bad", voc: 320, voc_unit: "µg/m³", vent_hint: true, vent_reason: "co2" } };
+    return e._card(e._hass.states["climate.bad"], "°C", true);
+  });
+  assert.match(air, /mini co2 bad[^>]*>CO₂ 1650/);
+  assert.match(air, /mini voc[^>]*>VOC 320/);
+  assert.match(air, /mini vent/);
+  assert.ok(await root((r) => !!r.querySelector('select[data-bind="devices/climate.bad/co2_sensor"]')));
+  assert.match(html[1], /mini hum "[^>]*>💧 48 %|mini hum [^h]/);
+  assert.doesNotMatch(html[1], /mini vent/);
+  assert.doesNotMatch(html[2], /mini hum|mini vent/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

@@ -140,7 +140,7 @@ const I18N = {
     holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
-    tempSensor: "Externer Temperatursensor", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
+    tempSensor: "Externer Temperatursensor", humSensor: "Feuchtesensor (optional, sonst automatisch aus dem Bereich)", co2Sensor: "CO₂-Sensor (optional, sonst automatisch aus dem Bereich)", co2Title: "CO₂ {v} ppm: {l}", co2Good: "gute Luft", co2Mid: "verbraucht, bald lüften", co2Bad: "schlechte Luft, bitte lüften", vocTitle: "Flüchtige organische Stoffe (VOC): {v} {u}", ventCo2Title: "Lüften: die Luft ist verbraucht (CO₂).", humDetected: "Erkannt", humTitle: "Luftfeuchte {h} %, Taupunkt {d} °C", humHigh: "Feuchte hoch (Schimmelrisiko bei längerer Dauer)", ventHint: "Lüften", ventHintTitle: "Lüften würde den Raum trocknen: die Luft draußen enthält deutlich weniger Wasser.", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
     closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
     profileTemps: "Profil-Temperaturen", newSchedule: "Neuer Zeitplan", name: "Name", enabled: "Aktiv",
@@ -347,7 +347,7 @@ const I18N = {
     holdTitle: "Window open: the device holds this temperature, afterwards it returns to {temp}",
     windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
-    tempSensor: "External temperature sensor", none: "None", openDelay: "Delay window open (s)",
+    tempSensor: "External temperature sensor", humSensor: "Humidity sensor (optional, otherwise taken from the area)", co2Sensor: "CO2 sensor (optional, otherwise taken from the area)", co2Title: "CO2 {v} ppm: {l}", co2Good: "good air", co2Mid: "stuffy, air out soon", co2Bad: "bad air, please air out", vocTitle: "Volatile organic compounds (VOC): {v} {u}", ventCo2Title: "Air out: the air is stale (CO2).", humDetected: "Detected", humTitle: "Humidity {h} %, dew point {d} °C", humHigh: "High humidity (risk of mould if it lasts)", ventHint: "Air out", ventHintTitle: "Airing out would dry the room: the air outside holds clearly less water.", none: "None", openDelay: "Delay window open (s)",
     closeDelay: "Delay window closed (s)", selectDevices: "Controlled devices",
     devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
     profileTemps: "Profile temperatures", newSchedule: "New schedule", name: "Name", enabled: "Enabled",
@@ -538,6 +538,7 @@ const CSS = `
         .frow input { flex:1; min-width:160px; margin:0; }
         .frow [hidden] { display:none; }
         .chip small { opacity:.65; margin-left:2px; }
+        .mini.hum { color:var(--cool); } .mini.hum.high { color:var(--red); } .mini.vent { color:var(--green); } .mini.co2.good { color:var(--green); } .mini.co2.mid { color:var(--gold, #f7b733); } .mini.co2.bad { color:var(--red); }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .lgroup[hidden] { display:none; }
         /* ---- settings: navigation on the left, lists and details side by side ---- */
@@ -1646,6 +1647,10 @@ class ClimateAssistantPanel extends HTMLElement {
       m.ac_hold ? `<span class="mini typ" title="${esc(this.t("acHoldTitle"))}">❄ ${this.t("acHoldBadge")}</span>` : "",
       m.device_type === "ac" && m.run_today ? `<span class="mini typ" title="${esc(this.t("acRunTitle"))}">⏱ ${(m.run_today / 60).toFixed(1)} h</span>` : "",
       m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
+      m.humidity != null ? `<span class="mini hum ${m.humidity >= 70 ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= 70 ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %</span>` : "",
+      m.co2 != null ? `<span class="mini co2 ${esc(m.co2_level || "")}" title="${esc(this.t("co2Title").replace("{v}", m.co2).replace("{l}", this.t({ good: "co2Good", mid: "co2Mid", bad: "co2Bad" }[m.co2_level] || "co2Good")))}">CO₂ ${m.co2}</span>` : "",
+      m.voc != null ? `<span class="mini voc" title="${esc(this.t("vocTitle").replace("{v}", m.voc).replace("{u}", m.voc_unit || ""))}">VOC ${m.voc}</span>` : "",
+      m.vent_hint ? `<span class="mini vent" title="${esc(this.t(m.vent_reason === "co2" ? "ventCo2Title" : "ventHintTitle"))}">🌬 ${this.t("ventHint")}</span>` : "",
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`
         : m.battery_low != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}">${batteryIcon(m.battery_low ? 12 : 100)}${this.t(m.battery_low ? "batteryLow" : "ok")}</span>` : "",
@@ -2377,6 +2382,8 @@ class ClimateAssistantPanel extends HTMLElement {
     const binary = Object.keys(this._hass.states).filter((x) => x.startsWith("binary_sensor.") && !sensors.includes(x));
     const isContact = (x) => ["window", "door", "opening", "garage_door"].includes(this._hass.states[x].attributes.device_class);
     const temps = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "temperature");
+    const hums = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "humidity");
+    const co2s = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "carbon_dioxide");
     const valves = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") || x.startsWith("number."));
     const sortName = (a, b) => this._name(a).localeCompare(this._name(b));
     const opt = (x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`;
@@ -2444,6 +2451,14 @@ class ClimateAssistantPanel extends HTMLElement {
         <span class="lbl">${this.t("tempSensor")}</span>
         <select data-bind="${bind("temp_sensor")}"><option value="">${this.t("none")}</option>
           ${temps.sort(sortName).map((x) => `<option value="${esc(x)}" ${cfg.temp_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+        <span class="lbl" style="margin-top:8px">${this.t("humSensor")}</span>
+        <select data-bind="${bind("humidity_sensor")}"><option value="">${this.t("none")}</option>
+          ${hums.sort(sortName).map((x) => `<option value="${esc(x)}" ${cfg.humidity_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+        ${!cfg.humidity_sensor && m.humidity != null ? `<div class="sub">${this.t("humDetected")}: ${m.humidity.toFixed(0)} %</div>` : ""}
+        <span class="lbl" style="margin-top:8px">${this.t("co2Sensor")}</span>
+        <select data-bind="${bind("co2_sensor")}"><option value="">${this.t("none")}</option>
+          ${co2s.sort(sortName).map((x) => `<option value="${esc(x)}" ${cfg.co2_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+        ${!cfg.co2_sensor && m.co2 != null ? `<div class="sub">${this.t("humDetected")}: ${m.co2} ppm</div>` : ""}
         <span class="lbl" style="margin-top:8px">${this.t("valveSensor")}</span>
         <select data-bind="${bind("valve_sensor")}"><option value="">${this.t("none")}</option>
           ${valves.sort(sortName).map((x) => `<option value="${esc(x)}" ${cfg.valve_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
@@ -3938,7 +3953,7 @@ ${windowsSec()}`;
     const devices = {};
     for (const id of d.entities) {
       const c = d.devices[id] || {};
-      devices[id] = { use_area_windows: c.use_area_windows !== false, window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", valve_sensor: c.valve_sensor || "" };
+      devices[id] = { use_area_windows: c.use_area_windows !== false, window_sensors: c.window_sensors || [], temp_sensor: c.temp_sensor || "", humidity_sensor: c.humidity_sensor || "", co2_sensor: c.co2_sensor || "", valve_sensor: c.valve_sensor || "" };
       if (c.window_open_delay !== undefined) devices[id].window_open_delay = c.window_open_delay;
       if (c.window_close_delay !== undefined) devices[id].window_close_delay = c.window_close_delay;
       devices[id].door_open_delay = c.door_open_delay ?? "";

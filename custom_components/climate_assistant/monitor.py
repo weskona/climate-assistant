@@ -23,7 +23,11 @@ _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
 
 # seconds a condition has to last before it is a problem
-GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0, "filter": 0}  # (a window waits for its own setting)
+GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0, "filter": 0, "mould": 4 * 3600, "co2": 20 * 60}  # (a window waits for its own setting)
+CO2_ALERT = 1400.0  # ppm: stale air for a while is a problem ...
+CO2_CLEAR = 1200.0  # ... and ends below this
+HUM_MOULD = 70.0  # percent relative humidity: above this for hours a room is at risk of mould
+HUM_MOULD_CLEAR = 65.0  # ... and the warning ends below this
 COLD_VALVE = 90.0  # percent: "valve fully open"
 COLD_SECONDS = 45 * 60  # fully open for so long ...
 COLD_RISE = 0.3  # ... and the room did not get warmer by this much ...
@@ -37,6 +41,8 @@ TEXTS = {
         "cold": "{name}: Das Ventil ist seit {minutes} min voll offen, aber der Raum wird nicht wärmer. Heizkörper kalt (Kessel, Pumpe, Ventil)?",
         "window": "{name}: Ein Fenster ist seit {minutes} min offen, die Heizung pausiert.",
         "filter": "{name}: Der Filter sollte gereinigt werden ({hours} Betriebsstunden seit der letzten Reinigung).",
+        "co2": "{name}: Die Luft ist verbraucht (CO₂ {co2} ppm seit {minutes} min). Bitte lüften.",
+        "mould": "{name}: Die Luftfeuchte liegt seit {minutes} min bei {humidity} % – Schimmelgefahr. Lüften oder gezielt heizen.",
     },
     "en": {
         "offline": "{name} is not reachable.",
@@ -45,6 +51,8 @@ TEXTS = {
         "cold": "{name}: the valve has been fully open for {minutes} min but the room is not getting warmer. Radiator cold (boiler, pump, valve)?",
         "window": "{name}: a window has been open for {minutes} min, heating is paused.",
         "filter": "{name}: the filter should be cleaned ({hours} operating hours since it was last cleaned).",
+        "co2": "{name}: the air is stale (CO2 {co2} ppm for {minutes} min). Please air the room.",
+        "mould": "{name}: the humidity has been {humidity} % for {minutes} min – risk of mould. Air the room or heat it.",
     },
 }
 
@@ -84,6 +92,8 @@ class ProblemMonitor:
         alert = self._window_alert()
         for gone in [e for e in self._hot if e not in self.m.entities]:
             self._hot.pop(gone, None)  # a device taken out of the settings
+        mould_areas: set[str] = set()
+        co2_areas: set[str] = set()
         for entity_id in self.m.entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in _UNKNOWN:
@@ -99,10 +109,39 @@ class ProblemMonitor:
                 out[(entity_id, "cold")] = cold
             if alert and not self.m.summer and self.m._dev(entity_id).get("paused") and self.m.window_open(entity_id):
                 out[(entity_id, "window")] = {}
+            if (mould := self._mould(entity_id, mould_areas)) is not None:
+                out[(entity_id, "mould")] = mould
+            if (co2 := self._co2(entity_id, co2_areas)) is not None:
+                out[(entity_id, "co2")] = co2
             limit = self.m.device_cfg(entity_id).get(DEV_FILTER_HOURS)
             if limit not in (None, "", 0) and self.m.device_type(entity_id) == "ac" and self.m.filter_minutes(entity_id) >= float(limit) * 60:
                 out[(entity_id, "filter")] = {"hours": round(self.m.filter_minutes(entity_id) / 60)}
         return out
+
+    def _mould(self, entity_id: str, areas: set[str]) -> dict[str, Any] | None:
+        """Humid for hours: the room is at risk of mould. One warning per room (its first device), it ends below HUM_MOULD_CLEAR."""
+        key = self.m._entity_area.get(entity_id) or entity_id
+        if key in areas:
+            return None
+        humidity = self.m.humidity(entity_id)
+        if humidity is None:
+            return None
+        limit = HUM_MOULD_CLEAR if (entity_id, "mould") in self._seen else HUM_MOULD  # hysteresis: once reported it stays until clearly dry
+        if humidity < limit:
+            return None
+        areas.add(key)
+        return {"humidity": round(humidity), "minutes": 0}  # (the minutes are filled in when it is evaluated)
+
+    def _co2(self, entity_id: str, areas: set[str]) -> dict[str, Any] | None:
+        """Stale air for a while (CO2 sensor): one warning per room, it ends below CO2_CLEAR."""
+        key = self.m._entity_area.get(entity_id) or entity_id
+        if key in areas:
+            return None
+        ppm = self.m.co2(entity_id)
+        if ppm is None or ppm < (CO2_CLEAR if (entity_id, "co2") in self._seen else CO2_ALERT):
+            return None
+        areas.add(key)
+        return {"co2": round(ppm), "minutes": 0}
 
     def _window_alert(self) -> int:
         """Minutes a window may stay open before it is reported; 0 = off."""
@@ -128,7 +167,9 @@ class ProblemMonitor:
             name=state.name if state else entity_id,
             level=f" ({level:.0f} %)" if isinstance(level, (int, float)) else "",
             minutes=detail.get("minutes", 0),
-        hours=detail.get("hours", 0),
+            humidity=detail.get("humidity", 0),
+            co2=detail.get("co2", 0),
+            hours=detail.get("hours", 0),
         )
 
     async def async_evaluate(self, now: datetime) -> bool:
@@ -141,7 +182,7 @@ class ProblemMonitor:
                 entry = self._seen[key] = {"since": now, "declared": False, "detail": detail}
             entry["detail"] = detail
             grace = self._window_alert() * 60 if key[1] == "window" else GRACE[key[1]]
-            if key[1] == "window":
+            if key[1] in ("window", "mould", "co2"):
                 detail["minutes"] = int((now - entry["since"]).total_seconds() // 60)
             if not entry["declared"] and (now - entry["since"]).total_seconds() >= grace:
                 entry["declared"] = True

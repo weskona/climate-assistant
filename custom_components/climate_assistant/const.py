@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.57.1"
+VERSION = "0.58.0"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -114,6 +114,8 @@ WINDOW_CLASSES = ("window", "opening")  # contacts that count as windows for the
 # Per-device settings (CONF_DEVICES[entity_id])
 DEV_WINDOW_SENSORS = "window_sensors"
 DEV_TEMP_SENSOR = "temp_sensor"
+DEV_CO2_SENSOR = "co2_sensor"  # CO2 sensor of the room (by default the one in the device's area)
+DEV_HUM_SENSOR = "humidity_sensor"  # humidity sensor of the room (by default the one in the device's area)
 DEV_DOOR_DELAY = "door_open_delay"  # per device: own door tolerance, else the general one, else the window delay
 DEV_OPEN_DELAY = "window_open_delay"
 DEV_CLOSE_DELAY = "window_close_delay"

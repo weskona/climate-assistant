@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time as monotonic_time
 from collections.abc import Callable
 from datetime import datetime, time as dtime, timedelta
@@ -59,6 +60,7 @@ from .const import (
     CONF_SUMMER_ENTITY,
     CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
+    CONF_WEATHER,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
     CONTACT_CLASSES,
@@ -106,6 +108,8 @@ from .const import (
     PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
+    DEV_CO2_SENSOR,
+    DEV_HUM_SENSOR,
     DEV_TEMP_SENSOR,
     DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
@@ -127,6 +131,11 @@ _UNKNOWN = (STATE_UNAVAILABLE, STATE_UNKNOWN, None)
 _IGNORE_SECONDS = 5  # state changes this soon after our own call are not "manual"
 _RETRY_DELAYS = (15, 30, 60, 120, 300)  # seconds before trying again after a command to a device failed
 _SLOW_RETRY = 300  # ...and then every 5 minutes until the device answers
+CO2_MID = 1000.0  # ppm: above this the air is stuffy
+CO2_BAD = 1400.0  # ppm: above this airing out is due
+VENT_MIN_RH = 60.0  # percent: below this a room does not need airing out for its humidity
+VENT_GAIN = 2.0  # g/m3: airing helps when the air outside holds this much less water than the air inside
+_AIR_KINDS = {"carbon_dioxide": "co2", "volatile_organic_compounds": "voc", "volatile_organic_compounds_parts": "voc"}
 _EXT_STALE = 3 * 3600  # seconds after which an external temperature sensor counts as stale
 _SLOW_SAVE = 30  # seconds that unimportant changes (log, history) wait before they are written
 EXT_PUSH_SHELLY = "shelly.auto"  # the value of the setting: the address comes from the Shelly integration
@@ -240,6 +249,8 @@ class ClimateManager:
         self._device_meta: dict[str, dict[str, str]] = {}  # those entities -> domain, device class, name text
         self._battery_low_logged: dict[str, bool] = {}
         self._area_contacts: dict[str, list[str]] = {}  # area id -> window/door contacts
+        self._area_humidity: dict[str, list[str]] = {}  # area id -> humidity sensors
+        self._area_air: dict[str, dict[str, list[str]]] = {}  # area id -> {"co2": [...], "voc": [...]}
         self._windows: list[dict[str, list[str]]] = []  # one entry per window device: its contacts and tilt angles
         self._retry_timers: dict[str, CALLBACK_TYPE] = {}  # device -> timer of its next retry
         self._ac_timers: dict[str, CALLBACK_TYPE] = {}  # air conditioner -> timer that applies its wish after the compressor pause
@@ -897,6 +908,22 @@ class ClimateManager:
                 contacts.setdefault(area, []).append(entry.entity_id)
         for sensors in contacts.values():
             sensors.sort()
+        humidity: dict[str, list[str]] = {}
+        for entry in entries:
+            if entry.domain == "sensor" and (entry.device_class or entry.original_device_class) == "humidity" and (found := self._area_of(entry)):
+                humidity.setdefault(found, []).append(entry.entity_id)
+        for sensors in humidity.values():
+            sensors.sort()
+        self._area_humidity = humidity
+        air: dict[str, dict[str, list[str]]] = {}
+        for entry in entries:
+            kind = _AIR_KINDS.get((entry.device_class or entry.original_device_class) or "") if entry.domain == "sensor" else None
+            if kind and (found := self._area_of(entry)):
+                air.setdefault(found, {}).setdefault(kind, []).append(entry.entity_id)
+        for kinds in air.values():
+            for sensors in kinds.values():
+                sensors.sort()
+        self._area_air = air
         device_entities: dict[str, list[str]] = {}
         meta: dict[str, dict[str, str]] = {}
         for entity_id, device_id in managed_device.items():
@@ -1220,6 +1247,95 @@ class ClimateManager:
         if not values:
             return None
         return min(values) if how == "min" else max(values) if how == "max" else sum(values) / len(values)
+
+    # --------------------------------------------------------------- humidity
+    def humidity_sensor_ids(self, entity_id: str) -> list[str]:
+        """The humidity sensors of a device's room: the one chosen for the device, else those in its area."""
+        own = self.device_cfg(entity_id).get(DEV_HUM_SENSOR)
+        if own:
+            return [own]
+        area = self._entity_area.get(entity_id)
+        return list(self._area_humidity.get(area, [])) if area else []
+
+    def humidity(self, entity_id: str) -> float | None:
+        """Relative humidity of the device's room in percent (mean of its sensors), None without a usable sensor."""
+        values = []
+        for sensor in self.humidity_sensor_ids(entity_id):
+            state = self.hass.states.get(sensor)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            seen = getattr(state, "last_reported", None) or state.last_updated
+            if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
+                continue
+            try:
+                value = float(state.state)
+            except ValueError:
+                continue
+            if 0 <= value <= 100:
+                values.append(value)
+        return sum(values) / len(values) if values else None
+
+    @staticmethod
+    def absolute_humidity(temperature: float, relative: float) -> float:
+        """Water in the air in g/m3 (Magnus formula)."""
+        return 216.7 * (relative / 100 * 6.112 * math.exp(17.62 * temperature / (243.12 + temperature))) / (273.15 + temperature)
+
+    @staticmethod
+    def dew_point(temperature: float, relative: float) -> float | None:
+        if relative <= 0:
+            return None
+        gamma = math.log(relative / 100) + 17.62 * temperature / (243.12 + temperature)
+        return 243.12 * gamma / (17.62 - gamma)
+
+    def outdoor_humidity(self) -> float | None:
+        """Outdoor humidity from the weather entity (its humidity attribute)."""
+        state = self.hass.states.get(self.options.get(CONF_WEATHER) or "")
+        if state is None:
+            return None
+        value = state.attributes.get("humidity")
+        return float(value) if isinstance(value, (int, float)) and 0 <= value <= 100 else None
+
+    def air_sensor_ids(self, entity_id: str, kind: str) -> list[str]:
+        """The CO2 / VOC sensors of a device's room: the one chosen for the device (CO2 only), else those in its area."""
+        own = self.device_cfg(entity_id).get(DEV_CO2_SENSOR) if kind == "co2" else None
+        if own:
+            return [own]
+        area = self._entity_area.get(entity_id)
+        return list(self._area_air.get(area, {}).get(kind, [])) if area else []
+
+    def air_value(self, entity_id: str, kind: str) -> tuple[float, str] | None:
+        """Mean reading of the room's CO2 (ppm) or VOC sensors and its unit, None without a usable sensor."""
+        values, unit = [], ""
+        for sensor in self.air_sensor_ids(entity_id, kind):
+            state = self.hass.states.get(sensor)
+            if state is None or state.state in _UNKNOWN:
+                continue
+            seen = getattr(state, "last_reported", None) or state.last_updated
+            if (dt_util.utcnow() - seen).total_seconds() > _EXT_STALE:
+                continue
+            try:
+                value = float(state.state)
+            except ValueError:
+                continue
+            if 0 <= value <= (10000 if kind == "co2" else 100000):
+                values.append(value)
+                unit = unit or str(state.attributes.get("unit_of_measurement") or "")
+        return (sum(values) / len(values), unit) if values else None
+
+    def co2(self, entity_id: str) -> float | None:
+        found = self.air_value(entity_id, "co2")
+        return found[0] if found else None
+
+    @staticmethod
+    def co2_level(ppm: float | None) -> str | None:
+        return None if ppm is None else "good" if ppm < CO2_MID else "mid" if ppm < CO2_BAD else "bad"
+
+    def vent_hint(self, entity_id: str, humidity: float | None, room: float | None) -> bool:
+        """Airing out would dry the room: it is humid inside and the air outside holds clearly less water than the air inside."""
+        out_t, out_h = self.outdoor_now(), self.outdoor_humidity()
+        if humidity is None or room is None or out_t is None or out_h is None or humidity < VENT_MIN_RH or self.window_open(entity_id):
+            return False
+        return self.absolute_humidity(room, humidity) - self.absolute_humidity(out_t, out_h) >= VENT_GAIN
 
     @staticmethod
     def _clamp(value: float, state) -> float:
@@ -2181,6 +2297,11 @@ class ClimateManager:
             ext = self.ext_temp(entity_id)
             trv = state.attributes.get("current_temperature") if state else None
             hold = bool(dev.get("paused")) and not self.summer and dev.get("mode") != HVACMode.OFF
+            humidity = self.humidity(entity_id)
+            co2 = self.co2(entity_id)
+            voc = self.air_value(entity_id, "voc")
+            room = ext if ext is not None else trv
+            room = float(room) if isinstance(room, (int, float)) else None
             devices.append(
                 {
                     "entity_id": entity_id,
@@ -2194,6 +2315,14 @@ class ClimateManager:
                     "window_open": self.window_open(entity_id),
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,
+                    "humidity": None if humidity is None else round(humidity, 1),
+                    "dew_point": None if humidity is None or room is None or (dp := self.dew_point(room, humidity)) is None else round(dp, 1),
+                    "vent_hint": self.vent_hint(entity_id, humidity, room) or (co2 is not None and co2 >= CO2_BAD and not self.window_open(entity_id)),
+                    "vent_reason": "co2" if co2 is not None and co2 >= CO2_BAD else "humidity",
+                    "co2": None if co2 is None else round(co2),
+                    "co2_level": self.co2_level(co2),
+                    "voc": None if voc is None else round(voc[0]),
+                    "voc_unit": None if voc is None else voc[1],
                     "plan_active": self.plan_active(entity_id),
                     "schedules": [sc.get("name") or str(sc.get("id")) for sc in self._schedules_for(entity_id)],
                     "device_type": self.device_type(entity_id),

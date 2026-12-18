@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-18
+
+### Added
+- Humidity sensor per room: each thermostat can have a humidity sensor (in the device settings under "Sensors"; without a choice the sensor with the device class humidity in the same area is used). The card shows the humidity (red from 70 %, with the dew point in the tooltip). (Feuchtesensor je Raum: Auswahl in den Geräte-Einstellungen, sonst automatisch der Sensor im selben Bereich; die Karte zeigt die Luftfeuchte, ab 70 % rot.)
+- Mould warning: if the humidity of a room stays at 70 % or more for 4 hours, a problem "mould risk" is reported (panel, log and the chosen notification); it ends below 65 %. One warning per room. (Schimmel-Warnung bei 70 % und mehr über 4 Stunden, endet unter 65 %.)
+- Air quality: a CO2 sensor (device class carbon_dioxide, chosen in the device settings or found in the same area) and a VOC sensor are shown on the card ("CO₂ 820": green below 1000 ppm, amber up to 1400, red above; VOC as a plain value). From 1400 ppm the "Air out" badge appears (window closed), and CO2 above 1400 ppm for 20 minutes is reported as a problem "stale air" (ends below 1200 ppm). (Luftgüte: CO₂- und VOC-Sensor je Raum auf der Karte, Hinweis „Lüften“ ab 1400 ppm, Meldung nach 20 Minuten.)
+- Airing hint: a small "Air out" badge appears on the card when the room is humid (60 % or more) and the air outside holds at least 2 g/m³ less water (outdoor temperature and the humidity of the weather entity are needed; not while a window is open). (Hinweis „Lüften“, wenn die Außenluft deutlich weniger Wasser enthält.)
+
 ## [0.57.1] - 2026-12-10
 
 ### Fixed

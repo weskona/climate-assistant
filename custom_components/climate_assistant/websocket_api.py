@@ -133,6 +133,8 @@ from .const import (
     PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
+    DEV_CO2_SENSOR,
+    DEV_HUM_SENSOR,
     DEV_TEMP_SENSOR,
     DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
@@ -305,6 +307,8 @@ _DEVICE = vol.Schema(
     {
         vol.Optional(DEV_WINDOW_SENSORS, default=list): [_contact_id],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_HUM_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_CO2_SENSOR): vol.Any(None, "", _domain_id("sensor")),
         vol.Optional(DEV_AREA_WINDOWS): cv.boolean,
         vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
