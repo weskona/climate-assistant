@@ -306,7 +306,7 @@ async def test_commands_are_registered_once(hass):
         api.async_register_websocket(hass)
     finally:
         websocket_api.async_register_command = orig
-    assert len(registered) == 18 and api.ws_set_config in registered
+    assert len(registered) == 19 and api.ws_set_config in registered and api.ws_get_air in registered
 
 
 @pytest.mark.parametrize("check,good,bad", [

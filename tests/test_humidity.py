@@ -182,3 +182,62 @@ async def test_stale_air_is_a_problem_after_a_while_and_ends_when_aired(hass, ma
     co2_state(hass, 700)
     await manager.monitor.async_evaluate(T0 + timedelta(minutes=35))
     assert manager.monitor.active() == []
+
+
+def seed_air(manager, key, hours, hum=None, co2=None):
+    import time
+
+    now = int(time.time())
+    rows = []
+    for i in range(int(hours * 12)):  # one sample every 5 minutes
+        h = hum(i) if callable(hum) else hum
+        c = co2(i) if callable(co2) else co2
+        rows.append([now - (int(hours * 12) - i) * 300, 20.0, h, c, None])
+    manager._data.setdefault("air_history", {})[key] = rows
+
+
+async def test_the_air_report_rates_rooms_by_how_long_they_were_critical(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 72)
+    co2_state(hass, 1500)
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM, "co2_sensor": CO2}}})
+    seed_air(manager, TRV, 48, hum=lambda i: 75 if i % 2 else 55, co2=lambda i: 1600 if i % 10 == 0 else 700)
+    report = manager.air_report(7)
+    [room] = report["rooms"]
+    assert room["verdict"] == "bad" and {f[0] for f in room["flags"]} == {"mould", "co2_bad"}
+    assert room["stats"]["hum_high"] == pytest.approx(0.5, abs=0.02) and room["stats"]["co2_bad"] == pytest.approx(0.1, abs=0.02)
+    assert room["now"]["hum"] == 72 and room["now"]["co2"] == 1500 and room["now"]["dew"] is not None
+    assert room["name"] and len(room["series"]) <= 100 and room["series"][0][1] in (55, 75)
+    assert report["limits"]["co2_bad"] == 1400
+
+
+async def test_a_good_dry_or_new_room(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 50)
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}})
+    seed_air(manager, TRV, 24, hum=50)
+    assert manager.air_report(7)["rooms"][0]["verdict"] == "good"
+    seed_air(manager, TRV, 24, hum=28)
+    room = manager.air_report(7)["rooms"][0]
+    assert [f[0] for f in room["flags"]] == ["dry"] and room["verdict"] == "mid"
+    seed_air(manager, TRV, 24, hum=62, co2=1100)
+    assert {f[0] for f in manager.air_report(7)["rooms"][0]["flags"]} == {"humid", "co2_mid"}
+    seed_air(manager, TRV, 0.5, hum=50)  # half an hour of data: too little to judge
+    room = manager.air_report(7)["rooms"][0]
+    assert room["verdict"] is None and room["flags"] == []
+
+
+async def test_rooms_without_any_air_sensor_are_not_listed_and_sampling_stores_rows(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    manager = await make_manager({})
+    assert manager.air_report(7)["rooms"] == []
+    manager._sample_air(1000)
+    assert manager._data.get("air_history", {}) == {}
+    hum(hass, 51)
+    manager.options["devices"] = {TRV: {DEV_HUM_SENSOR: HUM}}
+    manager._sample_air(2000)
+    manager._sample_air(2010)  # the same minute: no second row
+    assert [r[2] for r in manager._data["air_history"][TRV]] == [51.0]
+    manager.options["entities"] = []
+    manager._sample_air(3000)
+    assert manager._data["air_history"] == {}  # a device that left the settings is forgotten

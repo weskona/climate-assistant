@@ -140,6 +140,7 @@ const I18N = {
     holdTitle: "Fenster offen: das Gerät hält diese Temperatur, danach wieder {temp}",
     windowOpen: "Fenster offen", windowPaused: "pausiert", extSensor: "Sensor",
     deviceSettings: "Geräteeinstellungen", windowContacts: "Fensterkontakte", addContact: "Kontakt hinzufügen…",
+    airTitle: "Raumluft", airSummary: "{n} Räume: {g} gut · {m} Achtung · {b} kritisch", airGood: "gut", airMid: "Achtung", airBad: "kritisch", airCollect: "sammelt Daten", airNone: "Noch keine Räume mit Feuchte-, CO₂- oder VOC-Sensor. Der Sensor wird in den Geräte-Einstellungen gewählt, oder er wird automatisch aus dem Bereich des Thermostats gefunden.", airDays: "{n} Tage", airDay1: "24 Stunden", airHum: "Feuchte", airCo2: "CO₂", airVoc: "VOC", airTemp: "Temperatur", airDew: "Taupunkt {d} °C", airLast24: "Letzte 24 Stunden", airFlagMould: "Schimmelgefahr: die Feuchte lag oft bei 70 % oder mehr. Stoßlüften, Möbel von kalten Außenwänden abrücken, bei Bedarf gezielt heizen.", airFlagHumid: "Eher feucht. Regelmäßig stoßlüften, besonders nach Duschen und Kochen.", airFlagDry: "Sehr trocken (unter 35 %). Das reizt die Atemwege: weniger lüften oder befeuchten.", airFlagCo2Bad: "Die Luft war oft verbraucht (über 1400 ppm). Häufiger oder länger lüften.", airFlagCo2Mid: "Die Luft war zeitweise verbraucht (über 1000 ppm). Gelegentlich querlüften.", airStatHum: "Feuchte Ø {a} % ({lo} bis {hi} %), {h} % der Zeit über 70 %, {l} % unter 35 %", airStatCo2: "CO₂ Ø {a} ppm, höchstens {m} ppm, {mid} % der Zeit über 1000 ppm, {bad} % über 1400 ppm", airStatBase: "Auswertung der letzten {h} Stunden", airNoRoomData: "Für diesen Raum gibt es noch zu wenig Messwerte (mindestens eine Stunde).",
     tempSensor: "Externer Temperatursensor", humSensor: "Feuchtesensor (optional, sonst automatisch aus dem Bereich)", co2Sensor: "CO₂-Sensor (optional, sonst automatisch aus dem Bereich)", co2Title: "CO₂ {v} ppm: {l}", co2Good: "gute Luft", co2Mid: "verbraucht, bald lüften", co2Bad: "schlechte Luft, bitte lüften", vocTitle: "Flüchtige organische Stoffe (VOC): {v} {u}", ventCo2Title: "Lüften: die Luft ist verbraucht (CO₂).", humDetected: "Erkannt", humTitle: "Luftfeuchte {h} %, Taupunkt {d} °C", humHigh: "Feuchte hoch (Schimmelrisiko bei längerer Dauer)", ventHint: "Lüften", ventHintTitle: "Lüften würde den Raum trocknen: die Luft draußen enthält deutlich weniger Wasser.", none: "Keiner", openDelay: "Verzögerung Fenster auf (s)",
     closeDelay: "Verzögerung Fenster zu (s)", selectDevices: "Gesteuerte Geräte",
     devicesHint: "Fensterkontakt öffnen → Gerät wird ausgeschaltet; Fenster zu → vorheriger Zustand. Der Externe Sensor ersetzt das Thermometer des Thermostats.",
@@ -347,6 +348,7 @@ const I18N = {
     holdTitle: "Window open: the device holds this temperature, afterwards it returns to {temp}",
     windowOpen: "Window open", windowPaused: "paused", extSensor: "Sensor",
     deviceSettings: "Device settings", windowContacts: "Window contacts", addContact: "Add contact…",
+    airTitle: "Room air", airSummary: "{n} rooms: {g} good · {m} attention · {b} critical", airGood: "good", airMid: "attention", airBad: "critical", airCollect: "collecting data", airNone: "No rooms with a humidity, CO2 or VOC sensor yet. Choose the sensor in the device settings, or it is found automatically in the thermostat's area.", airDays: "{n} days", airDay1: "24 hours", airHum: "Humidity", airCo2: "CO2", airVoc: "VOC", airTemp: "Temperature", airDew: "Dew point {d} °C", airLast24: "Last 24 hours", airFlagMould: "Risk of mould: the humidity was often 70 % or more. Air out in bursts, move furniture away from cold outside walls, heat in a targeted way if needed.", airFlagHumid: "Rather humid. Air out in bursts regularly, especially after showering and cooking.", airFlagDry: "Very dry (below 35 %). This irritates the airways: air out less or humidify.", airFlagCo2Bad: "The air was often stale (above 1400 ppm). Air out more often or longer.", airFlagCo2Mid: "The air was stale at times (above 1000 ppm). Cross-ventilate now and then.", airStatHum: "Humidity avg {a} % ({lo} to {hi} %), {h} % of the time above 70 %, {l} % below 35 %", airStatCo2: "CO2 avg {a} ppm, max {m} ppm, {mid} % of the time above 1000 ppm, {bad} % above 1400 ppm", airStatBase: "Evaluation of the last {h} hours", airNoRoomData: "Not enough readings for this room yet (at least an hour).",
     tempSensor: "External temperature sensor", humSensor: "Humidity sensor (optional, otherwise taken from the area)", co2Sensor: "CO2 sensor (optional, otherwise taken from the area)", co2Title: "CO2 {v} ppm: {l}", co2Good: "good air", co2Mid: "stuffy, air out soon", co2Bad: "bad air, please air out", vocTitle: "Volatile organic compounds (VOC): {v} {u}", ventCo2Title: "Air out: the air is stale (CO2).", humDetected: "Detected", humTitle: "Humidity {h} %, dew point {d} °C", humHigh: "High humidity (risk of mould if it lasts)", ventHint: "Air out", ventHintTitle: "Airing out would dry the room: the air outside holds clearly less water.", none: "None", openDelay: "Delay window open (s)",
     closeDelay: "Delay window closed (s)", selectDevices: "Controlled devices",
     devicesHint: "Window contact opens → device is switched off; window closes → previous state is restored. The external sensor replaces the thermostat's own thermometer.",
@@ -538,6 +540,22 @@ const CSS = `
         .frow input { flex:1; min-width:160px; margin:0; }
         .frow [hidden] { display:none; }
         .chip small { opacity:.65; margin-left:2px; }
+        .airwrap { grid-column:1/-1; }
+        .airtop { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:14px; }
+        .airsum { font-size:14px; color:var(--muted); } .airdays { display:flex; gap:6px; }
+        .airgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; align-items:start; }
+        .aircard { background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:20px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+        .aircard.bad { border-color:rgba(248,113,113,.45); } .aircard.mid { border-color:rgba(247,183,51,.4); } .aircard.good { border-color:rgba(52,211,153,.3); }
+        .airhd { display:flex; justify-content:space-between; align-items:center; gap:8px; } .airhd h3 { margin:0; font-size:13px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+        .airv { font-size:11.5px; font-weight:600; padding:1px 10px; border-radius:999px; border:1px solid var(--tileb); color:var(--muted); }
+        .airv.good { color:var(--green); border-color:rgba(52,211,153,.4); background:rgba(52,211,153,.1); } .airv.mid { color:var(--gold, #f7b733); border-color:rgba(247,183,51,.4); background:rgba(247,183,51,.12); } .airv.bad { color:var(--red); border-color:rgba(248,113,113,.4); background:rgba(248,113,113,.1); }
+        .airtiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); gap:8px; }
+        .at { background:var(--tile); border:1px solid var(--tileb); border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; }
+        .at span { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } .at b { font-size:18px; font-weight:600; white-space:nowrap; } .at b.bad { color:var(--red); } .at b.mid { color:var(--gold, #f7b733); } .at small { font-size:11px; color:var(--dim); }
+        .airl { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:-4px; }
+        .airchart { width:100%; height:56px; } .airchart .ap { fill:none; stroke:var(--cool); stroke-width:1.8; stroke-linejoin:round; } .airchart .al { stroke-width:1; stroke-dasharray:4 4; opacity:.7; } .airchart .al.bad { stroke:var(--red); } .airchart .al.mid { stroke:var(--gold, #f7b733); }
+        .airflag { font-size:12.5px; border-radius:10px; padding:6px 10px; border:1px solid var(--tileb); } .airflag.bad { color:var(--red); background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.3); } .airflag.mid { color:var(--gold, #f7b733); background:rgba(247,183,51,.08); border-color:rgba(247,183,51,.3); }
+        .airstats { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:3px; } .airstats .dim { color:var(--dim); }
         .mini.hum { color:var(--cool); } .mini.hum.high { color:var(--red); } .mini.vent { color:var(--green); } .mini.co2.good { color:var(--green); } .mini.co2.mid { color:var(--gold, #f7b733); } .mini.co2.bad { color:var(--red); }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .lgroup[hidden] { display:none; }
@@ -1389,6 +1407,7 @@ class ClimateAssistantPanel extends HTMLElement {
         </div>` : ""}
       </div>
       ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
+      ${Object.values(this._managed || {}).some((x) => x && (x.humidity != null || x.co2 != null || x.voc != null)) ? `<button class="chip" data-act="air">💧 ${this.t("airTitle")}</button>` : ""}
       <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     if (!list.length) {
@@ -2916,6 +2935,81 @@ class ClimateAssistantPanel extends HTMLElement {
     if (this._view === "heating") this._openHeating(); // not when the user has gone elsewhere meanwhile
   }
 
+  // ------------------------------------------------------------ room air
+  async _openAir() {
+    this._view = "air";
+    this._markHeader();
+    const R = this._root;
+    R.querySelector(".filters").innerHTML = ""; this._filterSig = "";
+    R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("airTitle")}</span>`;
+    const token = (this._airReq = (this._airReq || 0) + 1);
+    if (!this._air) R.querySelector(".grid").innerHTML = `<div class="empty">…</div>`;
+    try {
+      const res = await this._hass.callWS({ type: "climate_assistant/get_air", days: this._airDays || 7 });
+      if (token !== this._airReq) return;
+      this._air = res;
+    } catch (e) {
+      if (token !== this._airReq) return;
+      this._air = { rooms: [], limits: {} };
+    }
+    if (this._view === "air") this._renderAir();
+  }
+
+  /** A small line chart of one value over the last 24 hours with the limits as dashed lines. */
+  _airChart(series, col, lines, unit) {
+    const rows = (series || []).filter((r) => typeof r[col] === "number");
+    if (rows.length < 3) return "";
+    const W = 300, H = 56, pad = 4;
+    const end = rows[rows.length - 1][0], start = Math.min(rows[0][0], end - 6 * 3600);
+    const vals = rows.map((r) => r[col]);
+    let lo = Math.min(...vals, ...lines.map((l) => l.v)), hi = Math.max(...vals, ...lines.map((l) => l.v));
+    if (hi - lo < 1) { lo -= 1; hi += 1; }
+    const x = (t) => (((t - start) / (end - start)) * (W - 2 * pad) + pad).toFixed(1);
+    const y = (v) => (H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(1);
+    let d = "", prev = null;
+    for (const r of rows) { d += prev === null || r[0] - prev > 30 * 60 ? `M${x(r[0])} ${y(r[col])}` : `L${x(r[0])} ${y(r[col])}`; prev = r[0]; }
+    const last = rows[rows.length - 1][col];
+    return `<svg class="airchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${unit} ${Math.round(last)}`)}">
+      ${lines.map((l) => `<line class="al ${l.cls}" x1="${pad}" x2="${W - pad}" y1="${y(l.v)}" y2="${y(l.v)}"/>`).join("")}
+      <path class="ap" d="${d}"/></svg>`;
+  }
+
+  _renderAir() {
+    const R = this._root, a = this._air || { rooms: [] }, rooms = a.rooms || [], lim = a.limits || {};
+    const days = this._airDays || 7;
+    const count = (v) => rooms.filter((r) => r.verdict === v).length;
+    const verdictText = (v) => this.t(v === "good" ? "airGood" : v === "mid" ? "airMid" : v === "bad" ? "airBad" : "airCollect");
+    const pct = (v) => Math.round((v || 0) * 100);
+    const val = (v, unit = "") => (v == null ? "–" : `${v}${unit}`);
+    const cards = rooms.map((r) => {
+      const n = r.now || {}, st = r.stats || {};
+      const tiles = [
+        n.hum != null ? `<div class="at"><span>${this.t("airHum")}</span><b class="${n.hum >= (lim.hum_high || 70) ? "bad" : n.hum < (lim.hum_low || 35) ? "mid" : ""}">${Math.round(n.hum)} %</b>${n.dew != null ? `<small>${this.t("airDew").replace("{d}", n.dew)}</small>` : ""}</div>` : "",
+        n.co2 != null ? `<div class="at"><span>${this.t("airCo2")}</span><b class="${n.co2 >= (lim.co2_bad || 1400) ? "bad" : n.co2 >= (lim.co2_mid || 1000) ? "mid" : ""}">${Math.round(n.co2)} ppm</b></div>` : "",
+        n.voc != null ? `<div class="at"><span>${this.t("airVoc")}</span><b>${Math.round(n.voc)} ${esc(n.voc_unit || "")}</b></div>` : "",
+        n.temp != null ? `<div class="at"><span>${this.t("airTemp")}</span><b>${n.temp.toFixed(1)}${this._hass.config.unit_system.temperature}</b></div>` : "",
+      ].join("");
+      const ch1 = this._airChart(r.series, 1, [{ v: lim.hum_high || 70, cls: "bad" }], "%"), ch2 = this._airChart(r.series, 2, [{ v: lim.co2_mid || 1000, cls: "mid" }, { v: lim.co2_bad || 1400, cls: "bad" }], "ppm");
+      const charts = (ch1 ? `<div class="airl">${this.t("airHum")} · ${this.t("airLast24")}</div>${ch1}` : "") + (ch2 ? `<div class="airl">${this.t("airCo2")} · ${this.t("airLast24")}</div>${ch2}` : "");
+      const lines = [
+        st.hum_avg != null ? this.t("airStatHum").replace("{a}", Math.round(st.hum_avg)).replace("{lo}", Math.round(st.hum_min)).replace("{hi}", Math.round(st.hum_max)).replace("{h}", pct(st.hum_high)).replace("{l}", pct(st.hum_low)) : "",
+        st.co2_avg != null ? this.t("airStatCo2").replace("{a}", st.co2_avg).replace("{m}", st.co2_max).replace("{mid}", pct(st.co2_mid)).replace("{bad}", pct(st.co2_bad)) : "",
+      ].filter(Boolean);
+      const flagKey = { mould: "airFlagMould", humid: "airFlagHumid", dry: "airFlagDry", co2_bad: "airFlagCo2Bad", co2_mid: "airFlagCo2Mid" };
+      return `<div class="aircard ${esc(r.verdict || "none")}" data-room="${esc(r.key)}">
+        <div class="airhd"><h3>${esc(r.name)}</h3><span class="airv ${esc(r.verdict || "none")}">${verdictText(r.verdict)}</span></div>
+        <div class="airtiles">${tiles}</div>
+        ${charts}
+        ${r.verdict === null ? `<div class="sub">${this.t("airNoRoomData")}</div>` : (r.flags || []).map((f) => `<div class="airflag ${esc(f[1])}">${this.t(flagKey[f[0]] || "airFlagHumid")}</div>`).join("")}
+        ${lines.length ? `<div class="airstats">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}<div class="dim">${this.t("airStatBase").replace("{h}", st.hours)}</div></div>` : ""}
+      </div>`;
+    }).join("");
+    R.querySelector(".grid").innerHTML = `<div class="airwrap">
+      <div class="airtop"><span class="airsum">${rooms.length ? this.t("airSummary").replace("{n}", rooms.length).replace("{g}", count("good")).replace("{m}", count("mid")).replace("{b}", count("bad")) : ""}</span>
+        <span class="airdays">${[1, 3, 7].map((n) => `<button class="chip ${days === n ? "on" : ""}" data-air-days="${n}">${this.t(n === 1 ? "airDay1" : "airDays").replace("{n}", n)}</button>`).join("")}</span></div>
+      ${rooms.length ? `<div class="airgrid">${cards}</div>` : `<div class="empty">${this.t("airNone")}</div>`}</div>`;
+  }
+
   async _openHeating() {
     this._view = "heating";
     this._markHeader();
@@ -4207,6 +4301,11 @@ ${windowsSec()}`;
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
+    if (this._view === "air") {
+      if (el.dataset.act === "back") this._goMain();
+      else if (el.dataset.airDays) { this._airDays = Number(el.dataset.airDays); this._openAir(); }
+      return;
+    }
     if (this._view === "heating") {
       if (el.dataset.act === "back") this._goMain();
       else if (el.dataset.heatTab) { this._heatTab = el.dataset.heatTab; this._renderHeating(); }
@@ -4232,6 +4331,7 @@ ${windowsSec()}`;
     }
     if (el.dataset.act === "reload-config") { this._loadConfig(); return; }
     if (el.dataset.act === "heating") { this._openHeating(); return; }
+    if (el.dataset.act === "air") { this._openAir(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
     if (el.dataset.bulkPick !== undefined) { this._bulkPick(el.dataset.bulkPick); this._bulkOpen = false; this._render(); return; }

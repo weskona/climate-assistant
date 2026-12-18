@@ -14,7 +14,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, DEV_FILTER_HOURS, NOTIFY_PERSISTENT
+from .const import CONF_NOTIFY_SERVICE, CONF_WINDOW_ALERT, DEV_FILTER_HOURS, HUM_MOULD, HUM_MOULD_CLEAR, NOTIFY_PERSISTENT
 
 if TYPE_CHECKING:
     from .manager import ClimateManager
@@ -26,8 +26,6 @@ _UNKNOWN = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
 GRACE = {"offline": 600, "no_response": 600, "battery": 0, "cold": 0, "window": 0, "filter": 0, "mould": 4 * 3600, "co2": 20 * 60}  # (a window waits for its own setting)
 CO2_ALERT = 1400.0  # ppm: stale air for a while is a problem ...
 CO2_CLEAR = 1200.0  # ... and ends below this
-HUM_MOULD = 70.0  # percent relative humidity: above this for hours a room is at risk of mould
-HUM_MOULD_CLEAR = 65.0  # ... and the warning ends below this
 COLD_VALVE = 90.0  # percent: "valve fully open"
 COLD_SECONDS = 45 * 60  # fully open for so long ...
 COLD_RISE = 0.3  # ... and the room did not get warmer by this much ...

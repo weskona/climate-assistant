@@ -301,3 +301,48 @@ test("humidity: the sensor choice is saved, the card shows humidity (red when hi
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("room air tab: the chip appears with a sensor, rooms are rated, flags and charts show, the range can be changed", async () => {
+  await begin();
+  const series = Array.from({ length: 40 }, (_, i) => [1800000000 + i * 1800, 50 + (i % 20), 600 + i * 30]);
+  const AIR = { days: 7, limits: { hum_high: 70, hum_low: 35, co2_mid: 1000, co2_bad: 1400 }, rooms: [
+    { key: "bad", name: "Bad", verdict: "bad", flags: [["mould", "bad"], ["co2_mid", "mid"]], now: { hum: 74, co2: 1100, voc: 210, voc_unit: "µg/m³", temp: 22.1, dew: 17.5 }, series,
+      stats: { samples: 900, hours: 75, hum_avg: 66, hum_min: 40, hum_max: 82, hum_high: 0.3, hum_low: 0, co2_avg: 900, co2_max: 1500, co2_mid: 0.4, co2_bad: 0.02 } },
+    { key: "wz", name: "Wohnzimmer", verdict: "good", flags: [], now: { hum: 48, co2: null, voc: null, temp: 21 }, series: [], stats: { samples: 900, hours: 75, hum_avg: 49, hum_min: 40, hum_max: 58, hum_high: 0, hum_low: 0 } },
+    { key: "neu", name: "Neu", verdict: null, flags: [], now: { hum: 50, co2: null, voc: null, temp: null }, series: [], stats: { samples: 3, hours: 0.2 } },
+  ] };
+  await S.page.evaluate((air) => {
+    const e = window.__el;
+    e._managed = { "climate.bad": { humidity: 74 } };
+    window.__airCalls = [];
+    const orig = e._hass.callWS;
+    e._hass.callWS = async (m) => { if (m.type === "climate_assistant/get_air") { window.__airCalls.push(m); return air; } return orig(m); };
+    e._render();
+  }, AIR);
+  assert.ok(await root((r) => !!r.querySelector('button[data-act="air"]')));
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('button[data-act="air"]').click());
+  await S.page.waitForTimeout(300);
+  const view = await root((r) => ({
+    cards: [...r.querySelectorAll(".aircard")].map((c) => ({ cls: c.className, name: c.querySelector("h3").textContent, v: c.querySelector(".airv").textContent, flags: c.querySelectorAll(".airflag").length, charts: c.querySelectorAll(".airchart").length, txt: c.textContent })),
+    sum: r.querySelector(".airsum").textContent,
+  }));
+  assert.equal(view.cards.length, 3);
+  assert.match(view.cards[0].cls, /bad/); assert.equal(view.cards[0].name, "Bad"); assert.equal(view.cards[0].flags, 2); assert.equal(view.cards[0].charts, 2);
+  assert.match(view.cards[0].txt, /74 %/); assert.match(view.cards[0].txt, /1100 ppm/); assert.match(view.cards[0].txt, /210 µg/); assert.match(view.cards[0].txt, /30 % of the time above 70 %/);
+  assert.match(view.cards[1].cls, /good/); assert.equal(view.cards[1].flags, 0);
+  assert.match(view.cards[2].txt, /Not enough readings/);
+  assert.match(view.sum, /3 rooms: 1 good · 0 attention · 1 critical/);
+  // the range
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-air-days="3"]').click());
+  await S.page.waitForTimeout(200);
+  assert.equal(await S.page.evaluate(() => window.__airCalls.at(-1).days), 3);
+  // back to the overview
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="back"]').click());
+  assert.ok(await root((r) => !!r.querySelector(".card")));
+  // no rooms: explanation
+  await S.page.evaluate(() => { const e = window.__el; const orig = e._hass.callWS; e._hass.callWS = async (m) => (m.type === "climate_assistant/get_air" ? { rooms: [], limits: {} } : orig(m)); return e._openAir(); });
+  await S.page.waitForTimeout(200);
+  assert.match(await root((r) => r.querySelector(".empty").textContent), /No rooms with a humidity/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

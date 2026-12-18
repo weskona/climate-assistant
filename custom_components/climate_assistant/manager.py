@@ -109,6 +109,8 @@ from .const import (
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_CO2_SENSOR,
+    HUM_DRY,
+    HUM_MOULD,
     DEV_HUM_SENSOR,
     DEV_TEMP_SENSOR,
     DEV_VALVE_SENSOR,
@@ -156,6 +158,7 @@ _FREQUENT_EVENTS = {"check", "send", "valve", "battery", "offset", "retry", "ret
 _LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
 _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
+_AIR_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of air samples per room (temperature, humidity, CO2, VOC)
 _DEVICE_HISTORY_LIMIT = 24 * 60 // _HISTORY_STEP  # a day of samples per device (room, wish, valve)
 _LEARN_LIMIT = 40  # heat-up observations kept per device
 _LEARN_MAX_MINUTES = 240  # an observation that has not reached the target after this long is dropped
@@ -2077,6 +2080,7 @@ class ClimateManager:
         if not force and now.minute % _HISTORY_STEP:
             return
         self._sample_device_history(int(now.timestamp()))
+        self._sample_air(int(now.timestamp()))
         sample = self.house_temperature()
         if sample is None:
             return
@@ -2136,6 +2140,97 @@ class ClimateManager:
             del rows[:-_DEVICE_HISTORY_LIMIT]
         for entity_id in [e for e in store if e not in self.entities]:
             store.pop(entity_id)
+
+    # ------------------------------------------------------------ room air
+    def _air_rooms(self) -> dict[str, list[str]]:
+        """Room key (its area, else the device itself) -> the managed devices of the room."""
+        rooms: dict[str, list[str]] = {}
+        for entity_id in self.entities:
+            rooms.setdefault(self._entity_area.get(entity_id) or entity_id, []).append(entity_id)
+        return rooms
+
+    def _air_now(self, devices: list[str]) -> dict[str, Any]:
+        """The current readings of a room (the first device that has a sensor of each kind answers)."""
+        out: dict[str, Any] = {"hum": None, "co2": None, "voc": None, "voc_unit": None, "temp": None}
+        temps = [t for e in devices if (t := self._current_temperature(e)) is not None]
+        out["temp"] = sum(temps) / len(temps) if temps else None
+        for entity_id in devices:
+            if out["hum"] is None:
+                out["hum"] = self.humidity(entity_id)
+            if out["co2"] is None:
+                out["co2"] = self.co2(entity_id)
+            if out["voc"] is None and (voc := self.air_value(entity_id, "voc")):
+                out["voc"], out["voc_unit"] = voc
+        return out
+
+    def _sample_air(self, stamp: int) -> None:
+        """Temperature, humidity, CO2 and VOC of every room that has such a sensor ([timestamp, temp, humidity, co2, voc])."""
+        store = self._data.setdefault("air_history", {})
+        rooms = self._air_rooms()
+        for key, devices in rooms.items():
+            now = self._air_now(devices)
+            if now["hum"] is None and now["co2"] is None and now["voc"] is None:
+                continue
+            rows = store.setdefault(key, [])
+            if rows and stamp - rows[-1][0] < 60:
+                continue
+            rnd = lambda v, n=1: None if v is None else round(v, n)  # noqa: E731
+            rows.append([stamp, rnd(now["temp"]), rnd(now["hum"]), rnd(now["co2"], 0), rnd(now["voc"], 0)])
+            del rows[:-_AIR_HISTORY_LIMIT]
+        for key in [k for k in store if k not in rooms]:
+            store.pop(key)
+
+    def _room_name(self, key: str, devices: list[str]) -> str:
+        area = ar.async_get(self.hass).async_get_area(key) if key not in self.entities else None
+        if area is not None:
+            return area.name
+        state = self.hass.states.get(devices[0])
+        return state.name if state else devices[0]
+
+    def air_report(self, days: float = 7) -> dict[str, Any]:
+        """The evaluation of the room air: current values, how long the humidity and the CO2 were in the critical ranges, a verdict."""
+        cutoff = dt_util.utcnow().timestamp() - days * 86400
+        rooms = []
+        for key, devices in self._air_rooms().items():
+            now = self._air_now(devices)
+            rows = [r for r in self._data.get("air_history", {}).get(key, []) if r[0] >= cutoff]
+            if now["hum"] is None and now["co2"] is None and now["voc"] is None and not rows:
+                continue
+            hum = [r[2] for r in rows if r[2] is not None]
+            co2 = [r[3] for r in rows if r[3] is not None]
+            share = lambda vals, test: round(sum(1 for v in vals if test(v)) / len(vals), 3) if vals else None  # noqa: E731
+            stats: dict[str, Any] = {"samples": len(rows), "hours": round(len(rows) * _HISTORY_STEP / 60, 1)}
+            if hum:
+                stats.update(hum_avg=round(sum(hum) / len(hum), 1), hum_min=round(min(hum), 1), hum_max=round(max(hum), 1),
+                             hum_high=share(hum, lambda v: v >= HUM_MOULD), hum_low=share(hum, lambda v: v < HUM_DRY))
+            if co2:
+                stats.update(co2_avg=round(sum(co2) / len(co2)), co2_max=round(max(co2)), co2_mid=share(co2, lambda v: v >= CO2_MID),
+                             co2_bad=share(co2, lambda v: v >= CO2_BAD))
+            flags = []
+            enough = len(rows) >= 12  # an hour of data
+            if hum and enough:
+                if stats["hum_high"] >= 0.2:
+                    flags.append(["mould", "bad"])
+                elif stats["hum_high"] >= 0.05 or stats["hum_avg"] >= 60:
+                    flags.append(["humid", "mid"])
+                if stats["hum_avg"] < HUM_DRY and stats["hum_low"] >= 0.5:
+                    flags.append(["dry", "mid"])
+            if co2 and enough:
+                if stats["co2_bad"] >= 0.05:
+                    flags.append(["co2_bad", "bad"])
+                elif stats["co2_mid"] >= 0.2:
+                    flags.append(["co2_mid", "mid"])
+            verdict = None if not enough else "bad" if any(f[1] == "bad" for f in flags) else "mid" if flags else "good"
+            day = [r for r in rows if r[0] >= dt_util.utcnow().timestamp() - 86400]
+            step = max(1, -(-len(day) // 96))  # (rounded up: at most 96 points)
+            dew = None if now["hum"] is None or now["temp"] is None else self.dew_point(now["temp"], now["hum"])
+            rooms.append({
+                "key": key, "name": self._room_name(key, devices), "devices": devices,
+                "now": {**now, "dew": None if dew is None else round(dew, 1)}, "stats": stats, "flags": flags, "verdict": verdict,
+                "series": [[r[0], r[2], r[3]] for r in day[::step]],
+            })
+        rooms.sort(key=lambda r: ({"bad": 0, "mid": 1, "good": 2, None: 3}[r["verdict"]], r["name"].lower()))
+        return {"rooms": rooms, "days": days, "limits": {"hum_high": HUM_MOULD, "hum_low": HUM_DRY, "co2_mid": CO2_MID, "co2_bad": CO2_BAD}}
 
     def device_history(self, hours: float = 24) -> dict[str, list[list[float | None]]]:
         cutoff = dt_util.utcnow().timestamp() - hours * 3600

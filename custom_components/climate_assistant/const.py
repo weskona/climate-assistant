@@ -201,3 +201,7 @@ ENTRY_END = "end"  # "HH:MM"; an end before the start continues past midnight
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.state"
 SIGNAL_STATE = f"{DOMAIN}_state_updated"
+
+HUM_MOULD = 70.0  # percent relative humidity: above this for hours a room is at risk of mould
+HUM_MOULD_CLEAR = 65.0  # ... and the warning ends below this
+HUM_DRY = 35.0  # percent: a room that stays below this is too dry
