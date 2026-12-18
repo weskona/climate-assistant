@@ -158,6 +158,7 @@ const I18N = {
     searchLog: "Suchen…", noEntries: "Keine Einträge.", entriesCount: "Einträge",
     cat: { cover: "Rollladen", window: "Fenster", valve: "Ventil", plan: "Zeitplan", user: "Änderungen", command: "Befehle", system: "System", error: "Fehler" },
     logt: {
+      hum_boost_on: "Hohe Feuchte ({humidity} %): Soll um {delta} °C angehoben", hum_boost_off: "Feuchte wieder normal: Soll zurück auf den Plan",
       start: "Home Assistant gestartet, prüfe {count} Gerät(e)", battery_low: "Batterie schwach ({value})",
       heat_kept: "Aus ignoriert außerhalb des Sommermodus: Thermostat wieder auf Heizen gestellt", summer_on: "Sommermodus an ({source}): Steuerung pausiert, Thermostate aus", summer_off: "Sommermodus aus ({source}): Steuerung läuft wieder", migrated: "Zustand und Protokoll der bisherigen Heat-Assistant-Installation übernommen", check: "Startprüfung: Fenster {window}, pausiert: {paused}",
       config: "Einstellungen geändert, Plan neu angewendet", device_unavailable: "Gerät nicht mehr erreichbar",
@@ -199,6 +200,7 @@ const I18N = {
     createPlanFirst: "Es gibt noch keinen Zeitplan.", planOff: "deaktiviert",
     noArea: "Ohne Bereich", contactOpen: "offen", contactClosed: "zu",
     areaWindows: "Fensterkontakte aus dem Bereich automatisch verwenden",
+    humBoost: "Bei hoher Feuchte Soll um 1 °C anheben", humBoostHint: "Ab 70 % relativer Luftfeuchte (Schimmelrisiko) wird der Heizkörper-Sollwert um 1 °C erhöht, unter 65 % wieder zurückgenommen. Nur mit Feuchtesensor, nicht bei Fenster offen, Abwesenheit, Urlaub oder Sommermodus. Standardmäßig aus.", humBoostBadge: "Soll +1 °C wegen hoher Feuchte",
     keepHeating: "Heizkörper-Thermostate nie ausgeschaltet lassen (außer im Sommermodus)", keepHeatingHint: "Wird ein Thermostat außerhalb des Sommermodus ausgeschaltet (Dienst, Panel oder am Gerät), stellt Climate Assistant es wieder auf Heizen und schreibt einen Protokolleintrag. Klimaanlagen sind ausgenommen. Das Pausieren bei offenem Fenster ohne eingestellte Fenster-Temperatur schaltet weiterhin aus.",
     useAreaWindows: "Kontakte des Bereichs verwenden", fromArea: "Kontakte aus dem Bereich", windowsLabel: "Fenster/Türen",
     areaHint: "Öffnet ein Fenster oder eine Tür im Bereich, gehen alle Thermostate dieses Bereichs aus; sie gehen erst wieder an, wenn alle zu sind.",
@@ -385,6 +387,7 @@ const I18N = {
     createPlanFirst: "There is no schedule yet.", planOff: "disabled",
     noArea: "No area", contactOpen: "open", contactClosed: "closed",
     areaWindows: "Use the window contacts of a device's area automatically",
+    humBoost: "Raise the setpoint by 1 °C at high humidity", humBoostHint: "From 70 % relative humidity (mould risk) the radiator setpoint is raised by 1 °C and taken back below 65 %. Needs a humidity sensor; not applied with an open window, away, vacation or summer mode. Off by default.", humBoostBadge: "Setpoint +1 °C because of high humidity",
     keepHeating: "Never leave radiator thermostats switched off (except in summer mode)", keepHeatingHint: "If a thermostat is switched off outside summer mode (service, panel or on the device), Climate Assistant sets it back to heat and writes a log entry. Air conditioners are excluded. Pausing for an open window without a window temperature still switches off.",
     useAreaWindows: "Use the area's contacts", fromArea: "Contacts from the area", windowsLabel: "Windows/doors",
     areaHint: "When a window or door in the area opens, all thermostats in that area switch off; they switch back on only when all are closed.",
@@ -1666,7 +1669,7 @@ class ClimateAssistantPanel extends HTMLElement {
       m.ac_hold ? `<span class="mini typ" title="${esc(this.t("acHoldTitle"))}">❄ ${this.t("acHoldBadge")}</span>` : "",
       m.device_type === "ac" && m.run_today ? `<span class="mini typ" title="${esc(this.t("acRunTitle"))}">⏱ ${(m.run_today / 60).toFixed(1)} h</span>` : "",
       m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
-      m.humidity != null ? `<span class="mini hum ${m.humidity >= 70 ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= 70 ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %</span>` : "",
+      m.humidity != null ? `<span class="mini hum ${m.humidity >= 70 ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= 70 ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %${m.hum_boost ? ` <b title="${esc(this.t("humBoostBadge"))}">+1</b>` : ""}</span>` : "",
       m.co2 != null ? `<span class="mini co2 ${esc(m.co2_level || "")}" title="${esc(this.t("co2Title").replace("{v}", m.co2).replace("{l}", this.t({ good: "co2Good", mid: "co2Mid", bad: "co2Bad" }[m.co2_level] || "co2Good")))}">CO₂ ${m.co2}</span>` : "",
       m.voc != null ? `<span class="mini voc" title="${esc(this.t("vocTitle").replace("{v}", m.voc).replace("{u}", m.voc_unit || ""))}">VOC ${m.voc}</span>` : "",
       m.vent_hint ? `<span class="mini vent" title="${esc(this.t(m.vent_reason === "co2" ? "ventCo2Title" : "ventHintTitle"))}">🌬 ${this.t("ventHint")}</span>` : "",
@@ -2313,7 +2316,9 @@ class ClimateAssistantPanel extends HTMLElement {
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="keep_heating" ${d.keep_heating !== false ? "checked" : ""}> ${this.t("keepHeating")}</label>
-        <div class="sub">${this.t("keepHeatingHint")}</div></div>
+        <div class="sub">${this.t("keepHeatingHint")}</div>
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
+        <div class="sub">${this.t("humBoostHint")}</div></div>
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
@@ -3990,7 +3995,7 @@ ${windowsSec()}`;
   }
 
   /** Keys that make up the settings: they go into a backup file and come back from one. */
-  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating",
+  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating", "humidity_boost",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
     "presence_entities", "observed_sensors", "room_loads", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "electricity_price", "electricity_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
@@ -4060,7 +4065,7 @@ ${windowsSec()}`;
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", electricity_price: d.electricity_price ?? "", electricity_price_entity: d.electricity_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, humidity_boost: !!d.humidity_boost, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", electricity_price: d.electricity_price ?? "", electricity_price_entity: d.electricity_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

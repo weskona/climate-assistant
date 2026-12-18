@@ -260,6 +260,23 @@ test("the rooms analysis compares days with and without the electric heating", a
   assert.match(few, /Too few days/);
 });
 
+test("humidity boost: the switch is off by default, saved when switched on and the card shows +1", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
+  const box = 'input[data-bind="humidity_boost"]';
+  assert.equal(await root((r, b) => r.querySelector(b)?.checked, box), false);
+  await S.page.evaluate((b) => { const c = window.__el.shadowRoot.querySelector(b); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }, box);
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await S.page.evaluate(() => window.__calls.filter((c) => c.type === "climate_assistant/set_config")))[0];
+  assert.equal(sent.humidity_boost, true);
+  const html = await S.page.evaluate(() => {
+    const e = window.__el;
+    e._managed = { "climate.bad": { humidity: 74, dew_point: 17, hum_boost: true } };
+    return e._card(e._hass.states["climate.bad"], "°C", true);
+  });
+  assert.match(html, /💧 74 % <b[^>]*>\+1<\/b>/);
+});
+
 test("humidity: the sensor choice is saved, the card shows humidity (red when high) and the airing hint", async () => {
   await begin();
   await S.page.evaluate(() => {

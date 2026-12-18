@@ -28,6 +28,7 @@ from .const import (
     CONF_ROOM_LOADS,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
+    CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
@@ -198,6 +199,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "keep_heating": options.get(CONF_KEEP_HEATING, True),
+        "humidity_boost": options.get(CONF_HUM_BOOST, False),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
@@ -514,6 +516,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("humidity_boost"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("observed_sensors"): [cv.entity_id],
@@ -693,6 +696,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_BUILDING] = msg["building_standard"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
+    if "humidity_boost" in msg:
+        options[CONF_HUM_BOOST] = msg["humidity_boost"]
     if "keep_heating" in msg:
         options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:

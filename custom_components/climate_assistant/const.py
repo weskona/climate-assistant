@@ -105,6 +105,7 @@ CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
 CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house goes into away mode
 DEFAULT_AWAY_DELAY = 10
 CONF_DOOR_DELAY = "door_delay"  # seconds a door must be open before the thermostats react (default: the window delay)
+CONF_HUM_BOOST = "humidity_boost"  # opt-in: at mould-risk humidity a radiator is set 1 K higher (default off)
 CONF_KEEP_HEATING = "keep_heating"  # outside summer mode a heating thermostat is never left switched off (default on)
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts
@@ -205,3 +206,4 @@ SIGNAL_STATE = f"{DOMAIN}_state_updated"
 HUM_MOULD = 70.0  # percent relative humidity: above this for hours a room is at risk of mould
 HUM_MOULD_CLEAR = 65.0  # ... and the warning ends below this
 HUM_DRY = 35.0  # percent: a room that stays below this is too dry
+HUM_BOOST_K = 1.0

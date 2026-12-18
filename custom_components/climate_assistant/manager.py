@@ -51,6 +51,7 @@ from .const import (
     CONF_AWAY_DELAY,
     CONF_DOOR_DELAY,
     CONF_PRESENCE,
+    CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
     CONF_DEVICES,
     CONF_ENTITIES,
@@ -109,8 +110,10 @@ from .const import (
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
     DEV_CO2_SENSOR,
+    HUM_BOOST_K,
     HUM_DRY,
     HUM_MOULD,
+    HUM_MOULD_CLEAR,
     DEV_HUM_SENSOR,
     DEV_TEMP_SENSOR,
     DEV_VALVE_SENSOR,
@@ -166,7 +169,7 @@ EVENT_NAME = "climate_assistant_event"
 
 # category per event kind (used by the panel's log filter)
 LOG_CATEGORIES = {
-    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "summer_on": "plan", "summer_off": "plan", "heat_kept": "plan", "check": "system", "config": "system", "device_unavailable": "system",
+    "start": "system", "migrated": "system", "areas_changed": "system", "battery_low": "system", "hum_boost_on": "plan", "hum_boost_off": "plan", "summer_on": "plan", "summer_off": "plan", "heat_kept": "plan", "check": "system", "config": "system", "device_unavailable": "system",
     "device_back": "system", "problem": "error", "problem_cleared": "system", "heating_apply": "plan", "heating_reset": "plan", "away_on": "plan", "away_off": "plan",
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
@@ -179,6 +182,8 @@ LOG_CATEGORIES = {
 _MESSAGES = {
     "start": "Home Assistant started, checking {count} device(s)",
     "battery_low": "Battery low ({value})",
+    "hum_boost_on": "High humidity ({humidity} %): setpoint raised by {delta} °C",
+    "hum_boost_off": "Humidity back to normal: setpoint back to the plan",
     "summer_on": "Summer mode on ({source}): control paused, thermostats switched off",
     "summer_off": "Summer mode off ({source}): control resumed",
     "problem": "Needs attention: {text}",
@@ -268,6 +273,7 @@ class ClimateManager:
         self.heating = HeatingAnalyzer(self)
         self._away_timer: CALLBACK_TYPE | None = None
         self._learning: dict[str, dict[str, Any]] = {}  # device -> a heat-up that is being observed
+        self._hum_boost: set[str] = set()  # devices whose setpoint is raised by the humidity boost
 
     # ------------------------------------------------------------------ config
     @property
@@ -1431,6 +1437,36 @@ class ClimateManager:
         step = float(state.attributes.get("target_temp_step") or 0.5)
         return round(self._clamp(round(value / step) * step, state), 2)
 
+    def humidity_boost(self) -> bool:
+        """Option "humidity boost" (default off): a radiator in a damp room is set 1 K higher."""
+        return bool(self.options.get(CONF_HUM_BOOST, False))
+
+    async def _async_update_humidity_boost(self) -> None:
+        """Once a minute: switch the boost on at mould-risk humidity, off again below the clear level (hysteresis)."""
+        changed: list[str] = []
+        if not self.humidity_boost() or self.summer or self.vacation or self.away:
+            changed = list(self._hum_boost)
+            self._hum_boost.clear()
+        else:
+            for entity_id in self.entities:
+                dev = self._data["devices"].get(entity_id, {})
+                humidity = self.humidity(entity_id)
+                eligible = (
+                    humidity is not None and self.device_type(entity_id) != "ac" and self._is_heater(entity_id)
+                    and dev.get("mode") != HVACMode.OFF and not dev.get("paused") and dev.get("target") is not None
+                )
+                on = entity_id in self._hum_boost
+                if eligible and not on and humidity >= HUM_MOULD:
+                    self._hum_boost.add(entity_id)
+                    changed.append(entity_id)
+                    self._event(entity_id, "hum_boost_on", humidity=round(humidity), delta=HUM_BOOST_K)
+                elif on and (not eligible or humidity < HUM_MOULD_CLEAR):
+                    self._hum_boost.discard(entity_id)
+                    changed.append(entity_id)
+                    self._event(entity_id, "hum_boost_off")
+        for entity_id in changed:
+            await self._async_apply(entity_id)
+
     def keep_heating(self) -> bool:
         """Option "keep heating" (default on): outside summer mode a heating thermostat is not left switched off."""
         return bool(self.options.get(CONF_KEEP_HEATING, True))
@@ -1758,6 +1794,8 @@ class ClimateManager:
         hold = self._ac_hold_temp(entity_id)
         if hold is not None:  # an air conditioner runs in the same rooms: this radiator waits at its setback temperature
             target = hold if target is None else min(float(target), hold)
+        if entity_id in self._hum_boost and target is not None and self.device_type(entity_id) != "ac":
+            target = float(target) + HUM_BOOST_K  # humidity boost (opt-in): a little warmer against mould
         has_range = dev.get("target_low") is not None and dev.get("target_high") is not None
         if target is None and not has_range:
             return
@@ -2007,6 +2045,7 @@ class ClimateManager:
             ("schedules", lambda: self._async_run_schedules()),
             ("shutters", lambda: self.covers.async_evaluate(_now)),
             ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
+            ("humidity boost", lambda: self._async_update_humidity_boost()),
             ("heating analysis", lambda: self.heating.async_tick(_now)),
             ("external temperature", lambda: self._async_push_external()),
         ):
@@ -2410,6 +2449,7 @@ class ClimateManager:
                     "window_open": self.window_open(entity_id),
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,
+                    "hum_boost": entity_id in self._hum_boost,
                     "humidity": None if humidity is None else round(humidity, 1),
                     "dew_point": None if humidity is None or room is None or (dp := self.dew_point(room, humidity)) is None else round(dp, 1),
                     "vent_hint": self.vent_hint(entity_id, humidity, room) or (co2 is not None and co2 >= CO2_BAD and not self.window_open(entity_id)),

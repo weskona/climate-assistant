@@ -241,3 +241,63 @@ async def test_rooms_without_any_air_sensor_are_not_listed_and_sampling_stores_r
     manager.options["entities"] = []
     manager._sample_air(3000)
     assert manager._data["air_history"] == {}  # a device that left the settings is forgotten
+
+
+async def _boost_manager(hass, make_manager, boost=True, **extra):
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 60)
+    manager = await make_manager({"humidity_boost": boost, "devices": {TRV: {DEV_HUM_SENSOR: HUM}}, **extra})
+    manager._data["devices"].setdefault(TRV, {})["target"] = 21.0
+    hass.calls.clear()
+    return manager
+
+
+def _sent(hass):
+    return [c[1].get("temperature") for c in hass.calls if c[0] == "set_temperature"]
+
+
+async def test_humidity_boost_raises_the_setpoint_with_hysteresis(hass, make_manager):
+    manager = await _boost_manager(hass, make_manager)
+    await manager._async_update_humidity_boost()
+    assert not manager.snapshot()["devices"][0]["hum_boost"] and _sent(hass) == []
+    hum(hass, 72)
+    await manager._async_update_humidity_boost()
+    await hass.async_block_till_done()
+    assert manager.snapshot()["devices"][0]["hum_boost"] and _sent(hass)[-1] == 22.0
+    assert any(e["kind"] == "hum_boost_on" for e in manager._data["log"])
+    hum(hass, 67)  # between the two limits: stays on
+    await manager._async_update_humidity_boost()
+    assert manager.snapshot()["devices"][0]["hum_boost"]
+    hum(hass, 60)
+    await manager._async_update_humidity_boost()
+    await hass.async_block_till_done()
+    assert not manager.snapshot()["devices"][0]["hum_boost"] and _sent(hass)[-1] == 21.0
+    assert any(e["kind"] == "hum_boost_off" for e in manager._data["log"])
+
+
+async def test_humidity_boost_is_off_by_default_and_ends_when_switched_off(hass, make_manager):
+    manager = await _boost_manager(hass, make_manager, boost=False)
+    hum(hass, 80)
+    await manager._async_update_humidity_boost()
+    assert not manager.snapshot()["devices"][0]["hum_boost"]
+    manager.options["humidity_boost"] = True
+    await manager._async_update_humidity_boost()
+    assert manager.snapshot()["devices"][0]["hum_boost"]
+    manager.options["humidity_boost"] = False
+    await manager._async_update_humidity_boost()
+    await hass.async_block_till_done()
+    assert not manager.snapshot()["devices"][0]["hum_boost"] and _sent(hass)[-1] == 21.0
+
+
+async def test_humidity_boost_skips_paused_off_and_unsensed_devices(hass, make_manager):
+    manager = await _boost_manager(hass, make_manager)
+    hum(hass, 80)
+    manager._data["devices"][TRV]["paused"] = True
+    await manager._async_update_humidity_boost()
+    assert not manager.snapshot()["devices"][0]["hum_boost"]
+    manager._data["devices"][TRV]["paused"] = False
+    await manager._async_update_humidity_boost()
+    assert manager.snapshot()["devices"][0]["hum_boost"]
+    manager._data["devices"][TRV]["paused"] = True  # a window opens: the boost ends
+    await manager._async_update_humidity_boost()
+    assert not manager.snapshot()["devices"][0]["hum_boost"]
