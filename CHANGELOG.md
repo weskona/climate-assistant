@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-18
+
+### Added
+- Humidity sensor per room: each thermostat can have a humidity sensor (in the device settings under "Sensors"; without a choice the sensor with the device class humidity in the same area is used). The card shows the humidity (red from 70 %, with the dew point in the tooltip). (Feuchtesensor je Raum: Auswahl in den Geräte-Einstellungen, sonst automatisch der Sensor im selben Bereich; die Karte zeigt die Luftfeuchte, ab 70 % rot.)
+- Mould warning: if the humidity of a room stays at 70 % or more for 4 hours, a problem "mould risk" is reported (panel, log and the chosen notification); it ends below 65 %. One warning per room. (Schimmel-Warnung bei 70 % und mehr über 4 Stunden, endet unter 65 %.)
+- Air quality: a CO2 sensor (device class carbon_dioxide, chosen in the device settings or found in the same area) and a VOC sensor are shown on the card ("CO₂ 820": green below 1000 ppm, amber up to 1400, red above; VOC as a plain value). From 1400 ppm the "Air out" badge appears (window closed), and CO2 above 1400 ppm for 20 minutes is reported as a problem "stale air" (ends below 1200 ppm). (Luftgüte: CO₂- und VOC-Sensor je Raum auf der Karte, Hinweis „Lüften“ ab 1400 ppm, Meldung nach 20 Minuten.)
+- New page "Room air" (button 💧 next to "Heating" as soon as a room has a humidity, CO2 or VOC sensor): every room is rated good / attention / critical from the last 24 hours, 3 or 7 days: current values with dew point, charts of the last 24 hours with the limits, the share of time above 70 % humidity or above 1000 / 1400 ppm CO2, and a plain recommendation (mould risk, too humid, too dry, stale air). A room needs at least an hour of readings before it is rated. The readings are recorded every 5 minutes for a week. (Neue Seite „Raumluft“ mit Bewertung je Raum, Verlauf, Zeitanteilen und Empfehlungen.)
+- Airing hint: a small "Air out" badge appears on the card when the room is humid (60 % or more) and the air outside holds at least 2 g/m³ less water (outdoor temperature and the humidity of the weather entity are needed; not while a window is open). (Hinweis „Lüften“, wenn die Außenluft deutlich weniger Wasser enthält.)
+- Airing evaluation: the "Room air" card shows what airing achieved (number of window openings of 3 to 60 minutes, average duration and how many humidity points lower the room was 5 minutes after closing). (Auswertung „Lüften“: Wirkung des Lüftens je Raum.)
+- The humidity boost survives a restart and keeps its state for up to 30 minutes when the humidity sensor is silent. (Der Boost bleibt nach einem Neustart und bei kurzem Sensor-Ausfall erhalten.)
+- Humidity boost (opt-in, off by default; setting "Raise the setpoint by 1 °C at high humidity" under general settings): at 70 % humidity or more a radiator is set 1 °C higher, and back to the plan below 65 %. It needs a humidity sensor and does not apply with an open window, away, vacation or summer mode, nor to air conditioners; the card shows "+1" next to the humidity and the log records start and end. (Schalter „Bei hoher Feuchte Soll um 1 °C anheben“, standardmäßig aus: ab 70 % Feuchte Heizkörper-Soll +1 °C, unter 65 % zurück; nicht bei Fenster offen, Abwesenheit, Urlaub, Sommer.)
+
+### Changed
+- The panel's source (one file of 4500 lines) is split into parts: `climate-assistant-panel.js` (core) and `panel/` with the texts, the styles and the views (main, log, settings, room air, heating, events). Nothing changes for the user. The parts are loaded with the version in the address, so an update never mixes old and new files. (Das Panel ist in mehrere Dateien aufgeteilt; für die Nutzung ändert sich nichts.)
+
+### Fixed
+- The recorded room air history (humidity, CO2, VOC) was lost at every Home Assistant restart; it is now loaded again. (Der Luftverlauf ging bei jedem Neustart verloren.)
+- With an external temperature sensor the offset correction no longer fights the humidity boost. (Offset-Nachregelung arbeitet nicht mehr gegen den Feuchte-Boost.)
+
 ## [0.57.1] - 2026-12-10
 
 ### Fixed

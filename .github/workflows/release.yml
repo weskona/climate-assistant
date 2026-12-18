@@ -2,6 +2,8 @@ name: Release
 
 # Runs when a pull request is merged (push to main). The tag and release are only
 # created if CI is green and the version in manifest.json has no tag yet.
+# A version with a suffix (0.58.0-beta.1) is published as a pre-release (HACS offers it only with "show beta versions");
+# its notes are the CHANGELOG section of the stable version (0.58.0). The stable release is a later version bump.
 on:
   push:
     branches: [main]
@@ -36,7 +38,7 @@ jobs:
       - name: Extract release notes from CHANGELOG.md
         if: steps.tag.outputs.exists == 'false'
         run: |
-          awk -v v="${{ steps.v.outputs.version }}" '
+          awk -v v="$(echo "${{ steps.v.outputs.version }}" | cut -d- -f1)" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
             found && /^## \[/ {exit}
             found {print}
@@ -48,7 +50,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ steps.v.outputs.version }}" \
+          case "${{ steps.v.outputs.version }}" in *-*) pre="--prerelease" ;; *) pre="" ;; esac
+          gh release create "v${{ steps.v.outputs.version }}" $pre \
             --target "$GITHUB_SHA" \
             --title "v${{ steps.v.outputs.version }}" \
             --notes-file notes.md

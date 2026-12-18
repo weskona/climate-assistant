@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.57.1"
+VERSION = "0.58.0-beta.1"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -105,6 +105,7 @@ CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
 CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house goes into away mode
 DEFAULT_AWAY_DELAY = 10
 CONF_DOOR_DELAY = "door_delay"  # seconds a door must be open before the thermostats react (default: the window delay)
+CONF_HUM_BOOST = "humidity_boost"  # opt-in: at mould-risk humidity a radiator is set 1 K higher (default off)
 CONF_KEEP_HEATING = "keep_heating"  # outside summer mode a heating thermostat is never left switched off (default on)
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts
@@ -114,6 +115,8 @@ WINDOW_CLASSES = ("window", "opening")  # contacts that count as windows for the
 # Per-device settings (CONF_DEVICES[entity_id])
 DEV_WINDOW_SENSORS = "window_sensors"
 DEV_TEMP_SENSOR = "temp_sensor"
+DEV_CO2_SENSOR = "co2_sensor"  # CO2 sensor of the room (by default the one in the device's area)
+DEV_HUM_SENSOR = "humidity_sensor"  # humidity sensor of the room (by default the one in the device's area)
 DEV_DOOR_DELAY = "door_open_delay"  # per device: own door tolerance, else the general one, else the window delay
 DEV_OPEN_DELAY = "window_open_delay"
 DEV_CLOSE_DELAY = "window_close_delay"
@@ -199,3 +202,8 @@ ENTRY_END = "end"  # "HH:MM"; an end before the start continues past midnight
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.state"
 SIGNAL_STATE = f"{DOMAIN}_state_updated"
+
+HUM_MOULD = 70.0  # percent relative humidity: above this for hours a room is at risk of mould
+HUM_MOULD_CLEAR = 65.0  # ... and the warning ends below this
+HUM_DRY = 35.0  # percent: a room that stays below this is too dry
+HUM_BOOST_K = 1.0

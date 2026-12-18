@@ -28,6 +28,7 @@ from .const import (
     CONF_ROOM_LOADS,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
+    CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
@@ -133,6 +134,8 @@ from .const import (
     PLAN_AC_TARGET,
     DEV_SETBACK_TEMP,
     DEV_TARGET_TEMP,
+    DEV_CO2_SENSOR,
+    DEV_HUM_SENSOR,
     DEV_TEMP_SENSOR,
     DEV_VALVE_SENSOR,
     DEV_WINDOW_SENSORS,
@@ -159,6 +162,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_state)
     websocket_api.async_register_command(hass, ws_subscribe_log)
     websocket_api.async_register_command(hass, ws_get_history)
+    websocket_api.async_register_command(hass, ws_get_air)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
@@ -195,6 +199,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "keep_heating": options.get(CONF_KEEP_HEATING, True),
+        "humidity_boost": options.get(CONF_HUM_BOOST, False),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
         "workday_entity": options.get(CONF_WORKDAY_ENTITY) or "",
@@ -305,6 +310,8 @@ _DEVICE = vol.Schema(
     {
         vol.Optional(DEV_WINDOW_SENSORS, default=list): [_contact_id],
         vol.Optional(DEV_TEMP_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_HUM_SENSOR): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional(DEV_CO2_SENSOR): vol.Any(None, "", _domain_id("sensor")),
         vol.Optional(DEV_AREA_WINDOWS): cv.boolean,
         vol.Optional(DEV_VALVE_SENSOR): vol.Any(None, "", _domain_id("sensor"), _domain_id("number")),
         vol.Optional(DEV_OPEN_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
@@ -509,6 +516,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("humidity_boost"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("observed_sensors"): [cv.entity_id],
@@ -688,6 +696,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_BUILDING] = msg["building_standard"]
     if "area_windows" in msg:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
+    if "humidity_boost" in msg:
+        options[CONF_HUM_BOOST] = msg["humidity_boost"]
     if "keep_heating" in msg:
         options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:
@@ -757,6 +767,19 @@ def ws_get_history(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"history": manager.history(msg["hours"]), "devices": manager.device_history(msg["hours"])})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/get_air", vol.Optional("days", default=7): vol.All(vol.Coerce(float), vol.Range(min=1, max=7))}
+)
+@callback
+def ws_get_air(hass: HomeAssistant, connection, msg) -> None:
+    """The evaluation of the room air (humidity, CO2, VOC) per room."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], manager.air_report(msg["days"]))
 
 
 @websocket_api.websocket_command(

@@ -2,7 +2,15 @@
 import re
 from pathlib import Path
 
-PANEL = Path(__file__).parent.parent / "custom_components" / "climate_assistant" / "frontend" / "climate-assistant-panel.js"
+PANEL = Path(__file__).parent.parent / "custom_components" / "climate_assistant" / "frontend" / "panel" / "i18n.js"
+
+
+FRONTEND = PANEL.parent.parent  # (the frontend folder)
+
+
+def _all_source() -> str:
+    """The panel file and its parts."""
+    return "\n".join(f.read_text() for f in [FRONTEND / "climate-assistant-panel.js", *sorted((FRONTEND / "panel").glob("*.js"))])
 
 
 def _top_level_keys(lang: str) -> list[str]:
@@ -30,12 +38,12 @@ def test_german_and_english_have_the_same_keys():
 
 def test_the_panel_does_not_rebuild_its_buttons_on_every_state_change():
     """Home Assistant sets `hass` on every state change; swapping the buttons under the mouse loses clicks (found with a busy house)."""
-    src = PANEL.read_text()
+    src = _all_source()
     assert "_renderTimer" in src and "_setHtml(R.querySelector(\".bar\")" in src and "this._setHtml(grid," in src
     assert "R.querySelector(\".bar\").innerHTML = list.length" not in src  # the main bar must not be written unconditionally
 
 
 def test_saving_keeps_the_kind_of_every_schedule():
     """An air conditioner schedule used to come back as a heating schedule after "Save": the kind must be sent as it is."""
-    source = (PANEL.read_text() if hasattr(PANEL, "read_text") else open(PANEL).read())
+    source = _all_source()
     assert '["cover", "ac"].includes(sc.kind) ? sc.kind : "heating"' in source

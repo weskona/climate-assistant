@@ -19,4 +19,4 @@ def test_translations_same_keys():
 def test_changelog_has_current_version():
     manifest = json.loads((ROOT / "manifest.json").read_text())
     changelog = (ROOT.parent.parent / "CHANGELOG.md").read_text()
-    assert f"## [{manifest['version']}]" in changelog
+    assert f"## [{manifest['version'].split('-')[0]}]" in changelog  # a beta (0.58.0-beta.1) is described by the section of its stable version

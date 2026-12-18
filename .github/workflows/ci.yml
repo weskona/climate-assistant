@@ -38,8 +38,10 @@ jobs:
           node-version: "22"
       # checked as an ES module (that is how the browser loads it); a plain .js file is parsed more leniently
       - run: |
-          cp custom_components/climate_assistant/frontend/climate-assistant-panel.js "$RUNNER_TEMP/climate-assistant-panel.mjs"
-          node --check "$RUNNER_TEMP/climate-assistant-panel.mjs"
+          for f in custom_components/climate_assistant/frontend/climate-assistant-panel.js custom_components/climate_assistant/frontend/panel/*.js; do
+            cp "$f" "$RUNNER_TEMP/$(basename "$f" .js).mjs"
+            node --check "$RUNNER_TEMP/$(basename "$f" .js).mjs"
+          done
       - name: Panel unit tests
         run: node --test tests/frontend/*.test.mjs
 
