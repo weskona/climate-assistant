@@ -179,6 +179,21 @@
       },
       "room_co2": {
         "name": "{area} CO2"
+      },
+      "room_score": {
+        "name": "{area} Score"
+      },
+      "room_comfort": {
+        "name": "{area} Komfort"
+      },
+      "room_heatup": {
+        "name": "{area} Aufheizzeit"
+      },
+      "room_cooling": {
+        "name": "{area} Auskühlzeitkonstante"
+      },
+      "room_airing_per_day": {
+        "name": "{area} Lüftungen pro Tag"
       }
     },
     "binary_sensor": {

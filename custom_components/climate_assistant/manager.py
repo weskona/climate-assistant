@@ -46,6 +46,7 @@ from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
 from .heating import HeatingAnalyzer
 from .monitor import ProblemMonitor
+from . import roomstats
 from .const import (
     CONF_AREA_WINDOWS,
     CONF_AWAY_DELAY,
@@ -163,7 +164,8 @@ _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
 _HUM_OUTAGE = 1800  # seconds a silent humidity sensor keeps the boost
 _AIR_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of air samples per room (temperature, humidity, CO2, VOC)
-_DEVICE_HISTORY_LIMIT = 24 * 60 // _HISTORY_STEP  # a day of samples per device (room, wish, valve)
+_DEVICE_HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples per device (room, wish, valve): the panel draws the last day, the room evaluation uses all
+_WIN_LOG_LIMIT = 300  # window openings kept per device
 _LEARN_LIMIT = 40  # heat-up observations kept per device
 _LEARN_MAX_MINUTES = 240  # an observation that has not reached the target after this long is dropped
 EVENT_NAME = "climate_assistant_event"
@@ -241,7 +243,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": []}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -275,6 +277,7 @@ class ClimateManager:
         self._away_timer: CALLBACK_TYPE | None = None
         self._learning: dict[str, dict[str, Any]] = {}  # device -> a heat-up that is being observed
         self._hum_boost: set[str] = set()  # devices whose setpoint is raised by the humidity boost
+        self._win_since: dict[str, tuple[float, float | None]] = {}  # device -> (since when a window is open, room temperature then)
         self._hum_lost: dict[str, float] = {}  # device -> since when its humidity sensor gives no value
 
     # ------------------------------------------------------------------ config
@@ -588,6 +591,7 @@ class ClimateManager:
                 "ac_run": dict(stored.get("ac_run", {})),
                 "air_history": dict(stored.get("air_history", {})),
                 "hum_boost": list(stored.get("hum_boost", [])),
+                "win_log": dict(stored.get("win_log", {})),
             }
             self._hum_boost = {e for e in self._data["hum_boost"] if e in self.entities}  # a boost survives a restart
         if migrated:
@@ -1483,6 +1487,20 @@ class ClimateManager:
         for entity_id in changed:
             await self._async_apply(entity_id)
 
+    def _track_window(self, entity_id: str) -> None:
+        """Keep the openings of a device's windows ([start, end, room temperature at the start, at the end]) for the room evaluation."""
+        is_open = self.window_open(entity_id)
+        now = dt_util.utcnow().timestamp()
+        since = self._win_since.get(entity_id)
+        if is_open and since is None:
+            self._win_since[entity_id] = (now, self._current_temperature(entity_id))
+        elif is_open is False and since is not None:
+            self._win_since.pop(entity_id)
+            rows = self._data.setdefault("win_log", {}).setdefault(entity_id, [])
+            rows.append([int(since[0]), int(now), since[1], self._current_temperature(entity_id)])
+            del rows[:-_WIN_LOG_LIMIT]
+            self._save()
+
     def keep_heating(self) -> bool:
         """Option "keep heating" (default on): outside summer mode a heating thermostat is not left switched off."""
         return bool(self.options.get(CONF_KEEP_HEATING, True))
@@ -1939,6 +1957,7 @@ class ClimateManager:
                 now_open = contact_open(new, self.tilt_threshold())
                 if now_open is not None and now_open != contact_open(old, self.tilt_threshold()):
                     self._event(entity_id, "window_open" if now_open else "window_closed", sensor=changed)
+                self._track_window(entity_id)
                 await self._async_reconcile(entity_id, immediate=False)
                 self._notify()
             elif changed in self._ext_sensor_ids(entity_id):
@@ -2269,34 +2288,85 @@ class ClimateManager:
 
     def _venting(self, devices: list[str], rows: list[list[Any]]) -> dict[str, Any] | None:
         """What airing achieved: for every window opening of 3 to 60 minutes the humidity at the start and 5 minutes after the end.
-        Needs the humidity history and the window events of the log. None without a single usable opening."""
+        Needs the humidity history and the recorded window openings. None without a single usable opening."""
         hum = [(r[0], r[2]) for r in rows if r[2] is not None]
         if not hum:
             return None
-        opened: dict[str, float] = {}
-        drops, minutes = [], []
-        for e in self._data["log"]:
-            if e.get("entity_id") not in devices or e.get("kind") not in ("window_open", "window_closed"):
+        openings = sorted((w for e in devices for w in self._data.get("win_log", {}).get(e, [])), key=lambda w: w[0])
+        drops, minutes, last = [], [], -1e9
+        for w in openings:
+            start, end = w[0], w[1]
+            if start - last <= 120:  # two thermostats of the room log the same opening
                 continue
-            ts = dt_util.parse_datetime(e["ts"])
-            if ts is None:
-                continue
-            t = ts.timestamp()
-            if e["kind"] == "window_open":
-                opened.setdefault(e["entity_id"], t)
-                continue
-            start = opened.pop(e["entity_id"], None)
-            if start is None or not 180 <= t - start <= 3600:
+            last = start
+            if not 180 <= end - start <= 3600:
                 continue
             before = [h for s_, h in hum if start - _HISTORY_STEP * 60 <= s_ <= start + 60]
-            after = [h for s_, h in hum if t + 120 <= s_ <= t + 600]
+            after = [h for s_, h in hum if end + 120 <= s_ <= end + 600]
             if before and after:
                 drops.append(before[0] - after[-1])
-                minutes.append((t - start) / 60)
+                minutes.append((end - start) / 60)
         if not drops:
             return None
         return {"count": len(drops), "avg_drop": round(sum(drops) / len(drops), 1), "avg_minutes": round(sum(minutes) / len(minutes)),
                 "best_drop": round(max(drops), 1)}
+
+    def room_eval(self, area_id: str) -> dict[str, Any]:
+        """The week's evaluation of one room for its sensors (cached for ten minutes: the report is expensive)."""
+        stamp = dt_util.utcnow().timestamp()
+        cache = getattr(self, "_eval_cache", None)
+        if cache is None or stamp - cache[0] > 600:
+            cache = self._eval_cache = (stamp, {r["key"]: r for r in self.room_report(7)["rooms"]})
+        return cache[1].get(area_id) or {}
+
+    def room_report(self, days: float = 7) -> dict[str, Any]:
+        """The evaluation of every room from the recorded series: comfort, heat-up, cooling down, windows, valve, humidity peaks, nights."""
+        now = dt_util.utcnow().timestamp()
+        since = now - days * 86400
+        outdoor = roomstats.outdoor_series(self._data.get("history", []))
+        local = lambda ts: dt_util.as_local(dt_util.utc_from_timestamp(ts))  # noqa: E731
+        air = {r["key"]: r for r in self.air_report(days)["rooms"]}
+        rooms = []
+        for key, devices in self._air_rooms().items():
+            heaters = [e for e in devices if self.device_type(e) != "ac"]
+            hist = [r for e in heaters for r in self._data.get("device_history", {}).get(e, []) if r[0] >= since]
+            by_dev = {e: [r for r in self._data.get("device_history", {}).get(e, []) if r[0] >= since] for e in heaters}
+            windows = [w for e in devices for w in self._data.get("win_log", {}).get(e, []) if w[1] >= since]
+            learn = [r for e in heaters for r in self._data.get("learn", {}).get(e, [])]
+            air_rows = [r for r in self._data.get("air_history", {}).get(key, []) if r[0] >= since]
+            parts: dict[str, Any] = {}
+            # comfort and the rest are worked out per thermostat and then pooled (two thermostats of a room count by their samples)
+            per = [(roomstats.comfort(rows, windows, local), len(rows)) for rows in by_dev.values()]
+            per = [(c, n) for c, n in per if c]
+            if per:
+                total = sum(c["samples"] for c, _ in per)
+                pool = lambda k: (None if not [c for c, _ in per if c.get(k) is not None] else round(  # noqa: E731
+                    sum(c[k] * c["samples"] for c, _ in per if c.get(k) is not None) / sum(c["samples"] for c, _ in per if c.get(k) is not None), 3))
+                parts["comfort"] = {"day": pool("day"), "night": pool("night"), "overall": pool("overall"), "under": pool("under"),
+                                    "deviation": round(sum(c["deviation"] * c["samples"] for c, _ in per) / total, 2), "samples": total}
+            parts["preheat"] = roomstats.preheat(learn, int(since))
+            cds = [c for rows in by_dev.values() if (c := roomstats.cooldown(rows, outdoor, windows))]
+            if cds:
+                tau = sorted(c["tau"] for c in cds)[len(cds) // 2]
+                parts["cooldown"] = {"tau": tau, "runs": sum(c["runs"] for c in cds), "rating": "good" if tau >= 40 else "mid" if tau >= 20 else "poor"}
+            parts["windows"] = roomstats.windows_summary(windows, outdoor, days)
+            valves = [v for rows in by_dev.values() if (v := roomstats.valve(rows))]
+            if valves:
+                parts["valve"] = {"mean": round(sum(v["mean"] for v in valves) / len(valves), 1), "open": round(sum(v["open"] for v in valves) / len(valves), 3)}
+            parts["peaks"] = roomstats.humidity_peaks(air_rows)
+            parts["night"] = roomstats.night(air_rows, local)
+            a = air.get(key)
+            parts["air_verdict"] = a["verdict"] if a else None
+            parts["venting"] = a["venting"] if a else None
+            result, notes = roomstats.score({k: parts.get(k) for k in ("comfort", "air_verdict", "windows", "cooldown", "preheat")})
+            if not any(parts.get(k) for k in ("comfort", "cooldown", "windows", "valve", "peaks", "night", "preheat")) and result is None:
+                continue
+            rooms.append({"key": key, "name": self._room_name(key, devices), "devices": devices, "score": result, "notes": notes, **parts})
+        mean_total = sum(r["valve"]["mean"] for r in rooms if r.get("valve")) or 0  # the share of the valve time: who heats how much (a guide, not a measurement)
+        for r in rooms:
+            r["valve_share"] = round(r["valve"]["mean"] / mean_total, 3) if r.get("valve") and mean_total else None
+        rooms.sort(key=lambda r: (r["score"] is None, r["score"] if r["score"] is not None else 0, r["name"].lower()))
+        return {"rooms": rooms, "days": days}
 
     def air_report(self, days: float = 7) -> dict[str, Any]:
         """The evaluation of the room air: current values, how long the humidity and the CO2 were in the critical ranges, a verdict."""

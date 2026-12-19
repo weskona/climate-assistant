@@ -138,6 +138,7 @@ export const CSS = `
         .at span { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } .at b { font-size:18px; font-weight:600; white-space:nowrap; } .at b.bad { color:var(--red); } .at b.mid { color:var(--gold, #f7b733); } .at small { font-size:11px; color:var(--dim); }
         .airl { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:-4px; }
         .airchart { width:100%; height:56px; } .airchart .ap { fill:none; stroke:var(--cool); stroke-width:1.8; stroke-linejoin:round; } .airchart .al { stroke-width:1; stroke-dasharray:4 4; opacity:.7; } .airchart .al.bad { stroke:var(--red); } .airchart .al.mid { stroke:var(--gold, #f7b733); }
+        .airtiles .at small { display:block; font-size:11px; opacity:.7; }
         .airflag { font-size:12.5px; border-radius:10px; padding:6px 10px; border:1px solid var(--tileb); } .airflag.bad { color:var(--red); background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.3); } .airflag.mid { color:var(--gold, #f7b733); background:rgba(247,183,51,.08); border-color:rgba(247,183,51,.3); }
         .airstats { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:3px; } .airstats .dim { color:var(--dim); }
         .mini.hum { color:var(--cool); } .mini.hum.high { color:var(--red); } .mini.vent { color:var(--green); } .mini.co2.good { color:var(--green); } .mini.co2.mid { color:var(--gold, #f7b733); } .mini.co2.bad { color:var(--red); }

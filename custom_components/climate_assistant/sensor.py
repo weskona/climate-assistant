@@ -46,6 +46,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             if f"co2:{area}" not in known:
                 known.add(f"co2:{area}")
                 new.append(RoomCo2Sensor(manager, entry, area))
+        for area in manager.areas():
+            for cls in ROOM_EVAL_SENSORS:
+                if f"{cls.KEY}:{area}" not in known and any(manager.device_type(e) != "ac" for e in manager.entities if manager._entity_area.get(e) == area):
+                    known.add(f"{cls.KEY}:{area}")
+                    new.append(cls(manager, entry, area))
         for floor in manager.floors():
             if f"floor:{floor}" not in known:
                 known.add(f"floor:{floor}")
@@ -303,6 +308,80 @@ class RoomCo2Sensor(_RoomAirSensor):
     @property
     def available(self) -> bool:
         return self.native_value is not None
+
+
+class _RoomEvalSensor(_RoomAirSensor):
+    """A figure of the room evaluation (the last 7 days); empty until enough history is collected."""
+
+    KEY = ""
+    PATH: tuple[str, str] = ("", "")
+    SCALE = 1.0
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, area_id: str) -> None:
+        super().__init__(manager, entry, area_id, self.KEY)
+        self._attr_translation_key = self.KEY
+
+    @property
+    def _eval(self) -> dict[str, Any]:
+        return self._manager.room_eval(self._area_id)
+
+    @property
+    def native_value(self) -> float | None:
+        part, field = self.PATH
+        data = self._eval.get(part) if part else self._eval
+        value = (data or {}).get(field)
+        return None if value is None else round(value * self.SCALE, 1)
+
+    @property
+    def available(self) -> bool:
+        return self.native_value is not None
+
+
+class RoomScoreSensor(_RoomEvalSensor):
+    KEY = "room_score"
+    PATH = ("", "score")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"notes": [n[0] for n in self._eval.get("notes", [])]}
+
+
+class RoomComfortSensor(_RoomEvalSensor):
+    KEY = "room_comfort"
+    PATH = ("comfort", "overall")
+    SCALE = 100
+    _attr_native_unit_of_measurement = "%"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._eval.get("comfort") or {}
+        return {"day": c.get("day"), "night": c.get("night"), "deviation": c.get("deviation")}
+
+
+class RoomHeatupSensor(_RoomEvalSensor):
+    KEY = "room_heatup"
+    PATH = ("preheat", "per_degree")
+    _attr_native_unit_of_measurement = "min/K"
+
+
+class RoomCoolingSensor(_RoomEvalSensor):
+    KEY = "room_cooling"
+    PATH = ("cooldown", "tau")
+    _attr_native_unit_of_measurement = "h"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"rating": (self._eval.get("cooldown") or {}).get("rating")}
+
+
+class RoomAiringSensor(_RoomEvalSensor):
+    KEY = "room_airing_per_day"
+    PATH = ("windows", "per_day")
+    _attr_suggested_display_precision = 1
+
+
+ROOM_EVAL_SENSORS = (RoomScoreSensor, RoomComfortSensor, RoomHeatupSensor, RoomCoolingSensor, RoomAiringSensor)
 
 
 class FloorTemperatureSensor(_TemperatureSensor):

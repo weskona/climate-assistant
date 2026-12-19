@@ -163,6 +163,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_log)
     websocket_api.async_register_command(hass, ws_get_history)
     websocket_api.async_register_command(hass, ws_get_air)
+    websocket_api.async_register_command(hass, ws_get_rooms)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
@@ -780,6 +781,19 @@ def ws_get_air(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], manager.air_report(msg["days"]))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/get_rooms", vol.Optional("days", default=7): vol.All(vol.Coerce(float), vol.Range(min=1, max=7))}
+)
+@callback
+def ws_get_rooms(hass: HomeAssistant, connection, msg) -> None:
+    """The evaluation of every room: comfort, heat-up, cooling down, windows, valve, humidity peaks, nights."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], manager.room_report(msg["days"]))
 
 
 @websocket_api.websocket_command(

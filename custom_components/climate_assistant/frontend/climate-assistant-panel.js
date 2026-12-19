@@ -520,7 +520,7 @@ function mix(target, source) {
 const READY = (async () => {
   const [texts, styles, ...parts] = await Promise.all([
     load("i18n"), load("styles"),
-    ...["main-view", "log-view", "settings-core", "settings-load", "settings-tabs", "settings-covers", "settings-rooms", "air-view", "heating-view", "events"].map(load),
+    ...["main-view", "log-view", "settings-core", "settings-load", "settings-tabs", "settings-covers", "settings-rooms", "air-view", "rooms-view", "rooms-view", "heating-view", "events"].map(load),
   ]);
   ({ I18N } = texts);
   ({ CSS, LOGO } = styles);

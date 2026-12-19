@@ -1,0 +1,177 @@
+"""The room evaluation: comfort, heat-up, cooling down, windows, valve, humidity peaks, nights and the score."""
+from __future__ import annotations
+
+import math
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from custom_components.climate_assistant import roomstats as rs
+from custom_components.climate_assistant.const import DEV_HUM_SENSOR
+
+from .conftest import TRV, trv_state
+
+T0 = int(datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc).timestamp())  # a Monday, 12:00 UTC
+local = lambda ts: datetime.fromtimestamp(ts, timezone.utc)  # noqa: E731 (the tests work in UTC)
+
+
+def series(n, fn, start=T0):
+    return [[start + i * 300, *fn(i)] for i in range(n)]
+
+
+def test_comfort_counts_the_time_within_a_degree_of_the_wish_by_day_and_night():
+    rows = series(60, lambda i: (21.0, 21.0, 20))  # noon: on target
+    rows += series(60, lambda i: (19.0, 21.0, 100), start=T0 + 60 * 300)  # a cold stretch the heating did not close
+    c = rs.comfort(rows, [], local)
+    assert c["day"] == 0.5 and c["night"] is None and c["samples"] == 120
+    assert c["deviation"] == pytest.approx(-1.0) and c["under"] == 1.0  # the valve was wide open and the room stayed 2 K too cold
+    night = series(40, lambda i: (21.0, 21.0, 0), start=int(datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc).timestamp()))
+    assert rs.comfort(night, [], local)["night"] == 1.0
+    assert rs.comfort(rows[:5], [], local) is None  # too little to say anything
+
+
+def test_samples_with_an_open_window_do_not_count_against_the_room():
+    rows = series(40, lambda i: (15.0, 21.0, 100))
+    assert rs.comfort(rows, [[T0 - 10, T0 + 40 * 300, 21.0, 15.0]], local) is None  # the whole stretch is disturbed
+    assert rs.comfort(rows, [], local)["overall"] == 0.0
+
+
+def test_preheat_takes_the_median_and_the_minutes_per_degree():
+    learn = [{"ts": T0, "minutes": 40, "delta": 2.0}, {"ts": T0, "minutes": 60, "delta": 3.0}, {"ts": T0, "minutes": 100, "delta": 2.0}, {"ts": 5, "minutes": 1, "delta": 5.0}, {"ts": T0, "minutes": 9, "delta": 0.5}]
+    result = rs.preheat(learn, T0 - 10)
+    assert result == {"count": 3, "minutes": 60, "per_degree": 20, "delta": 2.0}
+    assert rs.preheat([], 0) is None
+
+
+def _cooling(tau_h, start_temp=21.0, out=0.0, hours=6):
+    rows = []
+    for i in range(hours * 12):
+        t = i * 300 / 3600
+        rows.append([T0 + i * 300, out + (start_temp - out) * math.exp(-t / tau_h), 17.0, 0])
+    return rows
+
+
+def test_cooldown_finds_the_time_constant_of_an_idle_room():
+    rows = _cooling(30.0)
+    outdoor = [(r[0], 0.0) for r in rows]
+    result = rs.cooldown(rows, outdoor, [])
+    assert result["tau"] == pytest.approx(30.0, rel=0.1) and result["rating"] == "mid"
+    assert rs.cooldown(_cooling(60.0, hours=8), [(r[0], 0.0) for r in _cooling(60.0, hours=8)], [])["rating"] == "good"
+    poor_rows = _cooling(10.0)
+    assert rs.cooldown(poor_rows, [(r[0], 0.0) for r in poor_rows], [])["rating"] == "poor"
+    assert rs.cooldown(rows, [], []) is None  # no outdoor temperature
+    heated = [[r[0], r[1], 21.0, 60] for r in rows]  # the valve is open: not a cooling stretch
+    assert rs.cooldown(heated, outdoor, []) is None
+    assert rs.cooldown(rows, outdoor, [[T0, T0 + 6 * 3600, 21, 15]]) is None  # a window was open
+
+
+def test_window_openings_are_merged_and_the_bad_ones_counted():
+    outdoor = [(T0, 2.0)]
+    windows = [[T0, T0 + 2400, 21.0, 18.0], [T0 + 30, T0 + 2400, 21.0, 18.0],  # the same opening, logged by two thermostats
+               [T0 + 10000, T0 + 10000 + 8000, 21.0, 16.0],  # over two hours
+               [T0 + 30000, T0 + 30060, 21.0, 21.0]]
+    result = rs.windows_summary(windows, outdoor, 2)
+    assert result["count"] == 3 and result["per_day"] == 1.5 and result["forgotten"] == 1
+    assert result["longest"] == 133 and result["cold"] == 1 and result["avg_drop"] == 3.0
+    assert rs.windows_summary([], outdoor, 1) is None
+
+
+def test_the_valve_share_and_mean():
+    assert rs.valve(series(20, lambda i: (20, 21, 50 if i % 2 else 0))) == {"mean": 25.0, "open": 0.5}
+    assert rs.valve(series(5, lambda i: (20, 21, 50))) is None
+    assert rs.valve(series(20, lambda i: (20, 21, None))) is None
+
+
+def test_humidity_peaks_count_the_showers_and_how_long_the_room_needed_to_dry():
+    hums = [50.0] * 12 + [55, 65, 72, 74, 70, 66, 62, 58, 55, 53, 51, 50] + [50.0] * 12
+    rows = [[T0 + i * 300, 21.0, h, None, None] for i, h in enumerate(hums)]
+    result = rs.humidity_peaks(rows)
+    assert result["count"] == 1 and result["peak"] == 74 and result["rise"] == 24 and result["unresolved"] == 0
+    assert result["decay"] is not None and 20 <= result["decay"] <= 50
+    flat = [[T0 + i * 300, 21.0, 50.0, None, None] for i in range(30)]
+    assert rs.humidity_peaks(flat) == {"count": 0}
+    stuck = [[T0 + i * 300, 21.0, h, None, None] for i, h in enumerate([50.0] * 12 + [75.0] * 40)]
+    assert rs.humidity_peaks(stuck)["unresolved"] == 1
+    assert rs.humidity_peaks(flat[:5]) is None
+
+
+def test_the_night_is_averaged_over_the_nights():
+    start = int(datetime(2026, 12, 1, 22, 0, tzinfo=timezone.utc).timestamp())
+    rows = [[start + i * 300, 19.0, 50.0, 600 + i * 10, None] for i in range(96)]  # 22:00 to 06:00
+    result = rs.night(rows, local)
+    assert result["nights"] == 1 and result["temp"] == 19.0 and result["co2_max"] == 1550
+    assert result["minutes_over_1000"] > 0 and result["minutes_over_1400"] > 0
+    assert rs.night([[T0 + i * 300, 20.0, 50.0, 700, None] for i in range(40)], local) is None  # no night in the data
+
+
+def test_the_score_combines_what_is_there_and_lists_what_costs_points():
+    parts = {"comfort": {"overall": 0.9, "under": 0.0}, "air_verdict": "good", "windows": {"cold": 0, "forgotten": 0}, "cooldown": {"rating": "good"}}
+    assert rs.score(parts) == (96, [])  # the comfort share of 0.9 costs the 4 points
+    bad = {"comfort": {"overall": 0.4, "under": 0.5}, "air_verdict": "bad", "windows": {"cold": 3, "forgotten": 1}, "cooldown": {"rating": "poor"}, "preheat": {"per_degree": 90}}
+    value, notes = rs.score(bad)
+    assert value < 40 and {n[0] for n in notes} == {"comfort", "under", "air", "forgotten", "poor_insulation", "slow_heatup"}
+    assert rs.score({}) == (None, [])
+
+
+async def test_the_room_report_puts_the_parts_together(hass, make_manager):
+    import time
+
+    trv_state(hass, "heat", target=21, cur=21.0)
+    manager = await make_manager({})
+    manager._entity_area[TRV] = "bad"
+    now = int(time.time())
+    base = now - 6 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 30] for i in range(72)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(72)]
+    manager._data["win_log"] = {TRV: [[base + 600, base + 1500, 21.0, 19.5]]}
+    report = manager.room_report(1)
+    [room] = report["rooms"]
+    assert room["key"] == "bad" and room["comfort"]["overall"] == 1.0 and room["valve"]["mean"] == 30.0
+    assert room["windows"]["count"] == 1 and room["score"] is not None and room["valve_share"] == 1.0
+    assert room["devices"] == [TRV]
+
+
+async def test_window_openings_are_recorded_when_the_last_contact_closes(hass, make_manager):
+    from custom_components.climate_assistant.const import DEV_WINDOW_SENSORS
+
+    trv_state(hass, "heat", target=21, cur=20.5)
+    hass.states.async_set("binary_sensor.fenster", "off", {"device_class": "window"})
+    manager = await make_manager({"devices": {TRV: {DEV_WINDOW_SENSORS: ["binary_sensor.fenster"]}}})
+    hass.states.async_set("binary_sensor.fenster", "on", {"device_class": "window"})
+    await hass.async_block_till_done()
+    assert TRV in manager._win_since
+    trv_state(hass, "heat", target=21, cur=19.0)
+    hass.states.async_set("binary_sensor.fenster", "off", {"device_class": "window"})
+    await hass.async_block_till_done()
+    [row] = manager._data["win_log"][TRV]
+    assert row[2] == 20.5 and row[3] == 19.0 and TRV not in manager._win_since
+
+
+async def test_the_room_evaluation_sensors_show_the_figures_and_are_added_per_room(hass, make_manager):
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from custom_components.climate_assistant import sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    trv_state(hass, "heat", target=21, cur=21.0)
+    manager = await make_manager({})
+    manager._entity_area[TRV] = "bad"
+    base = int(time.time()) - 6 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 30] for i in range(72)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(72)]
+    manager._data["win_log"] = {TRV: [[base + 600, base + 1500, 21.0, 19.5]]}
+    entry = SimpleNamespace(entry_id="e1", async_on_unload=lambda f: None)
+    with patch.object(sensor._RoomAirSensor, "_area_name", return_value="Bad"):
+        score, comfort, heat, cool, airing = (cls(manager, entry, "bad") for cls in sensor.ROOM_EVAL_SENSORS)
+    assert score.native_value is not None and score.available and isinstance(score.extra_state_attributes["notes"], list)
+    assert comfort.native_value == 100.0 and comfort.extra_state_attributes["day"] is not None
+    assert heat.available is False and cool.native_value is None and cool.extra_state_attributes["rating"] is None
+    assert airing.native_value is not None
+    assert manager.room_eval("nowhere") == {}
+    assert score.unique_id == "e1_room_score_bad"
+    added = []
+    hass.data.setdefault(DOMAIN, {})["e1"] = manager
+    await sensor.async_setup_entry(hass, entry, lambda ents: added.extend(ents))
+    assert {"RoomScoreSensor", "RoomComfortSensor", "RoomHeatupSensor", "RoomCoolingSensor", "RoomAiringSensor"} <= {type(e).__name__ for e in added}

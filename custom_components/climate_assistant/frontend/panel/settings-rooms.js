@@ -44,7 +44,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const groups = this._roomGroups(rooms);
     if (!this._room || !rooms.some((r) => r.key === this._room)) this._room = groups[0].rooms[0].key;
     const r = rooms.find((x) => x.key === this._room);
-    const closed = this._floorClosed || (this._floorClosed = new Set());
+    const closed = this._floorClosed || (this._floorClosed = new Set(groups.map((g) => g.key))); // at first every floor is folded in
     const issues = (x) => this._roomIssues([...x.radiators, ...x.acs, ...x.covers]).length;
     const row = (x) => `<button class="rrow ${x.key === r.key ? "sel" : ""}" data-room-pick="${esc(x.key)}"><b>${esc(x.name)}</b>${issues(x) ? `<span class="rw">⚠ ${issues(x)}</span>` : ""}<small>${esc(this._roomCounts(x))}</small></button>`;
     const list = `<div class="rlist">${groups.map((g) => `${groups.length > 1 || g.key !== "__none" ? `<button class="rfl" data-room-floor="${esc(g.key)}"><span>${closed.has(g.key) ? "▸" : "▾"} ${esc(g.name)}</span><small>${g.rooms.length}</small></button>` : ""}${closed.has(g.key) ? "" : g.rooms.map(row).join("")}`).join("")}</div>`;
