@@ -58,6 +58,23 @@ test("room card: the thermostat and the shutter of a room share one block, probl
   await S.page.screenshot({ path: process.env.ROOM_SHOT || "/tmp/room.png" });
 });
 
+test("a configuration that never arrives ends in the retry message instead of an empty panel", async () => {
+  await begin();
+  const r = await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._configTimeout = 200;
+    const good = e._hass.callWS;
+    e._hass.callWS = () => new Promise(() => {});
+    await e._loadConfig();
+    const shown = !!e.shadowRoot.querySelector('[data-act="reload-config"]');
+    e._hass.callWS = good;
+    e._configTimeout = 0;
+    await e._loadConfig();
+    return { shown, back: !e.shadowRoot.querySelector('[data-act="reload-config"]') };
+  });
+  assert.deepEqual(r, { shown: true, back: true });
+});
+
 test("plus and minus on a card send one debounced temperature, a mode button sets the mode", async () => {
   await begin();
   await S.page.evaluate(() => window.__el.shadowRoot.querySelector('.card[data-id="climate.wz"] [data-step-dir="1"]').click());

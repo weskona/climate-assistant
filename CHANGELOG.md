@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
  The panel's source (one file of 4500 lines) is split into parts: `climate-assistant-panel.js` (core) and `panel/` with the texts, the styles and the views (main, log, settings, room air, heating, events). Nothing changes for the user. The parts are loaded with the version in the address, so an update never mixes old and new files. (Das Panel ist in mehrere Dateien aufgeteilt; für die Nutzung ändert sich nichts.)
 
 ### Fixed
+- The panel no longer stays empty when the integration does not answer (for example while it is still starting): after 20 seconds it shows the message with the retry button. (Das Panel bleibt nicht mehr leer, wenn die Integration nicht antwortet: nach 20 Sekunden erscheint die Meldung mit „Erneut versuchen“.)
 - The recorded room air history (humidity, CO2, VOC) was lost at every Home Assistant restart; it is now loaded again. (Der Luftverlauf ging bei jedem Neustart verloren.)
 - With an external temperature sensor the offset correction no longer fights the humidity boost. (Offset-Nachregelung arbeitet nicht mehr gegen den Feuchte-Boost.)
 

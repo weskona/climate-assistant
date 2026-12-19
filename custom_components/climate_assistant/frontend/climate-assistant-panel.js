@@ -463,7 +463,10 @@ class ClimateAssistantPanel extends HTMLElement {
 
   async _loadConfig() {
     try {
-      this._config = await this._hass.callWS({ type: "climate_assistant/get_config" });
+      // an answer that never comes (the integration is still starting) must not leave the panel empty: after a while the retry button appears
+      let timer;
+      const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), this._configTimeout || 20000); });
+      try { this._config = await Promise.race([this._hass.callWS({ type: "climate_assistant/get_config" }), late]); } finally { clearTimeout(timer); }
       this._configError = false;
     } catch (e) { // never show an empty configuration (saving it would wipe the real one): say so and offer a retry
       this._config = null;
