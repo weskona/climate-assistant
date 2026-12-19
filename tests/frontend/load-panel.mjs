@@ -19,6 +19,7 @@ writeFileSync(join(copy, "package.json"), '{"type":"module"}');
 await import(pathToFileURL(join(copy, "climate-assistant-panel.js")).href);
 
 if (!PanelClass) throw new Error("the panel did not register its element");
+await PanelClass.ready; // the parts (views, texts, styles) are added after the element is defined
 export { PanelClass };
 
 /** A panel object without a constructor run (that one needs a shadow DOM): the methods under test only read what the test sets. */

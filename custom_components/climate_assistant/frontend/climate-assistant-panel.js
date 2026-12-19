@@ -17,12 +17,11 @@
 })();
 
 // The panel is split into parts (panel/*.js). They are loaded with the version of this file in the address, so an update never mixes old and new parts.
+// The element is defined at once, without waiting for the parts (Home Assistant may create it right after loading this file, and
+// a property set before the definition would be lost); it builds itself as soon as the parts are there.
 const v = new URL(import.meta.url).search;
 const load = async (name) => (await import(`./panel/${name}.js${v}`));
-const [{ I18N }, { CSS, LOGO }, ...parts] = await Promise.all([
-  load("i18n"), load("styles"),
-  ...["main-view", "log-view", "settings-core", "settings-load", "settings-tabs", "settings-covers", "air-view", "heating-view", "events"].map(load),
-]);
+let I18N, CSS, LOGO;
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -36,6 +35,17 @@ class ClimateAssistantPanel extends HTMLElement {
     this._view = "main"; // "main" | "settings"
     this._tab = "devices";
     this._root = this.attachShadow({ mode: "open" });
+    this._booted = false;
+    this._pkN = 0;
+    READY.then(() => this._boot());
+    // a property that was set before this class was defined sits on the element itself and would hide the setters: set it again
+    for (const k of ["hass", "narrow", "panel", "route"]) if (Object.prototype.hasOwnProperty.call(this, k)) { const val = this[k]; delete this[k]; this[k] = val; }
+  }
+
+  /** Builds the page once the parts (texts, styles, views) are loaded. */
+  _boot() {
+    if (this._booted) return;
+    this._booted = true;
     this._root.innerHTML = `
       <style>${CSS}</style>
       <header>
@@ -66,8 +76,9 @@ class ClimateAssistantPanel extends HTMLElement {
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("change", (e) => this._onChange(e));
     this._root.addEventListener("input", (e) => this._onInput(e));
-    this._pkN = 0;
     new MutationObserver(() => this._enhancePickers()).observe(this._root, { childList: true, subtree: true }); // long entity lists become a search field
+    if (this.isConnected) this.connectedCallback();
+    if (this._hass) { this._init(); this._render(); }
   }
 
   /** A drop-down with many entities is hard to use: it gets a search field (type to filter, or paste an entity id) with its own short result list.
@@ -145,6 +156,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     this._lang = (hass.language || "en").startsWith("de") ? "de" : "en";
+    if (!this._booted) return; // _boot starts everything with the latest hass
     if (first) { this._init(); this._render(); return; }
     // Home Assistant hands over a new hass object on every state change of the whole house: render at most every
     // few hundred milliseconds, or the buttons are swapped under the mouse and clicks are lost.
@@ -162,6 +174,7 @@ class ClimateAssistantPanel extends HTMLElement {
   set panel(v) {}
   set route(v) {}
   connectedCallback() {
+    if (!this._booted) return; // _boot calls this again
     this._gone = false;
     document.addEventListener("keydown", this._onKey);
     if (this._detached && this._hass) { // HA keeps the panel element and puts it back: start the subscriptions and timers again
@@ -504,7 +517,16 @@ function mix(target, source) {
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(source.prototype))) if (key !== "constructor") Object.defineProperty(target.prototype, key, desc);
   for (const [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(source))) if (!["length", "name", "prototype"].includes(key)) Object.defineProperty(target, key, desc);
 }
-const ctx = { esc, clone, I18N, CSS, LOGO };
-for (const part of parts) mix(ClimateAssistantPanel, part.default(ctx, ClimateAssistantPanel));
+const READY = (async () => {
+  const [texts, styles, ...parts] = await Promise.all([
+    load("i18n"), load("styles"),
+    ...["main-view", "log-view", "settings-core", "settings-load", "settings-tabs", "settings-covers", "air-view", "heating-view", "events"].map(load),
+  ]);
+  ({ I18N } = texts);
+  ({ CSS, LOGO } = styles);
+  const ctx = { esc, clone, I18N, CSS, LOGO };
+  for (const part of parts) mix(ClimateAssistantPanel, part.default(ctx, ClimateAssistantPanel));
+})();
 
+ClimateAssistantPanel.ready = READY; // (the tests wait for the parts)
 customElements.define("climate-assistant-panel", ClimateAssistantPanel);

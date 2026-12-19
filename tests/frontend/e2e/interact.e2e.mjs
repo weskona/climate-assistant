@@ -1,7 +1,9 @@
 // Using the panel: clicking, typing, saving. Plus a click-everything run over every settings tab and the heating page.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { S, start, root, launch } from "./harness.mjs";
+import { S, start, root, launch, ROOT } from "./harness.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const CONFIG = {
   schedules: [
@@ -406,4 +408,35 @@ test("room air tab: the chip appears with a sensor, rooms are rated, flags and c
   assert.match(await root((r) => r.querySelector(".empty").textContent), /No rooms with a humidity/);
   assert.deepEqual(S.errors, []);
   await S.page.close();
+});
+
+test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
+  const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.route("http://ha.test/**", (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname === "/") return r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><body></body>" });
+    r.fulfill({ status: 200, body: readFileSync(join(ROOT, u.pathname)), contentType: u.pathname.endsWith(".js") ? "text/javascript" : "font/woff2" });
+  });
+  await page.goto("http://ha.test/");
+  await page.evaluate(async () => {
+    const el = document.createElement("climate-assistant-panel"); // not defined yet: a plain element
+    document.body.append(el);
+    el.hass = {
+      floors: {}, areas: {}, devices: {}, entities: {}, states: { "climate.wz": { entity_id: "climate.wz", state: "heat", attributes: { friendly_name: "WZ", current_temperature: 20, temperature: 21, hvac_modes: ["off", "heat"], min_temp: 5, max_temp: 30 } } },
+      language: "en", user: { is_admin: true }, config: { unit_system: { temperature: "°C" } },
+      callWS: async () => ({ plan: { target: 21, setback: 17 }, entities: ["climate.wz"], profiles: {}, devices: {}, schedules: [], covers: {}, cover_settings: {} }),
+      connection: { subscribeMessage: async (cb) => { cb({ devices: [], summer: false, vacation: false }); return () => {}; } },
+    };
+    const s = document.createElement("script");
+    s.type = "module"; s.src = "http://ha.test/climate-assistant-panel.js?v=early";
+    document.head.append(s);
+    await customElements.whenDefined("climate-assistant-panel");
+  });
+  await page.waitForTimeout(800);
+  const text = await page.evaluate(() => document.querySelector("climate-assistant-panel").shadowRoot.querySelector("h1 span").textContent);
+  await page.close();
+  assert.deepEqual(errors, []);
+  assert.equal(text, "Climate Assistant");
 });
