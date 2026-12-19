@@ -454,10 +454,14 @@ test("settings by room: tabs on top, the room list on the left with foldable flo
     const out = {};
     out.nav = all(".snav .snb").map((b) => b.dataset.tab);
     out.tab = e._tab;
-    out.list = names(); // the list is always there
-    q('[data-room-floor="eg"]').click(); // the floor folds in
+    out.floors = all(".rlist .rfl").map((b) => b.dataset.roomFloor);
+    out.list = names(); // at first every floor is folded in
+    q('[data-room-floor="eg"]').click(); // unfold the ground floor
+    out.eg = names();
+    for (const k of ["og", "__none", "__empty"]) q(`[data-room-floor="${k}"]`).click();
+    out.all = names();
+    q('[data-room-floor="og"]').click(); // fold one in again
     out.folded = names();
-    q('[data-room-floor="eg"]').click();
     q('[data-room-pick="wz"]').click();
     out.room = e._room;
     out.head = q(".rhead h3").textContent;
@@ -468,8 +472,11 @@ test("settings by room: tabs on top, the room list on the left with foldable flo
   });
   assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "backup"]);
   assert.equal(r.tab, "rooms");
-  assert.deepEqual(r.list, ["Wohnzimmer", "Bad", "No area", "Garage"]); // the floors by level, "no floor", then the rooms without sensors
-  assert.deepEqual(r.folded, ["Bad", "No area", "Garage"]); // the ground floor is folded in
+  assert.deepEqual(r.floors, ["eg", "og", "__none", "__empty"]); // the floors by level, "no floor", then the rooms without sensors
+  assert.deepEqual(r.list, []);
+  assert.deepEqual(r.eg, ["Wohnzimmer"]);
+  assert.deepEqual(r.all, ["Wohnzimmer", "Bad", "No area", "Garage"]);
+  assert.deepEqual(r.folded, ["Wohnzimmer", "No area", "Garage"]);
   assert.equal(r.room, "wz");
   assert.equal(r.head, "Wohnzimmer");
   assert.ok(r.tabs.includes("trv") && r.tabs.includes("covers") && r.tabs.includes("load"));
