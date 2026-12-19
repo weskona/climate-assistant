@@ -173,6 +173,12 @@
       },
       "energy_per_degree_day": {
         "name": "Energie je Gradtag"
+      },
+      "room_humidity": {
+        "name": "{area} Luftfeuchte"
+      },
+      "room_co2": {
+        "name": "{area} CO2"
       }
     },
     "binary_sensor": {
@@ -187,6 +193,12 @@
       },
       "hot_water_heating": {
         "name": "Warmwasser wird geladen"
+      },
+      "room_mould": {
+        "name": "{area} Schimmelgefahr"
+      },
+      "room_airing": {
+        "name": "{area} Lüften empfohlen"
       }
     }
   }

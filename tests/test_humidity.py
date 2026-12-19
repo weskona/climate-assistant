@@ -368,3 +368,41 @@ async def test_what_airing_achieved_is_taken_from_window_events_and_humidity(has
     assert manager._venting([TRV], []) is None
     manager._data["log"] = []
     assert manager._venting([TRV], rows) is None
+
+
+async def test_the_room_sensors_report_humidity_co2_mould_and_airing(hass, make_manager):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from custom_components.climate_assistant import binary_sensor, sensor
+    from custom_components.climate_assistant.const import DEV_CO2_SENSOR, DOMAIN
+
+    trv_state(hass, "heat", target=21, cur=20.0)
+    hum(hass, 72)
+    hass.states.async_set("sensor.bad_co2", "1500", {"device_class": "carbon_dioxide", "unit_of_measurement": "ppm"})
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM, DEV_CO2_SENSOR: "sensor.bad_co2"}}})
+    manager._entity_area[TRV] = "bad"
+    assert manager.air_areas("humidity") == ["bad"] and manager.air_areas("co2") == ["bad"]
+    entry = SimpleNamespace(entry_id="e1")
+    with patch.object(sensor._RoomAirSensor, "_area_name", return_value="Bad"), patch.object(binary_sensor._RoomAirBinary, "_area_name", return_value="Bad"):
+        h, c = sensor.RoomHumiditySensor(manager, entry, "bad"), sensor.RoomCo2Sensor(manager, entry, "bad")
+        mould, airing = binary_sensor.RoomMouldSensor(manager, entry, "bad"), binary_sensor.RoomAiringSensor(manager, entry, "bad")
+    assert h.native_value == 72.0 and h.available and h.extra_state_attributes["dew_point"] is not None
+    assert c.native_value == 1500 and c.available
+    assert airing.is_on is True  # CO2 above 1400 ppm with the window closed
+    assert mould.is_on is False
+    await manager.monitor.async_evaluate(T0)
+    await manager.monitor.async_evaluate(T0 + timedelta(hours=5))
+    assert mould.is_on is True and mould.extra_state_attributes["humidity"] == 72
+    hass.states.async_set("sensor.bad_co2", "unavailable")
+    hum(hass, "unknown")
+    assert h.native_value is None and h.available is False and c.available is False
+    assert h.unique_id == "e1_humidity_bad" and mould.unique_id == "e1_room_mould_bad"
+    # the platforms add them once per room, also later
+    added = []
+    hass.data.setdefault(DOMAIN, {})["e1"] = manager
+    hum(hass, 60)
+    for platform in (sensor, binary_sensor):
+        await platform.async_setup_entry(hass, SimpleNamespace(entry_id="e1", async_on_unload=lambda f: None), lambda ents: added.extend(ents))
+    names = {type(e).__name__ for e in added}
+    assert {"RoomHumiditySensor", "RoomCo2Sensor", "RoomMouldSensor", "RoomAiringSensor"} <= names

@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -29,6 +30,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     async_add_entities([ProblemSensor(manager, entry)])
     _add_schedules()
+    rooms: set[str] = set()
+
+    @callback
+    def _add_rooms() -> None:
+        new = [a for a in {*manager.air_areas("humidity"), *manager.air_areas("co2")} if a not in rooms]
+        if new:
+            rooms.update(new)
+            async_add_entities([cls(manager, entry, area) for area in sorted(new) for cls in (RoomMouldSensor, RoomAiringSensor)])
+
+    _add_rooms()
+    entry.async_on_unload(manager.async_add_listener(_add_rooms))
     heating_done = False
 
     @callback
@@ -193,3 +205,59 @@ class HotWaterHeatingSensor(_HeatingBinary):
     @property
     def is_on(self) -> bool | None:
         return self._manager.heating.heating_hot_water()
+
+
+class _RoomAirBinary(BinarySensorEntity):
+    """A yes/no about the air of one room."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _key = ""
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, area_id: str) -> None:
+        self._manager = manager
+        self._area_id = area_id
+        self._attr_unique_id = f"{entry.entry_id}_{self._key}_{area_id}"
+        self._attr_translation_key = self._key
+        self._attr_translation_placeholders = {"area": self._area_name()}
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}, name="Climate Assistant", entry_type=DeviceEntryType.SERVICE
+        )
+
+    def _area_name(self) -> str:
+        area = ar.async_get(self._manager.hass).async_get_area(self._area_id)
+        return area.name if area else self._area_id
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._manager.async_add_listener(self._changed))
+
+    @callback
+    def _changed(self) -> None:
+        self._attr_translation_placeholders = {"area": self._area_name()}
+        self.async_write_ha_state()
+
+
+class RoomMouldSensor(_RoomAirBinary):
+    """Risk of mould: on while the problem "mould risk" of the room is declared (humidity high for hours)."""
+
+    _key = "room_mould"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._manager.room_air(self._area_id)["mould"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        air = self._manager.room_air(self._area_id)
+        return {"humidity": air["humidity"], "dew_point": air["dew_point"]}
+
+
+class RoomAiringSensor(_RoomAirBinary):
+    """Airing is advised: humid inside and drier outside, or the CO2 is high (window closed)."""
+
+    _key = "room_airing"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._manager.room_air(self._area_id)["vent"])

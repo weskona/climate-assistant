@@ -173,6 +173,12 @@
       },
       "energy_per_degree_day": {
         "name": "Energy per degree day"
+      },
+      "room_humidity": {
+        "name": "{area} humidity"
+      },
+      "room_co2": {
+        "name": "{area} CO2"
       }
     },
     "binary_sensor": {
@@ -187,6 +193,12 @@
       },
       "hot_water_heating": {
         "name": "Hot water heating"
+      },
+      "room_mould": {
+        "name": "{area} mould risk"
+      },
+      "room_airing": {
+        "name": "{area} airing advised"
       }
     }
   }

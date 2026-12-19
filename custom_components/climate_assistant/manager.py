@@ -2205,6 +2205,30 @@ class ClimateManager:
             rooms.setdefault(self._entity_area.get(entity_id) or entity_id, []).append(entity_id)
         return rooms
 
+    def air_areas(self, kind: str) -> list[str]:
+        """Areas with a managed device that has a sensor of this kind ("humidity", "co2"): they get a sensor of the room."""
+        found = []
+        for area in self.areas():
+            devices = [e for e in self.entities if self._entity_area.get(e) == area]
+            ids = self.humidity_sensor_ids if kind == "humidity" else (lambda e: self.air_sensor_ids(e, "co2"))
+            if any(ids(e) for e in devices):
+                found.append(area)
+        return found
+
+    def room_air(self, area_id: str) -> dict[str, Any]:
+        """The air of one room for its sensors: humidity, dew point, CO2, whether airing is advised and whether there is a mould problem."""
+        devices = [e for e in self.entities if self._entity_area.get(e) == area_id]
+        now = self._air_now(devices)
+        dew = None if now["hum"] is None or now["temp"] is None else self.dew_point(now["temp"], now["hum"])
+        vent = any(
+            self.vent_hint(e, self.humidity(e), self._current_temperature(e))
+            or ((c := self.co2(e)) is not None and c >= CO2_BAD and not self.window_open(e))
+            for e in devices
+        )
+        mould = any(p["kind"] == "mould" and p["entity_id"] in devices for p in self.monitor.active())
+        return {"humidity": now["hum"], "dew_point": None if dew is None else round(dew, 1), "co2": now["co2"], "vent": vent, "mould": mould,
+                "boost": any(e in self._hum_boost for e in devices)}
+
     def _air_now(self, devices: list[str]) -> dict[str, Any]:
         """The current readings of a room (the first device that has a sensor of each kind answers)."""
         out: dict[str, Any] = {"hum": None, "co2": None, "voc": None, "voc_unit": None, "temp": None}
