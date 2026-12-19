@@ -145,3 +145,33 @@ async def test_window_openings_are_recorded_when_the_last_contact_closes(hass, m
     await hass.async_block_till_done()
     [row] = manager._data["win_log"][TRV]
     assert row[2] == 20.5 and row[3] == 19.0 and TRV not in manager._win_since
+
+
+async def test_the_room_evaluation_sensors_show_the_figures_and_are_added_per_room(hass, make_manager):
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from custom_components.climate_assistant import sensor
+    from custom_components.climate_assistant.const import DOMAIN
+
+    trv_state(hass, "heat", target=21, cur=21.0)
+    manager = await make_manager({})
+    manager._entity_area[TRV] = "bad"
+    base = int(time.time()) - 6 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 30] for i in range(72)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(72)]
+    manager._data["win_log"] = {TRV: [[base + 600, base + 1500, 21.0, 19.5]]}
+    entry = SimpleNamespace(entry_id="e1", async_on_unload=lambda f: None)
+    with patch.object(sensor._RoomAirSensor, "_area_name", return_value="Bad"):
+        score, comfort, heat, cool, airing = (cls(manager, entry, "bad") for cls in sensor.ROOM_EVAL_SENSORS)
+    assert score.native_value is not None and score.available and isinstance(score.extra_state_attributes["notes"], list)
+    assert comfort.native_value == 100.0 and comfort.extra_state_attributes["day"] is not None
+    assert heat.available is False and cool.native_value is None and cool.extra_state_attributes["rating"] is None
+    assert airing.native_value is not None
+    assert manager.room_eval("nowhere") == {}
+    assert score.unique_id == "e1_room_score_bad"
+    added = []
+    hass.data.setdefault(DOMAIN, {})["e1"] = manager
+    await sensor.async_setup_entry(hass, entry, lambda ents: added.extend(ents))
+    assert {"RoomScoreSensor", "RoomComfortSensor", "RoomHeatupSensor", "RoomCoolingSensor", "RoomAiringSensor"} <= {type(e).__name__ for e in added}

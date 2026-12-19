@@ -2311,6 +2311,14 @@ class ClimateManager:
         return {"count": len(drops), "avg_drop": round(sum(drops) / len(drops), 1), "avg_minutes": round(sum(minutes) / len(minutes)),
                 "best_drop": round(max(drops), 1)}
 
+    def room_eval(self, area_id: str) -> dict[str, Any]:
+        """The week's evaluation of one room for its sensors (cached for ten minutes: the report is expensive)."""
+        stamp = dt_util.utcnow().timestamp()
+        cache = getattr(self, "_eval_cache", None)
+        if cache is None or stamp - cache[0] > 600:
+            cache = self._eval_cache = (stamp, {r["key"]: r for r in self.room_report(7)["rooms"]})
+        return cache[1].get(area_id) or {}
+
     def room_report(self, days: float = 7) -> dict[str, Any]:
         """The evaluation of every room from the recorded series: comfort, heat-up, cooling down, windows, valve, humidity peaks, nights."""
         now = dt_util.utcnow().timestamp()

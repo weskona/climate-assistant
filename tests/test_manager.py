@@ -939,9 +939,9 @@ async def test_sensor_platform_adds_rooms_that_appear_later(hass, make_manager):
     area = ar.async_get(hass).async_create("Küche")
     registry.async_update_entity(trv, area_id=area.id)
     await hass.async_block_till_done()
-    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "OpenWindowsSensor", "TiltedWindowsSensor", "OpenCoversSensor", "ClosedCoversSensor", "RoomTemperatureSensor"]
+    assert [type(e).__name__ for e in added] == ["HouseTemperatureSensor", "OpenWindowsSensor", "TiltedWindowsSensor", "OpenCoversSensor", "ClosedCoversSensor", "RoomTemperatureSensor", "RoomScoreSensor", "RoomComfortSensor", "RoomHeatupSensor", "RoomCoolingSensor", "RoomAiringSensor"]
     manager._notify()  # a second change does not add the room twice
-    assert len(added) == 6
+    assert len(added) == 11
     assert len(unloads) == 1
 
 
