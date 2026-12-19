@@ -118,6 +118,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   /** One shutter as a card: position, what the automation is doing and open/close buttons. In a room it sits next to the thermostats. */
   _coverCard(c, showArea = true) {
     const id = c.entity_id;
+    const badge = { shaded: "cvShaded", vent: "cvVent", manual: "cvManual" };
         const pos = c.position, l = this._loc(id);
         const hasPos = typeof pos === "number";
         const closed = hasPos && Math.round(pos) === 0;
