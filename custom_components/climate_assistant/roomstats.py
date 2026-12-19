@@ -1,0 +1,261 @@
+"""Evaluation of one room from the recorded series: comfort, heat-up, cooling down, windows, valve, humidity peaks and the night.
+
+Pure functions over plain lists, so they can be tested without Home Assistant. Rows of the device history are
+``[timestamp, room temperature, wish, valve]``, rows of the air history ``[timestamp, temperature, humidity, co2, voc]``,
+rows of the window log ``[start, end, temperature at the start, temperature at the end]``.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timedelta
+from statistics import median
+from typing import Any, Callable
+
+STEP = 300  # seconds between two samples
+NIGHT_FROM, NIGHT_TO = 22, 6  # local hours: from 22:00 until 06:00 is the night
+COMFORT_TOL = 1.0  # K around the wish that count as comfortable
+UNDER_TOL = 1.0  # K below the wish that count as "not reached"
+
+
+def _is_night(hour: int) -> bool:
+    return hour >= NIGHT_FROM or hour < NIGHT_TO
+
+
+def _nearest(series: list[tuple[int, float]], ts: int, limit: int = 1800) -> float | None:
+    """The value of a sorted (timestamp, value) series closest to ts (None if farther than `limit` seconds)."""
+    if not series:
+        return None
+    lo, hi = 0, len(series) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if series[mid][0] < ts:
+            lo = mid + 1
+        else:
+            hi = mid
+    best = series[lo]
+    if lo and abs(series[lo - 1][0] - ts) < abs(best[0] - ts):
+        best = series[lo - 1]
+    return best[1] if abs(best[0] - ts) <= limit else None
+
+
+def outdoor_series(history: list[list[Any]]) -> list[tuple[int, float]]:
+    """(timestamp, outdoor temperature) out of the house history rows [timestamp, average, heating, outdoor]."""
+    return [(int(r[0]), float(r[3])) for r in history if len(r) > 3 and isinstance(r[3], (int, float))]
+
+
+def _in_windows(ts: int, windows: list[list[Any]], slack: int = 1200) -> bool:
+    """A sample is "disturbed" while a window of the room is open (and for a short while after it)."""
+    return any(w[0] <= ts <= w[1] + slack for w in windows)
+
+
+def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[int], datetime]) -> dict[str, Any] | None:
+    """Share of the time the room was within COMFORT_TOL of its wish (by day and by night), the mean deviation
+    and the share of the time it stayed UNDER_TOL below a wish that had not changed for an hour although the valve was wide open."""
+    stats = {"day": [0, 0], "night": [0, 0]}  # [comfortable, counted]
+    dev_sum = dev_n = 0
+    under = under_n = 0
+    for i, r in enumerate(rows):
+        ts, room, wish, valve = r[0], r[1], r[2], r[3] if len(r) > 3 else None
+        if room is None or wish is None or _in_windows(ts, windows):
+            continue
+        part = stats["night" if _is_night(local(ts).hour) else "day"]
+        part[1] += 1
+        if abs(room - wish) <= COMFORT_TOL:
+            part[0] += 1
+        dev_sum += room - wish
+        dev_n += 1
+        steady = i >= 12 and all(rows[i - k][2] == wish for k in range(1, 13))
+        if steady and valve is not None and valve >= 80:
+            under_n += 1
+            if wish - room >= UNDER_TOL:
+                under += 1
+    counted = stats["day"][1] + stats["night"][1]
+    if counted < 12:
+        return None
+    share = lambda p: None if p[1] < 6 else round(p[0] / p[1], 3)  # noqa: E731
+    return {
+        "day": share(stats["day"]), "night": share(stats["night"]),
+        "overall": round((stats["day"][0] + stats["night"][0]) / counted, 3),
+        "deviation": round(dev_sum / dev_n, 2), "samples": counted,
+        "under": None if under_n < 6 else round(under / under_n, 3),
+    }
+
+
+def preheat(learn_rows: list[dict[str, Any]], since: int) -> dict[str, Any] | None:
+    """How long a heat-up took: the median time, the median minutes per degree and the number of observations."""
+    rows = [r for r in learn_rows if r.get("ts", 0) >= since and r.get("delta", 0) >= 1.0]
+    if not rows:
+        return None
+    return {
+        "count": len(rows), "minutes": round(median(r["minutes"] for r in rows)),
+        "per_degree": round(median(r["minutes"] / r["delta"] for r in rows)), "delta": round(median(r["delta"] for r in rows), 1),
+    }
+
+
+def cooldown(rows: list[list[Any]], outdoor: list[tuple[int, float]], windows: list[list[Any]]) -> dict[str, Any] | None:
+    """How fast the room loses heat: the time constant tau (hours) of the cooling towards the outdoor temperature.
+
+    Only stretches of at least 90 minutes with the heating idle (valve closed, or the wish below the room) and no open window count.
+    """
+    runs: list[list[tuple[int, float]]] = []
+    cur: list[tuple[int, float]] = []
+    for r in rows:
+        ts, room, wish, valve = r[0], r[1], r[2], r[3] if len(r) > 3 else None
+        idle = room is not None and ((valve is not None and valve == 0) or (valve is None and wish is not None and wish <= room - 0.5))
+        if idle and not _in_windows(ts, windows) and (not cur or ts - cur[-1][0] <= STEP * 2):
+            cur.append((ts, room))
+            continue
+        if len(cur) >= 18:
+            runs.append(cur)
+        cur = [(ts, room)] if idle and not _in_windows(ts, windows) else []
+    if len(cur) >= 18:
+        runs.append(cur)
+    taus = []
+    for run in runs:
+        out = [o for ts, _ in run if (o := _nearest(outdoor, ts)) is not None]
+        if len(out) < len(run) * 0.8:
+            continue
+        mean_out = sum(out) / len(out)
+        t0, t1 = run[0][1], run[-1][1]
+        # the ends are averaged over a few samples: the sensors move in steps of 0.1 to 0.5 K
+        a = sum(v for _, v in run[:3]) / 3
+        b = sum(v for _, v in run[-3:]) / 3
+        hours = (run[-1][0] - run[0][0]) / 3600
+        if a - b < 0.3 or b - mean_out < 1.5 or a - mean_out < 4 or hours < 1.2 or t0 is None or t1 is None:
+            continue
+        taus.append(hours / math.log((a - mean_out) / (b - mean_out)))
+    if len(taus) < 1:
+        return None
+    tau = median(taus)
+    return {"tau": round(tau, 1), "runs": len(taus), "rating": "good" if tau >= 40 else "mid" if tau >= 20 else "poor"}
+
+
+def windows_summary(windows: list[list[Any]], outdoor: list[tuple[int, float]], days: float) -> dict[str, Any] | None:
+    """Window openings: how many, how long, how much the room cooled down while open, and the ones that hurt (cold, forgotten)."""
+    rows = sorted((w for w in windows if w[1] > w[0]), key=lambda w: w[0])
+    merged: list[list[Any]] = []
+    for w in rows:  # two thermostats of a room log the same opening
+        if merged and w[0] - merged[-1][0] <= 120:
+            merged[-1][1] = max(merged[-1][1], w[1])
+            continue
+        merged.append(list(w))
+    if not merged:
+        return None
+    minutes = [(w[1] - w[0]) / 60 for w in merged]
+    drops = [w[2] - w[3] for w in merged if len(w) > 3 and w[2] is not None and w[3] is not None and 5 <= (w[1] - w[0]) / 60 <= 90]
+    cold = sum(1 for w, m in zip(merged, minutes) if m >= 30 and (o := _nearest(outdoor, int(w[0]))) is not None and o < 5)
+    return {
+        "count": len(merged), "per_day": round(len(merged) / max(days, 1), 1), "minutes_per_day": round(sum(minutes) / max(days, 1)),
+        "longest": round(max(minutes)), "avg_drop": None if not drops else round(sum(drops) / len(drops), 1),
+        "cold": cold, "forgotten": sum(1 for m in minutes if m >= 120),
+    }
+
+
+def valve(rows: list[list[Any]]) -> dict[str, Any] | None:
+    """Mean valve opening and the share of the time the valve was open."""
+    values = [r[3] for r in rows if len(r) > 3 and isinstance(r[3], (int, float))]
+    if len(values) < 12:
+        return None
+    return {"mean": round(sum(values) / len(values), 1), "open": round(sum(1 for v in values if v > 0) / len(values), 3)}
+
+
+def humidity_peaks(rows: list[list[Any]]) -> dict[str, Any] | None:
+    """Short humidity peaks (showering, cooking): a rise of 12 points or more within half an hour, and how long the room needed to dry again."""
+    hum = [(r[0], r[2]) for r in rows if r[2] is not None]
+    if len(hum) < 24:
+        return None
+    events = []
+    i = 6
+    while i < len(hum):
+        base = min(h for _, h in hum[i - 6:i])
+        if hum[i][1] - base >= 12:
+            j, top = i, hum[i][1]
+            while j + 1 < len(hum) and j - i < 12 and hum[j + 1][1] >= top:  # the climb goes on for up to an hour
+                j += 1
+                top = hum[j][1]
+            decay = None
+            for k in range(j, min(len(hum), j + 36)):  # three hours at most
+                if hum[k][1] <= base + 5:
+                    decay = round((hum[k][0] - hum[j][0]) / 60)
+                    break
+            events.append((top, top - base, decay))
+            i = j + 12
+        else:
+            i += 1
+    if not events:
+        return {"count": 0}
+    decays = [e[2] for e in events if e[2] is not None]
+    return {
+        "count": len(events), "peak": round(sum(e[0] for e in events) / len(events)), "rise": round(sum(e[1] for e in events) / len(events)),
+        "decay": None if not decays else round(sum(decays) / len(decays)), "unresolved": len(events) - len(decays),
+    }
+
+
+def night(rows: list[list[Any]], local: Callable[[int], datetime]) -> dict[str, Any] | None:
+    """The nights (22:00 to 06:00): temperature and CO2, averaged over the nights."""
+    nights: dict[Any, dict[str, list[float]]] = {}
+    for r in rows:
+        t = local(r[0])
+        if not _is_night(t.hour):
+            continue
+        day = t.date() if t.hour >= NIGHT_FROM else (t - timedelta(days=1)).date()
+        bucket = nights.setdefault(day, {"temp": [], "co2": []})
+        if r[1] is not None:
+            bucket["temp"].append(r[1])
+        if r[3] is not None:
+            bucket["co2"].append(r[3])
+    full = [b for b in nights.values() if len(b["co2"]) >= 24]  # at least two hours of CO2 readings
+    if not full:
+        return None
+    temps = [sum(b["temp"]) / len(b["temp"]) for b in full if b["temp"]]
+    return {
+        "nights": len(full), "temp": None if not temps else round(sum(temps) / len(temps), 1),
+        "co2_max": round(sum(max(b["co2"]) for b in full) / len(full)),
+        "minutes_over_1000": round(sum(sum(1 for v in b["co2"] if v >= 1000) for b in full) * STEP / 60 / len(full)),
+        "minutes_over_1400": round(sum(sum(1 for v in b["co2"] if v >= 1400) for b in full) * STEP / 60 / len(full)),
+    }
+
+
+def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
+    """One number per room (100 = nothing to improve) and the points that cost something: [key, "bad" | "mid"]."""
+    items: list[tuple[float, float]] = []  # (weight, points 0..1)
+    notes: list[list[str]] = []
+    c = parts.get("comfort")
+    if c:
+        items.append((40, c["overall"]))
+        if c["overall"] < 0.6:
+            notes.append(["comfort", "bad"])
+        elif c["overall"] < 0.8:
+            notes.append(["comfort", "mid"])
+        if c.get("under") is not None:
+            items.append((20, 1 - min(1, c["under"] * 2)))
+            if c["under"] >= 0.25:
+                notes.append(["under", "bad"])
+            elif c["under"] >= 0.1:
+                notes.append(["under", "mid"])
+    air = parts.get("air_verdict")
+    if air:
+        items.append((20, {"good": 1.0, "mid": 0.6, "bad": 0.2}[air]))
+        if air != "good":
+            notes.append(["air", "bad" if air == "bad" else "mid"])
+    w = parts.get("windows")
+    if w:
+        bad = w["cold"] + w["forgotten"]
+        items.append((10, 1 - min(1, bad / 4)))
+        if w["forgotten"]:
+            notes.append(["forgotten", "bad"])
+        elif w["cold"] >= 2:
+            notes.append(["cold_windows", "mid"])
+    cd = parts.get("cooldown")
+    if cd:
+        items.append((10, {"good": 1.0, "mid": 0.65, "poor": 0.3}[cd["rating"]]))
+        if cd["rating"] == "poor":
+            notes.append(["poor_insulation", "mid"])
+    ph = parts.get("preheat")
+    if ph and ph["per_degree"] >= 60:
+        notes.append(["slow_heatup", "mid"])
+    if not items:
+        return None, notes
+    total = sum(wgt for wgt, _ in items)
+    return round(100 * sum(wgt * pts for wgt, pts in items) / total), notes

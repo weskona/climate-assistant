@@ -350,24 +350,19 @@ async def test_a_silent_sensor_keeps_the_boost_for_a_while_only(hass, make_manag
     assert not manager.snapshot()["devices"][0]["hum_boost"]  # a long outage
 
 
-async def test_what_airing_achieved_is_taken_from_window_events_and_humidity(hass, make_manager):
+async def test_what_airing_achieved_is_taken_from_the_window_openings_and_humidity(hass, make_manager):
     trv_state(hass, "heat", target=21, cur=20.0)
     hum(hass, 60)
     manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}})
     base = dt_util.utcnow().timestamp() - 7200
     rows = [[base + i * 300, 20.0, 75.0 if i < 3 else 60.0, None, None] for i in range(20)]
-    stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()  # noqa: E731
-    manager._data["log"] = [
-        {"ts": stamp(base + 900), "entity_id": TRV, "kind": "window_open", "data": {}, "msg": ""},
-        {"ts": stamp(base + 1500), "entity_id": TRV, "kind": "window_closed", "data": {}, "msg": ""},
-        {"ts": stamp(base + 3000), "entity_id": TRV, "kind": "window_open", "data": {}, "msg": ""},  # open for 30 s only: ignored
-        {"ts": stamp(base + 3030), "entity_id": TRV, "kind": "window_closed", "data": {}, "msg": ""},
-    ]
+    manager._data["win_log"] = {TRV: [[int(base + 900), int(base + 1500), 20.0, 19.0], [int(base + 3000), int(base + 3030), 20.0, 20.0]]}  # the second one: 30 s only
     result = manager._venting([TRV], rows)
     assert result["count"] == 1 and result["avg_drop"] == 15.0 and result["avg_minutes"] == 10
     assert manager._venting([TRV], []) is None
-    manager._data["log"] = []
+    manager._data["win_log"] = {}
     assert manager._venting([TRV], rows) is None
+
 
 
 async def test_the_room_sensors_report_humidity_co2_mould_and_airing(hass, make_manager):

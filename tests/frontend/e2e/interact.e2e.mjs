@@ -410,6 +410,44 @@ test("room air tab: the chip appears with a sensor, rooms are rated, flags and c
   await S.page.close();
 });
 
+test("room evaluation page: chip, cards with score, tiles, notes and lines, range chips, empty state", async () => {
+  await begin();
+  const RS = { days: 7, rooms: [
+    { key: "bad", name: "Bad", score: 55, notes: [["forgotten", "bad"], ["poor_insulation", "mid"]],
+      comfort: { day: 0.7, night: 0.9, overall: 0.75, deviation: -0.6, samples: 500, under: 0.2 },
+      preheat: { count: 4, minutes: 45, per_degree: 20, delta: 2.2 },
+      cooldown: { tau: 12, runs: 3, rating: "poor" },
+      windows: { count: 10, per_day: 1.4, minutes_per_day: 20, longest: 95, avg_drop: 1.8, cold: 2, forgotten: 1 },
+      valve: { mean: 40, open: 0.3 }, valve_share: 0.3,
+      peaks: { count: 3, peak: 82, rise: 20, decay: 40, unresolved: 1 }, night: { nights: 5, temp: 21.2, co2_max: 1500, minutes_over_1000: 120, minutes_over_1400: 30 }, venting: null },
+    { key: "wz", name: "Wohnzimmer", score: null, notes: [], comfort: null, preheat: null, cooldown: null, windows: null, valve: null, peaks: { count: 0 }, night: null, venting: null },
+  ] };
+  await S.page.evaluate((rs) => {
+    const e = window.__el; window.__rsCalls = [];
+    const orig = e._hass.callWS;
+    e._hass.callWS = async (m) => { if (m.type === "climate_assistant/get_rooms") { window.__rsCalls.push(m); return rs; } return orig(m); };
+    e._render();
+  }, RS);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('button[data-act="roomstats"]').click());
+  await S.page.waitForTimeout(300);
+  const v = await root((r) => ({ cards: [...r.querySelectorAll(".aircard")].map((c) => ({ cls: c.className, txt: c.textContent, flags: c.querySelectorAll(".airflag").length })), sum: r.querySelector(".airsum").textContent }));
+  assert.equal(v.cards.length, 2);
+  assert.match(v.cards[0].cls, /bad/); assert.equal(v.cards[0].flags, 2);
+  assert.match(v.cards[0].txt, /55\/100/); assert.match(v.cards[0].txt, /20 min per K/); assert.match(v.cards[0].txt, /τ 12 h/); assert.match(v.cards[0].txt, /Humidity peaks: 3×/); assert.match(v.cards[0].txt, /CO₂ max 1500/);
+  assert.match(v.cards[1].txt, /Not enough readings|collect/i);
+  assert.match(v.sum, /2 rooms|1 rooms|rooms/);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-rs-days="3"]').click());
+  await S.page.waitForTimeout(200);
+  assert.equal(await S.page.evaluate(() => window.__rsCalls.at(-1).days), 3);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="back"]').click());
+  assert.ok(await root((r) => !!r.querySelector(".card")));
+  await S.page.evaluate(() => { const e = window.__el; const orig = e._hass.callWS; e._hass.callWS = async (m) => (m.type === "climate_assistant/get_rooms" ? { rooms: [] } : orig(m)); return e._openRoomStats(); });
+  await S.page.waitForTimeout(200);
+  assert.match(await root((r) => r.querySelector(".empty").textContent), /No data yet/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];

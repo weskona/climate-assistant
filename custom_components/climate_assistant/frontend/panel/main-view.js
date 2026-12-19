@@ -45,6 +45,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       </div>
       ${Object.values(this._config.heating || {}).some(Boolean) && this._hass.user && this._hass.user.is_admin ? `<button class="chip" data-act="heating"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>${this.t("heatingTitle")}</button>` : ""}
       ${Object.values(this._managed || {}).some((x) => x && (x.humidity != null || x.co2 != null || x.voc != null)) ? `<button class="chip" data-act="air">💧 ${this.t("airTitle")}</button>` : ""}
+      <button class="chip" data-act="roomstats">📊 ${this.t("rsTitle")}</button>
       <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
     const covers = this._visibleCovers(), coverById = Object.fromEntries(covers.map((c) => [c.entity_id, c]));

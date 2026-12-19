@@ -220,6 +220,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const el = e.target.closest("button, h2");
     if (!el) return;
     if (this._view === "log") { if (el.dataset.act === "back") this._goMain(); return; }
+    if (this._view === "roomstats") {
+      const el = e.target.closest("[data-act],[data-rs-days]");
+      if (!el) return;
+      if (el.dataset.act === "back") this._goMain();
+      else if (el.dataset.rsDays) { this._rsDays = Number(el.dataset.rsDays); this._openRoomStats(); }
+      return;
+    }
     if (this._view === "air") {
       if (el.dataset.act === "back") this._goMain();
       else if (el.dataset.airDays) { this._airDays = Number(el.dataset.airDays); this._openAir(); }
@@ -251,6 +258,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (el.dataset.act === "reload-config") { this._loadConfig(); return; }
     if (el.dataset.act === "heating") { this._openHeating(); return; }
     if (el.dataset.act === "air") { this._openAir(); return; }
+    if (el.dataset.act === "roomstats") { this._openRoomStats(); return; }
     if (this._view === "settings") return this._onSettingsClick(el);
     if (el.dataset.bulkToggle !== undefined) { this._bulkOpen = !this._bulkOpen; this._render(); return; }
     if (el.dataset.bulkPick !== undefined) { this._bulkPick(el.dataset.bulkPick); this._bulkOpen = false; this._render(); return; }
