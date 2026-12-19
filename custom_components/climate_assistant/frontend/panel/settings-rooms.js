@@ -13,10 +13,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     for (const id of this._climateIds()) add(id, this._typeOf(id) === "ac" ? "acs" : "radiators");
     for (const id of this._coverIds()) add(id, "covers");
     for (const id of this._windowContacts()) add(id, "contacts");
-    for (const [key, a] of Object.entries(this._hass.areas || {})) { // a room without devices (a garage) still has its heat load
+    for (const [key, a] of Object.entries(this._hass.areas || {})) { // a room without thermostat, shutter and window contact (a garage): its own group "Without sensors", it still has its heat load
       if (map.has(key)) continue;
-      const f = a.floor_id ? (this._hass.floors || {})[a.floor_id] : null;
-      map.set(key, { key, name: a.name || key, floorId: f ? a.floor_id : "__none", floorName: f ? f.name : this.t("noFloor"), level: f && typeof f.level === "number" ? f.level : null, radiators: [], acs: [], covers: [], contacts: [] });
+      map.set(key, { key, name: a.name || key, floorId: "__empty", floorName: this.t("roomsNoSensors"), level: null, radiators: [], acs: [], covers: [], contacts: [] });
     }
     return [...map.values()];
   }
@@ -28,7 +27,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       if (!floors.has(r.floorId)) floors.set(r.floorId, { key: r.floorId, name: r.floorName, level: r.level, rooms: [] });
       floors.get(r.floorId).rooms.push(r);
     }
-    const out = [...floors.values()].sort((a, b) => ((a.key === "__none") - (b.key === "__none")) || ((a.level ?? 1e9) - (b.level ?? 1e9)) || a.name.localeCompare(b.name));
+    const rank = (k) => (k === "__empty" ? 2 : k === "__none" ? 1 : 0); // the rooms without sensors come last
+    const out = [...floors.values()].sort((a, b) => (rank(a.key) - rank(b.key)) || ((a.level ?? 1e9) - (b.level ?? 1e9)) || a.name.localeCompare(b.name));
     for (const g of out) g.rooms.sort((a, b) => ((a.key === "__none") - (b.key === "__none")) || a.name.localeCompare(b.name));
     return out;
   }

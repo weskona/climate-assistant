@@ -469,8 +469,8 @@ test("settings by room: tabs on top, a room picker that opens and closes, one ta
   assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "backup"]);
   assert.equal(r.tab, "rooms");
   assert.equal(r.closed, true);
-  assert.deepEqual(r.open, ["Wohnzimmer", "Bad", "Garage", "No area"]); // the floors by level, "no floor" last, the devices without a room at the very end
-  assert.deepEqual(r.folded, ["Bad", "Garage", "No area"]); // the ground floor is folded in
+  assert.deepEqual(r.open, ["Wohnzimmer", "Bad", "No area", "Garage"]); // the floors by level, "no floor", then the rooms without sensors
+  assert.deepEqual(r.folded, ["Bad", "No area", "Garage"]); // the ground floor is folded in
   assert.equal(r.room, "wz");
   assert.equal(r.popClosed, true);
   assert.ok(r.tabs.includes("trv") && r.tabs.includes("covers") && r.tabs.includes("load"));
