@@ -38,6 +38,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             if f"area:{area}" not in known:
                 known.add(f"area:{area}")
                 new.append(RoomTemperatureSensor(manager, entry, area))
+        for area in manager.air_areas("humidity"):
+            if f"hum:{area}" not in known:
+                known.add(f"hum:{area}")
+                new.append(RoomHumiditySensor(manager, entry, area))
+        for area in manager.air_areas("co2"):
+            if f"co2:{area}" not in known:
+                known.add(f"co2:{area}")
+                new.append(RoomCo2Sensor(manager, entry, area))
         for floor in manager.floors():
             if f"floor:{floor}" not in known:
                 known.add(f"floor:{floor}")
@@ -224,6 +232,77 @@ class RoomTemperatureSensor(_TemperatureSensor):
     def _changed(self) -> None:
         self._attr_translation_placeholders = {"area": self._area_name()}  # follows a renamed area
         super()._changed()
+
+
+class _RoomAirSensor(_BaseSensor):
+    """A reading of the air of one room (the average over what its thermostats' sensors report)."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, area_id: str, key: str) -> None:
+        super().__init__(manager, entry)
+        self._area_id = area_id
+        self._attr_unique_id = f"{entry.entry_id}_{key}_{area_id}"
+        self._attr_translation_placeholders = {"area": self._area_name()}
+
+    def _area_name(self) -> str:
+        area = ar.async_get(self._manager.hass).async_get_area(self._area_id)
+        return area.name if area else self._area_id
+
+    @property
+    def _air(self) -> dict[str, Any]:
+        return self._manager.room_air(self._area_id)
+
+    @callback
+    def _changed(self) -> None:
+        self._attr_translation_placeholders = {"area": self._area_name()}
+        super()._changed()
+
+
+class RoomHumiditySensor(_RoomAirSensor):
+    """Relative humidity of one room, with the dew point as an attribute."""
+
+    _attr_translation_key = "room_humidity"
+    _attr_device_class = SensorDeviceClass.HUMIDITY
+    _attr_native_unit_of_measurement = "%"
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, area_id: str) -> None:
+        super().__init__(manager, entry, area_id, "humidity")
+
+    @property
+    def native_value(self) -> float | None:
+        value = self._air["humidity"]
+        return None if value is None else round(value, 1)
+
+    @property
+    def available(self) -> bool:
+        return self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"dew_point": self._air["dew_point"], "humidity_boost": self._air["boost"]}
+
+
+class RoomCo2Sensor(_RoomAirSensor):
+    """CO2 concentration of one room."""
+
+    _attr_translation_key = "room_co2"
+    _attr_device_class = SensorDeviceClass.CO2
+    _attr_native_unit_of_measurement = "ppm"
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, manager: ClimateManager, entry: ConfigEntry, area_id: str) -> None:
+        super().__init__(manager, entry, area_id, "co2")
+
+    @property
+    def native_value(self) -> float | None:
+        value = self._air["co2"]
+        return None if value is None else round(value)
+
+    @property
+    def available(self) -> bool:
+        return self.native_value is not None
 
 
 class FloorTemperatureSensor(_TemperatureSensor):

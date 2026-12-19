@@ -2,7 +2,7 @@
 export const I18N = {
   de: {
     issueNoAnswer: "{n}: Thermostat antwortet nicht", issueBattery: "{n}: Batterie schwach{b}", issueCoverPos: "Rollladen: Position unbekannt",
-    roomsTab: "Räume",
+    roomsTab: "Räume", roomsNoSensors: "Ohne Sensoren",
     title: "Climate Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
@@ -214,7 +214,7 @@ export const I18N = {
   },
   en: {
     issueNoAnswer: "{n}: thermostat does not answer", issueBattery: "{n}: battery low{b}", issueCoverPos: "Shutter: position unknown",
-    roomsTab: "Rooms",
+    roomsTab: "Rooms", roomsNoSensors: "Without sensors",
     title: "Climate Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",
