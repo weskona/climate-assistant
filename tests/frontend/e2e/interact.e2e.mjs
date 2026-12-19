@@ -441,7 +441,7 @@ test("an element that got its hass before the class was defined still starts (Ho
   assert.equal(text, "Climate Assistant");
 });
 
-test("settings by room: tabs on top, a room picker that opens and closes, one tab per kind of device", async () => {
+test("settings by room: tabs on top, the room list on the left with foldable floors, one tab per kind of device", async () => {
   await begin();
   const r = await S.page.evaluate(async () => {
     const e = window.__el;
@@ -450,17 +450,17 @@ test("settings by room: tabs on top, a room picker that opens and closes, one ta
     e._hass.entities["cover.wz"] = { area_id: "wz" };
     e._openSettings(); e._tab = "devices"; e._renderSettings(); // the old tab name leads to the rooms
     const R = e.shadowRoot, q = (s) => R.querySelector(s), all = (s) => [...R.querySelectorAll(s)];
+    const names = () => all(".rlist .rrow").map((b) => b.querySelector("b").textContent);
     const out = {};
     out.nav = all(".snav .snb").map((b) => b.dataset.tab);
     out.tab = e._tab;
-    out.closed = !q(".rpop");
-    q('[data-room-toggle]').click();
-    out.open = all(".rpop .rrow").map((b) => b.querySelector("b").textContent);
+    out.list = names(); // the list is always there
     q('[data-room-floor="eg"]').click(); // the floor folds in
-    out.folded = all(".rpop .rrow").map((b) => b.querySelector("b").textContent);
-    q('[data-room-floor="eg"]').click(); // unfold it again, then pick the living room
+    out.folded = names();
+    q('[data-room-floor="eg"]').click();
     q('[data-room-pick="wz"]').click();
-    out.room = e._room; out.popClosed = !q(".rpop");
+    out.room = e._room;
+    out.head = q(".rhead h3").textContent;
     out.tabs = all(".rtab").map((b) => b.dataset.roomTab);
     q('[data-room-tab="covers"]').click();
     out.cover = !!q('.rbody [data-bind^="covers/cover.wz/"]');
@@ -468,11 +468,10 @@ test("settings by room: tabs on top, a room picker that opens and closes, one ta
   });
   assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "backup"]);
   assert.equal(r.tab, "rooms");
-  assert.equal(r.closed, true);
-  assert.deepEqual(r.open, ["Wohnzimmer", "Bad", "No area", "Garage"]); // the floors by level, "no floor", then the rooms without sensors
+  assert.deepEqual(r.list, ["Wohnzimmer", "Bad", "No area", "Garage"]); // the floors by level, "no floor", then the rooms without sensors
   assert.deepEqual(r.folded, ["Bad", "No area", "Garage"]); // the ground floor is folded in
   assert.equal(r.room, "wz");
-  assert.equal(r.popClosed, true);
+  assert.equal(r.head, "Wohnzimmer");
   assert.ok(r.tabs.includes("trv") && r.tabs.includes("covers") && r.tabs.includes("load"));
   assert.equal(r.cover, true);
   await S.page.screenshot({ path: process.env.ROOMS_SHOT || "/tmp/rooms.png" });

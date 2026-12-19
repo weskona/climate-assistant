@@ -149,10 +149,10 @@ export const CSS = `
         .snav { display:flex; flex-direction:row; gap:4px; overflow:auto; border-bottom:1px solid var(--line); }
         .snav .snb { width:auto; white-space:nowrap; border-radius:12px 12px 0 0; border-width:0 0 2px; padding:11px 16px; }
         .snav .snb.on { background:none; border-color:var(--cool); color:var(--cool); }
-        .rpick { position:relative; margin-bottom:12px; max-width:560px; }
-        .rsel { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--text); background:var(--tile); border:1px solid var(--tileb); border-radius:14px; padding:11px 14px; cursor:pointer; }
-        .rsel.open, .rsel:hover { border-color:var(--cool); } .rsel small { color:var(--dim); font-size:12px; margin-left:6px; }
-        .rpop { position:absolute; z-index:5; left:0; right:0; margin-top:6px; max-height:60vh; overflow:auto; background:#161920; border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+        .rlayout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:16px; align-items:start; }
+        .rmain { min-width:0; }
+        .rhead { margin-bottom:6px; } .rhead h3 { margin:0; font-size:18px; } .rhead small { color:var(--dim); font-size:12.5px; }
+        .rlist { position:sticky; top:76px; max-height:calc(100vh - 100px); overflow:auto; background:linear-gradient(180deg,#161920,#12151b); border:1px solid var(--line); border-radius:16px; padding:8px; }
         .rfl { display:flex; justify-content:space-between; width:100%; font:inherit; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); background:none; border:0; padding:10px 8px 4px; cursor:pointer; text-align:left; } .rfl small { letter-spacing:0; text-transform:none; }
         .rrow { display:block; width:100%; text-align:left; font:inherit; color:var(--text); background:none; border:1px solid transparent; border-radius:10px; padding:8px 10px; cursor:pointer; }
         .rrow:hover { background:var(--tile); } .rrow.sel { border-color:var(--cool); background:var(--tile); } .rrow b { font-weight:600; } .rrow small { display:block; color:var(--dim); font-size:12px; } .rrow .rw { float:right; color:var(--red); font-size:12px; }
@@ -258,6 +258,7 @@ export const CSS = `
           .snav { position:static; flex-direction:row; overflow:auto; }
           .snb { width:auto; white-space:nowrap; }
           .md { grid-template-columns:minmax(0,1fr); }
+          .rlayout { grid-template-columns:minmax(0,1fr); } .rlist { position:static; max-height:260px; }
           .md > * { min-width:0; }
           .mlist { position:static; }
           .list { max-height:300px; }

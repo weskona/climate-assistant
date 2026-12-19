@@ -37,7 +37,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     return [[r.radiators, "trvTab"], [r.acs, "acTab"], [r.covers, "coversTab"], [r.contacts, "windowsTab"]].filter(([ids]) => ids.length).map(([ids, l]) => `${ids.length} ${this.t(l)}`).join(" · ");
   }
 
-  /** Settings tab "Rooms": the picker (closed: one line with the room, open: the list by floor) and the tabs of the room. */
+  /** Settings tab "Rooms": the list of the rooms by floor (floors fold in) on the left, the chosen room with one tab per kind of device on the right. */
   _setRooms() {
     const rooms = this._roomIndex();
     if (!rooms.length) return `<div class="scard"><div class="sub">${this.t("noDevices")}</div></div>`;
@@ -47,11 +47,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const closed = this._floorClosed || (this._floorClosed = new Set());
     const issues = (x) => this._roomIssues([...x.radiators, ...x.acs, ...x.covers]).length;
     const row = (x) => `<button class="rrow ${x.key === r.key ? "sel" : ""}" data-room-pick="${esc(x.key)}"><b>${esc(x.name)}</b>${issues(x) ? `<span class="rw">⚠ ${issues(x)}</span>` : ""}<small>${esc(this._roomCounts(x))}</small></button>`;
-    const picker = `<div class="rpick">
-      <button class="rsel ${this._roomOpen ? "open" : ""}" data-room-toggle="1" aria-expanded="${this._roomOpen ? "true" : "false"}">
-        <span><b>${esc(r.name)}</b> <small>${r.floorId === "__none" ? "" : esc(r.floorName) + " · "}${esc(this._roomCounts(r))}</small></span><span>${this._roomOpen ? "▴" : "▾"}</span></button>
-      ${this._roomOpen ? `<div class="rpop">${groups.map((g) => `${groups.length > 1 || g.key !== "__none" ? `<button class="rfl" data-room-floor="${esc(g.key)}"><span>${closed.has(g.key) ? "▸" : "▾"} ${esc(g.name)}</span><small>${g.rooms.length}</small></button>` : ""}${closed.has(g.key) ? "" : g.rooms.map(row).join("")}`).join("")}</div>` : ""}
-    </div>`;
+    const list = `<div class="rlist">${groups.map((g) => `${groups.length > 1 || g.key !== "__none" ? `<button class="rfl" data-room-floor="${esc(g.key)}"><span>${closed.has(g.key) ? "▸" : "▾"} ${esc(g.name)}</span><small>${g.rooms.length}</small></button>` : ""}${closed.has(g.key) ? "" : g.rooms.map(row).join("")}`).join("")}</div>`;
     const tabs = [["trv", "trvTab", r.radiators.length], ["ac", "acTab", r.acs.length], ["covers", "coversTab", r.covers.length], ["windows", "windowsTab", r.contacts.length], ["load", "loadTab", r.key === "__none" ? 0 : 1]].filter((x) => x[2] > 0);
     if (!tabs.some((x) => x[0] === this._roomTab)) this._roomTab = tabs.length ? tabs[0][0] : "trv";
     const dev = (html) => `<div class="mdetail rdev">${html}</div>`;
@@ -62,9 +58,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       windows: () => this._setWindows(r.key),
       load: () => { const lr = this._loadRooms().find((x) => x.key === r.key); return lr ? `<div class="sub" style="margin:0 0 8px">${this.t("loadTabHint")}</div>${this._loadCard(lr)}` : ""; },
     }[this._roomTab];
-    return `${picker}
+    return `<div class="rlayout">${list}<div class="rmain">
+      <div class="rhead"><h3>${esc(r.name)}</h3><small>${r.floorId === "__none" || r.floorId === "__empty" ? "" : esc(r.floorName) + " · "}${esc(this._roomCounts(r))}</small></div>
       <div class="rtabs">${tabs.map(([k, l, n]) => `<button class="rtab ${this._roomTab === k ? "on" : ""}" data-room-tab="${k}">${this.t(l)}${k === "load" ? "" : `<small>${n}</small>`}</button>`).join("")}</div>
-      ${tabs.length ? `<div class="rbody">${body()}</div>` : `<div class="scard"><div class="sub">${this.t("noDevices")}</div></div>`}`;
+      ${tabs.length ? `<div class="rbody">${body()}</div>` : `<div class="scard"><div class="sub">${this.t("noDevices")}</div></div>`}</div></div>`;
   }
   };
 }
