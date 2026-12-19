@@ -47,21 +47,26 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ${Object.values(this._managed || {}).some((x) => x && (x.humidity != null || x.co2 != null || x.voc != null)) ? `<button class="chip" data-act="air">💧 ${this.t("airTitle")}</button>` : ""}
       <span class="summary">${this._outdoorChip()}${this._spark()}<span>Ø ${avgOf(list)}${unit} · ${heatingOf(list)} ${this.t("active")}</span></span>` : "");
     const grid = R.querySelector(".grid");
-    if (!list.length) {
+    const covers = this._visibleCovers(), coverById = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
+    const roomCovers = covers.filter((c) => this._loc(c.entity_id).areaId).map((c) => c.entity_id); // a room's shutters belong to its room card
+    if (!list.length && !roomCovers.length) {
       const shutters = this._coversSection();
       this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}${this._observedSection()}`); // a search that only finds shutters needs no "no devices" message
       return;
     }
-    const groups = this._floorGroups(list.map((s) => s.entity_id));
+    const groups = this._floorGroups([...list.map((s) => s.entity_id), ...roomCovers]);
     const showHd = groups.some((g) => g.key !== "__none");
     this._setHtml(grid, `<div class="floorwrap">${groups.map((g) => {
-      const items = g.ids.map((id) => this._hass.states[id]);
-      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span><small>${items.length}</small></h3>` : ""}
+      return `<section class="floor">${showHd ? `<h3 class="floorhd"><span>${esc(g.name)}</span><small>${g.ids.length}</small></h3>` : ""}
         ${(() => {
           const areaGroups = this._areaGroups(g.ids);
           const showAreas = areaGroups.some((x) => x.id !== "__none");
-          return `<div class="areas">${areaGroups.map((x) => `<div class="area-block">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
-            <div class="cards">${x.ids.map((id) => this._card(this._hass.states[id], unit, !showAreas)).join("")}</div></div>`).join("")}</div>`;
+          return `<div class="areas">${areaGroups.map((x) => {
+            const issues = this._roomIssues(x.ids);
+            return `<div class="area-block room">${showAreas ? `<h4 class="areahd"><span>${esc(x.name)}</span>${this._windowChip(x.ids)}</h4>` : ""}
+            ${issues.length ? `<div class="issues">${issues.map((i) => `<div class="issue">⚠ ${esc(i)}</div>`).join("")}</div>` : ""}
+            <div class="cards">${x.ids.map((id) => (coverById[id] ? this._coverCard(coverById[id], !showAreas) : this._card(this._hass.states[id], unit, !showAreas))).join("")}</div></div>`;
+          }).join("")}</div>`;
         })()}</section>`;
     }).join("")}</div>${this._coversSection()}${this._observedSection()}`);
   }
@@ -104,18 +109,17 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     </svg>`;
   }
 
-  /** The automatically controlled shutters: position, what the automation is doing and open/close buttons. */
-  _coversSection() {
+  /** The shutters that match the filter (the statuses and device types are about thermostats, so a filter on them hides all shutters). */
+  _visibleCovers() {
     const f = this._filter || (this._filter = this._loadFilter());
-    const covers = (this._covers || []).filter((c) => this._hass.states[c.entity_id] && this._coverMatches(c.entity_id, f)); // the search and floor filters apply to the shutters, too
-    if (!covers.length) return "";
-    const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
-    const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
+    return (this._covers || []).filter((c) => this._hass.states[c.entity_id] && this._coverMatches(c.entity_id, f)); // the search and floor filters apply to the shutters, too
+  }
+
+  /** One shutter as a card: position, what the automation is doing and open/close buttons. In a room it sits next to the thermostats. */
+  _coverCard(c, showArea = true) {
+    const id = c.entity_id;
     const badge = { shaded: "cvShaded", vent: "cvVent", manual: "cvManual" };
-    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small>
-      ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
-      <div class="cards">${order.map((id) => {
-        const c = byId[id], pos = c.position, l = this._loc(id);
+        const pos = c.position, l = this._loc(id);
         const hasPos = typeof pos === "number";
         const closed = hasPos && Math.round(pos) === 0;
         const times = [c.open_at ? "↑ " + esc(c.open_at) : "", c.sunset_position != null ? "☾ " + Math.round(c.sunset_position) + " %" : "", c.close_at ? "↓ " + esc(c.close_at) : ""].filter(Boolean);
@@ -123,16 +127,43 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         const stop = ((this._hass.states[id].attributes || {}).supported_features ?? 8) & 8;
         const ico = (d, w = 2.4) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
         const btn = (act, label, inner) => `<button class="rbtn" data-cover="${act}" data-id="${esc(id)}" title="${this.t(label)}" aria-label="${this.t(label)}">${inner}</button>`;
-        return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
+    return `<div class="ccard ${c.mode ? "m-" + c.mode : ""}" data-id="${esc(id)}">
           <div class="cgfx">${this._shutterGraphic(pos)}</div>
           <div class="cmain">
             <div class="chead"><h2 title="${esc(this._name(id))}">${esc(this._coverTitle(id))}</h2></div>
-            ${l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
+            ${showArea && l.areaName && !this._coverTitle(id).toLowerCase().includes(l.areaName.toLowerCase()) ? `<div class="area">${esc(l.areaName)}</div>` : ""}
             <div class="cposrow"><div class="cpos">${hasPos ? Math.round(pos) + " %" : "–"}<small> ${this.t(closed ? "cvStateClosed" : "cvStateOpen")}</small></div>${c.mode && badge[c.mode] ? `<span class="badge ${esc(c.mode)}">${this.t(badge[c.mode])}</span>` : ""}</div>
           </div>
           <div class="cfoot"><span class="ctimes">${times.join(" · ")}${noPlan ? `<span class="noplan" title="${esc(this.t("cvNoPlanHint"))}">${times.length ? " · " : ""}${this.t("cvNoPlan")}</span>` : ""}</span>
             <span class="cbtns">${btn("open_cover", "cvOpen", ico("M6 15l6-6 6 6"))}${stop ? btn("stop_cover", "cvStop", `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`) : ""}${btn("close_cover", "cvClose", ico("M6 9l6 6 6-6"))}</span></div></div>`;
-      }).join("")}</div></section></div>`;
+  }
+
+  /** The shutters of no room (a room's shutters are shown in its room card). */
+  _coversSection() {
+    const covers = this._visibleCovers().filter((c) => !this._loc(c.entity_id).areaId);
+    if (!covers.length) return "";
+    const order = this._floorGroups(covers.map((c) => c.entity_id)).flatMap((g) => g.ids);
+    const byId = Object.fromEntries(covers.map((c) => [c.entity_id, c]));
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("cvTitle")}</span><small>${covers.length}</small>
+      ${this._workday === undefined ? "" : `<small>${this.t(this._workday ? "workdayToday" : "freeToday")}</small>`}</h3>
+      <div class="cards">${order.map((id) => this._coverCard(byId[id])).join("")}</div></section></div>`;
+  }
+
+  /** The problems of a room, one line each (the second line of the room card): a thermostat that does not answer, an empty battery, a shutter without a position. */
+  _roomIssues(ids) {
+    const out = [];
+    for (const id of ids) {
+      const m = this._managed[id] || {}, st = this._hass.states[id];
+      const c = (this._covers || []).find((x) => x.entity_id === id);
+      if (c) {
+        if (st && typeof c.position !== "number") out.push(this.t("issueCoverPos"));
+        continue;
+      }
+      const name = this._title(id);
+      if (m.unreachable) out.push(this.t("issueNoAnswer").replace("{n}", name));
+      if (m.battery_low || (m.battery != null && m.battery <= 15)) out.push(this.t("issueBattery").replace("{n}", name).replace("{b}", m.battery != null ? ` (${Math.round(m.battery)} %)` : ""));
+    }
+    return [...new Set(out)];
   }
 
   // ---------------------------------------------------------- floors and filter

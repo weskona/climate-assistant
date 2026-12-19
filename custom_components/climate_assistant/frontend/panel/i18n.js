@@ -1,6 +1,7 @@
 // The panel texts (German and English). Both languages must have the same keys (tests/test_frontend_i18n.py).
 export const I18N = {
   de: {
+    issueNoAnswer: "{n}: Thermostat antwortet nicht", issueBattery: "{n}: Batterie schwach{b}", issueCoverPos: "Rollladen: Position unbekannt",
     title: "Climate Assistant", all: "Alle Geräte", comfort: "Komfort", eco: "Eco", away: "Abwesend",
     off: "Aus", heat: "Heizen", cool: "Kühlen", heat_cool: "Heizen/Kühlen", auto: "Auto",
     dry: "Trocknen", fan_only: "Lüfter", current: "Ist", target: "Soll",
@@ -211,6 +212,7 @@ export const I18N = {
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], noSchedules: "Noch keine Zeitpläne.",
   },
   en: {
+    issueNoAnswer: "{n}: thermostat does not answer", issueBattery: "{n}: battery low{b}", issueCoverPos: "Shutter: position unknown",
     title: "Climate Assistant", all: "All devices", comfort: "Comfort", eco: "Eco", away: "Away",
     off: "Off", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool", auto: "Auto",
     dry: "Dry", fan_only: "Fan", current: "Current", target: "Target",

@@ -391,6 +391,11 @@ export const CSS = `
         .ddrow .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .ddrow.low .v { color:var(--red); font-weight:600; }
         .area-block { margin-bottom:14px; max-width:100%; }
+        .room { border:1px solid var(--line, rgba(127,127,127,.25)); border-radius:16px; padding:12px 14px 6px; background:var(--panel-bg, rgba(127,127,127,.05)); }
+        .room .areahd { justify-content:space-between; }
+        .room .areahd .contact { margin-left:auto; }
+        .issues { display:flex; flex-direction:column; gap:4px; margin:-4px 0 10px; }
+        .issue { color:var(--red); font-size:13px; font-weight:600; }
         .areahd { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:15px; font-weight:600; margin:2px 0 12px; }
         .contact { font-size:12px; font-weight:500; padding:3px 10px; border-radius:10px; border:1px solid var(--tileb);
                    background:var(--tile); color:var(--muted); white-space:nowrap; }

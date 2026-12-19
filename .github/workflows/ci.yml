@@ -42,6 +42,8 @@ jobs:
             cp "$f" "$RUNNER_TEMP/$(basename "$f" .js).mjs"
             node --check "$RUNNER_TEMP/$(basename "$f" .js).mjs"
           done
+      - name: Undefined names in the panel parts
+        run: npx --yes eslint@9 -c tests/frontend/eslint.config.mjs custom_components/climate_assistant/frontend
       - name: Panel unit tests
         run: node --test tests/frontend/*.test.mjs
 

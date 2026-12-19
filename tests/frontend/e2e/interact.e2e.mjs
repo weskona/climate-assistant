@@ -1,7 +1,9 @@
 // Using the panel: clicking, typing, saving. Plus a click-everything run over every settings tab and the heating page.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { S, start, root, launch } from "./harness.mjs";
+import { S, start, root, launch, ROOT } from "./harness.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const CONFIG = {
   schedules: [
@@ -30,6 +32,50 @@ async function begin(extra = CONFIG, opts = { heating: HEAT }) {
   await S.page.waitForTimeout(300);
 }
 const calls = (pred) => S.page.evaluate((src) => window.__calls.filter(new Function("c", `return ${src}`)), pred);
+
+test("room card: the thermostat and the shutter of a room share one block, problems are listed under the room name", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el;
+    e._hass.entities["cover.wz"] = { area_id: "wz" };
+    e._hass.entities["cover.nowhere"] = {};
+    e._hass.states["cover.nowhere"] = { entity_id: "cover.nowhere", state: "open", attributes: { friendly_name: "Keller Rollladen", current_position: 50 } };
+    e._covers = [{ entity_id: "cover.wz", position: 100 }, { entity_id: "cover.nowhere", position: 50 }, { entity_id: "cover.x", position: null }];
+    e._hass.states["cover.x"] = { entity_id: "cover.x", state: "open", attributes: { friendly_name: "X" } };
+    e._hass.entities["cover.x"] = { area_id: "bad" };
+    e._managed = { "climate.wz": { unreachable: true, battery: 9, battery_low: true } };
+    e._render();
+    const R = e.shadowRoot, block = R.querySelector('.area-block.room [data-id="climate.wz"]').closest(".area-block");
+    return {
+      together: !!block.querySelector('.ccard[data-id="cover.wz"]'),
+      issues: [...block.querySelectorAll(".issue")].map((i) => i.textContent),
+      badIssue: [...R.querySelector('.area-block.room [data-id="cover.x"]').closest(".area-block").querySelectorAll(".issue")].map((i) => i.textContent),
+      separate: !!R.querySelector('.ccard[data-id="cover.nowhere"]') && !R.querySelector('.area-block .ccard[data-id="cover.nowhere"]'),
+    };
+  });
+  assert.equal(r.together, true);
+  assert.deepEqual(r.issues, ["⚠ WZ: thermostat does not answer", "⚠ WZ: battery low (9 %)"]);
+  assert.deepEqual(r.badIssue, ["⚠ Shutter: position unknown"]);
+  assert.equal(r.separate, true);
+  await S.page.screenshot({ path: process.env.ROOM_SHOT || "/tmp/room.png" });
+});
+
+test("a configuration that never arrives ends in the retry message instead of an empty panel", async () => {
+  await begin();
+  const r = await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._configTimeout = 200;
+    const good = e._hass.callWS;
+    e._hass.callWS = () => new Promise(() => {});
+    await e._loadConfig();
+    const shown = !!e.shadowRoot.querySelector('[data-act="reload-config"]');
+    e._hass.callWS = good;
+    e._configTimeout = 0;
+    await e._loadConfig();
+    return { shown, back: !e.shadowRoot.querySelector('[data-act="reload-config"]') };
+  });
+  assert.deepEqual(r, { shown: true, back: true });
+});
 
 test("plus and minus on a card send one debounced temperature, a mode button sets the mode", async () => {
   await begin();
@@ -362,4 +408,35 @@ test("room air tab: the chip appears with a sensor, rooms are rated, flags and c
   assert.match(await root((r) => r.querySelector(".empty").textContent), /No rooms with a humidity/);
   assert.deepEqual(S.errors, []);
   await S.page.close();
+});
+
+test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
+  const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.route("http://ha.test/**", (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname === "/") return r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><body></body>" });
+    r.fulfill({ status: 200, body: readFileSync(join(ROOT, u.pathname)), contentType: u.pathname.endsWith(".js") ? "text/javascript" : "font/woff2" });
+  });
+  await page.goto("http://ha.test/");
+  await page.evaluate(async () => {
+    const el = document.createElement("climate-assistant-panel"); // not defined yet: a plain element
+    document.body.append(el);
+    el.hass = {
+      floors: {}, areas: {}, devices: {}, entities: {}, states: { "climate.wz": { entity_id: "climate.wz", state: "heat", attributes: { friendly_name: "WZ", current_temperature: 20, temperature: 21, hvac_modes: ["off", "heat"], min_temp: 5, max_temp: 30 } } },
+      language: "en", user: { is_admin: true }, config: { unit_system: { temperature: "°C" } },
+      callWS: async () => ({ plan: { target: 21, setback: 17 }, entities: ["climate.wz"], profiles: {}, devices: {}, schedules: [], covers: {}, cover_settings: {} }),
+      connection: { subscribeMessage: async (cb) => { cb({ devices: [], summer: false, vacation: false }); return () => {}; } },
+    };
+    const s = document.createElement("script");
+    s.type = "module"; s.src = "http://ha.test/climate-assistant-panel.js?v=early";
+    document.head.append(s);
+    await customElements.whenDefined("climate-assistant-panel");
+  });
+  await page.waitForTimeout(800);
+  const text = await page.evaluate(() => document.querySelector("climate-assistant-panel").shadowRoot.querySelector("h1 span").textContent);
+  await page.close();
+  assert.deepEqual(errors, []);
+  assert.equal(text, "Climate Assistant");
 });
