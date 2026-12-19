@@ -111,6 +111,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
       <div class="scard" style="grid-column:1/-1"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>
+      ${this._windowGlobalsCard()}
     </div>`;
   }
 
@@ -236,23 +237,19 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   /** The entities of the central heating (read-only analysis). */
-  /** Settings tab "Heat load": one card per room (Home Assistant area); a switch decides whether the room counts. */
-  _setLoad() {
-    const rooms = this._loadRooms();
-    const cards = rooms.map((r) => {
-      const on = this._roomIncluded(r);
-      const cfg = this._roomLoadCfg(r);
-      const bind = (k) => `room_loads/${esc(r.key)}/${k}`;
-      const sizeDev = r.ids.find((x) => Number(((this._draft.devices || {})[x] || {}).room_area) > 0) || r.ids[0];
-      const sizeBind = (k) => (sizeDev ? `devices/${esc(sizeDev)}/${k}` : bind(k)); // the size is the one of the radiator settings
-      return `<div class="scard"><h3>${esc(r.name)}${r.ids.length ? "" : ` <small style="color:var(--dim);font-weight:400">${this.t("loadNoTrv")}</small>`}</h3>
-        ${r.ids.length ? `<div class="sub" style="margin-top:0">${r.ids.map((x) => esc(this._name(x))).join(" · ")}</div>` : ""}
-        <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${bind("include")}" data-rerender="1" ${on ? "checked" : ""}> ${this.t("loadIncl")}</label>
-        ${on ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), sizeBind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
-          ${this._numIn(this.t("roomHeight"), sizeBind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
-        ${this._loadSection(`room_loads/${r.key}`, cfg, true, r.ids)}` : ""}</div>`;
-    }).join("");
-    return `<div class="scard"><h3>${this.t("loadTabTitle")}</h3><div class="sub" style="margin-top:0">${this.t("loadTabHint")}</div></div>${rooms.length ? cards : `<div class="sub">${this.t("loadTabNone")}</div>`}`;
+  /** The heat load settings of one room (the card of the room). */
+  _loadCard(r) {
+    const on = this._roomIncluded(r);
+    const cfg = this._roomLoadCfg(r);
+    const bind = (k) => `room_loads/${esc(r.key)}/${k}`;
+    const sizeDev = r.ids.find((x) => Number(((this._draft.devices || {})[x] || {}).room_area) > 0) || r.ids[0];
+    const sizeBind = (k) => (sizeDev ? `devices/${esc(sizeDev)}/${k}` : bind(k)); // the size is the one of the radiator settings
+    return `<div class="scard"><h3>${esc(r.name)}${r.ids.length ? "" : ` <small style="color:var(--dim);font-weight:400">${this.t("loadNoTrv")}</small>`}</h3>
+      ${r.ids.length ? `<div class="sub" style="margin-top:0">${r.ids.map((x) => esc(this._name(x))).join(" · ")}</div>` : ""}
+      <label class="row" style="margin-top:8px"><input type="checkbox" data-type="bool" data-bind="${bind("include")}" data-rerender="1" ${on ? "checked" : ""}> ${this.t("loadIncl")}</label>
+      ${on ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), sizeBind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
+        ${this._numIn(this.t("roomHeight"), sizeBind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
+      ${this._loadSection(`room_loads/${r.key}`, cfg, true, r.ids)}` : ""}</div>`;
   }
 
   _setHeating() {
@@ -381,9 +378,26 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ${rows.map(([name, value]) => `<div class="ovrow"><span>${esc(name)}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
   }
 
-  _setWindows() {
+  /** The house-wide window settings (tilt angle, door delay, open-window alert), shown under "General". */
+  _windowGlobalsCard() {
     const d = this._draft;
-    const contacts = this._windowContacts();
+    // a setting as a tile: label, the field and an "i" with the long explanation (a bubble, like on the heating page)
+    const tipBtn = (hint) => `<button type="button" class="tipbtn" data-tip="1" data-text="${esc(hint)}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>`;
+    const tile = (label, hint, input) => `<div class="stile">${input(`${esc(label)} ${tipBtn(hint)}`)}</div>`;
+    return `<div class="scard"><h3>${this.t("windowsSection")}</h3>
+        <div class="sgrid">
+          <div class="stile stoggle"><label class="swrow"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}><span>${this.t("areaWindows")}</span></label>
+            <div class="sub">${this.t("areaHint")}</div></div>
+          ${tile(this.t("tiltThreshold"), this.t("tiltHint"), (lbl) => this._numIn(lbl, "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" }))}
+          ${tile(this.t("doorDelay"), this.t("doorDelayHint"), (lbl) => this._numIn(lbl, "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "s", placeholder: this.t("lblDoorDefault") }))}
+          ${tile(this.t("windowAlert"), this.t("windowAlertHint"), (lbl) => this._numIn(lbl, "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: this.t("stateOff") }))}
+        </div></div>`;
+  }
+
+  /** The window contacts of one room (a room key; "__none" = no room) with what reacts to each. */
+  _setWindows(roomKey) {
+    const d = this._draft;
+    const contacts = this._windowContacts().filter((id) => (this._loc(id).areaId || "__none") === roomKey);
     // what reacts to which contact (from the current, possibly unsaved settings)
     const areaOn = d.area_windows !== false;
     const ignored = d.ignored_contacts || [];
@@ -414,22 +428,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="wn"><b title="${esc(id)}">${esc(this._name(id))}</b><small>${l.areaName ? esc(l.areaName) + " · " : ""}${made ? esc(made) + " · " : ""}${off ? this.t("winIgnored") + (affects ? " · " + this.t("winAffects") + " " + affects : "") : affects ? `${this.t("winAffects")} ${affects}` : this.t("winNoEffect")}</small></div>
         <span class="ws ${s.open ? "open" : ""}">${esc(s.label)}</span></div>`;
     }).join("")}`).join("") : `<div class="sub">${this.t("winNone")}</div>`;
-    // a setting as a tile: label, the field and an "i" with the long explanation (a bubble, like on the heating page)
     const tipBtn = (hint) => `<button type="button" class="tipbtn" data-tip="1" data-text="${esc(hint)}" aria-label="${esc(this.t("tipWhat"))}">ⓘ</button>`;
-    const tile = (label, hint, input) => `<div class="stile">${input(`${esc(label)} ${tipBtn(hint)}`)}</div>`;
     const nowOpen = contacts.filter((id) => this._contactState(id).open).length;
-    return `<div class="cards2 wins">
-      <div class="scard"><h3>${this.t("windowsSection")}</h3>
-        <div class="sgrid">
-          <div class="stile stoggle"><label class="swrow"><input type="checkbox" data-type="bool" data-bind="area_windows" ${d.area_windows !== false ? "checked" : ""}><span>${this.t("areaWindows")}</span></label>
-            <div class="sub">${this.t("areaHint")}</div></div>
-          ${tile(this.t("tiltThreshold"), this.t("tiltHint"), (lbl) => this._numIn(lbl, "tilt_threshold", d.tilt_threshold, { min: 0, max: 90, step: 1, unit: "°", placeholder: "0" }))}
-          ${tile(this.t("doorDelay"), this.t("doorDelayHint"), (lbl) => this._numIn(lbl, "door_delay", d.door_delay, { type: "int", min: 0, max: 3600, step: 5, unit: "s", placeholder: this.t("lblDoorDefault") }))}
-          ${tile(this.t("windowAlert"), this.t("windowAlertHint"), (lbl) => this._numIn(lbl, "window_alert", d.window_alert, { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: this.t("stateOff") }))}
-        </div></div>
+    return `<div class="wins">
       <div class="scard"><div class="chd"><h3>${this.t("winContacts")} <small class="cnt">${contacts.length}${nowOpen ? ` · ${nowOpen} ${this.t("winOpenNow")}` : ""}</small> ${tipBtn(`${this.t("winContactsHint")} ${this.t("winContactsHint2")}`)}</h3>
-        ${contacts.length ? `<div class="msearch"><input type="text" class="wflt" placeholder="${this.t("winFilter")}" value="${esc(this._windowFilter || "")}">
-          <button class="chip" data-contact-all="1">${this.t("selAll")}</button><button class="chip" data-contact-all="0">${this.t("selNone")}</button></div>` : ""}</div>
+        </div>
         <div class="wlist">${list}</div></div>
     </div>`;
   }

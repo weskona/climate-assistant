@@ -29,10 +29,15 @@ test("an observed room appears on the main page with a cold warning", async () =
 
 test("the heat load tab lists the areas, a garage is off until it is switched on, the result follows the inputs and is saved", async () => {
   await start();
-  await page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
-  await page.waitForTimeout(300);
-  const cards = await root((r) => [...r.querySelectorAll(".sbody .scard")].slice(1).map((c) => `${c.querySelector("h3").textContent.trim()}:${c.querySelector('input[data-bind$="/include"]').checked ? "on" : "off"}`));
+  await page.evaluate(() => window.__el._openSettings());
+  const room = (key) => page.evaluate((k) => { const e = window.__el; e._tab = "rooms"; e._room = k; e._roomTab = "load"; e._renderSettings(); }, key);
+  const cards = [];
+  for (const k of ["bad", "garage", "wz"]) { // every room has its heat load tab, a garage without thermostat is off until it is switched on
+    await room(k);
+    cards.push(await root((r) => { const c = r.querySelector(".rbody .scard"); return `${c.querySelector("h3").textContent.trim()}:${c.querySelector('input[data-bind$="/include"]').checked ? "on" : "off"}`; }));
+  }
   assert.deepEqual(cards, ["Bad:on", "Garage (no thermostat):off", "Wohnzimmer:on"]);
+  await room("bad");
 
   const type = async (selector, value) => page.evaluate(([s, v]) => { const el = window.__el.shadowRoot.querySelector(s); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, [selector, value]);
   await type('input[data-bind$="/room_area"]', "20"); // the first room is Bad
@@ -41,7 +46,8 @@ test("the heat load tab lists the areas, a garage is off until it is switched on
   await page.waitForTimeout(200);
   assert.match(await root((r) => r.querySelector(".radres").textContent.replace(/\s+/g, " ")), /780 W \(39 W\/m²\)/); // wall 510 + ventilation 270
 
-  await page.evaluate(() => { const cb = [...window.__el.shadowRoot.querySelectorAll('input[data-bind$="/include"]')].find((x) => !x.checked); cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); });
+  await room("garage");
+  await page.evaluate(() => { const cb = window.__el.shadowRoot.querySelector('input[data-bind$="/include"]'); cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.waitForTimeout(200);
   const saved = await page.evaluate(async () => { window.__calls.length = 0; await window.__el._saveSettingsNow(); return window.__calls.find((c) => c.type === "climate_assistant/set_config").room_loads; });
   assert.deepEqual(saved, { bad: { load_wall_len: 4, load_wall: "brick36" }, garage: { include: true } });
@@ -51,7 +57,7 @@ test("the heat load tab lists the areas, a garage is off until it is switched on
 
 test("the room size is one value: changed in the heat load tab it shows in the radiator settings", async () => {
   await start();
-  await page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  await page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "rooms"; e._room = "bad"; e._roomTab = "load"; e._renderSettings(); });
   await page.evaluate(() => { const el = window.__el.shadowRoot.querySelector('input[data-bind$="/room_area"]'); el.value = "18"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   const draft = await page.evaluate(() => window.__el._draft.devices["climate.bad"]);
   assert.equal(draft.room_area, 18);

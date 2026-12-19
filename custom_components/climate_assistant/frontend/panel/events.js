@@ -325,6 +325,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (ds.rmCoverContact) { this._toggle(`covers/${ds.rmCoverContact}/contacts`, ds.val); return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }
     if (ds.addDev !== undefined) { if (!d.entities.includes(ds.addDev)) d.entities.push(ds.addDev); return this._renderSettings(); }
+    if (ds.roomToggle !== undefined) { this._roomOpen = !this._roomOpen; return this._renderSettings(); }
+    if (ds.roomPick !== undefined) { this._room = ds.roomPick; this._roomOpen = false; return this._renderSettings(); }
+    if (ds.roomFloor !== undefined) { const c = this._floorClosed || (this._floorClosed = new Set()); if (c.has(ds.roomFloor)) c.delete(ds.roomFloor); else c.add(ds.roomFloor); return this._renderSettings(); }
+    if (ds.roomTab !== undefined) { this._roomTab = ds.roomTab; return this._renderSettings(); }
     if (ds.tab) { this._tab = ds.tab; return this._renderSettings(); }
     if (ds.selall !== undefined) {
       const on = ds.selall === "1";
