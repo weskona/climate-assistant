@@ -145,8 +145,20 @@ export const CSS = `
         .lgroup[hidden] { display:none; }
         /* ---- settings: navigation on the left, lists and details side by side ---- */
         .setwrap { grid-column:1/-1; }
-        .set { display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; align-items:start; }
-        .snav { position:sticky; top:76px; display:flex; flex-direction:column; gap:4px; }
+        .set { display:flex; flex-direction:column; gap:14px; }
+        .snav { display:flex; flex-direction:row; gap:4px; overflow:auto; border-bottom:1px solid var(--line); }
+        .snav .snb { width:auto; white-space:nowrap; border-radius:12px 12px 0 0; border-width:0 0 2px; padding:11px 16px; }
+        .snav .snb.on { background:none; border-color:var(--cool); color:var(--cool); }
+        .rpick { position:relative; margin-bottom:12px; max-width:560px; }
+        .rsel { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:var(--text); background:var(--tile); border:1px solid var(--tileb); border-radius:14px; padding:11px 14px; cursor:pointer; }
+        .rsel.open, .rsel:hover { border-color:var(--cool); } .rsel small { color:var(--dim); font-size:12px; margin-left:6px; }
+        .rpop { position:absolute; z-index:5; left:0; right:0; margin-top:6px; max-height:60vh; overflow:auto; background:#161920; border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+        .rfl { display:flex; justify-content:space-between; width:100%; font:inherit; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); background:none; border:0; padding:10px 8px 4px; cursor:pointer; text-align:left; } .rfl small { letter-spacing:0; text-transform:none; }
+        .rrow { display:block; width:100%; text-align:left; font:inherit; color:var(--text); background:none; border:1px solid transparent; border-radius:10px; padding:8px 10px; cursor:pointer; }
+        .rrow:hover { background:var(--tile); } .rrow.sel { border-color:var(--cool); background:var(--tile); } .rrow b { font-weight:600; } .rrow small { display:block; color:var(--dim); font-size:12px; } .rrow .rw { float:right; color:var(--red); font-size:12px; }
+        .rtabs { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin-bottom:14px; }
+        .rtab { font:inherit; font-weight:600; color:var(--muted); background:none; border:0; border-bottom:2px solid transparent; padding:9px 14px; cursor:pointer; } .rtab small { margin-left:6px; font-size:11px; opacity:.7; } .rtab.on { color:var(--cool); border-bottom-color:var(--cool); }
+        .rbody .rdev { margin-bottom:12px; }
         .snb { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; font:inherit; font-size:14px;
                font-weight:600; color:var(--muted); background:none; border:1px solid transparent; border-radius:12px; padding:9px 12px; cursor:pointer; }
         .chip.ico { display:inline-flex; align-items:center; justify-content:center; padding:8px 10px; }

@@ -145,8 +145,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["devices", "trvTab", d.entities.filter((x) => this._typeOf(x) === "radiator").length], ["ac", "acTab", d.entities.filter((x) => this._typeOf(x) === "ac").length], ["covers", "coversTab", Object.keys(d.covers || {}).length], ["windows", "windowsTab", this._windowContacts().length], ["heating", "heatingTab", ""], ["load", "loadTab", this._loadRooms().filter((r) => this._roomIncluded(r)).length], ["backup", "backupTitle", ""]];
-    const body = { general: () => this._setGeneral(), devices: () => this._setDevices("radiator"), ac: () => this._setDevices("ac"), schedules: () => this._setPlans(), covers: () => this._setCovers(), windows: () => this._setWindows(), overview: () => this._setOverview(), heating: () => this._setHeating(), load: () => this._setLoad(), backup: () => this._setBackup() }[this._tab]();
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["rooms", "roomsTab", this._roomIndex().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
+    // the former tabs (thermostats, air conditioners, shutters, windows, heat load) are tabs of a room now
+    const legacy = { devices: "trv", ac: "ac", covers: "covers", windows: "windows", load: "load" };
+    if (legacy[this._tab]) { this._roomTab = legacy[this._tab]; this._tab = "rooms"; }
+    const body = { general: () => this._setGeneral(), rooms: () => this._setRooms(), schedules: () => this._setPlans(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
