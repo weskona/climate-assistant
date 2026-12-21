@@ -80,6 +80,8 @@ from .const import (
     DEV_CLOSE_DELAY,
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
+    DEV_ROOM_AREA,
+    DEV_ROOM_HEIGHT,
     DEV_PREHEAT,
     CONF_AWAY_COOL,
     DEFAULT_AWAY_COOL,
@@ -2497,7 +2499,15 @@ class ClimateManager:
         for r in rooms:
             r["valve_share"] = round(r["valve"]["mean"] / mean_total, 3) if r.get("valve") and mean_total else None
         rooms.sort(key=lambda r: (r["score"] is None, r["score"] if r["score"] is not None else 0, r["name"].lower()))
-        return {"rooms": rooms, "days": days}
+        return {"rooms": rooms, "days": days, "balance": roomstats.balance([self._balance_input(r) for r in rooms if r.get("comfort") and r.get("valve")])}
+
+    def _balance_input(self, room: dict[str, Any]) -> dict[str, Any]:
+        """What the heat distribution needs of a room of the report (the size from the device settings, if given)."""
+        areas = [float(a) for e in room["devices"] if (a := self.device_cfg(e).get(DEV_ROOM_AREA)) not in (None, "")]
+        heights = [float(h) for e in room["devices"] if (h := self.device_cfg(e).get(DEV_ROOM_HEIGHT)) not in (None, "")]
+        c = room["comfort"]
+        return {"key": room["key"], "name": room["name"], "share": room.get("valve_share"), "volume": max(areas) * (heights[0] if heights else 2.5) if areas else None,
+                "warm": c.get("warm"), "under": c.get("under"), "under_n": c.get("under_n", 0), "overall": c.get("overall"), "valve": room["valve"]["mean"]}
 
     def air_report(self, days: float = 7) -> dict[str, Any]:
         """The evaluation of the room air: current values, how long the humidity and the CO2 were in the critical ranges, a verdict."""

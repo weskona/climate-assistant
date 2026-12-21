@@ -321,6 +321,40 @@ def night(rows: list[list[Any]], local: Callable[[int], datetime]) -> dict[str, 
     }
 
 
+BAL_WARM = 0.4  # share of the time too warm from which a room counts as oversupplied
+BAL_RATIO = 1.2  # valve share against the share by size from which it does
+BAL_UNDER = 0.25  # share of "not reached despite an open valve" from which a room counts as undersupplied
+
+
+def balance(rooms: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Who gets too much and who too little heat (a stand-in for a hydraulic balancing, which needs adjustable valves).
+
+    Each room: key, name, share (its share of the valve time), volume (m3 or None), warm / under / under_n / overall (comfort) and valve (mean opening).
+    Oversupplied: often too warm and (where the size is known) a valve share at least BAL_RATIO times the share by size.
+    Undersupplied: the target is not reached although the valve is wide open, or the comfort is low with a valve that is mostly open.
+    """
+    if len(rooms) < 2:
+        return None
+    sized = [r for r in rooms if r.get("volume") and r.get("share") is not None]
+    vol_total = sum(r["volume"] for r in sized)
+    share_total = sum(r["share"] for r in sized)
+    out = []
+    for r in rooms:
+        demand = ratio = valve_share = None
+        if r.get("volume") and len(sized) >= 2 and share_total > 0:
+            demand = r["volume"] / vol_total
+            valve_share = r["share"] / share_total
+            ratio = valve_share / demand
+        under = ((r.get("under") or 0) >= BAL_UNDER and r.get("under_n", 0) >= 24) or ((r.get("overall") or 1) < 0.7 and (r.get("valve") or 0) >= 60)
+        over = (r.get("warm") or 0) >= BAL_WARM and (ratio is None or ratio >= BAL_RATIO)
+        out.append({"key": r["key"], "name": r["name"], "state": "under" if under else "over" if over else "ok",
+                    "valve_share": None if valve_share is None else round(valve_share, 3), "demand": None if demand is None else round(demand, 3)})
+    over_n = sum(1 for r in out if r["state"] == "over")
+    under_n = sum(1 for r in out if r["state"] == "under")
+    advice = "uneven" if over_n and under_n else "over" if over_n else "under" if under_n else "ok"
+    return {"rooms": sorted(out, key=lambda r: ({"under": 0, "over": 1, "ok": 2}[r["state"]], r["name"].lower())), "advice": advice}
+
+
 def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
     """One number per room (100 = nothing to improve) and the points that cost something: [key, "bad" | "mid"]."""
     items: list[tuple[float, float]] = []  # (weight, points 0..1)
