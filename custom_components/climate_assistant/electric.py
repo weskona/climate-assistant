@@ -42,6 +42,7 @@ class ElectricController:
         self.hass = manager.hass
         self._status: dict[str, dict[str, Any]] = {}
         self._pv_on: dict[str, bool] = {}
+        self._last: dict[str, tuple[Any, Any]] = {}  # id -> (reason, on) as last logged
         self._switched: dict[str, float] = {}  # id -> time the switch was last changed by us
 
     def heaters(self) -> list[dict[str, Any]]:
@@ -131,6 +132,23 @@ class ElectricController:
             await self._switch(hid, entity, state, wish, temp, float(heater.get("hysteresis") or DEFAULT_HYST), info)
         else:
             info["reason"] = "unsupported"
+        self._log(hid, entity, info)
+
+    _REASONS = {"window": "in its time window", "outside": "outside its time window (setback)", "away": "nobody home (setback)", "pv": "PV surplus",
+                "summer": "summer mode (off)", "vacation": "vacation (setback)", "no_sensor": "no temperature value (off)"}
+
+    def _log(self, hid: str, entity: str, info: dict[str, Any]) -> None:
+        """Write to the activity log when the heater switches or the reason for its target changes (not the first look)."""
+        now = (info["reason"], info["on"])
+        before = self._last.get(hid)
+        self._last[hid] = now
+        if before is None or before == now:
+            return
+        data = {"name": info["name"], "temp": info["temp"], "wish": info["wish"]}
+        if before[1] != now[1] and now[1] is not None:
+            self.m._event(entity, "electric_on" if now[1] else "electric_off", **data)
+        elif before[0] != now[0] and info["reason"] in self._REASONS:
+            self.m._event(entity, "electric_mode", reason=self._REASONS[info["reason"]], reason_key=info["reason"], **data)
 
     async def _climate(self, entity: str, state, wish: float | None, info: dict[str, Any]) -> None:
         if wish is None:  # summer: off

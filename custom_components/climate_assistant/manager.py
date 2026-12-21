@@ -182,7 +182,7 @@ LOG_CATEGORIES = {
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
-    "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "adopted": "user",
+    "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "electric_on": "plan", "electric_off": "plan", "electric_mode": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
@@ -217,6 +217,9 @@ _MESSAGES = {
     "vacation_on": "Vacation mode on, setback {value}",
     "vacation_off": "Vacation mode off",
     "target_set": "Target set to {value}",
+    "electric_on": "Electric heater {name}: on ({temp} °, target {wish} °)",
+    "electric_off": "Electric heater {name}: off ({temp} °, target {wish} °)",
+    "electric_mode": "Electric heater {name}: {reason}, target {wish} °",
     "boost_on": "Boost for {minutes} min: target {value}",
     "boost_off": "Boost over: target back to {value}",
     "mode_set": "Mode set to {value}",

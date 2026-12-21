@@ -100,3 +100,23 @@ async def test_pv_surplus_raises_the_target_and_a_climate_entity_gets_it(hass, m
     await manager.electric.async_evaluate(_noon())
     assert [s["reason"] for s in manager.electric.status()] == ["managed", "unavailable", "unsupported"]
     assert manager.snapshot()["electric"] == manager.electric.status()
+
+
+async def test_switching_and_a_new_reason_are_written_to_the_log(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    await _calls(hass)
+    heater = {"id": "f1", "name": "Bath", "entity": SW, "sensor": SENSOR, "target": 24, "setback": 18, "hysteresis": 1, "presence": [PERSON]}
+    manager = await make_manager({"electric_heaters": [heater]})
+    hass.states.async_set(SW, "off")
+    hass.states.async_set(PERSON, "home")
+    hass.states.async_set(SENSOR, "22.0")
+    await manager.electric.async_evaluate(_noon())
+    kinds = lambda: [e["kind"] for e in manager.log if e["kind"].startswith("electric")]  # noqa: E731
+    assert kinds() == []  # the first look only sets the baseline
+    hass.states.async_set(SENSOR, "25.0")
+    manager.electric._switched.clear()
+    await manager.electric.async_evaluate(_noon())
+    assert kinds() == ["electric_off"]
+    hass.states.async_set(PERSON, "not_home")
+    await manager.electric.async_evaluate(_noon())
+    assert kinds() == ["electric_off", "electric_mode"] and manager.log[-1]["data"]["reason_key"] == "away"

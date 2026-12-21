@@ -518,6 +518,23 @@ test("electric heaters: add one, fill it, add a person, save sends the list, rem
   await S.page.close();
 });
 
+test("electric heaters are shown on the overview with temperature, target and reason, and their log messages are translated", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el;
+    e._electric = [{ id: "f1", name: "Bad Fußboden", entity: "switch.f", temp: 21.2, wish: 24, on: true, reason: "pv" }, { id: "f2", name: "Flur", entity: "switch.g", temp: null, wish: 17, on: false, reason: "away" }];
+    e._render();
+  });
+  const rows = await root((r) => [...r.querySelectorAll(".obs.elec")].map((x) => ({ heating: x.classList.contains("heating"), txt: x.textContent })));
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].heating); assert.match(rows[0].txt, /Bad Fußboden/); assert.match(rows[0].txt, /21\.2/); assert.match(rows[0].txt, /24\.0/); assert.match(rows[0].txt, /PV surplus/);
+  assert.match(rows[1].txt, /nobody home/);
+  const text = await S.page.evaluate(() => { const e = window.__el; e._lang = "de"; return e._logText({ kind: "electric_mode", msg: "x", data: { name: "Flur", reason_key: "away", wish: 17 } }); });
+  assert.match(text, /Elektroheizung Flur/); assert.match(text, /niemand zu Hause/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];

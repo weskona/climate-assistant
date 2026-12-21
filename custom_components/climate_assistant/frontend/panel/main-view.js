@@ -52,7 +52,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const roomCovers = covers.filter((c) => this._loc(c.entity_id).areaId).map((c) => c.entity_id); // a room's shutters belong to its room card
     if (!list.length && !roomCovers.length) {
       const shutters = this._coversSection();
-      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}${this._observedSection()}`); // a search that only finds shutters needs no "no devices" message
+      this._setHtml(grid, `${shutters && all.length ? "" : `<div class="empty">${this.t(all.length ? "noMatch" : "empty")}</div>`}${shutters}${this._observedSection()}${this._electricSection()}`); // a search that only finds shutters needs no "no devices" message
       return;
     }
     const groups = this._floorGroups([...list.map((s) => s.entity_id), ...roomCovers]);
@@ -69,7 +69,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
             <div class="cards">${x.ids.map((id) => (coverById[id] ? this._coverCard(coverById[id], !showAreas) : this._card(this._hass.states[id], unit, !showAreas))).join("")}</div></div>`;
           }).join("")}</div>`;
         })()}</section>`;
-    }).join("")}</div>${this._coversSection()}${this._observedSection()}`);
+    }).join("")}</div>${this._coversSection()}${this._observedSection()}${this._electricSection()}`);
   }
 
   /** Rooms without a controlled radiator (e.g. the laundry cellar): a temperature sensor is all there is, so they are only shown and watched. */
@@ -85,6 +85,18 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       return `<div class="obs${cold ? " cold" : ""}" ${cold ? `title="${esc(this.t("obsCold"))}"` : ""}><b>${esc(this._name(id))}</b><span style="color:${this._tempColor(v, [16, 19.5, 23, 26])}">${v.toFixed(1)}${esc(unit)}</span>${cold ? `<small>${this.t("obsColdShort")}</small>` : ""}</div>`;
     }).join("");
     return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("obsSection")}</span><small>${ids.length}</small></h3><div class="obsrow">${items}</div></section></div>`;
+  }
+
+  /** Electric floor heaters (set up on the page "Electric"): name, temperature, target and why it heats or not. */
+  _electricSection() {
+    const list = this._electric || [];
+    if (!list.length) return "";
+    const unit = this._hass.config.unit_system.temperature;
+    const reason = { window: "elReasonWindow", outside: "elReasonOutside", away: "elReasonAway", pv: "elReasonPv", summer: "elReasonSummer", vacation: "elReasonVacation", managed: "elReasonManaged", unavailable: "elReasonUnavailable", no_sensor: "elReasonNoSensor", unsupported: "elReasonUnsupported" };
+    const items = list.map((h) => `<div class="obs elec${h.on ? " heating" : ""}" title="${esc(this.t(reason[h.reason] || "elReasonWindow"))}"><b>${h.on ? "🔥 " : ""}${esc(h.name)}</b>
+      <span style="color:${h.temp != null ? this._tempColor(Number(h.temp), [16, 19.5, 23, 26]) : "inherit"}">${h.temp != null ? Number(h.temp).toFixed(1) + esc(unit) : "–"}</span>
+      <small>→ ${h.wish != null ? Number(h.wish).toFixed(1) + esc(unit) : "–"} · ${this.t(reason[h.reason] || "elReasonWindow")}</small></div>`).join("");
+    return `<div class="floorwrap"><section class="floor"><h3 class="floorhd"><span>${this.t("elSection")}</span><small>${list.length}</small></h3><div class="obsrow">${items}</div></section></div>`;
   }
 
   /** Name of a shutter on its card: no "Rollo" in front (the card says it is a shutter) and no doubled name ("Rollo Esszimmer Rollo Esszimmer"). */

@@ -34,6 +34,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       let v = d[k];
       if (v === undefined || v === null) return "–";
       if (k === "sensor") return this._name(v);
+      if (k === "reason_key") return this.t({ window: "elReasonWindow", outside: "elReasonOutside", away: "elReasonAway", pv: "elReasonPv", summer: "elReasonSummer", vacation: "elReasonVacation", no_sensor: "elReasonNoSensor" }[v] || "elReasonWindow");
       if (k === "source") return v === "manual" ? this.t("manual") : this._name(v);
       if (typeof v === "number" && !Number.isInteger(v)) return v.toFixed(1);
       if (k === "window") return { open: this._lang === "de" ? "offen" : "open", closed: this._lang === "de" ? "geschlossen" : "closed", unknown: this._lang === "de" ? "unbekannt" : "unknown" }[v] || v;
