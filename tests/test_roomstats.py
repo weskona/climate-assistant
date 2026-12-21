@@ -175,3 +175,17 @@ async def test_the_room_evaluation_sensors_show_the_figures_and_are_added_per_ro
     hass.data.setdefault(DOMAIN, {})["e1"] = manager
     await sensor.async_setup_entry(hass, entry, lambda ents: added.extend(ents))
     assert {"RoomScoreSensor", "RoomComfortSensor", "RoomHeatupSensor", "RoomCoolingSensor", "RoomAiringSensor"} <= {type(e).__name__ for e in added}
+
+
+async def test_the_room_data_export_holds_the_series_but_not_the_log(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=21.0)
+    manager = await make_manager({})
+    manager._entity_area[TRV] = "bad"
+    manager._data["device_history"] = {TRV: [[1, 21.0, 21.0, 30]], "climate.stranger": [[1, 1, 1, 1]]}
+    manager._data["win_log"] = {TRV: [[1, 2, 21.0, 19.0]]}
+    manager._data["air_history"] = {"bad": [[1, 21.0, 50, 600, None]]}
+    manager._data["history"] = [[1, 21.0, 1, 5.0]]
+    data = manager.export_room_data()
+    assert data["climate_assistant_room_data"] == 1 and "log" not in data
+    assert list(data["device_history"]) == [TRV] and data["win_log"][TRV] and data["air_history"]["bad"] and data["history"]
+    assert data["rooms"]["bad"]["devices"] == [TRV] and data["devices"][TRV]["type"] == "radiator"

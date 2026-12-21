@@ -311,7 +311,7 @@ async def test_commands_are_registered_once(hass):
         api.async_register_websocket(hass)
     finally:
         websocket_api.async_register_command = orig
-    assert len(registered) == 20 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered
+    assert len(registered) == 21 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered and api.ws_export_room_data in registered
 
 
 @pytest.mark.parametrize("check,good,bad", [
@@ -347,3 +347,8 @@ async def call_checked(hass, **fields):
     except vol.Invalid:
         return False
     return True
+
+
+async def test_the_room_data_export_is_for_admins_and_returns_the_series(hass, panel):
+    result = await call(hass, api.ws_export_room_data)
+    assert not result.errors and result.results[0][1]["climate_assistant_room_data"] == 1

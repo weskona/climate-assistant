@@ -186,6 +186,22 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  /** The recorded room series (history, windows, air, heat-up) as a file: for looking at the room evaluation with real data. */
+  async _exportRoomData() {
+    try {
+      const data = await this._hass.callWS({ type: "climate_assistant/export_room_data" });
+      const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `climate-assistant-room-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      this._error = String((e && e.message) || e);
+      this._renderSettings();
+    }
+  }
+
   /** Read a backup file into the unsaved draft: nothing is stored until the user saves. */
   async _importBackup(input) {
     const file = input.files && input.files[0];
