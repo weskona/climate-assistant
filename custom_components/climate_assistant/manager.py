@@ -2426,6 +2426,16 @@ class ClimateManager:
             "covers": {e: self.covers.area(e) for e in self.covers.ids()},
         }
 
+    def export_log(self) -> dict[str, Any]:
+        """The activity log and the state of the shutters (queued moves, day markers): to find out why something did not happen."""
+        return {
+            "climate_assistant_log": 1,
+            "exported": dt_util.utcnow().isoformat(),
+            "version": VERSION,
+            "log": self.log,
+            "covers": {e: dict(st) for e, st in self._data.get("covers", {}).items()},
+        }
+
     def room_eval(self, area_id: str) -> dict[str, Any]:
         """The week's evaluation of one room for its sensors (cached for ten minutes: the report is expensive)."""
         stamp = dt_util.utcnow().timestamp()

@@ -551,6 +551,22 @@ test("the backup page offers an export of the room data that asks the backend an
   await S.page.close();
 });
 
+test("the backup page offers an export of the log that asks the backend and downloads a file", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el; window.__dl = [];
+    const orig = e._hass.callWS;
+    e._hass.callWS = async (m) => (m.type === "climate_assistant/export_log" ? { climate_assistant_log: 1, log: [], covers: {} } : orig(m));
+    HTMLAnchorElement.prototype.click = function () { window.__dl.push(this.download); };
+    e._openSettings(); e._tab = "backup"; e._renderSettings();
+  });
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="exportLog"]').click());
+  await S.page.waitForTimeout(200);
+  assert.match(await S.page.evaluate(() => window.__dl[0]), /^climate-assistant-log-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];

@@ -167,6 +167,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_air)
     websocket_api.async_register_command(hass, ws_get_rooms)
     websocket_api.async_register_command(hass, ws_export_room_data)
+    websocket_api.async_register_command(hass, ws_export_log)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
@@ -826,6 +827,18 @@ def ws_get_rooms(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], manager.room_report(msg["days"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/export_log"})
+@websocket_api.require_admin
+@callback
+def ws_export_log(hass: HomeAssistant, connection, msg) -> None:
+    """The activity log with the shutter states as one file."""
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    connection.send_result(msg["id"], manager.export_log())
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/export_room_data"})

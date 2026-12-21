@@ -557,8 +557,6 @@ async def test_sunset_never_opens_a_shutter(hass, make_manager, cover_calls):
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == []
-    skipped = [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]
-    assert skipped and skipped[0]["at"] == "15:30"  # the log says why nothing moved
 
 
 async def test_sunset_after_the_closing_time_is_skipped(hass, make_manager, cover_calls):
@@ -573,6 +571,10 @@ async def test_sunset_after_the_closing_time_is_skipped(hass, make_manager, cove
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == []
+    await manager.covers.async_evaluate(at(MON, 16, 1))  # (the first look found the shutter moved by hand: the daily check is next minute)
+    assert cover_calls == []
+    skipped = [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]
+    assert skipped and skipped[0]["data"]["at"] == "15:30"  # the log says why nothing moved
 
 
 async def test_sunset_with_a_tilted_window_stops_at_the_ventilation_position(hass, make_manager, cover_calls):

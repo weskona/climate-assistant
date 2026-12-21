@@ -186,6 +186,22 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  /** The activity log (with the shutter states) as a file: to look at why something did not happen. */
+  async _exportLog() {
+    try {
+      const data = await this._hass.callWS({ type: "climate_assistant/export_log" });
+      const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `climate-assistant-log-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      this._error = String((e && e.message) || e);
+      this._renderSettings();
+    }
+  }
+
   /** The recorded room series (history, windows, air, heat-up) as a file: for looking at the room evaluation with real data. */
   async _exportRoomData() {
     try {
