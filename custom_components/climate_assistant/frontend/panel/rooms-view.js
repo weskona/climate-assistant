@@ -46,6 +46,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         w && w.forgotten ? fill("rsForgot", { f: w.forgotten }) : "",
         r.peaks && r.peaks.count ? fill("rsPeaks", { n: r.peaks.count, p: r.peaks.peak, m: r.peaks.decay ?? "–" }) + (r.peaks.unresolved ? ` ${fill("rsPeaksOpen", { u: r.peaks.unresolved })}` : "") : "",
         r.night ? fill("rsNight", { t: r.night.temp ?? "–", c: r.night.co2_max, a: r.night.minutes_over_1000, b: r.night.minutes_over_1400, n: r.night.nights }) : "",
+        r.shutter && r.shutter.night ? fill(r.shutter.night.saving != null && r.shutter.night.saving >= 0.15 ? "rsShutNight" : "rsShutNightNone", { s: Math.round((r.shutter.night.saving || 0) * 100), c: r.shutter.night.n_closed, o: r.shutter.night.n_open }) : "",
+        r.shutter && r.shutter.sun ? fill(r.shutter.sun.difference >= 0.2 ? "rsShutSun" : "rsShutSunNone", { d: r.shutter.sun.difference.toFixed(1), c: r.shutter.sun.n_closed, o: r.shutter.sun.n_open }) : "",
         r.venting ? this.t(r.venting.avg_drop > 0.5 ? "airVent" : "airVentNone").replace("{n}", r.venting.count).replace("{m}", r.venting.avg_minutes).replace("{d}", r.venting.avg_drop) : "",
       ].filter(Boolean);
       return `<div class="aircard ${level(r.score)}" data-room="${esc(r.key)}">

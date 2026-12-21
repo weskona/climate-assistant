@@ -253,7 +253,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}, "boost": {}, "seasons": [], "started": None}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "cover_history": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}, "boost": {}, "seasons": [], "started": None}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -622,6 +622,7 @@ class ClimateManager:
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
                 "covers": dict(stored.get("covers", {})),
+                "cover_history": dict(stored.get("cover_history", {})),
                 "ac_run": dict(stored.get("ac_run", {})),
                 "air_history": dict(stored.get("air_history", {})),
                 "hum_boost": list(stored.get("hum_boost", [])),
@@ -2225,6 +2226,7 @@ class ClimateManager:
             return
         self._sample_device_history(int(now.timestamp()))
         self._sample_air(int(now.timestamp()))
+        self._sample_covers(int(now.timestamp()))
         sample = self.house_temperature()
         if sample is None:
             return
@@ -2283,6 +2285,29 @@ class ClimateManager:
             rows.append([stamp, self._current_temperature(entity_id), self._data["devices"].get(entity_id, {}).get("target"), self.valve_position(entity_id)])
             del rows[:-_DEVICE_HISTORY_LIMIT]
         for entity_id in [e for e in store if e not in self.entities]:
+            store.pop(entity_id)
+
+    def _cloud_cover(self) -> float | None:
+        """Cloud cover (%) of the chosen weather entity, None without one."""
+        entity_id = self.options.get(CONF_WEATHER)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        value = state.attributes.get("cloud_coverage") if state is not None else None
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    def _sample_covers(self, stamp: int) -> None:
+        """Position of every shutter and whether the sun shines on it ([timestamp, position, sun]): the room evaluation compares closed and open."""
+        store = self._data.setdefault("cover_history", {})
+        ids = self.covers.ids()
+        for entity_id in ids:
+            position = self.covers.position(entity_id)
+            if position is None:
+                continue
+            rows = store.setdefault(entity_id, [])
+            if rows and stamp - rows[-1][0] < 60:
+                continue
+            rows.append([stamp, round(position), 1 if self.covers.sun_hits(entity_id) else 0, self._cloud_cover()])
+            del rows[:-_DEVICE_HISTORY_LIMIT]
+        for entity_id in [e for e in store if e not in ids]:
             store.pop(entity_id)
 
     # ------------------------------------------------------------ room air
@@ -2395,6 +2420,8 @@ class ClimateManager:
             "learn": {e: rows for e, rows in data.get("learn", {}).items() if e in keep},
             "air_history": data.get("air_history", {}),
             "history": data.get("history", []),
+            "cover_history": {e: rows for e, rows in data.get("cover_history", {}).items() if e in self.covers.ids()},
+            "covers": {e: self.covers.area(e) for e in self.covers.ids()},
         }
 
     def room_eval(self, area_id: str) -> dict[str, Any]:
@@ -2436,6 +2463,10 @@ class ClimateManager:
                 tau = sorted(c["tau"] for c in cds)[len(cds) // 2]
                 parts["cooldown"] = {"tau": tau, "runs": sum(c["runs"] for c in cds), "rating": "good" if tau >= 40 else "mid" if tau >= 20 else "poor"}
             parts["windows"] = roomstats.windows_summary(windows, outdoor, days)
+            covers_here = [c for c in self.covers.ids() if self.covers.area(c) == key]
+            effects = [x for rows in by_dev.values() for c in covers_here
+                       if (x := roomstats.shutter(rows, [r for r in self._data.get("cover_history", {}).get(c, []) if r[0] >= since], outdoor, windows, local))]
+            parts["shutter"] = effects[0] if effects else None
             valves = [v for rows in by_dev.values() if (v := roomstats.valve(rows))]
             if valves:
                 parts["valve"] = {"mean": round(sum(v["mean"] for v in valves) / len(valves), 1), "open": round(sum(v["open"] for v in valves) / len(valves), 3)}
@@ -2445,7 +2476,7 @@ class ClimateManager:
             parts["air_verdict"] = a["verdict"] if a else None
             parts["venting"] = a["venting"] if a else None
             result, notes = roomstats.score({k: parts.get(k) for k in ("comfort", "air_verdict", "windows", "cooldown", "preheat")})
-            if not any(parts.get(k) for k in ("comfort", "cooldown", "windows", "valve", "peaks", "night", "preheat")) and result is None:
+            if not any(parts.get(k) for k in ("comfort", "cooldown", "windows", "valve", "peaks", "night", "preheat", "shutter")) and result is None:
                 continue
             rooms.append({"key": key, "name": self._room_name(key, devices), "devices": devices, "score": result, "notes": notes, **parts})
         mean_total = sum(r["valve"]["mean"] for r in rooms if r.get("valve")) or 0  # the share of the valve time: who heats how much (a guide, not a measurement)

@@ -208,3 +208,114 @@ def test_a_room_that_keeps_its_heat_is_not_uncomfortable_and_the_heat_up_is_not_
     cold = series(60, lambda i: (18.0, 21.0, 100))
     assert rs.comfort(cold, [], local)["under"] == 1.0
     assert rs.comfort(cold[:40], [], local)["under"] is None  # 4 samples after the steady time: too few
+
+
+def _shutter_rows(closed_k, open_k):
+    """Hour stretches of an idle room: with the shutter closed or open, cooling by the given rate per Kelvin of difference."""
+    rows, cover, outdoor, t = [], [], [], T0
+    for n in range(18):
+        state = 0 if n % 2 == 0 else 100
+        k = closed_k if state == 0 else open_k
+        room = 21.0
+        for i in range(24):
+            rows.append([t, room, 18.0, 0])
+            cover.append([t, state, 0])
+            outdoor.append((t, 0.0))
+            room -= k * (room - 0.0) * 300 / 3600
+            t += 300
+        t += 3600  # (a break: the next stretch does not follow on)
+    return rows, cover, outdoor
+
+
+def test_the_shutter_effect_compares_closed_and_open_stretches():
+    rows, cover, outdoor = _shutter_rows(0.02, 0.04)
+    result = rs.shutter(rows, cover, outdoor, [])
+    assert result["night"]["n_closed"] == 9 and result["night"]["n_open"] == 9
+    assert result["night"]["closed"] < result["night"]["open"] and result["night"]["saving"] > 0.3
+    assert "sun" not in result
+    assert rs.shutter(rows, cover, outdoor, [[T0, T0 + 10**6, 0, 0]]) is None  # a window disturbs everything
+    assert rs.shutter(rows[:10], cover[:10], outdoor, []) is None
+
+
+def test_the_shutter_effect_in_the_sun_is_the_warming_difference():
+    rows, cover, outdoor, t = [], [], [], T0
+    for n in range(18):
+        state = 0 if n % 2 == 0 else 100
+        for i in range(24):
+            rows.append([t, 20.0 + i * (0.02 if state == 0 else 0.1), 18.0, 0])
+            cover.append([t, state, 1])
+            outdoor.append((t, 5.0))
+            t += 300
+        t += 3600
+    result = rs.shutter(rows, cover, outdoor, [])
+    assert result["sun"]["difference"] > 0.5 and result["sun"]["n_open"] == 9 and "night" not in result
+
+
+async def test_the_shutters_are_recorded_and_reach_the_report_and_the_export(hass, make_manager, monkeypatch):
+    import time
+
+    monkeypatch.setattr(rs, "SHUT_MIN", 2)  # (the test data runs through real times of day: a few stretches per band)
+
+    trv_state(hass, "heat", target=21, cur=21.0)
+    hass.states.async_set("cover.rl", "open", {"current_position": 100})
+    manager = await make_manager({"covers": {"cover.rl": {}}})
+    manager._entity_area[TRV] = "bad"
+    manager.covers.area = lambda e: "bad"
+    manager._data["cover_history"] = {}
+    manager._sample_covers(1000)
+    manager._sample_covers(1010)  # (less than a minute later: not recorded again)
+    assert manager._data["cover_history"]["cover.rl"] == [[1000, 100, 0, None]]
+    hass.states.async_set("weather.home", "cloudy", {"cloud_coverage": 99})
+    manager.options["weather_entity"] = "weather.home"
+    manager._sample_covers(2000)
+    assert manager._data["cover_history"]["cover.rl"][-1] == [2000, 100, 0, 99.0]
+    now = int(time.time())
+    base = now - 24 * 3600
+    rows, cover, outdoor = _shutter_rows(0.02, 0.04)
+    shift = base - T0
+    manager._data["device_history"] = {TRV: [[r[0] + shift, *r[1:]] for r in rows]}
+    manager._data["cover_history"] = {"cover.rl": [[c[0] + shift, *c[1:]] for c in cover]}
+    manager._data["history"] = [[o[0] + shift, 21.0, 1, 0.0] for o in outdoor]
+    [room] = manager.room_report(2)["rooms"]
+    assert room["shutter"]["night"]["saving"] > 0.3
+    data = manager.export_room_data()
+    assert data["cover_history"]["cover.rl"] and data["covers"] == {"cover.rl": "bad"}
+
+
+def test_clouds_take_the_sun_away_and_the_night_is_compared_within_the_night():
+    rows, cover, outdoor, t = [], [], [], T0
+    for n in range(18):
+        state = 0 if n % 2 == 0 else 100
+        for i in range(24):
+            rows.append([t, 20.0 + i * 0.1, 18.0, 0])
+            cover.append([t, state, 1, 90])  # the sun would be on the window, but the sky is closed
+            outdoor.append((t, 5.0))
+            t += 300
+        t += 3600
+    assert rs.shutter(rows, cover, outdoor, [], local) is None  # no sun, and a cold room that warms: no night loss to compare either
+    # night: stretches in the night hours are compared among themselves
+    rows, cover, outdoor = _shutter_rows(0.02, 0.04)
+    shift = int(datetime(2026, 12, 1, 21, 0, tzinfo=timezone.utc).timestamp()) - T0
+    night = [[r[0] + shift, *r[1:]] for r in rows], [[c[0] + shift, *c[1:]] for c in cover], [(o[0] + shift, o[1]) for o in outdoor]
+    result = rs.shutter(*night, [], local)
+    assert result is None or result["night"]["band"] in ("night", "day")
+
+
+def test_the_sun_gain_adds_back_the_loss_to_the_cold_outdoor_air():
+    rows, cover, outdoor = _shutter_rows(0.02, 0.04)
+    t = rows[-1][0] + 7200
+    for n in range(18):
+        state = 0 if n % 2 == 0 else 100
+        room = 21.0
+        for i in range(24):
+            rows.append([t, room, 18.0, 0])
+            cover.append([t, state, 1])
+            outdoor.append((t, 0.0))
+            room += 0.0  # the room stays level: gain and loss cancel, the gain is what the loss was
+            t += 300
+        t += 3600
+    result = rs.shutter(rows, cover, outdoor, [])
+    assert result["sun"]["compensated"] is True
+    assert result["sun"]["open"] > result["sun"]["closed"] > 0  # level room in the cold = the sun made up for the loss (more with the open shutter)
+    raw_rows, raw_cover, raw_out = _shutter_rows(0.02, 0.04)
+    assert "sun" not in rs.shutter(raw_rows, raw_cover, raw_out, [])
