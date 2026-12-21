@@ -2428,7 +2428,7 @@ class ClimateManager:
                 total = sum(c["samples"] for c, _ in per)
                 pool = lambda k: (None if not [c for c, _ in per if c.get(k) is not None] else round(  # noqa: E731
                     sum(c[k] * c["samples"] for c, _ in per if c.get(k) is not None) / sum(c["samples"] for c, _ in per if c.get(k) is not None), 3))
-                parts["comfort"] = {"day": pool("day"), "night": pool("night"), "overall": pool("overall"), "under": pool("under"),
+                parts["comfort"] = {"day": pool("day"), "night": pool("night"), "overall": pool("overall"), "warm": pool("warm"), "under": pool("under"),
                                     "deviation": round(sum(c["deviation"] * c["samples"] for c, _ in per) / total, 2), "samples": total}
             parts["preheat"] = roomstats.preheat(learn, int(since))
             cds = [c for rows in by_dev.values() if (c := roomstats.cooldown(rows, outdoor, windows))]

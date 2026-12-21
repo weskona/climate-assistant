@@ -26,7 +26,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const pct = (v) => (v == null ? "–" : Math.round(v * 100));
     const level = (s) => (s == null ? "none" : s >= 80 ? "good" : s >= 60 ? "mid" : "bad");
     const fill = (key, map) => this.t(key).replace(/\{(\w+)\}/g, (_, k) => (map[k] ?? "–"));
-    const noteKey = { comfort: "rsNComfort", under: "rsNUnder", air: "rsNAir", forgotten: "rsNForgotten", cold_windows: "rsNColdWin", poor_insulation: "rsNInsul", slow_heatup: "rsNSlow" };
+    const noteKey = { comfort: "rsNComfort", under: "rsNUnder", air: "rsNAir", forgotten: "rsNForgotten", cold_windows: "rsNColdWin", poor_insulation: "rsNInsul", slow_heatup: "rsNSlow", too_warm: "rsNWarm" };
     const tile = (label, value, sub, cls = "") => `<div class="at"><span>${label}</span><b class="${cls}">${value}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
     const cards = rooms.map((r) => {
       const c = r.comfort, p = r.preheat, cd = r.cooldown, w = r.windows, v = r.valve;
@@ -39,6 +39,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ].join("");
       const lines = [
         c ? fill("rsDev", { d: (c.deviation > 0 ? "+" : "") + c.deviation.toFixed(1), u: unit }) : "",
+        c && c.warm >= 0.2 ? fill("rsWarm", { w: pct(c.warm) }) : "",
         c && c.under != null && c.under > 0 ? fill("rsUnder", { u: pct(c.under) }) : "",
         w ? fill("rsWinLine", { l: w.longest, d: w.avg_drop == null ? "–" : w.avg_drop }) : "",
         w && w.cold ? fill("rsCold", { c: w.cold }) : "",

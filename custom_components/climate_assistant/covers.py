@@ -248,14 +248,17 @@ class CoverController:
                 st.pop("pending", None)
                 return await self._async_daily_move(entity_id, "open", position, workday, target, at)
             st["pending"], st["pending_pos"], st["pending_at"] = "close", target, at
-        # sunset: once per day, only while the closing time has not passed
+        # sunset: once per day, only while the closing time has not passed. The day counts as done when the move was made (or
+        # there is nothing to do today), not when it was queued: a restart at sunset must not lose it.
         if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
             today = local.date().isoformat()
             if st.get("sunset") != today:
-                st["sunset"] = today
-                self.m._save()
-                if not first_run and (closing is None or minute_now < closing) and st.get("pending") != "close":
+                if first_run or (closing is not None and minute_now >= closing) or st.get("pending") == "close":
+                    st["sunset"] = today  # the closing time takes over, or this is the first look: nothing to move
+                    self.m._save()
+                elif st.get("pending") != "sunset":
                     st["pending"], st["pending_pos"] = "sunset", None
+                    self.m._save()
         pending = st.get("pending")
         if pending in ("close", "sunset"):
             if self.contacts_open(entity_id) is not True and self.door_unreachable(entity_id) and st.get("mode") != "vent":
@@ -267,7 +270,8 @@ class CoverController:
                 return await self._async_close_with_open_window(entity_id, position, workday, pending)
             override = st.pop("pending_pos", None)
             fired = st.pop("pending_at", None)
-            st.pop("pending", None)
+            if pending != "sunset":
+                st.pop("pending", None)  # (a sunset stays queued until it is done, see _async_daily_move)
             st.pop("postponed", None)
             return await self._async_daily_move(entity_id, pending, position, workday, override, fired)
         return False
@@ -335,11 +339,20 @@ class CoverController:
         self._cancel(entity_id)
         self._want.pop(entity_id, None)
         if (kind == "open" and position >= target - 1) or (kind != "open" and position <= target + 1):
+            self._sunset_done(st, kind)
             self.m._save()
             return False  # already there (a sunset never opens a shutter)
         event = "cover_sunset" if kind == "sunset" else f"cover_daily_{kind}"
         await self._move(entity_id, target, event, daytype="workday" if workday else "free", at=at or "–")
+        self._sunset_done(st, kind)
         return True
+
+    @staticmethod
+    def _sunset_done(st: dict[str, Any], kind: str) -> None:
+        """The sunset move of today is made: it is not queued again (also not after a restart)."""
+        if kind == "sunset":
+            st.pop("pending", None)
+            st["sunset"] = dt_util.as_local(dt_util.utcnow()).date().isoformat()
 
     # ------------------------------------------------------------- settings
     def ids(self) -> list[str]:
@@ -572,12 +585,13 @@ class CoverController:
         if st.get("pending") in ("close", "sunset"):  # the closing was waiting for this window: finish it now
             if self.door_unreachable(entity_id):
                 return  # the door contact does not answer: stay in the ventilation position until it does
-            kind, override = st["pending"], st.get("pending_pos")
-            for key in ("mode", "vent_prev", "vent_from", "pending", "pending_pos", "postponed"):
-                st.pop(key, None)
             position = self.position(entity_id)
-            if position is not None:
-                await self._async_daily_move(entity_id, kind, position, self.is_workday(dt_util.now()), override)
+            if position is None:
+                return  # the position is not known (after a restart): the closing stays queued
+            kind, override = st["pending"], st.get("pending_pos")
+            for key in ("mode", "vent_prev", "vent_from", "pending_pos", "postponed") + (() if kind == "sunset" else ("pending",)):
+                st.pop(key, None)
+            await self._async_daily_move(entity_id, kind, position, self.is_workday(dt_util.now()), override)
             return
         previous = st.pop("vent_prev", None)
         st["mode"] = st.pop("vent_from", None)

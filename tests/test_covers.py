@@ -1004,3 +1004,33 @@ def test_websocket_accepts_radiator_and_room_data():
         _DEVICE({"radiator_type": "44"})
     with pytest.raises(vol.Invalid):
         _DEVICE({"room_area": 1})
+
+
+async def test_a_queued_sunset_is_kept_until_it_is_made_also_over_a_restart(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    hass.states.async_set(WINDOW, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager, cover={"contacts": [WINDOW], "vent_position": 50})
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    st = manager.covers._st(COVER)
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 50})]
+    assert st["pending"] == "sunset" and not st.get("sunset")  # queued, not yet "done": a restart now must not lose it
+    # a new evaluation does not queue it twice or mark it done
+    await manager.covers.async_evaluate(at(MON, 16, 1))
+    assert manager.covers._st(COVER)["pending"] == "sunset" and not manager.covers._st(COVER).get("sunset")
+    # the window is closed: the sunset is made and the day is done
+    hass.states.async_set(WINDOW, "off")
+    await manager.covers.async_contacts_changed()
+    await manager.covers._async_end_vent(COVER)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 20})
+    st = manager.covers._st(COVER)
+    assert st["sunset"] and "pending" not in st
+    # an unknown position keeps a queued closing instead of dropping it
+    st["mode"], st["pending"] = "vent", "sunset"
+    st.pop("sunset")
+    hass.states.async_set(COVER, "unavailable")
+    await manager.covers._async_end_vent(COVER)
+    assert manager.covers._st(COVER)["pending"] == "sunset"
