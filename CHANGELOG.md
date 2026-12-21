@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Shutters at sunset: a "drive at sunset" that was queued but not yet made (window open, position unknown after a restart, restart at that very moment) is kept until it is made; the day only counts as done once the shutter moved. Before, the day was marked done when the move was queued, so a restart in between lost it. (Rollläden bei Sonnenuntergang: eine vorgemerkte Fahrt geht auch bei einem Neustart nicht mehr verloren.)
 - The panel stayed empty in the 0.58.0 betas: Home Assistant gave the panel its data before the (now split) panel code had defined the element, so the start never happened. The element is now defined at once and builds itself when the parts are loaded. (Das Panel blieb in den 0.58.0-Betas leer; behoben.)
 - The panel no longer stays empty when the integration does not answer (for example while it is still starting): after 20 seconds it shows the message with the retry button. (Das Panel bleibt nicht mehr leer, wenn die Integration nicht antwortet: nach 20 Sekunden erscheint die Meldung mit „Erneut versuchen“.)
 - The recorded room air history (humidity, CO2, VOC) was lost at every Home Assistant restart; it is now loaded again. (Der Luftverlauf ging bei jedem Neustart verloren.)
