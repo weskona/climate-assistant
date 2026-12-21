@@ -182,7 +182,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "electric_on": "plan", "electric_off": "plan", "electric_mode": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -237,6 +237,8 @@ _MESSAGES = {
     "cover_daily_close": "Daily time ({daytype}, {at}): shutter closes to {position} %",
     "cover_daily_vent": "Daily time ({daytype}, {at}): window open, shutter closes only to the ventilation position {position} %",
     "cover_sunset": "Sunset: shutter moves to {position} %",
+    "cover_sunset_skip_closing": "Sunset: no move, the closing time {at} has already passed",
+    "cover_sunset_skip_pending": "Sunset: no move, the shutter is closing at its closing time",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "cover_position": "Shutter is now at {position} % (was {previous} %)",

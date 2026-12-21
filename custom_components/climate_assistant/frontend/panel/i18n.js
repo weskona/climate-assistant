@@ -190,6 +190,7 @@ export const I18N = {
       cover_daily_open: "Tageszeit ({daytype}, {at}): Rollladen öffnet auf {position} %", cover_daily_close: "Tageszeit ({daytype}, {at}): Rollladen schließt auf {position} %",
       cover_daily_vent: "Tageszeit ({daytype}, {at}): Fenster offen, Rollladen schließt nur bis zur Lüftungsposition {position} %",
       heating_apply: "Heizung: {param} von {old} auf {new} gesetzt (Empfehlung übernommen)", heating_reset: "Heizung: {param} wieder auf {new} gesetzt (deine eigenen Werte)",
+      cover_sunset_skip_closing: "Sonnenuntergang: keine Fahrt, die Schließzeit {at} ist schon vorbei", cover_sunset_skip_pending: "Sonnenuntergang: keine Fahrt, der Rollladen schließt gerade zur Schließzeit",
       cover_sunset: "Sonnenuntergang: Rollladen fährt auf {position} %", cover_position: "Rollladen steht jetzt auf {position} % (vorher {previous} %)",
       cover_postponed: "Schließen verschoben: ein Fenster oder eine Tür des Rollladens ist offen",
       cover_manual: "Von Hand auf {position} % gestellt: Automatik pausiert für {minutes} min",

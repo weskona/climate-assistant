@@ -557,6 +557,8 @@ async def test_sunset_never_opens_a_shutter(hass, make_manager, cover_calls):
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == []
+    skipped = [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]
+    assert skipped and skipped[0]["at"] == "15:30"  # the log says why nothing moved
 
 
 async def test_sunset_after_the_closing_time_is_skipped(hass, make_manager, cover_calls):

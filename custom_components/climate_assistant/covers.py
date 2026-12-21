@@ -256,6 +256,11 @@ class CoverController:
                 if first_run or (closing is not None and minute_now >= closing) or st.get("pending") == "close":
                     st["sunset"] = today  # the closing time takes over, or this is the first look: nothing to move
                     self.m._save()
+                    if not first_run:  # say why nothing moves (the log is where the user looks when a shutter did not drive)
+                        if closing is not None and minute_now >= closing:
+                            self.m._event(entity_id, "cover_sunset_skip_closing", at=f"{closing // 60:02d}:{closing % 60:02d}")
+                        else:
+                            self.m._event(entity_id, "cover_sunset_skip_pending")
                 elif st.get("pending") != "sunset":
                     st["pending"], st["pending_pos"] = "sunset", None
                     self.m._save()
