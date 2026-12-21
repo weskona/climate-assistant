@@ -111,7 +111,7 @@ def test_the_score_combines_what_is_there_and_lists_what_costs_points():
     assert rs.score(parts) == (96, [])  # the comfort share of 0.9 costs the 4 points
     bad = {"comfort": {"overall": 0.4, "under": 0.5}, "air_verdict": "bad", "windows": {"cold": 3, "forgotten": 1}, "cooldown": {"rating": "poor"}, "preheat": {"per_degree": 90}}
     value, notes = rs.score(bad)
-    assert value < 40 and {n[0] for n in notes} == {"comfort", "under", "air", "forgotten", "poor_insulation", "slow_heatup"}
+    assert value < 40 and {n[0] for n in notes} == {"comfort", "under", "air_burst", "forgotten", "poor_insulation", "slow_heatup"}
     assert rs.score({}) == (None, [])
 
 
@@ -319,3 +319,23 @@ def test_the_sun_gain_adds_back_the_loss_to_the_cold_outdoor_air():
     assert result["sun"]["open"] > result["sun"]["closed"] > 0  # level room in the cold = the sun made up for the loss (more with the open shutter)
     raw_rows, raw_cover, raw_out = _shutter_rows(0.02, 0.04)
     assert "sun" not in rs.shutter(raw_rows, raw_cover, raw_out, [])
+
+
+def test_the_airing_advice_does_not_contradict_the_window_warning():
+    base = {"comfort": {"overall": 0.9, "under": 0.0}, "air_verdict": "bad", "windows": {"cold": 0, "forgotten": 0}}
+    for flags, key in ((["co2_bad"], "air_co2"), (["mould"], "air_humid"), (["dry"], "air_dry"), ([], "air")):
+        assert ["air" if key == "air" else key, "bad"] in rs.score({**base, "air_flags": flags})[1]
+    forgotten = rs.score({**base, "air_flags": ["co2_bad"], "windows": {"cold": 0, "forgotten": 2}})[1]
+    assert ["air_burst", "bad"] in forgotten and ["forgotten", "bad"] in forgotten
+
+
+def test_a_cold_room_after_a_long_window_is_not_a_fault_of_the_heating_and_a_small_sample_weighs_less():
+    rows = series(120, lambda i: (19.0, 21.0, 100))  # ten hours: cold, wish steady, valve wide open
+    assert rs.comfort(rows, [], local)["under"] == 1.0
+    window = [[T0, T0 + 120 * 300 - 100, 21.0, 18.0]]  # a window open practically all the time: nothing is left to judge
+    assert rs.comfort(rows, window, local) is None or rs.comfort(rows, window, local)["under"] is None
+    c = {"overall": 1.0, "under": 1.0, "under_n": 12}
+    small, _ = rs.score({"comfort": c})
+    big, _ = rs.score({"comfort": {**c, "under_n": 72}})
+    assert small > big
+    assert rs.comfort(rows, [], local)["under_total"] > 0
