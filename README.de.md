@@ -265,6 +265,14 @@ Fenster haben keine eigenen Einstellungen, sie wirken über ihre Kontakte.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Climate Assistant**
 4. **Ein Thermostat** auswählen – mehr fragt die Einrichtung nicht. Dann in der Seitenleiste **Climate Assistant** öffnen und dort alles Weitere einstellen: weitere Geräte, Profil-Temperaturen, Heizpläne, Fenster und Türen, Rollläden, Heizungsanalyse.
 
+### Beta-Version testen
+Neue Funktionen erscheinen zuerst als **Beta-Versionen** (Pre-Releases wie `0.58.0-beta.12`, siehe [Releases](../../releases)). Die stabile Version ändert sich erst, wenn sich eine Beta bewährt hat.
+1. HACS → **Climate Assistant** → ⋮ (oben rechts) → **Erneut herunterladen**
+2. **Beta-Versionen anzeigen** einschalten, die neueste `…-beta.N`-Version wählen, dann Home Assistant neu starten.
+3. Zurück zur stabilen Version: genauso vorgehen und die neueste Version ohne `beta` im Namen wählen.
+
+Betas sind vor dem Release nur mit simulierten Geräten getestet: Bitte melde, was du siehst, in den [Issues](../../issues) (was du getan hast, was passiert ist, das Protokoll des Panels hilft). Sichere vorher deine Einstellungen (Einstellungen → Sicherung). Betas entstehen auf dem Branch `beta`, `main` enthält immer die stabile Version.
+
 Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
 
 ## Umstieg von „Heat Assistant“

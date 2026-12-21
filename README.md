@@ -296,6 +296,14 @@ Windows have no settings of their own; they act through their contacts.
 
 Manual: copy `custom_components/climate_assistant` to `<config>/custom_components/`.
 
+### Test a beta version
+New features first appear as **beta versions** (pre-releases such as `0.58.0-beta.12`, listed in the [Releases](../../releases)). The stable version only changes when a beta has proven itself.
+1. HACS → **Climate Assistant** → ⋮ (top right) → **Redownload**
+2. Switch on **Show beta versions** and pick the newest `…-beta.N` version, then restart Home Assistant.
+3. Back to stable: do the same and pick the newest version without `beta` in its name.
+
+Betas are only tested with simulated devices before they are released: please report what you see in the [issues](../../issues) (what you did, what happened, the activity log of the panel helps). Back up your settings first (Settings → Backup). The development of betas happens on the branch `beta`; `main` always holds the stable version.
+
 ## Example
 ```yaml
 action: climate_assistant.apply_profile
