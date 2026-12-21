@@ -12,7 +12,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     this._markHeader();
     R.querySelector(".grid").innerHTML = `<div class="logwrap">
       <div class="logfilters">
-        <select data-logfilter="device"><option value="">${this.t("allDevices")}</option>
+        <select data-logfilter="device" data-pk="0"><option value="">${this.t("allDevices")}</option>
           <option value="__global" ${this._logFilter.device === "__global" ? "selected" : ""}>${this.t("globalLog")}</option>
           ${this._floorGroups(ids).map((g, _i, all) => {
             const opts = g.ids.map((id) => `<option value="${esc(id)}" ${this._logFilter.device === id ? "selected" : ""}>${esc(this._name(id))}</option>`).join("");

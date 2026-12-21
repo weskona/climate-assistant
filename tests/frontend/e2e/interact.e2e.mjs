@@ -161,6 +161,23 @@ test("clicking every control on the heating page and the log throws nothing", as
   await S.page.close();
 });
 
+test("the device filter of the log stays a plain drop-down with an arrow, however many devices there are (no search field)", async () => {
+  await begin();
+  await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._config.entities = Array.from({ length: 12 }, (_, i) => `climate.raum_${i}`);
+    await e._openLog();
+  });
+  await S.page.waitForTimeout(300);
+  const r = await S.page.evaluate(() => {
+    const f = window.__el.shadowRoot.querySelector(".logfilters");
+    return { select: !!f.querySelector('select[data-logfilter="device"]'), picker: !!f.querySelector("input.pk") };
+  });
+  assert.deepEqual(r, { select: true, picker: false });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("typing in a settings field updates the draft and marks it unsaved; cancelling drops it", async () => {
   await begin();
   await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
