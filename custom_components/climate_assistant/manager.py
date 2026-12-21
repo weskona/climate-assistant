@@ -132,6 +132,7 @@ from .const import (
     LEGACY_STORAGE_KEY,
     STORAGE_KEY,
     STORAGE_VERSION,
+    VERSION,
     SUMMER_CONTROLLABLE,
 )
 
@@ -2378,6 +2379,23 @@ class ClimateManager:
             return None
         return {"count": len(drops), "avg_drop": round(sum(drops) / len(drops), 1), "avg_minutes": round(sum(minutes) / len(minutes)),
                 "best_drop": round(max(drops), 1)}
+
+    def export_room_data(self) -> dict[str, Any]:
+        """The recorded series of the rooms (no activity log): to look at the room evaluation with real data or to find a fault."""
+        keep = set(self.entities)
+        data = self._data
+        return {
+            "climate_assistant_room_data": 1,
+            "exported": dt_util.utcnow().isoformat(),
+            "version": VERSION,
+            "rooms": {key: {"name": self._room_name(key, devices), "devices": devices} for key, devices in self._air_rooms().items()},
+            "devices": {e: {"type": self.device_type(e), "name": (self.hass.states.get(e).name if self.hass.states.get(e) else e)} for e in self.entities},
+            "device_history": {e: rows for e, rows in data.get("device_history", {}).items() if e in keep},
+            "win_log": {e: rows for e, rows in data.get("win_log", {}).items() if e in keep},
+            "learn": {e: rows for e, rows in data.get("learn", {}).items() if e in keep},
+            "air_history": data.get("air_history", {}),
+            "history": data.get("history", []),
+        }
 
     def room_eval(self, area_id: str) -> dict[str, Any]:
         """The week's evaluation of one room for its sensors (cached for ten minutes: the report is expensive)."""
