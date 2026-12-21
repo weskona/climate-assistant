@@ -1,12 +1,15 @@
 name: Release
 
-# Runs when a pull request is merged (push to main). The tag and release are only
+# Runs when a pull request is merged (push to main or beta). Branch "beta" publishes only versions with a suffix (pre-releases),
+# branch "main" only versions without one (stable); anything else is skipped. Betas are merged into beta, a stable release is a
+# pull request of the same changes into main with the version without suffix.
+# The tag and release are only
 # created if CI is green and the version in manifest.json has no tag yet.
 # A version with a suffix (0.58.0-beta.1) is published as a pre-release (HACS offers it only with "show beta versions");
 # its notes are the CHANGELOG section of the stable version (0.58.0). The stable release is a later version bump.
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
 
 permissions:
   contents: write
@@ -26,8 +29,23 @@ jobs:
         id: v
         run: echo "version=$(jq -r .version custom_components/climate_assistant/manifest.json)" >> "$GITHUB_OUTPUT"
 
+      - name: Check that the version fits the branch
+        id: branch
+        run: |
+          case "${{ steps.v.outputs.version }}" in *-*) pre=true ;; *) pre=false ;; esac
+          fits=false
+          if [ "$GITHUB_REF_NAME" = "beta" ] && [ "$pre" = true ]; then fits=true; fi
+          if [ "$GITHUB_REF_NAME" = "main" ] && [ "$pre" = false ]; then fits=true; fi
+          if [ "$fits" = true ]; then
+            echo "fits=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fits=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version ${{ steps.v.outputs.version }} does not fit branch $GITHUB_REF_NAME (beta: with suffix, main: without): no release"
+          fi
+
       - name: Check whether the tag exists
         id: tag
+        if: steps.branch.outputs.fits == 'true'
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.v.outputs.version }}" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -36,7 +54,7 @@ jobs:
           fi
 
       - name: Extract release notes from CHANGELOG.md
-        if: steps.tag.outputs.exists == 'false'
+        if: steps.branch.outputs.fits == 'true' && steps.tag.outputs.exists == 'false'
         run: |
           awk -v v="$(echo "${{ steps.v.outputs.version }}" | cut -d- -f1)" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
@@ -46,7 +64,7 @@ jobs:
           test -s notes.md || { echo "No changelog section for ${{ steps.v.outputs.version }}"; exit 1; }
 
       - name: Create tag and release
-        if: steps.tag.outputs.exists == 'false'
+        if: steps.branch.outputs.fits == 'true' && steps.tag.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,7 +75,7 @@ jobs:
             --notes-file notes.md
 
       - name: Attach the integration as a zip
-        if: steps.tag.outputs.exists == 'false'
+        if: steps.branch.outputs.fits == 'true' && steps.tag.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
