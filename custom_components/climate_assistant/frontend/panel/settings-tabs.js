@@ -59,6 +59,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div>
+        ${(this._seasons || []).length ? `<div class="sub" style="margin-top:10px"><b>${this.t("seasonsTitle")}</b><br>${this._seasons.slice(0, 6).map(([kind, from, to]) => {
+          const f = (ts) => new Date(ts * 1000).toLocaleDateString(this._lang, { day: "2-digit", month: "2-digit", year: "numeric" });
+          const days = Math.max(1, Math.round(((to || Date.now() / 1000) - from) / 86400));
+          return `${kind === "summer" ? "☀" : "❄"} ${this.t(kind === "summer" ? "periodSummer" : "periodWinter")}: ${f(from)} – ${to ? f(to) : this.t("seasonNow")} (${days} ${this.t("seasonDays")})`;
+        }).map(esc).join("<br>")}</div>` : ""}
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="summer_invert" ${d.summer_invert ? "checked" : ""}> ${this.t("summerInvert")}</label>
+        <div class="sub">${this.t("summerInvertHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="keep_heating" ${d.keep_heating !== false ? "checked" : ""}> ${this.t("keepHeating")}</label>
         <div class="sub">${this.t("keepHeatingHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
@@ -258,12 +265,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const num = (st) => st.state !== "" && !Number.isNaN(Number(st.state));
     const unitOf = (st) => st.attributes.unit_of_measurement;
     const kinds = {
-      temp: (st) => st.entity_id.startsWith("sensor.") && (st.attributes.device_class === "temperature" || ["°C", "°F"].includes(unitOf(st))),
+      // a temperature may also come from a number or an input_number (the boiler has no integration: the value is typed in or copied by an automation)
+      temp: (st, likely) => /^(sensor|number|input_number)\./.test(st.entity_id) && (st.attributes.device_class === "temperature" || ["°C", "°F"].includes(unitOf(st)) || (!st.entity_id.startsWith("sensor.") && likely) || (st.entity_id.startsWith("sensor.") && num(st) && likely)),
       text: (st) => st.entity_id.startsWith("sensor.") && !num(st) && !["unknown", "unavailable"].includes(st.state),
       energy: (st) => st.entity_id.startsWith("sensor.") && (["gas", "energy"].includes(st.attributes.device_class) || ["kWh", "Wh", "MWh", "m³", "m3", "ft³"].includes(unitOf(st))),
       binary: (st) => st.entity_id.startsWith("binary_sensor."),
-      onoff: (st) => st.entity_id.startsWith("binary_sensor.") || (st.entity_id.startsWith("sensor.") && ["on", "off", "ein", "aus"].includes(String(st.state).toLowerCase())),
-      value: (st, likely) => st.entity_id.startsWith("number.") || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
+      onoff: (st) => /^(binary_sensor|switch|input_boolean)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && ["on", "off", "ein", "aus"].includes(String(st.state).toLowerCase())),
+      value: (st, likely) => /^(number|input_number)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
     };
     const roles = {
       outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
@@ -286,7 +294,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         return i < 0 ? tiers.length : i;
       };
       const fitting = (st) => kinds[kind](st, rank(st) < tiers.length);
-      const fits = mode === 2 ? (st) => ["sensor", "binary_sensor", "number"].includes(st.entity_id.split(".")[0]) : mode === 0 ? (st) => own.has(st.entity_id) && fitting(st) : fitting;
+      const fits = mode === 2 ? (st) => ["sensor", "binary_sensor", "number", "input_number", "switch", "input_boolean"].includes(st.entity_id.split(".")[0]) : mode === 0 ? (st) => own.has(st.entity_id) && fitting(st) : fitting;
       let list = states.filter((st) => fits(st) || st.entity_id === h[key]).sort((a, b) => rank(a) - rank(b) || this._name(a.entity_id).localeCompare(this._name(b.entity_id)));
       if (mode === 0 && list.filter((st) => st.entity_id !== h[key]).length === 0) list = states.filter((st) => own.has(st.entity_id)); // nothing fits: everything of the integration
       const opt = (st) => `<option value="${esc(st.entity_id)}" ${h[key] === st.entity_id ? "selected" : ""}>${esc(this._name(st.entity_id))} · ${esc(st.entity_id)}</option>`;
@@ -472,6 +480,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${owner.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${tok}.${j}.workday">${this.t("dayWork")}</button>
             <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${tok}.${j}.free">${this.t("dayFree")}</button>
+            <button class="chip wide ${e.daytype === "last_workday" ? "on" : ""}" title="${this.t("dayLastWorkHint")}" data-entry-daytype="${tok}.${j}.last_workday">${this.t("dayLastWork")}</button>
+            <button class="chip wide ${e.daytype === "last_free" ? "on" : ""}" title="${this.t("dayLastFreeHint")}" data-entry-daytype="${tok}.${j}.last_free">${this.t("dayLastFree")}</button>
             ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${tok}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="${path}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
@@ -554,6 +564,8 @@ ${windowsSec()}`;
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
             <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
+            <button class="chip wide ${e.daytype === "last_workday" ? "on" : ""}" title="${this.t("dayLastWorkHint")}" data-entry-daytype="${i}.${j}.last_workday">${this.t("dayLastWork")}</button>
+            <button class="chip wide ${e.daytype === "last_free" ? "on" : ""}" title="${this.t("dayLastFreeHint")}" data-entry-daytype="${i}.${j}.last_free">${this.t("dayLastFree")}</button>
             ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("openAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:30")}"></span>
@@ -594,6 +606,41 @@ ${windowsSec()}`;
     if (id in this._draft.covers) delete this._draft.covers[id];
     else this._draft.covers[id] = {};
     this._selCover = id;
+  }
+
+  /** Electric floor heaters: each with its own plan, presence and PV surplus. */
+  _setElectric() {
+    const d = this._draft, list = d.electric_heaters || (d.electric_heaters = []);
+    const st = Object.fromEntries((this._electric || []).map((x) => [x.id, x]));
+    const ents = Object.keys(this._hass.states).filter((x) => /^(climate|switch|input_boolean)\./.test(x) && !this._draft.entities.includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    const sensors = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    const opts = (ids, cur) => ids.map((x) => `<option value="${esc(x)}" ${cur === x ? "selected" : ""}>${esc(this._name(x))} · ${esc(x)}</option>`).join("");
+    const plans = d.schedules.filter((s) => (s.kind || "heating") === "heating");
+    const reason = { window: "elReasonWindow", outside: "elReasonOutside", away: "elReasonAway", pv: "elReasonPv", summer: "elReasonSummer", vacation: "elReasonVacation", managed: "elReasonManaged", unavailable: "elReasonUnavailable", no_sensor: "elReasonNoSensor", unsupported: "elReasonUnsupported" };
+    const cards = list.map((h, i) => {
+      const s = st[h.id], b = `electric_heaters/${i}`;
+      const isSwitch = h.entity && !h.entity.startsWith("climate.");
+      const people = Object.keys(this._hass.states).filter((x) => (x.startsWith("person.") || x.startsWith("device_tracker.")) && !(h.presence || []).includes(x)).sort((a, c) => this._name(a).localeCompare(this._name(c)));
+      return `<div class="scard"><h3>${esc(h.name || this._name(h.entity) || h.id)}</h3>
+        ${s ? `<div class="sub" style="margin-top:0">${s.temp != null ? `${Number(s.temp).toFixed(1)} ${esc(this._hass.config.unit_system.temperature)}` : "–"} → ${s.wish != null ? Number(s.wish).toFixed(1) : "–"} · ${s.on === true ? "🔥" : s.on === false ? "○" : ""} ${this.t(reason[s.reason] || "elReasonWindow")}</div>` : ""}
+        <label class="in" style="margin-top:10px"><span>${this.t("elName")}</span><input type="text" data-bind="${b}/name" value="${esc(h.name || "")}"></label>
+        <label class="in" style="margin-top:10px"><span>${this.t("elEntity")}</span><select data-bind="${b}/entity" data-rerender="1"><option value="">${this.t("none")}</option>${opts(ents.includes(h.entity) ? ents : [...ents, h.entity].filter(Boolean), h.entity)}</select></label>
+        <label class="in" style="margin-top:10px"><span>${this.t("elTempSensor")}${isSwitch ? " *" : ""}</span><select data-bind="${b}/sensor"><option value="">${this.t("none")}</option>${opts(sensors, h.sensor)}</select></label>
+        <div class="in2" style="margin-top:10px">${this._numIn(this.t("elTarget"), `${b}/target`, h.target, { placeholder: "22" })}${this._numIn(this.t("elSetback"), `${b}/setback`, h.setback, { placeholder: "17" })}</div>
+        ${isSwitch ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("elHyst"), `${b}/hysteresis`, h.hysteresis, { min: 0.2, max: 5, step: 0.1, placeholder: "0.5", unit: "K" })}</div><div class="sub">${this.t("elSwitchHint")}</div>` : ""}
+        <label class="in" style="margin-top:10px"><span>${this.t("elPlan")}</span><select data-bind="${b}/schedule"><option value="">${this.t("elPlanNone")}</option>${plans.map((p) => `<option value="${esc(p.id)}" ${h.schedule === p.id ? "selected" : ""}>${esc(p.name || p.id)}</option>`).join("")}</select></label>
+        <div class="sub">${this.t("elPlanHint")}</div>
+        <div style="margin-top:10px"><span class="sub">${this.t("elPresence")}</span>
+          <div class="chips">${(h.presence || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="${b}/presence" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
+          <select data-add-elec-presence="${i}"><option value="">${this.t("elPresenceAdd")}</option>${people.map((x) => `<option value="${esc(x)}">${esc(this._name(x))}</option>`).join("")}</select>
+          <div class="sub">${this.t("elPresenceHint")}</div></div>
+        <label class="in" style="margin-top:10px"><span>${this.t("elPv")}</span><select data-bind="${b}/pv_sensor"><option value="">${this.t("none")}</option>${opts(sensors, h.pv_sensor)}</select></label>
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("elPvMin"), `${b}/pv_min`, h.pv_min, { min: 0, max: 100000, step: 50, unit: "W", placeholder: "1500" })}${this._numIn(this.t("elPvDelta"), `${b}/pv_delta`, h.pv_delta, { min: 0, max: 10, step: 0.5, unit: "K", placeholder: "2" })}</div>
+        <div class="sub">${this.t("elPvHint")}</div>
+        <button class="chip" style="margin-top:12px" data-del-electric="${i}">${this.t("elRemove")}</button></div>`;
+    }).join("");
+    return `<div class="sub" style="margin-bottom:10px">${this.t("elHint")}</div>${cards}
+      <button class="chip save" style="width:100%;justify-content:center" data-add-electric="1">+ ${this.t("elAdd")}</button>`;
   }
 
   _toggle(path, val) {

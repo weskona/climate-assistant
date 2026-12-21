@@ -148,6 +148,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         this._priceAll = el.checked; this._renderSettings();
       } else if (el.dataset.addObserved !== undefined) {
         if (el.value) { this._toggle("observed_sensors", el.value); this._renderSettings(); }
+      } else if (el.dataset.addElecPresence !== undefined) {
+        if (el.value) { this._toggle(`electric_heaters/${el.dataset.addElecPresence}/presence`, el.value); this._renderSettings(); }
       } else if (el.dataset.addPresence !== undefined) {
         if (el.value) { this._toggle("presence_entities", el.value); this._renderSettings(); }
       } else if (el.dataset.addLinked !== undefined) {
@@ -176,6 +178,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       this._filter[el.dataset.fsel] = el.value;
       this._saveFilter(); this._filterSig = "";
       el.blur(); this._render();
+      return;
+    }
+    const ext = el.closest("select[data-ext]");
+    if (ext) { // fan speed and swing of an air conditioner or ventilation
+      this._hass.callService("climate", `set_${ext.dataset.ext}`, { entity_id: ext.closest(".card").dataset.id, [ext.dataset.ext]: ext.value });
       return;
     }
     const sel = el.closest("select[data-preset]");
@@ -283,6 +290,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
+    if (el.dataset.boost !== undefined && id) { this._hass.callService("climate_assistant", "boost", { entity_id: id }); return; }
     if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {
@@ -372,6 +380,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (ds.act === "import") { const inp = this._root.querySelector("[data-import-file]"); if (inp) inp.click(); return; }
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }
+    if (ds.addElectric) {
+      (this._draft.electric_heaters = this._draft.electric_heaters || []).push({ id: `e${Date.now().toString(36)}`, name: "", entity: "", presence: [] });
+      return this._renderSettings();
+    }
+    if (ds.delElectric !== undefined) { this._draft.electric_heaters.splice(Number(ds.delElectric), 1); return this._renderSettings(); }
     if (ds.addSchedule) {
       const name = `${this.t("schedules")} ${d.schedules.length + 1}`;
       if (ds.addSchedule === "cover") {

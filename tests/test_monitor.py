@@ -416,20 +416,20 @@ async def _service_log(hass):
     return sent
 
 
-async def test_a_cooling_only_air_conditioner_is_off_in_winter_and_left_alone_in_summer(hass, make_manager):
+async def test_a_cooling_only_air_conditioner_is_left_alone_in_winter_and_in_summer(hass, make_manager):
     trv_state(hass, "heat", target=21)
     trv_state(hass, "cool", target=24, modes=("off", "cool", "heat"), entity_id=AC)
     sent = await _service_log(hass)
     manager = await make_manager({"entities": [TRV, AC], "devices": {AC: {"cooling_only": True}}, "schedules": [_ac_plan(ac_mode="cool")]})
-    assert (AC, "off") in sent and hass.states.get(AC).state == "off"  # winter: switched off at the start
+    assert (AC, "off") not in sent and hass.states.get(AC).state == "cool"  # winter: left alone
     assert not any(x[0] == TRV for x in sent)  # the radiator is not touched
     assert next(d for d in manager.snapshot()["devices"] if d["entity_id"] == AC)["cooling_only"] is True
-    # somebody switches it on in winter: it goes off again
+    # somebody switches it on in winter: nobody interferes
     sent.clear()
     manager._ignore_until.clear()
     hass.states.async_set(AC, "cool", dict(hass.states.get(AC).attributes))
     await hass.async_block_till_done()
-    assert (AC, "off") in sent
+    assert (AC, "off") not in sent
     # summer: Climate Assistant does not switch it off, and a manual start stays
     await manager.async_set_summer(True)
     sent.clear()

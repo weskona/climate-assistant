@@ -1337,7 +1337,7 @@ _RULES: dict[str, dict[str, Any]] = {
     "dhw_target": {"domains": ("sensor", "number"), "any": ("target", "desired", "ziel", "setpoint"), "need": ("tank", "storage", "speicher", "dhw", "hot_water", "hot water", "domestic"),
                    "none": ("legionella", "circulation", "min_flow", "flow_temp")},
     "dhw_special": {"domains": ("sensor",), "any": ("special_function", "special function", "sonderfunktion"), "none": ()},
-    "dhw_circ": {"domains": ("binary_sensor", "sensor"), "any": ("circulat", "zirkulation"), "none": ("pressure",)},
+    "dhw_circ": {"domains": ("binary_sensor", "sensor", "switch"), "any": ("circulat", "zirkulation"), "none": ("pressure",)},
     "dhw_active": {"domains": ("binary_sensor", "sensor"), "any": ("domestic_hot_water", "domestic hot water", "warmwasser"),
                    "none": ("temp", "target", "desired", "ziel", "circulat", "zirkulation", "special", "sonder", "legionella", "energy", "mode", "betriebsart", "setpoint", "cop", "tank", "storage", "speicher", "pressure")},
 }

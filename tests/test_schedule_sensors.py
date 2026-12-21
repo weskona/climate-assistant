@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+from homeassistant.core import SupportsResponse
+
 from .conftest import TRV, trv_state
 
 MON, SAT = 30, 28  # 2026-11-30 is a Monday, 2026-11-28 a Saturday
@@ -105,3 +107,72 @@ async def test_the_snapshot_names_the_active_heating_plans(hass, make_manager):
     assert device["active_plans"] == ["Wochenplan"]
     manager.options["schedules"] = [heating(entries=[])]
     assert next(d for d in manager.snapshot()["devices"] if d["entity_id"] == TRV)["active_plans"] == []
+
+
+async def test_the_last_workday_and_the_last_free_day_override_their_kind_of_day(hass, make_manager):
+    from datetime import date, datetime
+    from homeassistant.util import dt as dt_util
+
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    covers = manager.covers
+    thu, fri, sat, sun, mon = (date(2026, 12, d) for d in (17, 18, 19, 20, 21))
+    covers._days = {d.isoformat(): w for d, w in ((thu, True), (fri, False), (sat, False), (sun, False), (mon, True))}  # Friday is a holiday
+    entries = covers.prepared([
+        {"daytype": "workday", "start": "06:00", "end": "20:00"}, {"daytype": "last_workday", "start": "06:00", "end": "23:00"},
+        {"daytype": "free", "start": "08:00", "end": "23:00"}, {"daytype": "last_free", "start": "08:00", "end": "20:00"}])
+    kinds = lambda day, today=None: [e["daytype"] for e in entries if covers._applies(e, day, today)]  # noqa: E731
+    assert kinds(thu) == ["last_workday"]  # the plain workday entry is replaced the day before a holiday
+    assert kinds(fri) == ["free"] and kinds(sat) == ["free"]
+    assert kinds(sun) == ["last_free"]  # Monday is a workday
+    assert kinds(date(2026, 12, 16)) == ["workday"]  # a normal Wednesday
+    # without a "last" entry nothing changes
+    plain = covers.prepared([{"daytype": "workday", "start": "06:00", "end": "20:00"}])
+    assert covers._applies(plain[0], thu, None)
+    # today: the Workday sensor decides
+    assert covers.workday_on(thu, False) is False and covers.workday_on(date(2026, 12, 26)) is False and covers.workday_on(date(2026, 12, 29)) is True  # no calendar entry: Monday to Friday
+
+
+async def test_the_workday_calendar_is_read_from_the_workday_integration(hass, make_manager):
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("binary_sensor.workday", "on")
+    manager = await make_manager({"workday_entity": "binary_sensor.workday"})
+    asked = []
+
+    async def check_date(call):
+        asked.append(call.data["check_date"])
+        return {"binary_sensor.workday": {"workday": call.data["check_date"] != (dt_util.now().date() + timedelta(days=1)).isoformat()}}
+
+    hass.services.async_register("workday", "check_date", check_date, supports_response=SupportsResponse.ONLY)
+    manager.covers._days_stamp = None
+    await manager.covers.async_refresh_days()
+    tomorrow = dt_util.now().date() + timedelta(days=1)
+    assert len(asked) == 10 and manager.covers.workday_on(tomorrow) is False
+    await manager.covers.async_refresh_days()
+    assert len(asked) == 10  # not asked again within hours
+    # no integration, or a failing one: Monday to Friday
+    manager.covers._days_stamp = None
+    manager.options["workday_entity"] = ""
+    await manager.covers.async_refresh_days()
+    assert manager.covers._days == {}
+
+
+async def test_a_heating_plan_heats_longer_on_the_last_workday_before_a_holiday(hass, make_manager):
+    from datetime import date, datetime
+
+    from homeassistant.util import dt as dt_util
+
+    trv_state(hass, "heat", target=21)
+    plan = {"id": "p", "name": "P", "enabled": True, "kind": "heating", "entities": [TRV],
+            "entries": [{"daytype": "workday", "start": "06:00", "end": "20:00"}, {"daytype": "last_workday", "start": "06:00", "end": "23:00"}]}
+    manager = await make_manager({"schedules": [plan]})
+    tz = dt_util.DEFAULT_TIME_ZONE
+    manager.covers._days = {date(2026, 12, 17).isoformat(): True, date(2026, 12, 18).isoformat(): False, date(2026, 12, 16).isoformat(): True, date(2026, 12, 15).isoformat(): True}
+    thursday_evening, wednesday_evening = datetime(2026, 12, 17, 21, 0, tzinfo=tz), datetime(2026, 12, 16, 21, 0, tzinfo=tz)
+    assert manager.plan_active(TRV, thursday_evening) is True  # Friday is free: heats until 23:00
+    manager.covers._days[date(2026, 12, 17).isoformat()] = True
+    assert manager.plan_active(TRV, wednesday_evening) is False  # a normal workday ends at 20:00

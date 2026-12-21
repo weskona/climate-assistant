@@ -448,6 +448,93 @@ test("room evaluation page: chip, cards with score, tiles, notes and lines, rang
   await S.page.close();
 });
 
+test("boiler settings: helpers (input_number, input_boolean) and switches can be chosen for temperatures and hot water", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["input_number.vorlauf_temp"] = { entity_id: "input_number.vorlauf_temp", state: "41", attributes: { friendly_name: "Vorlauf Temperatur" } };
+    st["switch.ww_zirkulation"] = { entity_id: "switch.ww_zirkulation", state: "off", attributes: { friendly_name: "Zirkulation Pumpe" } };
+    st["input_boolean.warmwasser"] = { entity_id: "input_boolean.warmwasser", state: "off", attributes: { friendly_name: "Warmwasser aktiv" } };
+    e._openSettings(); e._tab = "heating"; e._heatSetTab = "dhw"; e._heatCands = []; e._renderSettings();
+  });
+  const dhw = await root((r) => ({ circ: [...r.querySelectorAll('[data-heat-role="dhw_circ"] option')].map((o) => o.value), active: [...r.querySelectorAll('[data-heat-role="dhw_active"] option')].map((o) => o.value) }));
+  assert.ok(dhw.circ.includes("switch.ww_zirkulation")); assert.ok(dhw.active.includes("input_boolean.warmwasser"));
+  await S.page.evaluate(() => { const e = window.__el; e._heatSetTab = "heating"; e._renderSettings(); });
+  const flow = await root((r) => [...r.querySelectorAll('[data-heat-role="flow"] option')].map((o) => o.value));
+  assert.ok(flow.includes("input_number.vorlauf_temp"));
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("an air conditioner card offers fan speed and swing and sets them through climate services", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states["climate.bad"];
+    st.attributes = { ...st.attributes, fan_modes: ["auto", "low", "high"], fan_mode: "auto", swing_modes: ["off", "vertical"], swing_mode: "off" };
+    e._hass = { ...e._hass };
+    e._expanded = new Set(["climate.bad"]);
+    e._render();
+  });
+  assert.ok(await root((r) => !!r.querySelector('select[data-ext="fan_mode"]') && !!r.querySelector('select[data-ext="swing_mode"]') && !r.querySelector('select[data-ext="swing_horizontal_mode"]')));
+  await S.page.evaluate(() => { const sel = window.__el.shadowRoot.querySelector('select[data-ext="fan_mode"]'); sel.value = "high"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+  const call = await S.page.evaluate(() => window.__calls.filter((c) => c.s === "set_fan_mode").at(-1));
+  assert.deepEqual(call, { d: "climate", s: "set_fan_mode", data: { entity_id: "climate.bad", fan_mode: "high" } });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("electric heaters: add one, fill it, add a person, save sends the list, remove it", async () => {
+  await begin({ ...CONFIG, schedules: [{ id: "pl", name: "Floor plan", kind: "heating", enabled: true, entities: [], entries: [{ days: [0], start: "06:00", end: "22:00" }] }] });
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["switch.floor"] = { entity_id: "switch.floor", state: "off", attributes: { friendly_name: "Floor relay" } };
+    st["person.anna"] = { entity_id: "person.anna", state: "home", attributes: { friendly_name: "Anna" } };
+    e._electric = [];
+    e._openSettings(); e._tab = "electric"; e._renderSettings();
+  });
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector("[data-add-electric]").click());
+  await S.page.evaluate(() => {
+    const r = window.__el.shadowRoot, sel = r.querySelector('select[data-bind="electric_heaters/0/entity"]');
+    sel.value = "switch.floor"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  assert.ok(await root((r) => !!r.querySelector('input[data-bind="electric_heaters/0/hysteresis"]'))); // a switch needs a hysteresis
+  await S.page.evaluate(() => {
+    const r = window.__el.shadowRoot;
+    const set = (q, v, ev) => { const el = r.querySelector(q); el.value = v; el.dispatchEvent(new Event(ev, { bubbles: true })); };
+    set('select[data-bind="electric_heaters/0/schedule"]', "pl", "change");
+    set('input[data-bind="electric_heaters/0/target"]', "24", "input");
+    set('[data-add-elec-presence="0"]', "person.anna", "change");
+  });
+  const draft = await S.page.evaluate(() => window.__el._draft.electric_heaters[0]);
+  assert.equal(draft.schedule, "pl"); assert.equal(draft.target, 24); assert.deepEqual(draft.presence, ["person.anna"]); assert.equal(draft.entity, "switch.floor");
+  await S.page.evaluate(() => window.__calls.splice(0));
+  await S.page.evaluate(() => window.__el._saveSettingsNow && window.__el._saveSettingsNow());
+  await S.page.waitForTimeout(200);
+  const sent = await S.page.evaluate(() => window.__calls.find((c) => c.type === "climate_assistant/set_config"));
+  assert.equal(sent.electric_heaters.length, 1); assert.equal(sent.electric_heaters[0].entity, "switch.floor"); assert.equal(sent.electric_heaters[0].target, 24);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector("[data-del-electric]").click());
+  assert.equal(await S.page.evaluate(() => window.__el._draft.electric_heaters.length), 0);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("electric heaters are shown on the overview with temperature, target and reason, and their log messages are translated", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el;
+    e._electric = [{ id: "f1", name: "Bad Fußboden", entity: "switch.f", temp: 21.2, wish: 24, on: true, reason: "pv" }, { id: "f2", name: "Flur", entity: "switch.g", temp: null, wish: 17, on: false, reason: "away" }];
+    e._render();
+  });
+  const rows = await root((r) => [...r.querySelectorAll(".obs.elec")].map((x) => ({ heating: x.classList.contains("heating"), txt: x.textContent })));
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].heating); assert.match(rows[0].txt, /Bad Fußboden/); assert.match(rows[0].txt, /21\.2/); assert.match(rows[0].txt, /24\.0/); assert.match(rows[0].txt, /PV surplus/);
+  assert.match(rows[1].txt, /nobody home/);
+  const text = await S.page.evaluate(() => { const e = window.__el; e._lang = "de"; return e._logText({ kind: "electric_mode", msg: "x", data: { name: "Flur", reason_key: "away", wish: 17 } }); });
+  assert.match(text, /Elektroheizung Flur/); assert.match(text, /niemand zu Hause/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];
@@ -508,7 +595,7 @@ test("settings by room: tabs on top, the room list on the left with foldable flo
     out.cover = !!q('.rbody [data-bind^="covers/cover.wz/"]');
     return out;
   });
-  assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "backup"]);
+  assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "electric", "backup"]);
   assert.equal(r.tab, "rooms");
   assert.deepEqual(r.floors, ["eg", "og", "__none", "__empty"]); // the floors by level, "no floor", then the rooms without sensors
   assert.deepEqual(r.list, []);

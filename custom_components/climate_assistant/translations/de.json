@@ -107,6 +107,24 @@
           "description": "Sommermodus ein- oder ausschalten."
         }
       }
+    },
+    "boost": {
+      "name": "Boost",
+      "description": "Heizt schnell auf: hebt den Sollwert eine Zeit lang an (Standard 30 Minuten, 2 K mehr) und setzt ihn dann zurück. Nicht für Klimaanlagen.",
+      "fields": {
+        "entity_id": {
+          "name": "Geräte",
+          "description": "Leer = alle verwalteten Heizkörper-Thermostate."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Minuten (Standard 30)."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Soll während des Boosts (Standard: Wunsch plus 2 K)."
+        }
+      }
     }
   },
   "entity": {

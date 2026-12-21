@@ -107,6 +107,24 @@
           "description": "Turn summer mode on or off."
         }
       }
+    },
+    "boost": {
+      "name": "Boost",
+      "description": "Heats up quickly: raises the target for a while (default 30 minutes, 2 K more), then sets it back. Not for air conditioners.",
+      "fields": {
+        "entity_id": {
+          "name": "Devices",
+          "description": "Empty = all managed radiator thermostats."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Minutes (default 30)."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target during the boost (default: the wish plus 2 K)."
+        }
+      }
     }
   },
   "entity": {

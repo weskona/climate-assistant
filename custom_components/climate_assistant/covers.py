@@ -18,6 +18,7 @@ position and returns to where it was once the window is closed again.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import CoverEntityFeature
@@ -98,6 +99,8 @@ class CoverController:
         self._last_eval = None  # the time of the last evaluation
         self._logged: dict[str, float] = {}  # shutter -> the position last written to the log
         self._grace: CALLBACK_TYPE | None = None  # running while the start-up protection is active
+        self._days: dict[str, bool] = {}  # date -> workday, for yesterday .. +7 days (from the Workday integration)
+        self._days_stamp: tuple[str, float] | None = None
 
     # ------------------------------------------------------------ daily times
     def is_workday(self, local) -> bool:
@@ -126,15 +129,58 @@ class CoverController:
             if sc.get("kind") == "cover" and sc.get("enabled", True) and entity_id in sc.get("entities", [])
         ]
 
-    @staticmethod
-    def _applies(entry: dict[str, Any], day, workday: bool | None) -> bool:
-        """Does a schedule entry apply on this day? Entries are for weekdays or for workdays / free days."""
+    def workday_on(self, day, workday: bool | None = None) -> bool:
+        """Is this day a workday? Today (``workday`` given) by the Workday sensor, a nearby day by the calendar of the Workday
+        integration (``workday.check_date``, read by ``async_refresh_days``), else Monday to Friday."""
+        if workday is not None:
+            return workday
+        known = self._days.get(day.isoformat())
+        return day.weekday() < 5 if known is None else known
+
+    def _applies(self, entry: dict[str, Any], day, workday: bool | None) -> bool:
+        """Does a schedule entry apply on this day? Entries are for weekdays, workdays / free days, or the last workday before a
+        free day / the last free day before a workday (the entries of those override "workday" / "free" on such a day)."""
         daytype = entry.get("daytype")
-        if daytype in ("workday", "free"):
-            if workday is None:  # a day other than today: the sensor only knows today, so take Monday to Friday
-                workday = day.weekday() < 5
-            return workday == (daytype == "workday")
+        if daytype in ("workday", "free", "last_workday", "last_free"):
+            work = self.workday_on(day, workday)
+            if daytype == "workday":
+                return work and not (entry.get("_override") and not self.workday_on(day + timedelta(days=1)))
+            if daytype == "free":
+                return not work and not (entry.get("_override") and self.workday_on(day + timedelta(days=1)))
+            tomorrow = self.workday_on(day + timedelta(days=1))
+            return work and not tomorrow if daytype == "last_workday" else (not work and tomorrow)
         return day.weekday() in entry.get("days", [])
+
+    @staticmethod
+    def prepared(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The entries of a plan, with "workday" / "free" told whether a "last workday" / "last free day" entry overrides them."""
+        last_work = any(e.get("daytype") == "last_workday" for e in entries)
+        last_free = any(e.get("daytype") == "last_free" for e in entries)
+        return [({**e, "_override": last_work} if e.get("daytype") == "workday" and last_work else {**e, "_override": last_free} if e.get("daytype") == "free" and last_free else e) for e in entries]
+
+    async def async_refresh_days(self) -> None:
+        """Once in a while (and when the day changes): which of yesterday .. +7 days are workdays, from the Workday integration."""
+        entity = self.m.options.get(CONF_WORKDAY_ENTITY)
+        today = dt_util.now().date()
+        stamp = (today.isoformat(), dt_util.utcnow().timestamp())
+        if self._days_stamp and self._days_stamp[0] == stamp[0] and stamp[1] - self._days_stamp[1] < 6 * 3600:
+            return
+        self._days_stamp = stamp
+        if not entity or not self.hass.services.has_service("workday", "check_date"):
+            self._days = {}
+            return
+        days: dict[str, bool] = {}
+        for offset in range(-1, 9):
+            day = today + timedelta(days=offset)
+            try:
+                result = await self.hass.services.async_call("workday", "check_date", {"entity_id": entity, "check_date": day.isoformat()}, blocking=True, return_response=True)
+            except Exception:  # noqa: BLE001 - an older Workday integration: Monday to Friday count
+                self._days = {}
+                return
+            value = ((result or {}).get(entity) or {}).get("workday")
+            if isinstance(value, bool):
+                days[day.isoformat()] = value
+        self._days = days
 
     def events(self, entity_id: str, local, workday: bool) -> list[tuple[int, str, float | None]]:
         """Opening and closing events of today as (minute of the day, "open"/"close", position or None for the default).
@@ -145,8 +191,6 @@ class CoverController:
         if not schedules:
             opening, closing = self.times(entity_id, workday)
             return [(m, kind, None) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None]
-        from datetime import timedelta
-
         events: list[tuple[int, str, float | None]] = []
         yesterday = local - timedelta(days=1)
 
@@ -155,7 +199,7 @@ class CoverController:
             return None if value in (None, "") else float(value)
 
         for schedule in schedules:
-            for entry in schedule.get("entries", []):
+            for entry in self.prepared(schedule.get("entries", [])):
                 start, end = _minutes(entry.get("start")), _minutes(entry.get("end"))
                 if start is None or end is None:
                     continue

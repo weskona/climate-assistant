@@ -25,11 +25,13 @@ from .const import (
     HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
     CONF_OBSERVED,
+    CONF_ELECTRIC,
     CONF_ROOM_LOADS,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
     CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
+    CONF_SUMMER_INVERT,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -200,6 +202,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "keep_heating": options.get(CONF_KEEP_HEATING, True),
+        "summer_invert": options.get(CONF_SUMMER_INVERT, False),
         "humidity_boost": options.get(CONF_HUM_BOOST, False),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
@@ -219,6 +222,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "observed_sensors": list(options.get(CONF_OBSERVED, [])),
         "room_loads": dict(options.get(CONF_ROOM_LOADS, {})),
+        "electric_heaters": list(options.get(CONF_ELECTRIC, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
@@ -352,6 +356,23 @@ _DEVICE = vol.Schema(
 
 _OPT_TIME = vol.Any(None, "", _time)
 
+_ELECTRIC = vol.Schema(
+    {
+        vol.Required("id"): vol.All(str, vol.Match(r"^[A-Za-z0-9_\-]{1,40}$")),
+        vol.Optional("name"): vol.Any(None, "", vol.All(str, vol.Length(max=80))),
+        vol.Required("entity"): vol.Any(_domain_id("climate"), _domain_id("switch"), _domain_id("input_boolean")),
+        vol.Optional("sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("target"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=5, max=40))),
+        vol.Optional("setback"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=5, max=40))),
+        vol.Optional("hysteresis"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5))),
+        vol.Optional("schedule"): vol.Any(None, "", cv.string),
+        vol.Optional("presence"): [cv.entity_id],
+        vol.Optional("pv_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("pv_min"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("pv_delta"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=10))),
+    }
+)
+
 _ROOM_LOAD = vol.Schema(
     {
         vol.Optional("include"): cv.boolean,
@@ -419,7 +440,7 @@ _COVER_SETTINGS = vol.Schema(
 _ENTRY = vol.Schema(
     {
         vol.Optional(ENTRY_DAYS, default=list): [vol.All(int, vol.Range(min=0, max=6))],
-        vol.Optional("daytype"): vol.Any(None, "", vol.In(["workday", "free"])),  # shutter schedules: workdays / free days instead of weekdays
+        vol.Optional("daytype"): vol.Any(None, "", vol.In(["workday", "free", "last_workday", "last_free"])),  # shutter schedules: workdays / free days instead of weekdays
         vol.Required(ENTRY_START): _time,
         vol.Required(ENTRY_END): _time,
     }
@@ -517,10 +538,12 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("summer_invert"): cv.boolean,
         vol.Optional("humidity_boost"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("observed_sensors"): [cv.entity_id],
+        vol.Optional("electric_heaters"): vol.All([_ELECTRIC], vol.Length(max=20)),
         vol.Optional("room_loads"): {vol.All(str, vol.Match(r"^[A-Za-z0-9_.\-]{1,100}$")): _ROOM_LOAD},
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
         vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
@@ -653,6 +676,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
         else:
             options.pop(CONF_PRESENCE, None)
+    if "electric_heaters" in msg:
+        heaters = [{k: v for k, v in h.items() if v not in (None, "", [])} for h in msg["electric_heaters"]]
+        if heaters:
+            options[CONF_ELECTRIC] = heaters
+        else:
+            options.pop(CONF_ELECTRIC, None)
     if "room_loads" in msg:
         loads = {}
         for key, fields in msg["room_loads"].items():
@@ -699,6 +728,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "humidity_boost" in msg:
         options[CONF_HUM_BOOST] = msg["humidity_boost"]
+    if "summer_invert" in msg:
+        options[CONF_SUMMER_INVERT] = msg["summer_invert"]
     if "keep_heating" in msg:
         options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:

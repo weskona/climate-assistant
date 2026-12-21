@@ -17,6 +17,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     d.presence_entities = (Array.isArray(d.presence_entities) ? d.presence_entities : []).filter((x) => typeof x === "string");
     d.observed_sensors = (Array.isArray(d.observed_sensors) ? d.observed_sensors : []).filter((x) => typeof x === "string");
     d.room_loads = obj(d.room_loads);
+    d.electric_heaters = (Array.isArray(d.electric_heaters) ? d.electric_heaters : []).filter((h) => h && typeof h === "object" && h.id).map((h) => ({ ...h, presence: Array.isArray(h.presence) ? h.presence : [] }));
     for (const [id, dv] of Object.entries(obj(d.devices))) { // values an earlier version kept on the thermostat move to its room
       const old = ClimateAssistantPanel.LOAD_KEYS.filter((k) => dv && dv[k] !== undefined && dv[k] !== "");
       if (!old.length) continue;
@@ -97,7 +98,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     this._view = "settings";
     this._buildDraft();
     this._selCover = null;
-    if (!["general", "devices", "ac", "windows", "schedules", "covers", "overview", "heating", "load", "backup"].includes(this._tab)) this._tab = "devices";
+    if (!["general", "devices", "ac", "windows", "schedules", "covers", "overview", "heating", "load", "electric", "backup"].includes(this._tab)) this._tab = "devices";
     this._selDev = null;
     this._selPlan = 0;
     this._savedNote = false;
@@ -145,11 +146,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     R.querySelector(".bar").innerHTML = `<button class="chip" data-act="back">← ${this.t("back")}</button><span class="bartitle">${this.t("settings")}</span>`;
     this._markHeader();
     const d = this._draft;
-    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["rooms", "roomsTab", this._roomIndex().length], ["heating", "heatingTab", ""], ["backup", "backupTitle", ""]];
+    const nav = [["overview", "overview", ""], ["general", "general", ""], ["schedules", "schedules", d.schedules.length], ["rooms", "roomsTab", this._roomIndex().length], ["heating", "heatingTab", ""], ["electric", "electricTab", d.electric_heaters.length || ""], ["backup", "backupTitle", ""]];
     // the former tabs (thermostats, air conditioners, shutters, windows, heat load) are tabs of a room now
     const legacy = { devices: "trv", ac: "ac", covers: "covers", windows: "windows", load: "load" };
     if (legacy[this._tab]) { this._roomTab = legacy[this._tab]; this._tab = "rooms"; }
-    const body = { general: () => this._setGeneral(), rooms: () => this._setRooms(), schedules: () => this._setPlans(), overview: () => this._setOverview(), heating: () => this._setHeating(), backup: () => this._setBackup() }[this._tab]();
+    const body = { general: () => this._setGeneral(), rooms: () => this._setRooms(), schedules: () => this._setPlans(), overview: () => this._setOverview(), heating: () => this._setHeating(), electric: () => this._setElectric(), backup: () => this._setBackup() }[this._tab]();
     const scroll = window.scrollY;
     const listTop = (R.querySelector(".list") || {}).scrollTop || 0;
     R.querySelector(".grid").innerHTML = `<div class="setwrap">
@@ -170,9 +171,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   /** Keys that make up the settings: they go into a backup file and come back from one. */
-  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating", "humidity_boost",
+  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating", "summer_invert", "humidity_boost",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
-    "presence_entities", "observed_sensors", "room_loads", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "electricity_price", "electricity_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
+    "presence_entities", "observed_sensors", "room_loads", "electric_heaters", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "electricity_price", "electricity_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
   _exportBackup() {
     const config = {};
@@ -240,7 +241,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     }
     try {
       this._config = await this._hass.callWS({
-        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, humidity_boost: !!d.humidity_boost, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", electricity_price: d.electricity_price ?? "", electricity_price_entity: d.electricity_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
+        type: "climate_assistant/set_config", entities: d.entities, profiles: d.profiles, area_windows: d.area_windows !== false, keep_heating: d.keep_heating !== false, summer_invert: !!d.summer_invert, electric_heaters: (d.electric_heaters || []).map((h) => ({ id: h.id, name: h.name || "", entity: h.entity, sensor: h.sensor || "", target: h.target ?? "", setback: h.setback ?? "", hysteresis: h.hysteresis ?? "", schedule: h.schedule || "", presence: h.presence || [], pv_sensor: h.pv_sensor || "", pv_min: h.pv_min ?? "", pv_delta: h.pv_delta ?? "" })), humidity_boost: !!d.humidity_boost, door_delay: d.door_delay ?? "", away_cool: d.away_cool ?? "", building_standard: d.building_standard || "", energy_price: d.energy_price ?? "", energy_price_entity: d.energy_price_entity || "", electricity_price: d.electricity_price ?? "", electricity_price_entity: d.electricity_price_entity || "", weather_entity: d.weather_entity || "", assumptions: d.assumptions || {}, heating_type: d.heating_type || "gas", heating_kwh_per_pulse: d.heating_kwh_per_pulse ?? "", heating: d.heating || {}, heating_integration: d.heating_integration || "", heating_pulse_m3: d.heating_pulse_m3 ?? "", heating_kwh_per_m3: d.heating_kwh_per_m3 ?? "", heating_apply: d.heating_apply || {}, window_alert: d.window_alert ?? "", presence_entities: d.presence_entities || [], observed_sensors: d.observed_sensors || [], room_loads: d.room_loads || {}, away_delay: d.away_delay ?? "", notify_service: d.notify_service || "", summer_entity: d.summer_entity || "", vacation_entity: d.vacation_entity || "", workday_entity: d.workday_entity || "", tilt_threshold: d.tilt_threshold ?? "", ignored_contacts: d.ignored_contacts || [],
         plan: { target: d.plan.target, setback: d.plan.setback, window: d.plan.window ?? "" }, devices, schedules,
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",

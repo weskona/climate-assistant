@@ -79,6 +79,8 @@ async def test_the_new_settings_survive_a_save_and_come_back(hass, panel):
             "garage": {"include": False}, "leer": {"load_wall": ""},
         },
         "assumptions": {"annual_hdd": 3200, "scop": ""},
+        "electric_heaters": [{"id": "f1", "name": "Bad", "entity": "switch.floor", "sensor": "sensor.t", "target": 24, "setback": "", "presence": ["person.a"], "pv_min": 1500}],
+        "summer_invert": True,
     }
     saved = await call(hass, api.ws_set_config, **fields)
     assert not saved.errors
@@ -87,6 +89,9 @@ async def test_the_new_settings_survive_a_save_and_come_back(hass, panel):
     assert config["observed_sensors"] == ["sensor.keller"]  # no doubles
     assert config["room_loads"] == {"wohnzimmer": {"include": True, "room_area": 24.0, "load_wall_len": 5.5, "load_wall": "brick36"}, "garage": {"include": False}}  # empty values and empty rooms are dropped, "off" is kept
     assert config["assumptions"] == {"annual_hdd": 3200.0}
+    assert config["electric_heaters"] == [{"id": "f1", "name": "Bad", "entity": "switch.floor", "sensor": "sensor.t", "target": 24.0, "presence": ["person.a"], "pv_min": 1500.0}] and config["summer_invert"] is True
+    await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, electric_heaters=[])
+    assert (await call(hass, api.ws_get_config)).results[0][1]["electric_heaters"] == []
 
 
 async def test_clearing_a_setting_removes_it(hass, panel):
