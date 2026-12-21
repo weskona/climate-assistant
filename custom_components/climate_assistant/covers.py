@@ -252,9 +252,12 @@ class CoverController:
         # there is nothing to do today), not when it was queued: a restart at sunset must not lose it.
         if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
             today = local.date().isoformat()
-            if st.get("sunset") != today:
+            # a day counts as done only if the move was made or deliberately skipped: a marker from before that (set when the move was only
+            # queued, and then lost in a restart) says nothing, so the sunset is looked at again
+            if st.get("sunset") != today or (st.get("sunset_made") != today and st.get("sunset_skip") != today):
                 if first_run or (closing is not None and minute_now >= closing) or st.get("pending") == "close":
                     st["sunset"] = today  # the closing time takes over, or this is the first look: nothing to move
+                    st["sunset_skip"] = today
                     self.m._save()
                     if not first_run:  # say why nothing moves (the log is where the user looks when a shutter did not drive)
                         if closing is not None and minute_now >= closing:
@@ -357,7 +360,7 @@ class CoverController:
         """The sunset move of today is made: it is not queued again (also not after a restart)."""
         if kind == "sunset":
             st.pop("pending", None)
-            st["sunset"] = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+            st["sunset"] = st["sunset_made"] = dt_util.as_local(dt_util.utcnow()).date().isoformat()
 
     # ------------------------------------------------------------- settings
     def ids(self) -> list[str]:
