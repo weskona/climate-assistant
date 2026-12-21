@@ -44,6 +44,7 @@ from homeassistant.util import dt as dt_util
 
 from .contacts import contact_open, is_tilt_sensor
 from .covers import CoverController
+from .electric import ElectricController
 from .heating import HeatingAnalyzer
 from .monitor import ProblemMonitor
 from . import roomstats
@@ -277,6 +278,7 @@ class ClimateManager:
         self._started_unsub = None
         self._slow_save = None
         self.covers = CoverController(self)
+        self.electric = ElectricController(self)
         self.monitor = ProblemMonitor(self)
         self.heating = HeatingAnalyzer(self)
         self._away_timer: CALLBACK_TYPE | None = None
@@ -2143,6 +2145,7 @@ class ClimateManager:
             ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
             ("humidity boost", lambda: self._async_update_humidity_boost()),
             ("boost", lambda: self._async_update_boost()),
+            ("electric heating", lambda: self.electric.async_evaluate(_now)),
             ("workday calendar", lambda: self.covers.async_refresh_days()),
             ("heating analysis", lambda: self.heating.async_tick(_now)),
             ("external temperature", lambda: self._async_push_external()),
@@ -2694,6 +2697,7 @@ class ClimateManager:
             "vacation": self.vacation,
             "summer": self.summer,
             "seasons": self.seasons(),
+            "electric": self.electric.status(),
             "summer_entity": self.summer_entity(),
             "summer_controllable": self.summer_controllable(),
             "vacation_entity": self.vacation_entity(),

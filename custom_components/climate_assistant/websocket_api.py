@@ -25,6 +25,7 @@ from .const import (
     HEATING_TYPES,
     CONF_NOTIFY_SERVICE,
     CONF_OBSERVED,
+    CONF_ELECTRIC,
     CONF_ROOM_LOADS,
     CONF_PRESENCE,
     CONF_WINDOW_ALERT,
@@ -221,6 +222,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "presence_entities": list(options.get(CONF_PRESENCE, [])),
         "observed_sensors": list(options.get(CONF_OBSERVED, [])),
         "room_loads": dict(options.get(CONF_ROOM_LOADS, {})),
+        "electric_heaters": list(options.get(CONF_ELECTRIC, [])),
         "away_delay": options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
         "away_cool": options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL),
         "building_standard": options.get(CONF_BUILDING, ""),
@@ -353,6 +355,23 @@ _DEVICE = vol.Schema(
 )
 
 _OPT_TIME = vol.Any(None, "", _time)
+
+_ELECTRIC = vol.Schema(
+    {
+        vol.Required("id"): vol.All(str, vol.Match(r"^[A-Za-z0-9_\-]{1,40}$")),
+        vol.Optional("name"): vol.Any(None, "", vol.All(str, vol.Length(max=80))),
+        vol.Required("entity"): vol.Any(_domain_id("climate"), _domain_id("switch"), _domain_id("input_boolean")),
+        vol.Optional("sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("target"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=5, max=40))),
+        vol.Optional("setback"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=5, max=40))),
+        vol.Optional("hysteresis"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5))),
+        vol.Optional("schedule"): vol.Any(None, "", cv.string),
+        vol.Optional("presence"): [cv.entity_id],
+        vol.Optional("pv_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("pv_min"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("pv_delta"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=10))),
+    }
+)
 
 _ROOM_LOAD = vol.Schema(
     {
@@ -524,6 +543,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
         vol.Optional("observed_sensors"): [cv.entity_id],
+        vol.Optional("electric_heaters"): vol.All([_ELECTRIC], vol.Length(max=20)),
         vol.Optional("room_loads"): {vol.All(str, vol.Match(r"^[A-Za-z0-9_.\-]{1,100}$")): _ROOM_LOAD},
         vol.Optional("heating_integration"): vol.Any(None, "", cv.string),
         vol.Optional("heating_type"): vol.In(list(HEATING_TYPES)),
@@ -656,6 +676,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_PRESENCE] = list(dict.fromkeys(msg["presence_entities"]))
         else:
             options.pop(CONF_PRESENCE, None)
+    if "electric_heaters" in msg:
+        heaters = [{k: v for k, v in h.items() if v not in (None, "", [])} for h in msg["electric_heaters"]]
+        if heaters:
+            options[CONF_ELECTRIC] = heaters
+        else:
+            options.pop(CONF_ELECTRIC, None)
     if "room_loads" in msg:
         loads = {}
         for key, fields in msg["room_loads"].items():

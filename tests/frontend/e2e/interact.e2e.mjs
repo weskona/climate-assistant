@@ -483,6 +483,41 @@ test("an air conditioner card offers fan speed and swing and sets them through c
   await S.page.close();
 });
 
+test("electric heaters: add one, fill it, add a person, save sends the list, remove it", async () => {
+  await begin({ ...CONFIG, schedules: [{ id: "pl", name: "Floor plan", kind: "heating", enabled: true, entities: [], entries: [{ days: [0], start: "06:00", end: "22:00" }] }] });
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["switch.floor"] = { entity_id: "switch.floor", state: "off", attributes: { friendly_name: "Floor relay" } };
+    st["person.anna"] = { entity_id: "person.anna", state: "home", attributes: { friendly_name: "Anna" } };
+    e._electric = [];
+    e._openSettings(); e._tab = "electric"; e._renderSettings();
+  });
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector("[data-add-electric]").click());
+  await S.page.evaluate(() => {
+    const r = window.__el.shadowRoot, sel = r.querySelector('select[data-bind="electric_heaters/0/entity"]');
+    sel.value = "switch.floor"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  assert.ok(await root((r) => !!r.querySelector('input[data-bind="electric_heaters/0/hysteresis"]'))); // a switch needs a hysteresis
+  await S.page.evaluate(() => {
+    const r = window.__el.shadowRoot;
+    const set = (q, v, ev) => { const el = r.querySelector(q); el.value = v; el.dispatchEvent(new Event(ev, { bubbles: true })); };
+    set('select[data-bind="electric_heaters/0/schedule"]', "pl", "change");
+    set('input[data-bind="electric_heaters/0/target"]', "24", "input");
+    set('[data-add-elec-presence="0"]', "person.anna", "change");
+  });
+  const draft = await S.page.evaluate(() => window.__el._draft.electric_heaters[0]);
+  assert.equal(draft.schedule, "pl"); assert.equal(draft.target, 24); assert.deepEqual(draft.presence, ["person.anna"]); assert.equal(draft.entity, "switch.floor");
+  await S.page.evaluate(() => window.__calls.splice(0));
+  await S.page.evaluate(() => window.__el._saveSettingsNow && window.__el._saveSettingsNow());
+  await S.page.waitForTimeout(200);
+  const sent = await S.page.evaluate(() => window.__calls.find((c) => c.type === "climate_assistant/set_config"));
+  assert.equal(sent.electric_heaters.length, 1); assert.equal(sent.electric_heaters[0].entity, "switch.floor"); assert.equal(sent.electric_heaters[0].target, 24);
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector("[data-del-electric]").click());
+  assert.equal(await S.page.evaluate(() => window.__el._draft.electric_heaters.length), 0);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];
@@ -543,7 +578,7 @@ test("settings by room: tabs on top, the room list on the left with foldable flo
     out.cover = !!q('.rbody [data-bind^="covers/cover.wz/"]');
     return out;
   });
-  assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "backup"]);
+  assert.deepEqual(r.nav, ["overview", "general", "schedules", "rooms", "heating", "electric", "backup"]);
   assert.equal(r.tab, "rooms");
   assert.deepEqual(r.floors, ["eg", "og", "__none", "__empty"]); // the floors by level, "no floor", then the rooms without sensors
   assert.deepEqual(r.list, []);
