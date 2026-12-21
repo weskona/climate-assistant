@@ -74,6 +74,10 @@ export const CSS = `
         select, input[type=number], input[type=text] { font:inherit; font-size:14px; color:var(--text); background:var(--tile);
                 border:1px solid var(--tileb); border-radius:12px; padding:8px 12px; }
         select { margin-top:10px; width:100%; }
+        /* the arrow is drawn by us: some browsers show none when the chosen entry is long, and the list could then not be opened */
+        select { appearance:none; -webkit-appearance:none; padding-right:34px; text-overflow:ellipsis; cursor:pointer;
+                background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+                background-repeat:no-repeat; background-position:right 12px center; }
         .pkwrap { position:relative; }
         input.pk { margin-top:10px; width:100%; box-sizing:border-box; }
         .pklist { position:absolute; left:0; right:0; top:100%; z-index:30; max-height:240px; overflow:auto; margin-top:4px; background:#161920; border:1px solid var(--tileb); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.5); padding:4px; }

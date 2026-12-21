@@ -57,11 +57,16 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${lines.length ? `<div class="airstats">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}
       </div>`;
     }).join("");
+    const bal = (this._rs || {}).balance;
+    const balCard = bal ? `<div style="grid-column:1/-1" class="aircard ${bal.advice === "ok" ? "good" : "mid"}"><div class="airhd"><h3>${this.t("rsBalTitle")}</h3></div>
+        <div class="airflag ${bal.advice === "ok" ? "" : "mid"}">${this.t({ uneven: "rsBalAdvUneven", over: "rsBalAdvOver", under: "rsBalAdvUnder", ok: "rsBalAdvOk" }[bal.advice])}</div>
+        <div class="airstats">${bal.rooms.map((r) => `<div><b>${esc(r.name)}</b>: ${this.t({ over: "rsBalOver", under: "rsBalUnder", ok: "rsBalOk" }[r.state])}${r.demand != null ? ` (${fill("rsBalLine", { v: pct(r.valve_share), d: pct(r.demand) })})` : ""}</div>`).join("")}</div>
+        <div class="airstats" style="margin-top:8px"><div>${this.t("rsBalHint")}</div></div></div>` : "";
     const scored = rooms.filter((x) => x.score != null);
     R.querySelector(".grid").innerHTML = `<div class="airwrap">
       <div class="airtop"><span class="airsum">${scored.length ? fill("rsSummary", { n: rooms.length, b: esc(scored[scored.length - 1].name), w: esc(scored[0].name) }) : ""}</span>
         <span class="airdays">${[1, 3, 7].map((n) => `<button class="chip ${days === n ? "on" : ""}" data-rs-days="${n}">${this.t(n === 1 ? "airDay1" : "airDays").replace("{n}", n)}</button>`).join("")}</span></div>
-      ${rooms.length ? `<div class="airgrid">${cards}</div><div class="sub" style="margin-top:12px">${this.t("rsBasis").replace("{d}", days)}</div>` : `<div class="empty">${this.t("rsNone")}</div>`}</div>`;
+      ${rooms.length ? `${balCard ? `<div class="airgrid" style="margin-bottom:12px">${balCard}</div>` : ""}<div class="airgrid">${cards}</div><div class="sub" style="margin-top:12px">${this.t("rsBasis").replace("{d}", days)}</div>` : `<div class="empty">${this.t("rsNone")}</div>`}</div>`;
   }
   };
 }

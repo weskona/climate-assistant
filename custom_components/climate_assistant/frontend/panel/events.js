@@ -378,6 +378,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     }
     if (ds.act === "export") return this._exportBackup();
     if (ds.act === "exportRoomData") return this._exportRoomData();
+    if (ds.act === "exportLog") return this._exportLog();
     if (ds.act === "import") { const inp = this._root.querySelector("[data-import-file]"); if (inp) inp.click(); return; }
     if (ds.rmContact) { this._toggle(`devices/${ds.rmContact}/window_sensors`, ds.val); return this._renderSettings(); }
     if (ds.arr) { this._toggle(ds.arr, ds.num ? Number(ds.val) : ds.val); return this._renderSettings(); }

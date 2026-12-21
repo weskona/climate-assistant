@@ -339,3 +339,38 @@ def test_a_cold_room_after_a_long_window_is_not_a_fault_of_the_heating_and_a_sma
     big, _ = rs.score({"comfort": {**c, "under_n": 72}})
     assert small > big
     assert rs.comfort(rows, [], local)["under_total"] > 0
+
+
+def _bal(key, share, volume, warm=0.0, under=0.0, under_n=48, overall=0.95, valve=30):
+    return {"key": key, "name": key.title(), "share": share, "volume": volume, "warm": warm, "under": under, "under_n": under_n, "overall": overall, "valve": valve}
+
+
+def test_the_heat_distribution_names_the_rooms_that_get_too_much_or_too_little():
+    # the dining room takes half of the valve time with a fifth of the volume and is too warm; the guest bath is cold with an open valve
+    result = rs.balance([_bal("dining", 0.5, 20, warm=0.6), _bal("living", 0.3, 50), _bal("bath", 0.2, 30, under=0.5, overall=0.5, valve=80)])
+    states = {r["key"]: r["state"] for r in result["rooms"]}
+    assert states == {"dining": "over", "living": "ok", "bath": "under"} and result["advice"] == "uneven"
+    assert result["rooms"][0]["key"] == "bath"  # the undersupplied first
+    assert result["rooms"][1]["demand"] == 0.2
+    only_over = rs.balance([_bal("a", 0.6, 20, warm=0.7), _bal("b", 0.4, 80)])
+    assert only_over["advice"] == "over"
+    assert rs.balance([_bal("a", 0.5, 40), _bal("b", 0.5, 40)])["advice"] == "ok"
+    assert rs.balance([_bal("a", 0.5, 40)]) is None  # one room has nothing to compare with
+    # without sizes the warm share alone decides
+    unsized = rs.balance([_bal("a", 0.5, None, warm=0.6), _bal("b", 0.5, None)])
+    assert unsized["rooms"][0]["state"] == "over" and unsized["rooms"][0]["demand"] is None
+
+
+async def test_the_report_carries_the_heat_distribution(hass, make_manager):
+    import time
+
+    trv_state(hass, "heat", target=21, cur=21.0)
+    manager = await make_manager({"devices": {TRV: {"room_area": 20, "room_height": 2.4}}})
+    manager._entity_area[TRV] = "bad"
+    now = int(time.time())
+    base = now - 6 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 30] for i in range(72)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(72)]
+    room = manager.room_report(1)["rooms"][0]
+    assert manager._balance_input(room)["volume"] == pytest.approx(48.0)
+    assert manager.room_report(1)["balance"] is None  # one room only

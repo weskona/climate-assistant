@@ -571,6 +571,10 @@ async def test_sunset_after_the_closing_time_is_skipped(hass, make_manager, cove
     sun_state(hass, "below_horizon")
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == []
+    await manager.covers.async_evaluate(at(MON, 16, 1))  # (the first look found the shutter moved by hand: the daily check is next minute)
+    assert cover_calls == []
+    skipped = [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]
+    assert skipped and skipped[0]["data"]["at"] == "15:30"  # the log says why nothing moved
 
 
 async def test_sunset_with_a_tilted_window_stops_at_the_ventilation_position(hass, make_manager, cover_calls):
@@ -1034,3 +1038,19 @@ async def test_a_queued_sunset_is_kept_until_it_is_made_also_over_a_restart(hass
     hass.states.async_set(COVER, "unavailable")
     await manager.covers._async_end_vent(COVER)
     assert manager.covers._st(COVER)["pending"] == "sunset"
+
+
+async def test_an_old_sunset_marker_that_was_only_queued_does_not_block_the_move(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    manager = await sunset_manager(hass, make_manager)
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    sun_state(hass, "below_horizon")
+    manager.covers._st(COVER)["sunset"] = "2026-11-30"  # (a marker of an earlier version: the move was queued, then lost in a restart)
+    await manager.covers.async_evaluate(at(MON, 17, 0))  # after the sunset, before the closing time
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 20})]
+    st = manager.covers._st(COVER)
+    assert st["sunset_made"] == st["sunset"]
+    await manager.covers.async_evaluate(at(MON, 17, 5))
+    assert len(cover_calls) == 1  # and it stays once a day

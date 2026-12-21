@@ -80,6 +80,8 @@ from .const import (
     DEV_CLOSE_DELAY,
     DEV_DOOR_DELAY,
     DEV_OPEN_DELAY,
+    DEV_ROOM_AREA,
+    DEV_ROOM_HEIGHT,
     DEV_PREHEAT,
     CONF_AWAY_COOL,
     DEFAULT_AWAY_COOL,
@@ -182,7 +184,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "electric_on": "plan", "electric_off": "plan", "electric_mode": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -237,6 +239,8 @@ _MESSAGES = {
     "cover_daily_close": "Daily time ({daytype}, {at}): shutter closes to {position} %",
     "cover_daily_vent": "Daily time ({daytype}, {at}): window open, shutter closes only to the ventilation position {position} %",
     "cover_sunset": "Sunset: shutter moves to {position} %",
+    "cover_sunset_skip_closing": "Sunset: no move, the closing time {at} has already passed",
+    "cover_sunset_skip_pending": "Sunset: no move, the shutter is closing at its closing time",
     "cover_postponed": "Closing postponed: a window or door of the shutter is open",
     "cover_manual": "Moved manually to {position} %: automation paused for {minutes} min",
     "cover_position": "Shutter is now at {position} % (was {previous} %)",
@@ -2424,6 +2428,16 @@ class ClimateManager:
             "covers": {e: self.covers.area(e) for e in self.covers.ids()},
         }
 
+    def export_log(self) -> dict[str, Any]:
+        """The activity log and the state of the shutters (queued moves, day markers): to find out why something did not happen."""
+        return {
+            "climate_assistant_log": 1,
+            "exported": dt_util.utcnow().isoformat(),
+            "version": VERSION,
+            "log": self.log,
+            "covers": {e: dict(st) for e, st in self._data.get("covers", {}).items()},
+        }
+
     def room_eval(self, area_id: str) -> dict[str, Any]:
         """The week's evaluation of one room for its sensors (cached for ten minutes: the report is expensive)."""
         stamp = dt_util.utcnow().timestamp()
@@ -2485,7 +2499,15 @@ class ClimateManager:
         for r in rooms:
             r["valve_share"] = round(r["valve"]["mean"] / mean_total, 3) if r.get("valve") and mean_total else None
         rooms.sort(key=lambda r: (r["score"] is None, r["score"] if r["score"] is not None else 0, r["name"].lower()))
-        return {"rooms": rooms, "days": days}
+        return {"rooms": rooms, "days": days, "balance": roomstats.balance([self._balance_input(r) for r in rooms if r.get("comfort") and r.get("valve")])}
+
+    def _balance_input(self, room: dict[str, Any]) -> dict[str, Any]:
+        """What the heat distribution needs of a room of the report (the size from the device settings, if given)."""
+        areas = [float(a) for e in room["devices"] if (a := self.device_cfg(e).get(DEV_ROOM_AREA)) not in (None, "")]
+        heights = [float(h) for e in room["devices"] if (h := self.device_cfg(e).get(DEV_ROOM_HEIGHT)) not in (None, "")]
+        c = room["comfort"]
+        return {"key": room["key"], "name": room["name"], "share": room.get("valve_share"), "volume": max(areas) * (heights[0] if heights else 2.5) if areas else None,
+                "warm": c.get("warm"), "under": c.get("under"), "under_n": c.get("under_n", 0), "overall": c.get("overall"), "valve": room["valve"]["mean"]}
 
     def air_report(self, days: float = 7) -> dict[str, Any]:
         """The evaluation of the room air: current values, how long the humidity and the CO2 were in the critical ranges, a verdict."""

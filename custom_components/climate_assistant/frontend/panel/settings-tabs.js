@@ -36,8 +36,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     return `<div class="scard"><h3>${this.t("backupTitle")}</h3>
         <div class="chips"><button class="chip" data-act="export">${this.t("backupExport")}</button><button class="chip" data-act="import">${this.t("backupImport")}</button></div>
         <div class="sub" style="margin-top:14px"><b>${this.t("roomDataTitle")}</b></div>
-        <div class="chips"><button class="chip" data-act="exportRoomData">${this.t("roomDataExport")}</button></div>
+        <div class="chips"><button class="chip" data-act="exportRoomData">${this.t("roomDataExport")}</button><button class="chip" data-act="exportLog">${this.t("logExport")}</button></div>
         <div class="sub">${this.t("roomDataHint")}</div>
+        <div class="sub">${this.t("logExportHint")}</div>
         <input type="file" accept="application/json,.json" data-import-file="1" hidden>
         <div class="sub">${this.t("backupHint")}</div></div>`;
   }
