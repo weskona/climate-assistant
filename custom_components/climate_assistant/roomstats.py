@@ -180,6 +180,7 @@ def shutter(rows: list[list[Any]], cover: list[list[Any]], outdoor: list[tuple[i
     if len(cur) >= 12:
         stretches.append(cur)
     found: dict[tuple[str, str], list[float]] = {}
+    sunny: list[tuple[str, float, float]] = []  # (state, rise K/h, difference to the outdoor air)
     for run in stretches:
         for i in range(0, len(run) - 11, 12):
             chunk = run[i:i + 12]
@@ -199,9 +200,16 @@ def shutter(rows: list[list[Any]], cover: list[list[Any]], outdoor: list[tuple[i
                 continue
             diff = sum(r[1] for r in chunk) / len(chunk) - sum(out) / len(out)
             if sun.pop():
-                found.setdefault(("sun", kind), []).append((b - a) / hours)
+                sunny.append((kind, (b - a) / hours, diff))
             elif diff >= 3:
                 found.setdefault(("night", kind), []).append(max(0.0, (a - b) / hours) / diff)
+    # the loss to the cold outdoor air is added back to the rise in the sun, with the loss rate the room showed at night in the same state
+    night_all = found.get(("night", "closed"), []) + found.get(("night", "open"), [])
+    loss = {k: median(v) for k in ("closed", "open") if len(v := found.get(("night", k), [])) >= SHUT_MIN}
+    if night_all and len(night_all) >= SHUT_MIN:
+        loss = {k: loss.get(k, median(night_all)) for k in ("closed", "open")}
+    for kind, rise, diff in sunny:
+        found.setdefault(("sun", kind), []).append(rise + (loss[kind] * max(diff, 0) if loss else 0))
     result: dict[str, Any] = {}
     for what, digits in (("night", 3), ("sun", 2)):
         closed, opened = found.get((what, "closed"), []), found.get((what, "open"), [])
@@ -212,6 +220,7 @@ def shutter(rows: list[list[Any]], cover: list[list[Any]], outdoor: list[tuple[i
                 result[what]["saving"] = round(1 - c / o, 2) if o > 0 else None
             else:
                 result[what]["difference"] = round(o - c, 2)
+                result[what]["compensated"] = bool(loss)
     return result or None
 
 

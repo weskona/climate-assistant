@@ -274,3 +274,23 @@ async def test_the_shutters_are_recorded_and_reach_the_report_and_the_export(has
     assert room["shutter"]["night"]["saving"] > 0.3
     data = manager.export_room_data()
     assert data["cover_history"]["cover.rl"] and data["covers"] == {"cover.rl": "bad"}
+
+
+def test_the_sun_gain_adds_back_the_loss_to_the_cold_outdoor_air():
+    rows, cover, outdoor = _shutter_rows(0.02, 0.04)
+    t = rows[-1][0] + 7200
+    for n in range(10):
+        state = 0 if n % 2 == 0 else 100
+        room = 21.0
+        for i in range(12):
+            rows.append([t, room, 18.0, 0])
+            cover.append([t, state, 1])
+            outdoor.append((t, 0.0))
+            room += 0.0  # the room stays level: gain and loss cancel, the gain is what the loss was
+            t += 300
+        t += 3600
+    result = rs.shutter(rows, cover, outdoor, [])
+    assert result["sun"]["compensated"] is True
+    assert result["sun"]["open"] > result["sun"]["closed"] > 0  # level room in the cold = the sun made up for the loss (more with the open shutter)
+    raw_rows, raw_cover, raw_out = _shutter_rows(0.02, 0.04)
+    assert "sun" not in rs.shutter(raw_rows, raw_cover, raw_out, [])
