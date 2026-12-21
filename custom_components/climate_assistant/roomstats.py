@@ -7,6 +7,7 @@ rows of the window log ``[start, end, temperature at the start, temperature at t
 
 from __future__ import annotations
 
+import bisect
 import math
 from datetime import datetime, timedelta
 from statistics import median
@@ -142,6 +143,76 @@ def cooldown(rows: list[list[Any]], outdoor: list[tuple[int, float]], windows: l
         return None
     tau = median(taus)
     return {"tau": round(tau, 1), "runs": len(taus), "rating": "good" if tau >= 40 else "mid" if tau >= 20 else "poor"}
+
+
+SHUT_CLOSED = 25  # position (0..100) up to which a shutter counts as closed
+SHUT_OPEN = 75  # and from which it counts as open
+SHUT_MIN = 4  # stretches per state before a comparison is made
+
+
+def shutter(rows: list[list[Any]], cover: list[list[Any]], outdoor: list[tuple[int, float]], windows: list[list[Any]]) -> dict[str, Any] | None:
+    """What the shutters do for the room: hour-long idle stretches (heating off, no window) with the shutter closed or open all the time are compared.
+
+    "night": heat loss per hour and Kelvin of the difference to the outdoor air without direct sun (closed against open);
+    "sun": rise of the room temperature (K/h) while the sun shines on the window (closed against open).
+    """
+    series = [(int(r[0]), r[1] if r[1] is None else float(r[1]), r[2]) for r in cover if len(r) > 2 and isinstance(r[1], (int, float))]
+    if len(series) < 24 or len(rows) < 24:
+        return None
+    stamps = [x[0] for x in series]
+
+    def state_at(ts: int):
+        i = bisect.bisect_left(stamps, ts)
+        near = [series[j] for j in (i - 1, i) if 0 <= j < len(series) and abs(series[j][0] - ts) <= 600]
+        return min(near, key=lambda x: abs(x[0] - ts)) if near else None
+
+    stretches: list[list[list[Any]]] = []
+    cur: list[list[Any]] = []
+    for r in rows:
+        room, wish, valve = r[1], r[2], r[3] if len(r) > 3 else None
+        idle = room is not None and ((valve is not None and valve == 0) or (valve is None and wish is not None and wish <= room - 0.5))
+        if idle and not _in_windows(r[0], windows) and (not cur or r[0] - cur[-1][0] <= STEP * 2):
+            cur.append(r)
+            continue
+        if len(cur) >= 12:
+            stretches.append(cur)
+        cur = [r] if idle and not _in_windows(r[0], windows) else []
+    if len(cur) >= 12:
+        stretches.append(cur)
+    found: dict[tuple[str, str], list[float]] = {}
+    for run in stretches:
+        for i in range(0, len(run) - 11, 12):
+            chunk = run[i:i + 12]
+            states = [state_at(r[0]) for r in chunk]
+            if any(s is None for s in states):
+                continue
+            positions = [s[1] for s in states]
+            sun = {bool(s[2]) for s in states}
+            kind = "closed" if max(positions) <= SHUT_CLOSED else "open" if min(positions) >= SHUT_OPEN else None
+            if kind is None or len(sun) != 1:
+                continue
+            a = sum(r[1] for r in chunk[:3]) / 3
+            b = sum(r[1] for r in chunk[-3:]) / 3
+            hours = (chunk[-1][0] - chunk[0][0]) / 3600
+            out = [o for r in chunk if (o := _nearest(outdoor, r[0])) is not None]
+            if hours < 0.8 or len(out) < 10:
+                continue
+            diff = sum(r[1] for r in chunk) / len(chunk) - sum(out) / len(out)
+            if sun.pop():
+                found.setdefault(("sun", kind), []).append((b - a) / hours)
+            elif diff >= 3:
+                found.setdefault(("night", kind), []).append(max(0.0, (a - b) / hours) / diff)
+    result: dict[str, Any] = {}
+    for what, digits in (("night", 3), ("sun", 2)):
+        closed, opened = found.get((what, "closed"), []), found.get((what, "open"), [])
+        if len(closed) >= SHUT_MIN and len(opened) >= SHUT_MIN:
+            c, o = median(closed), median(opened)
+            result[what] = {"closed": round(c, digits), "open": round(o, digits), "n_closed": len(closed), "n_open": len(opened)}
+            if what == "night":
+                result[what]["saving"] = round(1 - c / o, 2) if o > 0 else None
+            else:
+                result[what]["difference"] = round(o - c, 2)
+    return result or None
 
 
 def windows_summary(windows: list[list[Any]], outdoor: list[tuple[int, float]], days: float) -> dict[str, Any] | None:
