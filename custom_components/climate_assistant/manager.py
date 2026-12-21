@@ -459,7 +459,7 @@ class ClimateManager:
             dev = self._dev(entity_id)
             if enabled:
                 if self.cooling_only(entity_id):
-                    continue  # off in winter, its own business in summer
+                    continue  # left alone
                 state = self.hass.states.get(entity_id)
                 if state is not None and state.state == HVACMode.COOL and self.device_type(entity_id) == "ac":
                     away_cool = float(self.options.get(CONF_AWAY_COOL, DEFAULT_AWAY_COOL) or DEFAULT_AWAY_COOL)  # cooling: raised, nobody needs it cool
@@ -1096,7 +1096,7 @@ class ClimateManager:
     async def _async_reconcile(self, entity_id: str, immediate: bool) -> None:
         """Bring the device in line with the current window state."""
         if self._cooling_only_idle(entity_id):
-            await self._async_apply(entity_id)  # no window logic for it: off in winter, left alone in summer
+            await self._async_apply(entity_id)  # no window logic for it: left alone
             return
         cfg = self.device_cfg(entity_id)
         is_open = self.window_open(entity_id)
@@ -1527,7 +1527,7 @@ class ClimateManager:
         return "ac" if (HVACMode.COOL in modes or HVACMode.HEAT_COOL in modes) else "radiator"
 
     def cooling_only(self, entity_id: str) -> bool:
-        """An air conditioner that is only used for cooling: switched off while summer mode is off (winter), left alone in summer."""
+        """An air conditioner that is only used for cooling: Climate Assistant leaves it alone (in summer mode only with a plan for it it cools by plan)."""
         return bool(self.device_cfg(entity_id).get(DEV_COOLING_ONLY)) and self.device_type(entity_id) == "ac"
 
     def _ac_variants(self, entity_id: str) -> list[dict[str, Any]]:
@@ -1768,7 +1768,7 @@ class ClimateManager:
             await self._call(entity_id, service, {field: want})
 
     def _cooling_only_idle(self, entity_id: str) -> bool:
-        """A cooling-only air conditioner that Climate Assistant leaves to itself: winter (it is switched off) and summer without a
+        """A cooling-only air conditioner that Climate Assistant leaves to itself: winter and summer without a
         plan for it. With a summer variant it cools by plan in summer."""
         return self.cooling_only(entity_id) and not (self.summer and self._ac_season_variants(entity_id))
 
@@ -1796,9 +1796,7 @@ class ClimateManager:
     async def _async_apply_core(self, entity_id: str) -> None:
         dev = self._dev(entity_id)
         if self._cooling_only_idle(entity_id):
-            if not self.summer:
-                await self._async_switch_off(entity_id)  # winter: a cooling-only air conditioner stays off
-            return  # summer: not ours, whoever runs it
+            return  # not ours (winter and summer alike): its owner decides
         if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)
             return
@@ -2001,9 +1999,7 @@ class ClimateManager:
             _LOGGER.debug("[%s] state change right after our own command, ignored", entity_id)
             return
         if self._cooling_only_idle(entity_id):
-            if not self.summer and new.state != HVACMode.OFF:
-                await self._async_switch_off(entity_id)  # winter: whoever switched it on, it goes off again
-            return  # summer: its owner decides
+            return  # its owner decides
         if self._summer_off(entity_id):
             await self._async_switch_off(entity_id)  # summer mode keeps the thermostats off, whoever switched one on
             return

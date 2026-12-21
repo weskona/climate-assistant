@@ -448,6 +448,24 @@ test("room evaluation page: chip, cards with score, tiles, notes and lines, rang
   await S.page.close();
 });
 
+test("boiler settings: helpers (input_number, input_boolean) and switches can be chosen for temperatures and hot water", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["input_number.vorlauf_temp"] = { entity_id: "input_number.vorlauf_temp", state: "41", attributes: { friendly_name: "Vorlauf Temperatur" } };
+    st["switch.ww_zirkulation"] = { entity_id: "switch.ww_zirkulation", state: "off", attributes: { friendly_name: "Zirkulation Pumpe" } };
+    st["input_boolean.warmwasser"] = { entity_id: "input_boolean.warmwasser", state: "off", attributes: { friendly_name: "Warmwasser aktiv" } };
+    e._openSettings(); e._tab = "heating"; e._heatSetTab = "dhw"; e._heatCands = []; e._renderSettings();
+  });
+  const dhw = await root((r) => ({ circ: [...r.querySelectorAll('[data-heat-role="dhw_circ"] option')].map((o) => o.value), active: [...r.querySelectorAll('[data-heat-role="dhw_active"] option')].map((o) => o.value) }));
+  assert.ok(dhw.circ.includes("switch.ww_zirkulation")); assert.ok(dhw.active.includes("input_boolean.warmwasser"));
+  await S.page.evaluate(() => { const e = window.__el; e._heatSetTab = "heating"; e._renderSettings(); });
+  const flow = await root((r) => [...r.querySelectorAll('[data-heat-role="flow"] option')].map((o) => o.value));
+  assert.ok(flow.includes("input_number.vorlauf_temp"));
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];

@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.8"
+VERSION = "0.58.0-beta.9"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -137,7 +137,7 @@ DEV_VALVE_SENSOR = "valve_sensor"  # optional sensor/number with the valve posit
 DEV_AREA_WINDOWS = "use_area_windows"  # also react to the window/door contacts in the device's area (default on)
 DEV_TYPE = "device_type"  # "radiator" or "ac"; empty = recognised from the modes the device offers
 DEVICE_TYPES = ("radiator", "ac")
-DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: off in winter mode, left alone in summer mode
+DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: left alone in winter mode, and in summer mode unless it has a plan
 PLAN_AC_MODE = "ac_mode"  # air conditioners in a heating plan: the mode inside the time windows (empty = like a radiator: only the temperature)
 PLAN_AC_TARGET = "ac_target"  # ... and its target temperature (empty = the plan's target)
 PLAN_AC_OFF = "ac_off"  # ... switch off outside the time windows (default on)

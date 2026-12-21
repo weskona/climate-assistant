@@ -258,12 +258,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const num = (st) => st.state !== "" && !Number.isNaN(Number(st.state));
     const unitOf = (st) => st.attributes.unit_of_measurement;
     const kinds = {
-      temp: (st) => st.entity_id.startsWith("sensor.") && (st.attributes.device_class === "temperature" || ["°C", "°F"].includes(unitOf(st))),
+      // a temperature may also come from a number or an input_number (the boiler has no integration: the value is typed in or copied by an automation)
+      temp: (st, likely) => /^(sensor|number|input_number)\./.test(st.entity_id) && (st.attributes.device_class === "temperature" || ["°C", "°F"].includes(unitOf(st)) || (!st.entity_id.startsWith("sensor.") && likely) || (st.entity_id.startsWith("sensor.") && num(st) && likely)),
       text: (st) => st.entity_id.startsWith("sensor.") && !num(st) && !["unknown", "unavailable"].includes(st.state),
       energy: (st) => st.entity_id.startsWith("sensor.") && (["gas", "energy"].includes(st.attributes.device_class) || ["kWh", "Wh", "MWh", "m³", "m3", "ft³"].includes(unitOf(st))),
       binary: (st) => st.entity_id.startsWith("binary_sensor."),
-      onoff: (st) => st.entity_id.startsWith("binary_sensor.") || (st.entity_id.startsWith("sensor.") && ["on", "off", "ein", "aus"].includes(String(st.state).toLowerCase())),
-      value: (st, likely) => st.entity_id.startsWith("number.") || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
+      onoff: (st) => /^(binary_sensor|switch|input_boolean)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && ["on", "off", "ein", "aus"].includes(String(st.state).toLowerCase())),
+      value: (st, likely) => /^(number|input_number)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
     };
     const roles = {
       outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
@@ -286,7 +287,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         return i < 0 ? tiers.length : i;
       };
       const fitting = (st) => kinds[kind](st, rank(st) < tiers.length);
-      const fits = mode === 2 ? (st) => ["sensor", "binary_sensor", "number"].includes(st.entity_id.split(".")[0]) : mode === 0 ? (st) => own.has(st.entity_id) && fitting(st) : fitting;
+      const fits = mode === 2 ? (st) => ["sensor", "binary_sensor", "number", "input_number", "switch", "input_boolean"].includes(st.entity_id.split(".")[0]) : mode === 0 ? (st) => own.has(st.entity_id) && fitting(st) : fitting;
       let list = states.filter((st) => fits(st) || st.entity_id === h[key]).sort((a, b) => rank(a) - rank(b) || this._name(a.entity_id).localeCompare(this._name(b.entity_id)));
       if (mode === 0 && list.filter((st) => st.entity_id !== h[key]).length === 0) list = states.filter((st) => own.has(st.entity_id)); // nothing fits: everything of the integration
       const opt = (st) => `<option value="${esc(st.entity_id)}" ${h[key] === st.entity_id ? "selected" : ""}>${esc(this._name(st.entity_id))} · ${esc(st.entity_id)}</option>`;
