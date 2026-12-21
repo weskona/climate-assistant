@@ -37,10 +37,12 @@ def test_samples_with_an_open_window_do_not_count_against_the_room():
 
 
 def test_preheat_takes_the_median_and_the_minutes_per_degree():
-    learn = [{"ts": T0, "minutes": 40, "delta": 2.0}, {"ts": T0, "minutes": 60, "delta": 3.0}, {"ts": T0, "minutes": 100, "delta": 2.0}, {"ts": 5, "minutes": 1, "delta": 5.0}, {"ts": T0, "minutes": 9, "delta": 0.5}]
+    learn = [{"ts": T0, "minutes": 40, "delta": 2.0}, {"ts": T0 + 1, "minutes": 60, "delta": 3.0}, {"ts": T0 + 2, "minutes": 100, "delta": 2.0}, {"ts": 5, "minutes": 1, "delta": 5.0}, {"ts": T0 + 3, "minutes": 9, "delta": 0.5}]
     result = rs.preheat(learn, T0 - 10)
     assert result == {"count": 3, "minutes": 60, "per_degree": 20, "delta": 2.0}
     assert rs.preheat([], 0) is None
+    assert rs.preheat(learn[:2], T0 - 10) is None  # two observations say too little
+    assert rs.preheat(learn[:1] * 5, T0 - 10) is None  # the same one held by two thermostats of a room counts once
 
 
 def _cooling(tau_h, start_temp=21.0, out=0.0, hours=6):
@@ -189,3 +191,20 @@ async def test_the_room_data_export_holds_the_series_but_not_the_log(hass, make_
     assert data["climate_assistant_room_data"] == 1 and "log" not in data
     assert list(data["device_history"]) == [TRV] and data["win_log"][TRV] and data["air_history"]["bad"] and data["history"]
     assert data["rooms"]["bad"]["devices"] == [TRV] and data["devices"][TRV]["type"] == "radiator"
+
+
+def test_a_room_that_keeps_its_heat_is_not_uncomfortable_and_the_heat_up_is_not_judged():
+    # night: the room stays 3 K above the setback: it is too warm, which is shown but not held against the comfort
+    night = series(60, lambda i: (21.0, 18.0, 0), start=int(datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc).timestamp()))
+    c = rs.comfort(night, [], local)
+    assert c["night"] == 1.0 and c["warm"] == 1.0 and c["overall"] == 1.0
+    # the wish is raised by 2 K and the room needs time: the first two hours are not judged
+    rows = series(24, lambda i: (19.0, 19.0, 0))
+    rows += series(24, lambda i: (19.0, 21.0, 100), start=T0 + 24 * 300)  # 2 h after the rise
+    rows += series(24, lambda i: (21.0, 21.0, 0), start=T0 + 48 * 300)
+    c = rs.comfort(rows, [], local)
+    assert c["overall"] == 1.0 and c["samples"] == 48
+    # under: only after a steady wish of three hours and with enough samples
+    cold = series(60, lambda i: (18.0, 21.0, 100))
+    assert rs.comfort(cold, [], local)["under"] == 1.0
+    assert rs.comfort(cold[:40], [], local)["under"] is None  # 4 samples after the steady time: too few

@@ -16,6 +16,9 @@ STEP = 300  # seconds between two samples
 NIGHT_FROM, NIGHT_TO = 22, 6  # local hours: from 22:00 until 06:00 is the night
 COMFORT_TOL = 1.0  # K around the wish that count as comfortable
 UNDER_TOL = 1.0  # K below the wish that count as "not reached"
+UNDER_STEADY = 36  # samples (3 hours) the wish must have been steady before a cold room with a wide open valve counts
+MIN_PREHEAT = 3  # observations before the heat-up time is shown
+GRACE = 120 * 60  # seconds after a rise of the wish that are not judged (the heat-up)
 
 
 def _is_night(hour: int) -> bool:
@@ -50,42 +53,52 @@ def _in_windows(ts: int, windows: list[list[Any]], slack: int = 1200) -> bool:
 
 
 def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[int], datetime]) -> dict[str, Any] | None:
-    """Share of the time the room was within COMFORT_TOL of its wish (by day and by night), the mean deviation
-    and the share of the time it stayed UNDER_TOL below a wish that had not changed for an hour although the valve was wide open."""
+    """Share of the time the room was not too cold (not more than COMFORT_TOL below its wish; by day and by night), the mean
+    deviation, the share of the time it was too warm (more than COMFORT_TOL above: a room keeps its heat after a setback, so this
+    is shown but does not count against the comfort) and the share of the time it stayed UNDER_TOL below a wish that had not
+    changed for UNDER_STEADY samples although the valve was wide open. The GRACE after a rise of the wish by 1 K or more (the heat-up)
+    and the times of an open window are left out."""
     stats = {"day": [0, 0], "night": [0, 0]}  # [comfortable, counted]
-    dev_sum = dev_n = 0
+    dev_sum = dev_n = warm = 0
     under = under_n = 0
+    last_rise = -GRACE
     for i, r in enumerate(rows):
         ts, room, wish, valve = r[0], r[1], r[2], r[3] if len(r) > 3 else None
+        if i and wish is not None and rows[i - 1][2] is not None and wish - rows[i - 1][2] >= 1:
+            last_rise = ts
         if room is None or wish is None or _in_windows(ts, windows):
             continue
-        part = stats["night" if _is_night(local(ts).hour) else "day"]
-        part[1] += 1
-        if abs(room - wish) <= COMFORT_TOL:
-            part[0] += 1
-        dev_sum += room - wish
-        dev_n += 1
-        steady = i >= 12 and all(rows[i - k][2] == wish for k in range(1, 13))
+        steady = i >= UNDER_STEADY and all(rows[i - k][2] == wish for k in range(1, UNDER_STEADY + 1))
         if steady and valve is not None and valve >= 80:
             under_n += 1
             if wish - room >= UNDER_TOL:
                 under += 1
+        if ts - last_rise < GRACE:
+            continue  # heating up after the wish was raised: the heat-up time tells about it
+        part = stats["night" if _is_night(local(ts).hour) else "day"]
+        part[1] += 1
+        if room >= wish - COMFORT_TOL:
+            part[0] += 1
+        if room > wish + COMFORT_TOL:
+            warm += 1
+        dev_sum += room - wish
+        dev_n += 1
     counted = stats["day"][1] + stats["night"][1]
     if counted < 12:
         return None
     share = lambda p: None if p[1] < 6 else round(p[0] / p[1], 3)  # noqa: E731
     return {
         "day": share(stats["day"]), "night": share(stats["night"]),
-        "overall": round((stats["day"][0] + stats["night"][0]) / counted, 3),
+        "overall": round((stats["day"][0] + stats["night"][0]) / counted, 3), "warm": round(warm / counted, 3),
         "deviation": round(dev_sum / dev_n, 2), "samples": counted,
-        "under": None if under_n < 6 else round(under / under_n, 3),
+        "under": None if under_n < 12 else round(under / under_n, 3),
     }
 
 
 def preheat(learn_rows: list[dict[str, Any]], since: int) -> dict[str, Any] | None:
     """How long a heat-up took: the median time, the median minutes per degree and the number of observations."""
-    rows = [r for r in learn_rows if r.get("ts", 0) >= since and r.get("delta", 0) >= 1.0]
-    if not rows:
+    rows = list({r["ts"]: r for r in learn_rows if r.get("ts", 0) >= since and r.get("delta", 0) >= 1.0}.values())  # (two thermostats of a room may hold the same one)
+    if len(rows) < MIN_PREHEAT:
         return None
     return {
         "count": len(rows), "minutes": round(median(r["minutes"] for r in rows)),
@@ -234,6 +247,8 @@ def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
                 notes.append(["under", "bad"])
             elif c["under"] >= 0.1:
                 notes.append(["under", "mid"])
+    if c and c.get("warm") is not None and c["warm"] >= 0.5:
+        notes.append(["too_warm", "mid"])  # wasted heat: shown, but no points off (a room keeps its heat after a setback)
     air = parts.get("air_verdict")
     if air:
         items.append((20, {"good": 1.0, "mid": 0.6, "bad": 0.2}[air]))
