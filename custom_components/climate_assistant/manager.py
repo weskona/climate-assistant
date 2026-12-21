@@ -2456,7 +2456,8 @@ class ClimateManager:
                 pool = lambda k: (None if not [c for c, _ in per if c.get(k) is not None] else round(  # noqa: E731
                     sum(c[k] * c["samples"] for c, _ in per if c.get(k) is not None) / sum(c["samples"] for c, _ in per if c.get(k) is not None), 3))
                 parts["comfort"] = {"day": pool("day"), "night": pool("night"), "overall": pool("overall"), "warm": pool("warm"), "under": pool("under"),
-                                    "deviation": round(sum(c["deviation"] * c["samples"] for c, _ in per) / total, 2), "samples": total}
+                                    "deviation": round(sum(c["deviation"] * c["samples"] for c, _ in per) / total, 2), "samples": total,
+                                    "under_n": sum(c["under_n"] for c, _ in per), "under_total": round(sum(c["under_total"] * c["samples"] for c, _ in per) / total, 3)}
             parts["preheat"] = roomstats.preheat(learn, int(since))
             cds = [c for rows in by_dev.values() if (c := roomstats.cooldown(rows, outdoor, windows))]
             if cds:
@@ -2475,7 +2476,8 @@ class ClimateManager:
             a = air.get(key)
             parts["air_verdict"] = a["verdict"] if a else None
             parts["venting"] = a["venting"] if a else None
-            result, notes = roomstats.score({k: parts.get(k) for k in ("comfort", "air_verdict", "windows", "cooldown", "preheat")})
+            parts["air_flags"] = [f[0] for f in a["flags"]] if a else []
+            result, notes = roomstats.score({k: parts.get(k) for k in ("comfort", "air_verdict", "air_flags", "windows", "cooldown", "preheat")})
             if not any(parts.get(k) for k in ("comfort", "cooldown", "windows", "valve", "peaks", "night", "preheat", "shutter")) and result is None:
                 continue
             rooms.append({"key": key, "name": self._room_name(key, devices), "devices": devices, "score": result, "notes": notes, **parts})

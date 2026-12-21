@@ -20,6 +20,8 @@ UNDER_TOL = 1.0  # K below the wish that count as "not reached"
 UNDER_STEADY = 36  # samples (3 hours) the wish must have been steady before a cold room with a wide open valve counts
 MIN_PREHEAT = 3  # observations before the heat-up time is shown
 GRACE = 120 * 60  # seconds after a rise of the wish that are not judged (the heat-up)
+UNDER_RECOVER = 120 * 60  # seconds after a window was closed in which a cold room with an open valve is no fault of the heating
+UNDER_FULL = 72  # wide-open valve samples (6 hours) from which the "not reached" share counts with its full weight
 
 
 def _is_night(hour: int) -> bool:
@@ -70,7 +72,7 @@ def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[in
         if room is None or wish is None or _in_windows(ts, windows):
             continue
         steady = i >= UNDER_STEADY and all(rows[i - k][2] == wish for k in range(1, UNDER_STEADY + 1))
-        if steady and valve is not None and valve >= 80:
+        if steady and valve is not None and valve >= 80 and not _in_windows(ts, windows, UNDER_RECOVER):
             under_n += 1
             if wish - room >= UNDER_TOL:
                 under += 1
@@ -92,7 +94,7 @@ def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[in
         "day": share(stats["day"]), "night": share(stats["night"]),
         "overall": round((stats["day"][0] + stats["night"][0]) / counted, 3), "warm": round(warm / counted, 3),
         "deviation": round(dev_sum / dev_n, 2), "samples": counted,
-        "under": None if under_n < 12 else round(under / under_n, 3),
+        "under": None if under_n < 12 else round(under / under_n, 3), "under_n": under_n, "under_total": round(under / counted, 3),
     }
 
 
@@ -331,7 +333,8 @@ def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
         elif c["overall"] < 0.8:
             notes.append(["comfort", "mid"])
         if c.get("under") is not None:
-            items.append((20, 1 - min(1, c["under"] * 2)))
+            weight = 20 * min(1.0, c.get("under_n", UNDER_FULL) / UNDER_FULL)  # a small sample costs fewer points
+            items.append((weight, 1 - min(1, c["under"] * 2)))
             if c["under"] >= 0.25:
                 notes.append(["under", "bad"])
             elif c["under"] >= 0.1:
@@ -342,7 +345,10 @@ def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
     if air:
         items.append((20, {"good": 1.0, "mid": 0.6, "bad": 0.2}[air]))
         if air != "good":
-            notes.append(["air", "bad" if air == "bad" else "mid"])
+            flag = (parts.get("air_flags") or [""])[0]
+            long_open = bool(parts.get("windows") and parts["windows"].get("forgotten"))
+            kind = "air_dry" if flag == "dry" else "air_burst" if long_open else "air_humid" if flag in ("mould", "humid") else "air_co2" if flag.startswith("co2") else "air"
+            notes.append([kind, "bad" if air == "bad" else "mid"])
     w = parts.get("windows")
     if w:
         bad = w["cold"] + w["forgotten"]
