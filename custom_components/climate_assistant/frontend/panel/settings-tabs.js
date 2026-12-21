@@ -59,6 +59,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div>
+        ${(this._seasons || []).length ? `<div class="sub" style="margin-top:10px"><b>${this.t("seasonsTitle")}</b><br>${this._seasons.slice(0, 6).map(([kind, from, to]) => {
+          const f = (ts) => new Date(ts * 1000).toLocaleDateString(this._lang, { day: "2-digit", month: "2-digit", year: "numeric" });
+          const days = Math.max(1, Math.round(((to || Date.now() / 1000) - from) / 86400));
+          return `${kind === "summer" ? "☀" : "❄"} ${this.t(kind === "summer" ? "periodSummer" : "periodWinter")}: ${f(from)} – ${to ? f(to) : this.t("seasonNow")} (${days} ${this.t("seasonDays")})`;
+        }).map(esc).join("<br>")}</div>` : ""}
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="summer_invert" ${d.summer_invert ? "checked" : ""}> ${this.t("summerInvert")}</label>
+        <div class="sub">${this.t("summerInvertHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="keep_heating" ${d.keep_heating !== false ? "checked" : ""}> ${this.t("keepHeating")}</label>
         <div class="sub">${this.t("keepHeatingHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
@@ -473,6 +480,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${owner.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${tok}.${j}.workday">${this.t("dayWork")}</button>
             <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${tok}.${j}.free">${this.t("dayFree")}</button>
+            <button class="chip wide ${e.daytype === "last_workday" ? "on" : ""}" title="${this.t("dayLastWorkHint")}" data-entry-daytype="${tok}.${j}.last_workday">${this.t("dayLastWork")}</button>
+            <button class="chip wide ${e.daytype === "last_free" ? "on" : ""}" title="${this.t("dayLastFreeHint")}" data-entry-daytype="${tok}.${j}.last_free">${this.t("dayLastFree")}</button>
             ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${tok}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("from")}</span><input type="time" data-bind="${path}/entries/${j}/start" value="${esc(e.start || "06:00")}"></span>
@@ -555,6 +564,8 @@ ${windowsSec()}`;
         ${sc.entries.map((e, j) => `<div class="entry">
           <div class="days"><button class="chip wide ${e.daytype === "workday" ? "on" : ""}" data-entry-daytype="${i}.${j}.workday">${this.t("dayWork")}</button>
             <button class="chip wide ${e.daytype === "free" ? "on" : ""}" data-entry-daytype="${i}.${j}.free">${this.t("dayFree")}</button>
+            <button class="chip wide ${e.daytype === "last_workday" ? "on" : ""}" title="${this.t("dayLastWorkHint")}" data-entry-daytype="${i}.${j}.last_workday">${this.t("dayLastWork")}</button>
+            <button class="chip wide ${e.daytype === "last_free" ? "on" : ""}" title="${this.t("dayLastFreeHint")}" data-entry-daytype="${i}.${j}.last_free">${this.t("dayLastFree")}</button>
             ${this.t("days").map((nm, k) => `<button class="chip ${!e.daytype && (e.days || []).includes(k) ? "on" : ""}" data-entry-day="${i}.${j}.${k}">${nm.slice(0, 2)}</button>`).join("")}</div>
           <div class="tms">
             <span class="tm"><span>${this.t("openAt")}</span><input type="time" data-bind="schedules/${i}/entries/${j}/start" value="${esc(e.start || "06:30")}"></span>

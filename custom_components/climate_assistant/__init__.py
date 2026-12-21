@@ -29,6 +29,7 @@ from .const import (
     PANEL_URL_PATH,
     PROFILES,
     SERVICE_APPLY_PROFILE,
+    SERVICE_BOOST,
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_SUMMER,
     SERVICE_SET_TEMPERATURE,
@@ -59,6 +60,14 @@ PROFILE_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_ENTITY_ID): cv.entity_ids,
         vol.Required(ATTR_PROFILE): vol.In(PROFILES),
+    }
+)
+
+BOOST_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTITY_ID): cv.entity_ids,
+        vol.Optional("duration"): vol.All(vol.Coerce(float), vol.Range(min=1, max=480)),
+        vol.Optional(ATTR_TEMPERATURE): vol.All(vol.Coerce(float), vol.Range(min=5, max=35)),
     }
 )
 
@@ -100,6 +109,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(
         DOMAIN, SERVICE_APPLY_PROFILE, _apply_profile, PROFILE_SCHEMA
     )
+
+    async def _boost(call: ServiceCall) -> None:
+        for entity_id in _targets(manager, call):
+            await manager.async_boost(entity_id, call.data.get("duration"), call.data.get(ATTR_TEMPERATURE))
+
+    hass.services.async_register(DOMAIN, SERVICE_BOOST, _boost, BOOST_SCHEMA)
 
     async def _set_vacation(call: ServiceCall) -> None:
         await manager.async_set_vacation(call.data[ATTR_ENABLED])
@@ -145,6 +160,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
         SERVICE_APPLY_PROFILE,
+        SERVICE_BOOST,
         SERVICE_SET_VACATION,
         SERVICE_SET_SUMMER,
     ):

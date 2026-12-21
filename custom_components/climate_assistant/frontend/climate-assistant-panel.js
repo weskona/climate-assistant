@@ -449,6 +449,7 @@ class ClimateAssistantPanel extends HTMLElement {
         this._away = !!snap.away;
         this._problems = snap.problems || [];
         this._summer = !!snap.summer;
+        this._seasons = snap.seasons || [];
         this._summerEntity = snap.summer_entity || "";
         this._summerControllable = snap.summer_controllable !== false;
         this._covers = snap.covers || [];

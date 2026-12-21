@@ -30,6 +30,7 @@ from .const import (
     CONF_WINDOW_ALERT,
     CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
+    CONF_SUMMER_INVERT,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -200,6 +201,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "plan": {**DEFAULT_PLAN, **options.get(CONF_PLAN, {})},
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "keep_heating": options.get(CONF_KEEP_HEATING, True),
+        "summer_invert": options.get(CONF_SUMMER_INVERT, False),
         "humidity_boost": options.get(CONF_HUM_BOOST, False),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
@@ -419,7 +421,7 @@ _COVER_SETTINGS = vol.Schema(
 _ENTRY = vol.Schema(
     {
         vol.Optional(ENTRY_DAYS, default=list): [vol.All(int, vol.Range(min=0, max=6))],
-        vol.Optional("daytype"): vol.Any(None, "", vol.In(["workday", "free"])),  # shutter schedules: workdays / free days instead of weekdays
+        vol.Optional("daytype"): vol.Any(None, "", vol.In(["workday", "free", "last_workday", "last_free"])),  # shutter schedules: workdays / free days instead of weekdays
         vol.Required(ENTRY_START): _time,
         vol.Required(ENTRY_END): _time,
     }
@@ -517,6 +519,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("plan"): _PLAN,
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
+        vol.Optional("summer_invert"): cv.boolean,
         vol.Optional("humidity_boost"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
@@ -699,6 +702,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_AREA_WINDOWS] = msg["area_windows"]
     if "humidity_boost" in msg:
         options[CONF_HUM_BOOST] = msg["humidity_boost"]
+    if "summer_invert" in msg:
+        options[CONF_SUMMER_INVERT] = msg["summer_invert"]
     if "keep_heating" in msg:
         options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:

@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.9"
+VERSION = "0.58.0-beta.10"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -33,6 +33,9 @@ SERVICE_SET_HVAC_MODE = "set_hvac_mode"
 SERVICE_APPLY_PROFILE = "apply_profile"
 SERVICE_SET_VACATION = "set_vacation"
 SERVICE_SET_SUMMER = "set_summer_mode"
+SERVICE_BOOST = "boost"
+BOOST_DEFAULT_MINUTES = 30
+BOOST_DEFAULT_K = 2.0
 ATTR_ENABLED = "enabled"
 
 ATTR_PROFILE = "profile"
@@ -106,6 +109,7 @@ CONF_AWAY_DELAY = "away_delay"  # minutes nobody has to be home before the house
 DEFAULT_AWAY_DELAY = 10
 CONF_DOOR_DELAY = "door_delay"  # seconds a door must be open before the thermostats react (default: the window delay)
 CONF_HUM_BOOST = "humidity_boost"  # opt-in: at mould-risk humidity a radiator is set 1 K higher (default off)
+CONF_SUMMER_INVERT = "summer_invert"  # the summer entity means winter mode: on = winter (summer mode off), off = summer
 CONF_KEEP_HEATING = "keep_heating"  # outside summer mode a heating thermostat is never left switched off (default on)
 CONF_AREA_WINDOWS = "area_windows"  # use the contacts of a device's area automatically (default on)
 # device classes of binary sensors that count as window/door contacts

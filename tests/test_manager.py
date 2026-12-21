@@ -590,6 +590,23 @@ async def test_summer_mode_follows_the_configured_entity(hass, make_manager):
     assert hass.states.get(TRV).state == "heat" and manager.summer is False
 
 
+async def test_a_winter_mode_entity_works_the_other_way_round(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    hass.states.async_set("input_boolean.winter", "on")
+    manager = await make_manager({"summer_entity": "input_boolean.winter", "summer_invert": True})
+    assert manager.summer is False and hass.states.get(TRV).state == "heat"  # on = winter
+    hass.states.async_set("input_boolean.winter", "off")
+    await hass.async_block_till_done()
+    assert manager.summer is True and hass.states.get(TRV).state == "off"  # off = summer
+    async def turn_on(call):
+        hass.states.async_set("input_boolean.winter", "on")
+
+    hass.services.async_register("input_boolean", "turn_on", turn_on)
+    await manager.async_set_summer(False)  # winter mode on = the entity is switched on
+    await hass.async_block_till_done()
+    assert hass.states.get("input_boolean.winter").state == "on" and manager.summer is False
+
+
 async def test_summer_entity_on_at_startup_switches_everything_off(hass, make_manager):
     trv_state(hass, "heat", target=21)
     hass.states.async_set(SUMMER, "on")
@@ -1496,3 +1513,43 @@ async def test_a_failing_push_is_not_retried_every_minute(hass, make_manager):
     await manager._async_push_external()
     await manager._async_push_external()
     assert len(attempts) == 1
+
+
+async def test_boost_raises_the_target_for_a_while_and_sets_it_back(hass, make_manager):
+    from homeassistant.util import dt as dt_util
+
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    await manager.async_set_target(TRV, 21.0)
+    await manager.async_boost(TRV, 30)
+    assert manager._dev(TRV)["target"] == 23.0 and "boost_on" in [e["kind"] for e in manager.log]
+    assert next(d for d in manager.snapshot()["devices"] if d["entity_id"] == TRV)["boost_until"] is not None
+    await manager.async_boost(TRV, 10, 24)  # a second boost keeps the original wish
+    assert manager._data["boost"][TRV]["prev"] == 21.0 and manager._dev(TRV)["target"] == 24.0
+    await manager._async_update_boost()
+    assert TRV in manager._data["boost"]  # not over yet
+    manager._data["boost"][TRV]["until"] = dt_util.utcnow().timestamp() - 1
+    await manager._async_update_boost()
+    assert manager._dev(TRV)["target"] == 21.0 and not manager._data["boost"] and "boost_off" in [e["kind"] for e in manager.log]
+    # somebody set another target meanwhile: it stays
+    await manager.async_boost(TRV, 5)
+    await manager.async_set_target(TRV, 19.0)
+    manager._data["boost"][TRV]["until"] = 0
+    await manager._async_update_boost()
+    assert manager._dev(TRV)["target"] == 19.0 and not manager._data["boost"]
+
+
+async def test_the_periods_of_summer_and_winter_mode_are_recorded(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    [first] = manager.seasons()
+    assert first[0] == "winter" and first[2] is None  # the mode on since the recording began
+    await manager.async_set_summer(True)
+    await manager.async_set_summer(False)
+    kinds = [p[0] for p in manager.seasons()]
+    assert kinds == ["winter", "summer"] and manager.seasons()[0][2] is None and manager.seasons()[1][2] is not None
+    assert manager.snapshot()["seasons"] == manager.seasons()
+    for _ in range(30):
+        manager._record_season(True)
+    assert len(manager._data["seasons"]) == 20
+

@@ -68,6 +68,8 @@ async def test_the_services_reach_only_managed_thermostats(hass, integration, mo
     assert hass.states.get(TRV).state == "auto"
     await hass.services.async_call(DOMAIN, "apply_profile", {"profile": "eco"}, blocking=True)
     assert hass.states.get(TRV).attributes["temperature"] == manager.profiles()["eco"]
+    await hass.services.async_call(DOMAIN, "boost", {"duration": 15, "temperature": 24}, blocking=True)
+    assert hass.states.get(TRV).attributes["temperature"] == 24 and manager._data["boost"][TRV]["prev"] is not None
     await hass.services.async_call(DOMAIN, "set_vacation", {"enabled": True}, blocking=True)
     assert manager.vacation is True
     await hass.services.async_call(DOMAIN, "set_summer_mode", {"enabled": True}, blocking=True)

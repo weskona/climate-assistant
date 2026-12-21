@@ -60,6 +60,9 @@ from .const import (
     CONF_PROFILES,
     CONF_SCHEDULES,
     CONF_SUMMER_ENTITY,
+    BOOST_DEFAULT_K,
+    BOOST_DEFAULT_MINUTES,
+    CONF_SUMMER_INVERT,
     CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_WEATHER,
@@ -178,7 +181,7 @@ LOG_CATEGORIES = {
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
     "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_daily_vent": "cover",
-    "target_set": "user", "mode_set": "user", "adopted": "user",
+    "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
 
@@ -213,6 +216,8 @@ _MESSAGES = {
     "vacation_on": "Vacation mode on, setback {value}",
     "vacation_off": "Vacation mode off",
     "target_set": "Target set to {value}",
+    "boost_on": "Boost for {minutes} min: target {value}",
+    "boost_off": "Boost over: target back to {value}",
     "mode_set": "Mode set to {value}",
     "adopted": "Change on the device adopted: {what}",
     "send": "Sent {service} {value}",
@@ -243,7 +248,7 @@ class ClimateManager:
         self.hass = hass
         self.entry = entry
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}}
+        self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}, "boost": {}, "seasons": [], "started": None}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
@@ -498,6 +503,10 @@ class ClimateManager:
     def summer_entity(self) -> str | None:
         return self.options.get(CONF_SUMMER_ENTITY) or None
 
+    def summer_inverted(self) -> bool:
+        """Option "the entity is the winter mode": it is on in winter and off in summer."""
+        return bool(self.options.get(CONF_SUMMER_INVERT, False))
+
     def summer_controllable(self) -> bool:
         entity = self.summer_entity()
         return entity is None or entity.split(".")[0] in SUMMER_CONTROLLABLE
@@ -508,7 +517,7 @@ class ClimateManager:
         state = self.hass.states.get(entity) if entity else None
         if state is None or state.state not in ("on", "off"):
             return None
-        return state.state == "on"
+        return (state.state == "on") != self.summer_inverted()
 
     async def async_set_summer(self, enabled: bool) -> None:
         """Switch summer mode. With a configured entity that entity is the source of truth and gets switched."""
@@ -520,7 +529,7 @@ class ClimateManager:
         if domain not in SUMMER_CONTROLLABLE:
             raise ServiceValidationError(f"Summer mode follows {entity}, which cannot be switched from here")
         await self.hass.services.async_call(
-            domain, "turn_on" if enabled else "turn_off", {ATTR_ENTITY_ID: entity}, blocking=True
+            domain, "turn_on" if enabled != self.summer_inverted() else "turn_off", {ATTR_ENTITY_ID: entity}, blocking=True
         )  # its state change switches the mode
 
     async def _async_sync_summer(self, startup: bool = False) -> None:
@@ -531,10 +540,28 @@ class ClimateManager:
         if startup:  # before the devices are reconciled: just adopt the state
             if value != self.summer:
                 self._data["summer"] = value
+                self._record_season(value)
                 self._save()
                 self._event(None, "summer_on" if value else "summer_off", source=self.summer_entity())
             return
         await self._async_apply_summer(value, self.summer_entity())
+
+    def _record_season(self, summer: bool) -> None:
+        """Keep the periods of summer and winter mode: [kind, start, end or None], the last 20."""
+        now = dt_util.utcnow().timestamp()
+        periods = self._data.setdefault("seasons", [])
+        if periods and periods[-1][2] is None:
+            periods[-1][2] = now
+        periods.append(["summer" if summer else "winter", now, None])
+        del periods[:-20]
+
+    def seasons(self) -> list[list[Any]]:
+        """The periods of summer and winter mode, newest first: [kind, start, end (None = running)]. The mode that has been
+        on since the start of the recording begins at the time it was first seen."""
+        periods = [list(p) for p in self._data.get("seasons", [])]
+        if not periods:
+            periods = [["summer" if self.summer else "winter", self._data.get("started") or dt_util.utcnow().timestamp(), None]]
+        return periods[::-1]
 
     async def _async_apply_summer(self, enabled: bool, source: str | None) -> None:
         if enabled == self.summer:
@@ -542,6 +569,7 @@ class ClimateManager:
         if enabled and self.away:
             await self._async_apply_away(False, apply=False)
         self._data["summer"] = enabled
+        self._record_season(enabled)
         self._save()
         self._event(None, "summer_on" if enabled else "summer_off", source=source)
         if enabled:
@@ -592,6 +620,9 @@ class ClimateManager:
                 "air_history": dict(stored.get("air_history", {})),
                 "hum_boost": list(stored.get("hum_boost", [])),
                 "win_log": dict(stored.get("win_log", {})),
+                "boost": dict(stored.get("boost", {})),
+                "seasons": [list(p) for p in stored.get("seasons", [])],
+                "started": stored.get("started") or dt_util.utcnow().timestamp(),
             }
             self._hum_boost = {e for e in self._data["hum_boost"] if e in self.entities}  # a boost survives a restart
         if migrated:
@@ -838,6 +869,39 @@ class ClimateManager:
         self._save()
         await self._async_apply(entity_id)
         self._notify()
+
+    async def async_boost(self, entity_id: str, minutes: float | None = None, temperature: float | None = None) -> None:
+        """Heat up quickly: for ``minutes`` the target is raised (``temperature``, else 2 K above the wish), then it goes back."""
+        if self.device_type(entity_id) == "ac":
+            return
+        minutes = float(minutes or BOOST_DEFAULT_MINUTES)
+        boosts = self._data.setdefault("boost", {})
+        dev = self._dev(entity_id)
+        previous = boosts[entity_id]["prev"] if entity_id in boosts else dev.get("target")
+        if temperature is None:
+            temperature = float(dev.get("target") or self._current_temperature(entity_id) or 20.0) + BOOST_DEFAULT_K
+        state = self.hass.states.get(entity_id)
+        temperature = self._clamp(float(temperature), state) if state is not None else float(temperature)
+        boosts[entity_id] = {"until": dt_util.utcnow().timestamp() + minutes * 60, "prev": previous, "wish": temperature}
+        self._event(entity_id, "boost_on", minutes=round(minutes), value=temperature)
+        self._dev(entity_id)["target"] = temperature
+        self._save()
+        await self._async_apply(entity_id)
+        self._notify()
+
+    async def _async_update_boost(self) -> None:
+        """Once a minute: a boost that is over sets the target back (unless somebody set another target meanwhile)."""
+        boosts = self._data.get("boost") or {}
+        now = dt_util.utcnow().timestamp()
+        for entity_id in [e for e, b in boosts.items() if e not in self.entities or b["until"] <= now]:
+            b = boosts.pop(entity_id)
+            dev = self._dev(entity_id)
+            if entity_id in self.entities and b.get("prev") is not None and dev.get("target") == b.get("wish"):
+                dev["target"] = float(b["prev"])
+                self._event(entity_id, "boost_off", value=float(b["prev"]))
+                await self._async_apply(entity_id)
+            self._save()
+            self._notify()
 
     async def async_set_mode(self, entity_id: str, mode: str) -> None:
         state = self.hass.states.get(entity_id)
@@ -2078,6 +2142,8 @@ class ClimateManager:
             ("shutters", lambda: self.covers.async_evaluate(_now)),
             ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
             ("humidity boost", lambda: self._async_update_humidity_boost()),
+            ("boost", lambda: self._async_update_boost()),
+            ("workday calendar", lambda: self.covers.async_refresh_days()),
             ("heating analysis", lambda: self.heating.async_tick(_now)),
             ("external temperature", lambda: self._async_push_external()),
         ):
@@ -2449,10 +2515,16 @@ class ClimateManager:
     @staticmethod
     def _entries_of(schedule: dict[str, Any]) -> list[dict[str, Any]]:
         """All time windows of a plan (an air conditioner plan keeps them in its variants)."""
-        entries = list(schedule.get("entries") or [])
+        entries = ClimateManager._entries_prepared(schedule.get("entries") or [])
         for variant in schedule.get("variants") or []:
-            entries.extend(variant.get("entries") or [])
+            entries.extend(ClimateManager._entries_prepared(variant.get("entries") or []))
         return entries
+
+    @staticmethod
+    def _entries_prepared(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        from .covers import CoverController
+
+        return CoverController.prepared(list(entries))
 
     def _schedules_for(self, entity_id: str) -> list[dict[str, Any]]:
         """The device's plans: heating plans (an air conditioner in one is treated like a radiator unless the plan says
@@ -2589,6 +2661,7 @@ class ClimateManager:
                     "ext_temp": ext,
                     "current": ext if ext is not None else trv,
                     "hum_boost": entity_id in self._hum_boost,
+                    "boost_until": (self._data.get("boost") or {}).get(entity_id, {}).get("until"),
                     "humidity": None if humidity is None else round(humidity, 1),
                     "dew_point": None if humidity is None or room is None or (dp := self.dew_point(room, humidity)) is None else round(dp, 1),
                     "vent_hint": self.vent_hint(entity_id, humidity, room) or (co2 is not None and co2 >= CO2_BAD and not self.window_open(entity_id)),
@@ -2620,6 +2693,7 @@ class ClimateManager:
             "devices": devices,
             "vacation": self.vacation,
             "summer": self.summer,
+            "seasons": self.seasons(),
             "summer_entity": self.summer_entity(),
             "summer_controllable": self.summer_controllable(),
             "vacation_entity": self.vacation_entity(),

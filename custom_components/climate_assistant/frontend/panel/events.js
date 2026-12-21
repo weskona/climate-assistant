@@ -178,6 +178,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       el.blur(); this._render();
       return;
     }
+    const ext = el.closest("select[data-ext]");
+    if (ext) { // fan speed and swing of an air conditioner or ventilation
+      this._hass.callService("climate", `set_${ext.dataset.ext}`, { entity_id: ext.closest(".card").dataset.id, [ext.dataset.ext]: ext.value });
+      return;
+    }
     const sel = el.closest("select[data-preset]");
     if (!sel) return;
     this._hass.callService("climate", "set_preset_mode", { entity_id: sel.closest(".card").dataset.id, preset_mode: sel.value });
@@ -283,6 +288,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     }
     const card = el.closest(".card");
     const id = card && card.dataset.id;
+    if (el.dataset.boost !== undefined && id) { this._hass.callService("climate_assistant", "boost", { entity_id: id }); return; }
     if (el.dataset.mode && id) {
       this._hass.callService("climate_assistant", "set_hvac_mode", { entity_id: id, hvac_mode: el.dataset.mode });
     } else if (el.dataset.stepDir && id) {

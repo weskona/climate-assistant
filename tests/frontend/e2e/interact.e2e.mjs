@@ -466,6 +466,23 @@ test("boiler settings: helpers (input_number, input_boolean) and switches can be
   await S.page.close();
 });
 
+test("an air conditioner card offers fan speed and swing and sets them through climate services", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states["climate.bad"];
+    st.attributes = { ...st.attributes, fan_modes: ["auto", "low", "high"], fan_mode: "auto", swing_modes: ["off", "vertical"], swing_mode: "off" };
+    e._hass = { ...e._hass };
+    e._expanded = new Set(["climate.bad"]);
+    e._render();
+  });
+  assert.ok(await root((r) => !!r.querySelector('select[data-ext="fan_mode"]') && !!r.querySelector('select[data-ext="swing_mode"]') && !r.querySelector('select[data-ext="swing_horizontal_mode"]')));
+  await S.page.evaluate(() => { const sel = window.__el.shadowRoot.querySelector('select[data-ext="fan_mode"]'); sel.value = "high"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+  const call = await S.page.evaluate(() => window.__calls.filter((c) => c.s === "set_fan_mode").at(-1));
+  assert.deepEqual(call, { d: "climate", s: "set_fan_mode", data: { entity_id: "climate.bad", fan_mode: "high" } });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("an element that got its hass before the class was defined still starts (Home Assistant may create it early)", async () => {
   const page = await S.browser.newPage({ viewport: { width: 900, height: 600 } });
   const errors = [];

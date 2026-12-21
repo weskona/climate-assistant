@@ -380,6 +380,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           ${badge}
         </div>
         ${expanded ? `<div class="more">
+          ${[["fan_mode", "fan_modes", "fanMode"], ["swing_mode", "swing_modes", "swingMode"], ["swing_horizontal_mode", "swing_horizontal_modes", "swingHMode"]].map(([cur, list, label]) => (a[list] || []).length ? `<select data-ext="${cur}" ${unavailable ? "disabled" : ""}>
+            ${a[list].map((p) => `<option value="${esc(p)}" ${a[cur] === p ? "selected" : ""}>${this.t(label)}: ${esc(p)}</option>`).join("")}
+          </select>` : "").join("")}
+          ${isAc ? "" : `<button class="chip ${m.boost_until ? "on" : ""}" data-boost="1" ${unavailable ? "disabled" : ""} title="${esc(this.t("boostHint"))}">🔥 ${m.boost_until ? this.t("boostUntil").replace("{t}", new Date(m.boost_until * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit" })) : this.t("boost")}</button>`}
           ${presets.length ? `<select data-preset ${unavailable ? "disabled" : ""}>
             ${presets.map((p) => `<option value="${esc(p)}" ${a.preset_mode === p ? "selected" : ""}>${this.t("preset")}: ${esc(p)}</option>`).join("")}
           </select>` : ""}
