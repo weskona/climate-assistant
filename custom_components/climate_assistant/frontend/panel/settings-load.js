@@ -120,7 +120,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   // optional room heat load (rough guide values): U in W/(m²·K), ceiling / floor as [U, share of the temperature difference]
-  static LOAD_WALLS = { brick24: 2.1, brick36: 1.6, aerated36: 0.36, brick_ins: 0.3, modern: 0.2 };
+  static LOAD_WALLS = { brick24: 2.1, brick36: 1.6, aerated36: 0.36, brick_ins: 0.3, modern: 0.2, earth_ins: 0.3, earth: 1.2 };
+  static LOAD_WALL_SHARE = { earth_ins: 0.45, earth: 0.45 }; // a basement wall against the ground: the ground stays around 5 °C, so it sees a part of the temperature difference
   static LOAD_GLAZING = { single: 5.0, double_old: 2.8, double_low: 1.3, triple: 0.8 };
   static LOAD_CEILING = { heated: [0, 0], attic: [0.8, 0.8], roof_ins: [0.25, 1], flat: [0.3, 1] };
   static LOAD_FLOOR = { heated: [0, 0], cellar: [1.0, 0.5], ground: [0.5, 0.6], outside: [0.5, 1] };
@@ -142,7 +143,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const wallA = Math.max(0, len * h - win);
     const [uc, fc] = C.LOAD_CEILING[c.load_ceiling] || [0, 0], [uf, ff] = C.LOAD_FLOOR[c.load_floor] || [0, 0];
     const parts = {
-      wall: (uWall || 0) * wallA * dT, window: (C.LOAD_GLAZING[c.load_glazing] || 0) * win * dT,
+      wall: (uWall || 0) * wallA * dT * (C.LOAD_WALL_SHARE[c.load_wall] ?? 1), window: (C.LOAD_GLAZING[c.load_glazing] || 0) * win * dT,
       ceiling: uc * fc * area * dT, floor: uf * ff * area * dT, vent: 0.34 * 0.5 * area * h * dT, // air change 0.5 per hour
     };
     const total = Object.values(parts).reduce((a, b) => a + b, 0);
@@ -221,7 +222,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${base.startsWith("room_loads/") ? this._powerSensorField(bind("power_sensor"), cfg.power_sensor) : ""}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWallLen"), bind("load_wall_len"), cfg.load_wall_len, { type: "float", min: 0, max: 80, step: 0.1, unit: "m", placeholder: "–" })}
           ${this._numIn(this.t("loadWindow"), bind("load_window_m2"), cfg.load_window_m2, { type: "float", min: 0, max: 80, step: 0.1, unit: "m²", placeholder: "–" })}</div>
-        ${sel("load_wall", C.LOAD_WALLS, "loadWall", { brick24: "lwBrick24", brick36: "lwBrick36", aerated36: "lwAerated36", brick_ins: "lwBrickIns", modern: "lwModern" })}
+        ${sel("load_wall", C.LOAD_WALLS, "loadWall", { brick24: "lwBrick24", brick36: "lwBrick36", aerated36: "lwAerated36", brick_ins: "lwBrickIns", modern: "lwModern", earth_ins: "lwEarthIns", earth: "lwEarth" })}
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWallU"), bind("load_wall_u"), cfg.load_wall_u, { type: "float", min: 0.1, max: 4, step: 0.05, unit: "W/m²K", placeholder: "–" })}</div>
         ${sel("load_glazing", C.LOAD_GLAZING, "loadGlazing", { single: "lgSingle", double_old: "lgDoubleOld", double_low: "lgDoubleLow", triple: "lgTriple" })}
         ${sel("load_ceiling", C.LOAD_CEILING, "loadCeiling", { heated: "lcHeated", attic: "lcAttic", roof_ins: "lcRoofIns", flat: "lcFlat" })}
@@ -264,7 +265,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           ${this._numIn(this.t("radLength"), bind("radiator_length"), cfg.radiator_length, { type: "int", min: 200, max: 5000, step: 100, unit: "mm", placeholder: "1000" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("radWatt"), bind("radiator_watt"), cfg.radiator_watt, { type: "int", min: 20, max: 20000, step: 10, unit: "W", placeholder: "–" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), bind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
-          ${this._numIn(this.t("roomHeight"), bind("room_height"), cfg.room_height, { type: "float", min: 2, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
+          ${this._numIn(this.t("roomHeight"), bind("room_height"), cfg.room_height, { type: "float", min: 1.5, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("floorLabel"), bind("floor_heating_m2"), cfg.floor_heating_m2, { type: "float", min: 1, max: 200, step: 0.5, unit: "m²", placeholder: "–" })}</div>
         <div class="sub">${this.t("floorHint")}</div>
         ${taken ? `<div class="sub">${this.t("roomTaken").replace("{name}", esc(this._name(taken)))}</div>` : ""}

@@ -161,6 +161,23 @@ test("clicking every control on the heating page and the log throws nothing", as
   await S.page.close();
 });
 
+test("the device filter of the log stays a plain drop-down with an arrow, however many devices there are (no search field)", async () => {
+  await begin();
+  await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._config.entities = Array.from({ length: 12 }, (_, i) => `climate.raum_${i}`);
+    await e._openLog();
+  });
+  await S.page.waitForTimeout(300);
+  const r = await S.page.evaluate(() => {
+    const f = window.__el.shadowRoot.querySelector(".logfilters");
+    return { select: !!f.querySelector('select[data-logfilter="device"]'), picker: !!f.querySelector("input.pk") };
+  });
+  assert.deepEqual(r, { select: true, picker: false });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
 test("typing in a settings field updates the draft and marks it unsaved; cancelling drops it", async () => {
   await begin();
   await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
@@ -639,4 +656,16 @@ test("settings by room: tabs on top, the room list on the left with foldable flo
   assert.ok(r.tabs.includes("trv") && r.tabs.includes("covers") && r.tabs.includes("load"));
   assert.equal(r.cover, true);
   await S.page.screenshot({ path: process.env.ROOMS_SHOT || "/tmp/rooms.png" });
+});
+
+test("the heated floor area of the building key figure adds up the rooms of the heat load calculation, also rooms without a thermostat", async () => {
+  const days = Array.from({ length: 28 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, kwh: 100, heat: 90, dhw: 10, other: 0, hdd: 12, cycles: 20 }));
+  const heating = { ...HEAT, days, kpis: { today_kwh: 100, kwh_per_hdd_7: 7, cycles_per_day_7: 10, cycle_minutes_7: 40, idle_share_14: 9 }, live: { state: "HEATING", flow: 49 }, tasks: [], recommendations: [], hints: [] };
+  const cfg = { ...CONFIG, devices: { ...CONFIG.devices, "climate.bad": { room_area: 8 }, "climate.wz": { room_area: 20 } }, room_loads: { keller: { include: true, room_area: 13.32 } } };
+  await begin(cfg, { heating });
+  await S.page.evaluate(async () => { const e = window.__el; e._hass.areas = { keller: { name: "Keller" } }; e._heatTab = "data"; await e._openHeating(); });
+  const text = await root((r) => [...r.querySelectorAll(".hhint")].map((x) => x.textContent.replace(/\s+/g, " ")).join(" | "));
+  assert.match(text, /for 41 m² of room area \(3 of 3 rooms with a size\)/, text); // 20 + 8 m² of the thermostat rooms and 13.32 m² of the cellar room without one
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
 });

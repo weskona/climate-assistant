@@ -457,14 +457,19 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         else if (cut != null && cut < bt - 1.5) hint = this.t("bldLimitLow").replace("{c}", n(cut, 0));
         lines.push(`<div class="hhint" style="padding-top:0;border-top:0">${esc(this.t("bldLimit").replace("{t}", n(bt, 1)))}${hint ? " " + esc(hint) : ""}</div>`);
       }
-      const area = radData.rows.reduce((a, r) => a + (r.area || 0), 0);
-      const withArea = radData.rows.filter((r) => r.area).length;
+      // the heated floor area: every room of the heat load calculation (with or without a thermostat, e.g. living rooms in the cellar; rooms can be left out there)
+      const lsrc = { ...radSrc, room_loads: cfgNow.room_loads || {} };
+      const incl = this._loadRooms(lsrc).filter((r) => this._roomIncluded(r, lsrc));
+      const sized = incl.filter((r) => Number(this._roomLoadCfg(r, lsrc).room_area) > 0);
+      const area = incl.length ? sized.reduce((a, r) => a + Number(this._roomLoadCfg(r, lsrc).room_area), 0) : radData.rows.reduce((a, r) => a + (r.area || 0), 0);
+      const withArea = incl.length ? sized.length : radData.rows.filter((r) => r.area).length;
+      const roomCount = incl.length || radData.rows.length;
       const dhwDay = days.length ? days.reduce((a, r) => a + (r.dhw || 0), 0) / days.length : 0;
       const annualAll = annualHeat != null ? annualHeat + dhwDay * 365 : null;
       if (area > 0 && annualAll != null) {
         const v = annualAll / area;
         const cls = [[30, "A+"], [50, "A"], [75, "B"], [100, "C"], [130, "D"], [160, "E"], [200, "F"], [250, "G"]].find(([lim]) => v < lim);
-        lines.push(`<div class="hhint">${esc(this.t("bldKey").replace("{v}", Math.round(v)).replace("{c}", cls ? cls[1] : "H").replace("{a}", Math.round(area)).replace("{n}", withArea).replace("{m}", radData.rows.length))}</div>`);
+        lines.push(`<div class="hhint">${esc(this.t("bldKey").replace("{v}", Math.round(v)).replace("{c}", cls ? cls[1] : "H").replace("{a}", Math.round(area)).replace("{n}", withArea).replace("{m}", roomCount))}</div>`);
       }
       const cmp = radData.rows.map((r) => ({ r, w: r.check && r.area ? r.check.design / r.area : null, tau: roomOf(r).cool_tau })).filter((x) => x.w != null);
       if (cmp.length >= 3) {

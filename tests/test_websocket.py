@@ -358,3 +358,10 @@ async def test_the_log_export_is_for_admins_and_holds_the_log_and_the_shutter_st
     result = await call(hass, api.ws_export_log)
     data = result.results[0][1]
     assert not result.errors and data["climate_assistant_log"] == 1 and "log" in data and "covers" in data
+
+
+async def test_a_low_room_like_an_attic_or_cellar_is_accepted(hass, panel):
+    base = {"entities": ["climate.trv"], "profiles": {"comfort": 21}}
+    result = await call(hass, api.ws_set_config, **base, room_loads={"dennis": {"include": True, "room_area": 13.32, "room_height": 1.91}})
+    assert not result.errors
+    assert (await call(hass, api.ws_get_config)).results[0][1]["room_loads"]["dennis"]["room_height"] == 1.91

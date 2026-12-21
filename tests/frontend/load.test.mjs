@@ -127,3 +127,11 @@ test("a new draft takes over the values kept on a thermostat", () => {
   assert.equal(p._draft.room_loads.bad.load_wall_len, 3.5);
   assert.equal(p._draft.devices["climate.bad"].load_wall, "", "moved, not copied");
 });
+
+test("a basement wall against the ground loses less heat than the same wall in the open air", () => {
+  const p = makePanel();
+  const air = p._loadCalc({ ...full, load_wall: "brick_ins" }).parts.wall;
+  const earth = p._loadCalc({ ...full, load_wall: "earth_ins" }).parts.wall;
+  assert.ok(Math.abs(earth - air * 0.45) < 1e-6, `${earth} vs ${air}`); // the same U (0.3), 45 % of the temperature difference
+  assert.ok(p._loadCalc({ ...full, load_wall: "earth" }).parts.wall > earth); // not insulated: more
+});
