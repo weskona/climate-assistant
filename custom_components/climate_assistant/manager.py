@@ -2287,6 +2287,13 @@ class ClimateManager:
         for entity_id in [e for e in store if e not in self.entities]:
             store.pop(entity_id)
 
+    def _cloud_cover(self) -> float | None:
+        """Cloud cover (%) of the chosen weather entity, None without one."""
+        entity_id = self.options.get(CONF_WEATHER)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        value = state.attributes.get("cloud_coverage") if state is not None else None
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
     def _sample_covers(self, stamp: int) -> None:
         """Position of every shutter and whether the sun shines on it ([timestamp, position, sun]): the room evaluation compares closed and open."""
         store = self._data.setdefault("cover_history", {})
@@ -2298,7 +2305,7 @@ class ClimateManager:
             rows = store.setdefault(entity_id, [])
             if rows and stamp - rows[-1][0] < 60:
                 continue
-            rows.append([stamp, round(position), 1 if self.covers.sun_hits(entity_id) else 0])
+            rows.append([stamp, round(position), 1 if self.covers.sun_hits(entity_id) else 0, self._cloud_cover()])
             del rows[:-_DEVICE_HISTORY_LIMIT]
         for entity_id in [e for e in store if e not in ids]:
             store.pop(entity_id)
@@ -2458,7 +2465,7 @@ class ClimateManager:
             parts["windows"] = roomstats.windows_summary(windows, outdoor, days)
             covers_here = [c for c in self.covers.ids() if self.covers.area(c) == key]
             effects = [x for rows in by_dev.values() for c in covers_here
-                       if (x := roomstats.shutter(rows, [r for r in self._data.get("cover_history", {}).get(c, []) if r[0] >= since], outdoor, windows))]
+                       if (x := roomstats.shutter(rows, [r for r in self._data.get("cover_history", {}).get(c, []) if r[0] >= since], outdoor, windows, local))]
             parts["shutter"] = effects[0] if effects else None
             valves = [v for rows in by_dev.values() if (v := roomstats.valve(rows))]
             if valves:
