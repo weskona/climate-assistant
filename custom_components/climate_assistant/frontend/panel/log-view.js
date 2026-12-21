@@ -63,11 +63,12 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       return d.toDateString() === today ? time : `${d.toLocaleDateString(this._hass.language, { day: "2-digit", month: "2-digit" })} ${time}`;
     };
     R.querySelector(".logcount").textContent = `${rows.length} ${this.t("entriesCount")}`;
-    box.innerHTML = rows.length ? rows.map((e) => `<div class="logrow ${esc(e.category)}">
+    const SHOWN = 500; // the newest ones: the list stays quick, the filters and the search reach back further
+    box.innerHTML = (rows.length > SHOWN ? `<div class="sub" style="padding:6px 0">${this.t("logMore").replace("{n}", SHOWN)}</div>` : "") + (rows.length ? rows.slice(0, SHOWN).map((e) => `<div class="logrow ${esc(e.category)}">
       <span class="t">${fmt(e.ts)}</span>
       <span class="d" title="${esc(e.entity_id || "")}">${e.entity_id ? esc(this._name(e.entity_id)) : this.t("globalLog")}</span>
       <span class="c">${esc((this.t("cat") || {})[e.category] || e.category)}</span>
-      <span class="m">${esc(this._logText(e))}</span></div>`).join("") : `<div class="sub" style="padding:14px 0">${this.t("noEntries")}</div>`;
+      <span class="m">${esc(this._logText(e))}</span></div>`).join("") : `<div class="sub" style="padding:14px 0">${this.t("noEntries")}</div>`);
   }
   };
 }

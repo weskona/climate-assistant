@@ -319,9 +319,9 @@ async def test_plan_changes_and_commands_are_logged(hass, make_manager):
 async def test_log_is_capped_and_persisted(hass, make_manager):
     trv_state(hass, "heat", target=21)
     manager = await make_manager()
-    for i in range(350):
+    for i in range(manager_module._LOG_LIMIT + 50):
         manager._event(TRV, "target_set", value=i)
-    assert len(manager.log) == 300
+    assert len(manager.log) == manager_module._LOG_LIMIT
     await manager._store.async_save(manager._data)
     again = await make_manager(start=False)
     await again._store.async_load()  # no crash loading what we saved
@@ -1563,7 +1563,7 @@ async def test_repeated_startup_lines_cannot_push_out_what_happened(hass, make_m
     manager._data["log"].clear()
     manager._event(None, "cover_sunset", position=40)
     manager._event(None, "cover_daily_close", position=0, daytype="workday", at="22:30")
-    for i in range(manager_module._LOG_LIMIT * 2):  # a restart wrote a check and two plan lines for each device, ten times over
+    for i in range(manager_module._LOG_LIMIT // 2 + 50):  # a restart wrote a check and two plan lines for each device, ten times over
         manager._event(TRV, "check", window="closed", paused=False)
         manager._event(TRV, "plan_active", value=21)
     kinds = [e["kind"] for e in manager.log]
