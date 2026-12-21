@@ -8,6 +8,8 @@ import time
 
 import pytest
 
+from custom_components.climate_assistant import manager as manager_module
+
 from .conftest import EXT, TRV, WINDOW, trv_state
 
 DEV = {TRV: {"window_sensors": [WINDOW], "window_open_delay": 0, "window_close_delay": 0}}
@@ -1553,3 +1555,20 @@ async def test_the_periods_of_summer_and_winter_mode_are_recorded(hass, make_man
         manager._record_season(True)
     assert len(manager._data["seasons"]) == 20
 
+
+
+async def test_repeated_startup_lines_cannot_push_out_what_happened(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    manager = await make_manager({})
+    manager._data["log"].clear()
+    manager._event(None, "cover_sunset", position=40)
+    manager._event(None, "cover_daily_close", position=0, daytype="workday", at="22:30")
+    for i in range(manager_module._LOG_LIMIT * 2):  # a restart wrote a check and two plan lines for each device, ten times over
+        manager._event(TRV, "check", window="closed", paused=False)
+        manager._event(TRV, "plan_active", value=21)
+    kinds = [e["kind"] for e in manager.log]
+    assert len(kinds) == manager_module._LOG_LIMIT
+    assert kinds[:2] == ["cover_sunset", "cover_daily_close"]
+    for i in range(manager_module._LOG_LIMIT + 5):  # nothing but important lines: the oldest go as before
+        manager._event(None, "cover_sunset", position=i)
+    assert len(manager.log) == manager_module._LOG_LIMIT and manager.log[-1]["data"]["position"] == manager_module._LOG_LIMIT + 4

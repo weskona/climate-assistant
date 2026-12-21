@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Activity log: lines repeated on every restart or reload of the settings (startup check, heating plan active/inactive, sent commands, retries) are dropped first when the log is full. Before, saving the settings ten times in a few minutes filled the 300 entries with them and wiped everything else, such as the shutter moves of the evening. (Aktivitätsprotokoll: wiederholte Startzeilen verdrängen keine anderen Einträge mehr.)
 - The room height may be as low as 1.5 m (an attic room of 1.91 m could not be saved: "not a valid value at room_height"). (Raumhöhe ab 1,5 m erlaubt, z. B. Dachschräge.)
 - Sunset move: a day only counts as done when the shutter was really moved (or deliberately skipped because of the closing time). A marker written by an older version when the move was merely queued (and then lost in a restart) no longer blocks the move: after the sunset and before the daily closing time the shutter is moved to the sunset position when it is found more open. (Sonnenuntergang: Ein alter Tagesvermerk blockiert die nachträgliche Fahrt nicht mehr.)
 - The device filter of the log is a plain drop-down again with an arrow, like the category filter: with many devices it had turned into a search field without an arrow, from which the chosen entry had to be deleted to see everything else; drop-downs also draw their own arrow now. (Der Geräte-Filter im Protokoll ist wieder ein normales Dropdown mit Pfeil.)
