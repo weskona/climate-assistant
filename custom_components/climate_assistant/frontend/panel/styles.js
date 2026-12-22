@@ -208,6 +208,14 @@ export const CSS = `
         .scard .sec select, .scard .sec .inw { max-width:520px; } /* the page is full width, single fields are not */
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,var(--c1),var(--c2)); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+        .gcols { column-width:370px; column-gap:14px; } .gcols > .scard { break-inside:avoid; margin:0 0 14px; display:block; padding:14px 16px; }
+        .gcols .sub { font-size:12px; line-height:1.45; margin-top:6px; max-width:70ch; } .gcols .sub b { font-weight:600; }
+        .gcols .more { display:inline; } .gcols .more summary { display:inline; cursor:pointer; color:var(--cool); list-style:none; } .gcols .more summary::after { content:" ▾"; } .gcols .more[open] summary { display:block; margin-top:4px; } .gcols .more[open] summary::after { content:" ▴"; }
+        .gcols .inw, .gcols select, .gcols .in input[type=text] { max-width:300px; } .gcols .in2, .gcols .inrow { grid-template-columns:repeat(auto-fit,minmax(110px,160px)); }
+        .gcols .scard .scard { background:none; border:0; box-shadow:none; padding:0; margin:10px 0 0; }
+        .gcols .stile { background:none; border:0; padding:0; margin:8px 0 0; } .gcols .sgrid { display:block; }
+        .gcols .row { margin-top:8px; } .gcols h3 { margin-bottom:8px; }
+        .gcols .scard.flat { padding:0; background:none; border:0; box-shadow:none; } .gcols .scard.flat > .sec { margin-top:0 !important; }
         .cards2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
         .inrow, .in2 { display:grid; gap:10px; align-items:end; } /* inputs line up even if one label wraps */
         .inrow { grid-template-columns:repeat(3,minmax(0,1fr)); }

@@ -684,7 +684,7 @@ test("the heating page shows the return temperature with the spread and warns of
 
 test("the comfort settings can be set generally and per room and are sent when saving", async () => {
   await begin();
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "comfort"; e._renderSettings(); });
   const setVal = (sel, val, evt = "change") => S.page.evaluate(([s, v, ev]) => { const i = window.__el.shadowRoot.querySelector(s); i.value = v; i.dispatchEvent(new Event(ev, { bubbles: true })); }, [sel, val, evt]);
   await setVal('[data-bind="comfort/tol"]', "2", "input");
   await setVal('select[data-bind="comfort/night_mode"]', "skip");
@@ -767,7 +767,7 @@ test("the design follows Home Assistant, can be set to light or dark, and the ch
   assert.equal(await theme(), "light"); // auto: Home Assistant is light
   await S.page.evaluate(() => { const e = window.__el; e.hass = { ...e._hass, themes: { darkMode: true } }; });
   assert.equal(await theme(), "dark");
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); window.__calls.length = 0; });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "system"; e._renderSettings(); window.__calls.length = 0; });
   await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="theme"][data-val="light"]').click());
   assert.equal(await theme(), "light");
   const saved = (await calls("c.type === 'frontend/set_user_data'"))[0];
@@ -782,7 +782,7 @@ test("the design follows Home Assistant, can be set to light or dark, and the ch
 
 test("the sidebar name and the dashboard card are changed in the appearance card", async () => {
   await begin();
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); window.__calls.length = 0; });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "system"; e._renderSettings(); window.__calls.length = 0; });
   await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-panelset="title"]'); i.value = "Heizung Zuhause"; i.dispatchEvent(new Event("change", { bubbles: true })); });
   await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-panelset="card"]'); i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); });
   const sent = await calls("c.type === 'climate_assistant/set_panel_settings'");
@@ -842,15 +842,31 @@ test("the heating page marks a mode derived from measurements", async () => {
   await S.page.close();
 });
 
-test("awnings: a cover is added in the general tab, its wind and rain fields are sent, and it can be removed", async () => {
+
+test("a room with only door contacts says doors, with only windows windows, with both windows and doors", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["binary_sensor.tuer"] = { entity_id: "binary_sensor.tuer", state: "off", attributes: { device_class: "door" } };
+    st["binary_sensor.fenster"] = { entity_id: "binary_sensor.fenster", state: "off", attributes: { device_class: "window" } };
+    return [e._contactTab(["binary_sensor.tuer"]), e._contactTab(["binary_sensor.fenster"]), e._contactTab(["binary_sensor.tuer", "binary_sensor.fenster"]), e._contactTab([])];
+  });
+  assert.deepEqual(r, ["doorsTab", "windowsTab", "windowsDoorsTab", "windowsTab"]);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("awnings: found by device class in their room, switched on there, saved, and not offered as shutters", async () => {
   await begin();
   await S.page.evaluate(() => {
     const e = window.__el, st = e._hass.states;
-    st["cover.markise"] = { entity_id: "cover.markise", state: "closed", attributes: { friendly_name: "Markise", current_position: 0 } };
+    st["cover.markise"] = { entity_id: "cover.markise", state: "closed", attributes: { friendly_name: "Markise", device_class: "awning", current_position: 0 } };
     st["sensor.wind_kmh"] = { entity_id: "sensor.wind_kmh", state: "12", attributes: { friendly_name: "Wind", unit_of_measurement: "km/h" } };
-    e._openSettings(); e._tab = "general"; e._renderSettings();
+    e._openSettings(); e._tab = "rooms"; e._room = "__none"; e._roomTab = "awnings"; e._renderSettings();
   });
-  await S.page.evaluate(() => { const s = window.__el.shadowRoot.querySelector("[data-add-awning]"); s.value = "cover.markise"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  assert.equal(await S.page.evaluate(() => window.__el._coverIds().includes("cover.markise")), false);
+  assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), false); // off until switched on
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-awning-toggle="cover.markise"]').click());
   assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), true);
   await S.page.evaluate(() => { const s = window.__el.shadowRoot.querySelector('[data-bind="awnings/cover.markise/wind_sensor"]'); s.value = "sensor.wind_kmh"; s.dispatchEvent(new Event("change", { bubbles: true })); });
   await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-bind="awnings/cover.markise/wind_limit"]'); i.value = "45"; i.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -859,8 +875,30 @@ test("awnings: a cover is added in the general tab, its wind and rain fields are
   assert.equal(sent.awnings["cover.markise"].wind_sensor, "sensor.wind_kmh");
   assert.equal(Number(sent.awnings["cover.markise"].wind_limit), 45);
   assert.ok(!("cover.markise" in sent.covers)); // an awning is no shutter
-  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-rm-awning="cover.markise"]').click());
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-awning-toggle="cover.markise"]').click());
   assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), false);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("the general settings are grouped in sections, every card is in exactly one, and switching keeps the draft", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el; e._openSettings(); e._tab = "general";
+    const seen = {};
+    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
+    e._genTab = "operation"; e._renderSettings();
+    const i = e.shadowRoot.querySelector('[data-bind="profiles/comfort"]'); i.value = "23"; i.dispatchEvent(new Event("input", { bubbles: true }));
+    e.shadowRoot.querySelector('[data-gen-tab="energy"]').click();
+    const tab = e._genTab; e.shadowRoot.querySelector('[data-gen-tab="operation"]').click();
+    return { seen, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
+  });
+  const all = Object.values(r.seen).flat();
+  assert.equal(all.length, new Set(all).size);
+  assert.ok(all.length >= 12);
+  assert.ok(Object.values(r.seen).every((x) => x.length > 0));
+  assert.equal(r.tab, "energy");
+  assert.equal(r.comfort, "23");
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
