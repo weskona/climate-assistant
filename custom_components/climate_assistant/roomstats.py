@@ -24,8 +24,32 @@ UNDER_RECOVER = 120 * 60  # seconds after a window was closed in which a cold ro
 UNDER_FULL = 72  # wide-open valve samples (6 hours) from which the "not reached" share counts with its full weight
 
 
-def _is_night(hour: int) -> bool:
-    return hour >= NIGHT_FROM or hour < NIGHT_TO
+COMFORT_DEFAULTS: dict[str, Any] = {"tol": COMFORT_TOL, "night_mode": "rate", "night_from": NIGHT_FROM, "night_to": NIGHT_TO,
+                                    "grace": GRACE // 60, "skip_off": True, "yellow": 80, "red": 60}
+
+
+def comfort_settings(*layers: dict[str, Any] | None) -> dict[str, Any]:
+    """The defaults, overridden by each layer in turn (general setting, then the room's own); invalid values are ignored."""
+    cfg = dict(COMFORT_DEFAULTS)
+    for layer in layers:
+        for key, value in (layer or {}).items():
+            if key not in cfg or value in (None, ""):
+                continue
+            if key == "night_mode":
+                if value in ("rate", "skip"):
+                    cfg[key] = value
+            elif key == "skip_off":
+                cfg[key] = bool(value)
+            elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                cfg[key] = value
+    if cfg["red"] > cfg["yellow"]:
+        cfg["red"] = cfg["yellow"]
+    return cfg
+
+
+def _is_night(hour: int, cfg: dict[str, Any] | None = None) -> bool:
+    start, end = (cfg["night_from"], cfg["night_to"]) if cfg else (NIGHT_FROM, NIGHT_TO)
+    return hour >= start or hour < end if start > end else start <= hour < end
 
 
 def _nearest(series: list[tuple[int, float]], ts: int, limit: int = 1800) -> float | None:
@@ -55,34 +79,42 @@ def _in_windows(ts: int, windows: list[list[Any]], slack: int = 1200) -> bool:
     return any(w[0] <= ts <= w[1] + slack for w in windows)
 
 
-def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[int], datetime]) -> dict[str, Any] | None:
+def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[int], datetime], cfg: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Share of the time the room was not too cold (not more than COMFORT_TOL below its wish; by day and by night), the mean
     deviation, the share of the time it was too warm (more than COMFORT_TOL above: a room keeps its heat after a setback, so this
     is shown but does not count against the comfort) and the share of the time it stayed UNDER_TOL below a wish that had not
     changed for UNDER_STEADY samples although the valve was wide open. The GRACE after a rise of the wish by 1 K or more (the heat-up)
-    and the times of an open window are left out."""
+    and the times of an open window are left out; so are the times the thermostat was switched off (cfg["skip_off"]) and, if chosen, the night."""
+    cfg = cfg or COMFORT_DEFAULTS
+    tol, grace = cfg["tol"], cfg["grace"] * 60
     stats = {"day": [0, 0], "night": [0, 0]}  # [comfortable, counted]
     dev_sum = dev_n = warm = 0
     under = under_n = 0
-    last_rise = -GRACE
+    last_rise = -grace
     for i, r in enumerate(rows):
         ts, room, wish, valve = r[0], r[1], r[2], r[3] if len(r) > 3 else None
         if i and wish is not None and rows[i - 1][2] is not None and wish - rows[i - 1][2] >= 1:
             last_rise = ts
         if room is None or wish is None or _in_windows(ts, windows):
             continue
+        off = len(r) > 4 and r[4]
         steady = i >= UNDER_STEADY and all(rows[i - k][2] == wish for k in range(1, UNDER_STEADY + 1))
         if steady and valve is not None and valve >= 80 and not _in_windows(ts, windows, UNDER_RECOVER):
             under_n += 1
             if wish - room >= UNDER_TOL:
                 under += 1
-        if ts - last_rise < GRACE:
+        if ts - last_rise < grace:
             continue  # heating up after the wish was raised: the heat-up time tells about it
-        part = stats["night" if _is_night(local(ts).hour) else "day"]
+        if off and cfg["skip_off"]:
+            continue  # the heating was switched off on purpose: a cooling room is no fault
+        night = _is_night(local(ts).hour, cfg)
+        if night and cfg["night_mode"] == "skip":
+            continue
+        part = stats["night" if night else "day"]
         part[1] += 1
-        if room >= wish - COMFORT_TOL:
+        if room >= wish - tol:
             part[0] += 1
-        if room > wish + COMFORT_TOL:
+        if room > wish + tol:
             warm += 1
         dev_sum += room - wish
         dev_n += 1
@@ -95,6 +127,7 @@ def comfort(rows: list[list[Any]], windows: list[list[Any]], local: Callable[[in
         "overall": round((stats["day"][0] + stats["night"][0]) / counted, 3), "warm": round(warm / counted, 3),
         "deviation": round(dev_sum / dev_n, 2), "samples": counted,
         "under": None if under_n < 12 else round(under / under_n, 3), "under_n": under_n, "under_total": round(under / counted, 3),
+        "limits": [cfg["red"], cfg["yellow"]],
     }
 
 
@@ -362,9 +395,10 @@ def score(parts: dict[str, Any]) -> tuple[int | None, list[list[str]]]:
     c = parts.get("comfort")
     if c:
         items.append((40, c["overall"]))
-        if c["overall"] < 0.6:
+        red, yellow = c.get("limits", [60, 80])
+        if c["overall"] < red / 100:
             notes.append(["comfort", "bad"])
-        elif c["overall"] < 0.8:
+        elif c["overall"] < yellow / 100:
             notes.append(["comfort", "mid"])
         if c.get("under") is not None:
             weight = 20 * min(1.0, c.get("under_n", UNDER_FULL) / UNDER_FULL)  # a small sample costs fewer points

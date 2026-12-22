@@ -214,7 +214,7 @@ async def test_every_device_keeps_a_day_of_room_wish_and_valve_samples(hass, mak
         manager._sample_device_history(1_800_000_000)
         manager._sample_device_history(1_800_000_000 + 300)
     rows = manager._data["device_history"][TRV]
-    assert rows[-2:] == [[1_800_000_000, 19.5, 21.0, 65.0], [1_800_000_300, 19.5, 21.0, 65.0]]
+    assert rows[-2:] == [[1_800_000_000, 19.5, 21.0, 65.0, 0], [1_800_000_300, 19.5, 21.0, 65.0, 0]]
     assert len(rows) >= 2 and TRV in manager.device_history(100000000)  # the window is relative to now
 
 

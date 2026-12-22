@@ -681,3 +681,50 @@ test("the heating page shows the return temperature with the spread and warns of
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("the comfort settings can be set generally and per room and are sent when saving", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
+  const setVal = (sel, val, evt = "change") => S.page.evaluate(([s, v, ev]) => { const i = window.__el.shadowRoot.querySelector(s); i.value = v; i.dispatchEvent(new Event(ev, { bubbles: true })); }, [sel, val, evt]);
+  await setVal('[data-bind="comfort/tol"]', "2", "input");
+  await setVal('select[data-bind="comfort/night_mode"]', "skip");
+  await setVal('select[data-bind="comfort/skip_off"]', "0");
+  await S.page.evaluate(() => { const d = window.__el.shadowRoot.querySelector("details[data-cf]"); d.open = true; });
+  const key = await S.page.evaluate(() => window.__el.shadowRoot.querySelector("details[data-cf]").dataset.cf);
+  await setVal(`[data-bind="comfort_rooms/${key}/tol"]`, "0.5", "input");
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.deepEqual(sent.comfort, { tol: 2, night_mode: "skip", skip_off: false });
+  assert.deepEqual(sent.comfort_rooms[key], { tol: 0.5 });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("a room with a comfort hint explains how the value is calculated and uses the chosen limits", async () => {
+  const rs = { rooms: [{ key: "wz", name: "Wohnzimmer", devices: ["climate.wz"], score: 70, notes: [["comfort", "mid"]],
+    comfort: { overall: 0.7, day: 0.7, night: 0.7, warm: 0, deviation: -0.5, samples: 100, limits: [40, 90], cfg: { tol: 1.5, night_mode: "skip", night_from: 23, night_to: 5, grace: 90, skip_off: true, yellow: 90, red: 40 } } }] };
+  await begin(CONFIG, { heating: HEAT, rs });
+  await S.page.evaluate(() => { const e = window.__el; e._rs = window.__rs || e._rs; });
+  await S.page.evaluate((r) => { const e = window.__el; e._rs = r; e._view = "roomstats"; e._renderRoomStats(); }, rs);
+  const info = await root((r) => r.querySelector(".rsinfo").textContent.replace(/\s+/g, " "));
+  assert.match(info, /1[.,]5/);
+  assert.match(info, /90 Minuten|90 minutes/);
+  assert.match(info, /23[–-]5/);
+  assert.match(info, /90 %.*40 %|90 %, red below 40 %|gelb unter 90 %|Yellow below 90 %/i);
+  assert.equal(await root((r) => r.querySelector(".airtiles .at b").className), "mid");
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("an air conditioner marked 'hide in winter mode' disappears in winter mode and returns in summer mode", async () => {
+  const cfg = { ...CONFIG, summer_entity: "input_boolean.summer", devices: { ...CONFIG.devices, "climate.ac": { device_type: "ac", hide_winter: true } } };
+  await begin(cfg);
+  const ids = () => root((r) => [...r.querySelectorAll(".card[data-id]")].map((c) => c.dataset.id));
+  await S.page.evaluate(() => { const e = window.__el; e._summer = false; e._renderMain ? e._renderMain() : e._render(); });
+  assert.ok(!(await ids()).includes("climate.ac"));
+  assert.ok((await ids()).includes("climate.wz"));
+  await S.page.evaluate(() => { const e = window.__el; e._summer = true; e._renderMain ? e._renderMain() : e._render(); });
+  assert.ok((await ids()).includes("climate.ac"));
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

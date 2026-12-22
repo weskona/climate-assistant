@@ -43,6 +43,35 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="sub">${this.t("backupHint")}</div></div>`;
   }
 
+  /** The comfort settings of the room evaluation: the same fields for the general setting (base "comfort") and for one room (base "comfort_rooms/<key>"). */
+  _comfortFields(base, cfg, room = false) {
+    const gen = this._draft.comfort || {};
+    const ph = (k, def) => (room && gen[k] !== undefined && gen[k] !== "" ? gen[k] : def);
+    const num = (label, key, o, def) => this._numIn(label, `${base}/${key}`, cfg[key], { placeholder: String(ph(key, def)), ...o });
+    const tri = (label, key, def) => `<label class="in"><span>${label}</span><select data-bind="${base}/${key}" data-type="tri" data-pk="0"><option value="">${room ? this.t("cfFollow") : this.t("cfDefault")}</option>
+      <option value="1" ${cfg[key] === true ? "selected" : ""}>${this.t("cfYes")}</option><option value="0" ${cfg[key] === false ? "selected" : ""}>${this.t("cfNo")}</option></select></label>`;
+    const mode = `<label class="in"><span>${this.t("cfNight")}</span><select data-bind="${base}/night_mode" data-pk="0"><option value="">${room ? this.t("cfFollow") : this.t("cfNightRate")}</option>
+      ${["rate", "skip"].map((m) => `<option value="${m}" ${cfg.night_mode === m ? "selected" : ""}>${this.t(m === "rate" ? "cfNightRate" : "cfNightSkip")}</option>`).join("")}</select></label>`;
+    return `<div class="inrow">${num(this.t("cfTol"), "tol", { min: 0.3, max: 5, step: 0.1 }, 1)}${num(this.t("cfGrace"), "grace", { type: "int", min: 0, max: 360, step: 5, unit: "min" }, 120)}</div>
+      <div class="inrow">${mode}${tri(this.t("cfSkipOff"), "skip_off", true)}</div>
+      <div class="inrow">${num(this.t("cfNightFrom"), "night_from", { type: "int", min: 0, max: 23, step: 1, unit: this.t("cfOclock") }, 22)}${num(this.t("cfNightTo"), "night_to", { type: "int", min: 0, max: 23, step: 1, unit: this.t("cfOclock") }, 6)}</div>
+      <div class="inrow">${num(this.t("cfYellow"), "yellow", { type: "int", min: 10, max: 100, step: 5, unit: "%" }, 80)}${num(this.t("cfRed"), "red", { type: "int", min: 0, max: 99, step: 5, unit: "%" }, 60)}</div>`;
+  }
+
+  _comfortCard() {
+    const d = this._draft;
+    const rooms = this._loadRooms(d).filter((r) => r.ids.length);
+    const open = this._cfOpen || (this._cfOpen = new Set());
+    return `<div class="scard"><h3>${this.t("cfTitle")}</h3><div class="sub" style="margin-top:0">${this.t("cfHint")}</div>
+      ${this._comfortFields("comfort", d.comfort || {})}
+      <div class="sub" style="margin-top:12px"><b>${this.t("cfRooms")}</b> – ${this.t("cfRoomsHint")}</div>
+      ${rooms.map((r) => {
+        const cfg = (d.comfort_rooms || {})[r.key] || {};
+        const set = Object.keys(cfg).length;
+        return `<details data-cf="${esc(r.key)}" ${open.has(r.key) ? "open" : ""} style="margin-top:6px"><summary>${esc(r.name)}${set ? ` <small>• ${this.t("cfOwn")}</small>` : ""}</summary>${this._comfortFields(`comfort_rooms/${r.key}`, cfg, true)}</details>`;
+      }).join("")}</div>`;
+  }
+
   _setGeneral() {
     const d = this._draft;
     const p = d.profiles || {};
@@ -74,6 +103,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="sub">${this.t("keepHeatingHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
         <div class="sub">${this.t("humBoostHint")}</div></div>
+      ${this._comfortCard()}
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
         <div class="sub">${this.t("vacationHint")}</div></div>
@@ -185,7 +215,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           <option value="radiator" ${cfg.device_type === "radiator" ? "selected" : ""}>${this.t("typeRadiator")}</option><option value="ac" ${cfg.device_type === "ac" ? "selected" : ""}>${this.t("typeAc")}</option></select>
         <div class="sub">${this.t("devTypeHint")}</div>
         ${this._typeOf(id) === "ac" ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("cooling_only")}" ${cfg.cooling_only ? "checked" : ""}> ${this.t("coolingOnly")}</label>
-          <div class="sub">${this.t("coolingOnlyHint")}</div>` : ""}</div>
+          <div class="sub">${this.t("coolingOnlyHint")}</div>
+          <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("hide_winter")}" ${cfg.hide_winter ? "checked" : ""}> ${this.t("hideWinter")}</label>
+          <div class="sub">${this.t("hideWinterHint")}</div>` : ""}</div>
       ${(cfg.device_type || m.device_type) === "ac" ? `<div class="sec"><h4>${this.t("acDevTitle")}</h4>
         <span class="lbl">${this.t("acLinked")}</span>
         <div class="chips">${(cfg.linked_trvs || []).map((x, k) => `<span class="tag">${esc(this._name(x))}<button data-rm-linked="${esc(id)}.${k}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>

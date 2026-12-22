@@ -15,7 +15,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (this._view !== "main") return; // settings and log re-render themselves on demand
     // Don't clobber an open <select> while the user is interacting with it.
     if (R.activeElement && R.activeElement.tagName === "SELECT") return;
-    const all = this._entities();
+    const cfgDevices = this._config.devices || {};
+    const hideWinter = (s) => !this._summer && !!this._config.summer_entity && !!(cfgDevices[s.entity_id] || {}).hide_winter; // an air conditioner the user does not want to see in winter mode
+    const all = this._entities().filter((s) => !hideWinter(s));
     const f = this._filter || (this._filter = this._loadFilter());
     this._renderFilters(all);
     const active = this._filterActive();
