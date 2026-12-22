@@ -35,6 +35,7 @@ from .const import (
     CONF_SUMMER_INVERT,
     CONF_COMFORT,
     CONF_COMFORT_ROOMS,
+    CONF_AWNINGS,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -256,6 +257,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "schedules": options.get(CONF_SCHEDULES, []),
         "covers": options.get(CONF_COVERS, {}),
         "cover_settings": options.get(CONF_COVER_SETTINGS, {}),
+        "awnings": options.get(CONF_AWNINGS, {}),
     }
 
 
@@ -455,6 +457,32 @@ _COVER = vol.Schema(
     }
 )
 
+_AWNING = vol.Schema(
+    {
+        vol.Optional("azimuth"): _opt(float, 0, 360),
+        vol.Optional("range"): _opt(int, 0, 180),
+        vol.Optional("min_elevation"): _opt(float, 0, 90),
+        vol.Optional("min_outdoor"): _opt(float, -30, 50),
+        vol.Optional("outdoor_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("lux_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("lux_min"): _opt(float, 0, 200000),
+        vol.Optional("indoor_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("indoor_min"): _opt(float, 0, 40),
+        vol.Optional("out_position"): _opt(int, 0, 100),
+        vol.Optional("in_position"): _opt(int, 0, 100),
+        vol.Optional("sun_delay"): _opt(int, 0, 240),
+        vol.Optional("retract_delay"): _opt(int, 0, 240),
+        vol.Optional("manual_pause"): _opt(int, 0, 1440),
+        vol.Optional("wind_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("wind_limit"): _opt(float, 1, 200),
+        vol.Optional("wind_duration"): _opt(float, 0, 60),
+        vol.Optional("wind_hold"): _opt(int, 0, 1440),
+        vol.Optional("rain_sensor"): vol.Any(None, "", cv.entity_id),
+        vol.Optional("rain_threshold"): _opt(float, 0, 100000),
+        vol.Optional("rain_hold"): _opt(int, 0, 1440),
+    }
+)
+
 _COVER_SETTINGS = vol.Schema(
     {
         vol.Optional(COVER_LUX_SENSOR): vol.Any(None, "", _domain_id("sensor")),
@@ -627,6 +655,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("schedules"): [_SCHEDULE],
         vol.Optional("covers"): {_domain_id("cover"): _COVER},
         vol.Optional("cover_settings"): _COVER_SETTINGS,
+        vol.Optional("awnings"): {_domain_id("cover"): _AWNING},
     }
 )
 @websocket_api.async_response
@@ -847,6 +876,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         # times and the sunset position live in the schedules and the default times, no longer per shutter
         gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, "shade_temp")
         options[CONF_COVERS] = {eid: {k: v for k, v in _clean(cfg).items() if k not in gone} for eid, cfg in msg["covers"].items()}
+    if "awnings" in msg:
+        options[CONF_AWNINGS] = {eid: _clean(cfg) for eid, cfg in msg["awnings"].items()}
     if "cover_settings" in msg:
         gone_settings = ("position_scale", COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_OPEN_POSITION, COVER_CLOSE_POSITION)  # default times and positions are gone: shutters follow their schedules
         options[CONF_COVER_SETTINGS] = {k: v for k, v in _clean(msg["cover_settings"]).items() if k not in gone_settings}

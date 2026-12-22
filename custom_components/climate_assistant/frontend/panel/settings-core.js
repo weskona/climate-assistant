@@ -72,6 +72,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     this._draft.heating = { ...(this._draft.heating || {}) };
     this._draft.heating_apply = { ...(this._draft.heating_apply || {}) };
     this._draft.heating_detect = { ...(this._draft.heating_detect || {}) };
+    this._draft.awnings = Object.fromEntries(Object.entries(this._draft.awnings || {}).map(([k, v]) => [k, { ...(v && typeof v === "object" ? v : {}) }]));
     this._draft.heating_integration = this._draft.heating_integration || "";
     // the sunset action is a setting of each shutter (tick + position): take over what its schedule or the general settings said
     for (const [id, c] of Object.entries(this._draft.covers)) {
@@ -174,7 +175,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   /** Keys that make up the settings: they go into a backup file and come back from one. */
-  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating", "summer_invert", "heating_detect", "comfort", "comfort_rooms", "humidity_boost",
+  static BACKUP_KEYS = ["entities", "profiles", "plan", "devices", "schedules", "covers", "cover_settings", "area_windows", "keep_heating", "summer_invert", "heating_detect", "awnings", "comfort", "comfort_rooms", "humidity_boost",
     "summer_entity", "vacation_entity", "workday_entity", "ignored_contacts", "tilt_threshold", "door_delay", "window_alert", "notify_service",
     "presence_entities", "observed_sensors", "room_loads", "electric_heaters", "away_delay", "away_cool", "building_standard", "energy_price", "energy_price_entity", "electricity_price", "electricity_price_entity", "weather_entity", "assumptions", "heating_type", "heating", "heating_integration", "heating_apply", "heating_pulse_m3", "heating_kwh_per_m3", "heating_kwh_per_pulse"];
 
@@ -282,6 +283,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         covers: Object.fromEntries(Object.entries(d.covers || {}).map(([id, c]) => [id, {
           azimuth: c.azimuth ?? "", azimuth_left: c.azimuth_left ?? "", azimuth_right: c.azimuth_right ?? "", min_elevation: c.min_elevation ?? "", shade_position: c.shade_position ?? "",
           vent_position: c.vent_position ?? "", contacts: c.contacts || [], no_contacts: c.no_contacts ? true : "", daily: c.daily !== false, lockout_guard: c.lockout_guard === true, lift_on_open: c.lift_on_open === true, open_mode: c.open_mode || "", dark_position: c.open_mode === "sunrise" ? (c.dark_position ?? "") : "", close_mode: c.close_mode || "", sunrise_offset: c.sunrise_offset ?? "", sunset_offset: c.sunset_offset ?? "", sunset_follow: c.sunset_follow === true, sunset_position: c.sunset_follow === true ? (c.sunset_position ?? "") : "" }])),
+        awnings: d.awnings || {},
         cover_settings: { lux_sensor: (d.cover_settings || {}).lux_sensor || "", outdoor_sensor: (d.cover_settings || {}).outdoor_sensor || "", outdoor_min: (d.cover_settings || {}).outdoor_min ?? "", lux_threshold: (d.cover_settings || {}).lux_threshold ?? "",
           shade_delay: (d.cover_settings || {}).shade_delay ?? "", open_delay: (d.cover_settings || {}).open_delay ?? "", manual_pause: (d.cover_settings || {}).manual_pause ?? "", sunrise_offset: (d.cover_settings || {}).sunrise_offset ?? "", sunset_offset: (d.cover_settings || {}).sunset_offset ?? "",
           sunset_position: "" }, // the sunset action is set per shutter

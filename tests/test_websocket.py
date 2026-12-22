@@ -442,3 +442,12 @@ async def test_set_config_stores_the_power_sensor_and_the_detection_thresholds(h
     assert "heating_detect" not in await _save(hass, heating_detect={"power_min": ""})
     with pytest.raises(Exception):
         await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, heating_detect={"power_min": 0})
+
+
+async def test_set_config_stores_awnings_and_refuses_a_wrong_entity(hass, panel):
+    opts = await _save(hass, awnings={"cover.markise": {"wind_sensor": "sensor.wind", "wind_limit": 45, "rain_sensor": "binary_sensor.regen", "lux_min": ""}})
+    assert opts["awnings"] == {"cover.markise": {"wind_sensor": "sensor.wind", "wind_limit": 45.0, "rain_sensor": "binary_sensor.regen"}}
+    assert (await _save(hass, awnings={}))["awnings"] == {}
+    for bad in ({"sensor.x": {}}, {"cover.markise": {"wind_limit": 0}}):
+        with pytest.raises(Exception):
+            await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, awnings=bad)

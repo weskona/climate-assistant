@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.25"
+VERSION = "0.58.0-beta.26"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -44,6 +44,7 @@ CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
 # Shutters / covers: shading by sun position and window orientation, and a ventilation position
 CONF_COVERS = "covers"  # {cover entity: settings}
+CONF_AWNINGS = "awnings"  # per awning: sun range, wind and rain protection
 CONF_COVER_SETTINGS = "cover_settings"  # global shading settings
 COVER_AZIMUTH = "azimuth"  # direction the window faces in degrees (0 = north, 180 = south); unset = no shading
 COVER_RANGE = "azimuth_range"  # legacy: the same number of degrees to both sides (used if left/right are not set)

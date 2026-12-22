@@ -841,3 +841,26 @@ test("the heating page marks a mode derived from measurements", async () => {
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("awnings: a cover is added in the general tab, its wind and rain fields are sent, and it can be removed", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["cover.markise"] = { entity_id: "cover.markise", state: "closed", attributes: { friendly_name: "Markise", current_position: 0 } };
+    st["sensor.wind_kmh"] = { entity_id: "sensor.wind_kmh", state: "12", attributes: { friendly_name: "Wind", unit_of_measurement: "km/h" } };
+    e._openSettings(); e._tab = "general"; e._renderSettings();
+  });
+  await S.page.evaluate(() => { const s = window.__el.shadowRoot.querySelector("[data-add-awning]"); s.value = "cover.markise"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), true);
+  await S.page.evaluate(() => { const s = window.__el.shadowRoot.querySelector('[data-bind="awnings/cover.markise/wind_sensor"]'); s.value = "sensor.wind_kmh"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-bind="awnings/cover.markise/wind_limit"]'); i.value = "45"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.awnings["cover.markise"].wind_sensor, "sensor.wind_kmh");
+  assert.equal(Number(sent.awnings["cover.markise"].wind_limit), 45);
+  assert.ok(!("cover.markise" in sent.covers)); // an awning is no shutter
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-rm-awning="cover.markise"]').click());
+  assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), false);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
