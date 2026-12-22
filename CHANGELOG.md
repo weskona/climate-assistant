@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Websocket command `climate_assistant/get_rooms` for the room evaluation.
 
 ### Changed
+- Settings › General redesigned like the schedules page: a list of five sections on the left (Operation, Comfort & windows, Shutters, Energy & analysis, System) with the cards of the chosen section below each other on the right, instead of one long page with uneven gaps. Nothing was removed or renamed. (Einstellungen › Allgemein neu gegliedert.)
 - Room settings: the contacts tab and the room summary say "Doors" for rooms with only door contacts and "Windows & doors" for a mix, instead of always "Windows". (Räume mit nur Türkontakten zeigen „Türen“ statt „Fenster“.)
 - The activity log keeps 2000 entries instead of 300 (several days; the page shows the newest 500, the filters and the search reach back further, and "Export log" holds everything). (Das Protokoll hält 2000 statt 300 Einträge.)
 - The heated floor area of the building key figure (kWh per m² and year) is now the sum of all rooms of the heat load calculation, including rooms without a thermostat such as living rooms in the cellar; an unheated room is left out by unticking it there. Before only the rooms with a thermostat counted, which made the figure too high. (Beheizte Fläche der Gebäude-Kennzahl: Summe aller Räume der Heizlast-Berechnung, auch ohne Thermostat.)

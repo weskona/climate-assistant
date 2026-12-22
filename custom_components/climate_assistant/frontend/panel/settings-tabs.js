@@ -100,10 +100,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const workdayFirst = (id) => /workday|werktag|feiertag|holiday/i.test(id) ? 0 : 1;
     const workday = binaries.sort((a, b) => workdayFirst(a) - workdayFirst(b) || sortName(a, b))
       .map((id) => `<option value="${esc(id)}" ${d.workday_entity === id ? "selected" : ""}>${esc(this._name(id))} (${esc(id)})</option>`).join("");
-    return `<div class="cards2">
-      <div class="scard"><h3>${this.t("quickProfiles")}</h3>
-        <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>
-      <div class="scard"><h3>${this.t("summerEntity")}</h3>
+    const cards = {
+      profiles: `<div class="scard"><h3>${this.t("quickProfiles")}</h3>
+        <div class="inrow">${["comfort", "eco", "away"].map((k) => this._numIn(this.t(k), `profiles/${k}`, p[k])).join("")}</div></div>`,
+      summer: `<div class="scard"><h3>${this.t("summerEntity")}</h3>
         <select data-bind="summer_entity"><option value="">${this.t("summerNone")}</option>${summer}</select>
         <div class="sub">${this.t("summerHint")}</div>
         ${(this._seasons || []).length ? `<div class="sub" style="margin-top:10px"><b>${this.t("seasonsTitle")}</b><br>${this._seasons.slice(0, 6).map(([kind, from, to]) => {
@@ -116,29 +116,29 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="keep_heating" ${d.keep_heating !== false ? "checked" : ""}> ${this.t("keepHeating")}</label>
         <div class="sub">${this.t("keepHeatingHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
-        <div class="sub">${this.t("humBoostHint")}</div></div>
-      ${this._appearanceCard()}
-      ${this._comfortCard()}
-      <div class="scard"><h3>${this.t("vacationEntity")}</h3>
+        <div class="sub">${this.t("humBoostHint")}</div></div>`,
+      appearance: this._appearanceCard(),
+      comfort: this._comfortCard(),
+      vacation: `<div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>
-        <div class="sub">${this.t("vacationHint")}</div></div>
-      <div class="scard"><h3>${this.t("obsTitle")}</h3>
+        <div class="sub">${this.t("vacationHint")}</div></div>`,
+      observed: `<div class="scard"><h3>${this.t("obsTitle")}</h3>
         <div class="chips">${(d.observed_sensors || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="observed_sensors" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-observed="1"><option value="">${this.t("obsAdd")}</option>
           ${Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && ["temperature"].includes((this._hass.states[x].attributes || {}).device_class) && !(d.observed_sensors || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
-        <div class="sub">${this.t("obsHint")}</div></div>
-      <div class="scard"><h3>${this.t("presenceTitle")}</h3>
+        <div class="sub">${this.t("obsHint")}</div></div>`,
+      presence: `<div class="scard"><h3>${this.t("presenceTitle")}</h3>
         <div class="chips">${(d.presence_entities || []).map((x) => `<span class="tag">${esc(this._name(x))}<button data-arr="presence_entities" data-val="${esc(x)}" aria-label="${esc(this.t("remove"))}">×</button></span>`).join("")}</div>
         <select data-add-presence="1"><option value="">${this.t("presenceAdd")}</option>
           ${Object.keys(this._hass.states).filter((x) => (x.startsWith("person.") || x.startsWith("device_tracker.")) && !(d.presence_entities || []).includes(x)).sort((a, b) => this._name(a).localeCompare(this._name(b))).map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("awayDelay"), "away_delay", d.away_delay, { type: "int", min: 0, max: 240, step: 5, unit: "", placeholder: "10" })}
           ${this._numIn(this.t("awayCool"), "away_cool", d.away_cool, { min: 15, max: 35, step: 0.5, placeholder: "28" })}</div>
-        <div class="sub">${this.t("presenceHint")}</div></div>
-      <div class="scard"><h3>${this.t("buildingTitle")}</h3>
+        <div class="sub">${this.t("presenceHint")}</div></div>`,
+      building: `<div class="scard"><h3>${this.t("buildingTitle")}</h3>
         <select data-bind="building_standard"><option value="">${this.t("buildingNone")}</option>
           ${[["old", "buildingOld"], ["standard", "buildingStandard"], ["new", "buildingNew"]].map(([k, l]) => `<option value="${k}" ${d.building_standard === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select>
-        <div class="sub">${this.t("buildingHint")}</div></div>
-      <div class="scard"><h3>${this.t("energyPrice")}</h3>
+        <div class="sub">${this.t("buildingHint")}</div></div>`,
+      energy: `<div class="scard"><h3>${this.t("energyPrice")}</h3>
         <div class="in2">${this._numIn(this.t("energyPrice"), "energy_price", d.energy_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.12" })}</div>
         <span class="lbl" style="margin-top:8px">${this.t("priceEntity")}</span>
         ${this._priceSelect("energy_price_entity", d.energy_price_entity)}
@@ -151,24 +151,38 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <span class="lbl" style="margin-top:10px">${this.t("weatherTitle")}</span>
         <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
           ${Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")).sort().map((x) => `<option value="${esc(x)}" ${d.weather_entity === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select>
-        <div class="sub">${this.t("weatherHint")}</div></div>
-      <div class="scard"><h3>${this.t("assTitle")}</h3>
+        <div class="sub">${this.t("weatherHint")}</div></div>`,
+      assumptions: `<div class="scard"><h3>${this.t("assTitle")}</h3>
         <div class="in2">${this._numIn(this.t("assHdd"), "assumptions/annual_hdd", (d.assumptions || {}).annual_hdd, { type: "int", min: 500, max: 6000, step: 50, unit: "Kd", placeholder: "3000" })}
           ${this._numIn(this.t("assScop"), "assumptions/scop", (d.assumptions || {}).scop, { type: "float", min: 1.5, max: 8, step: 0.1, unit: "", placeholder: "3" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("assCo2"), "assumptions/co2", (d.assumptions || {}).co2, { type: "float", min: 0, max: 1, step: 0.01, unit: "kg/kWh", placeholder: "0.2" })}
           ${this._numIn(this.t("assRoom"), "assumptions/room_temp_pct", (d.assumptions || {}).room_temp_pct, { type: "float", min: 1, max: 15, step: 0.5, unit: "%", placeholder: "6" })}</div>
-        <div class="sub">${this.t("assHint")}</div></div>
-      <div class="scard"><h3>${this.t("notifyTitle")}</h3>
+        <div class="sub">${this.t("assHint")}</div></div>`,
+      notify: `<div class="scard"><h3>${this.t("notifyTitle")}</h3>
         <select data-bind="notify_service"><option value="">${this.t("notifyNone")}</option>
           <option value="persistent_notification" ${d.notify_service === "persistent_notification" ? "selected" : ""}>${this.t("notifyPersistent")}</option>
           ${Object.keys(((this._hass.services || {}).notify) || {}).filter((x) => x !== "send_message" && x !== "persistent_notification").sort().map((x) => `<option value="notify.${esc(x)}" ${d.notify_service === `notify.${x}` ? "selected" : ""}>notify.${esc(x)}</option>`).join("")}</select>
-        <div class="sub">${this.t("notifyHint")}</div></div>
-      <div class="scard"><h3>${this.t("workdayEntity")}</h3>
+        <div class="sub">${this.t("notifyHint")}</div></div>`,
+      workday: `<div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
-        <div class="sub">${this.t("workdayHint")}</div></div>
-      <div class="scard" style="grid-column:1/-1"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>
-      ${this._windowGlobalsCard()}
-    </div>`;
+        <div class="sub">${this.t("workdayHint")}</div></div>`,
+      covers: `<div class="scard"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>`,
+      windows: this._windowGlobalsCard(),
+    };
+    const sections = [
+      ["operation", "gsOperation", ["summer", "profiles", "vacation", "presence", "workday"]],
+      ["comfort", "gsComfort", ["comfort", "windows", "observed"]],
+      ["covers", "gsCovers", ["covers"]],
+      ["energy", "gsEnergy", ["energy", "building", "assumptions"]],
+      ["system", "gsSystem", ["appearance", "notify"]],
+    ];
+    const tab = this._genTab = sections.some(([id]) => id === this._genTab) ? this._genTab : "operation";
+    const titles = (keys) => keys.map((k) => ((/<h3>(.*?)<\/h3>/.exec(cards[k]) || [])[1] || "").replace(/<[^>]*>/g, "").trim()).filter(Boolean).join(" · ");
+    const list = sections.map(([id, label, keys]) => `<button class="rrow ${tab === id ? "sel" : ""}" data-gen-tab="${id}"><b>${esc(this.t(label))}</b><small>${esc(titles(keys))}</small></button>`).join("");
+    const [, label, keysOf] = sections.find(([id]) => id === tab);
+    return `<div class="rlayout"><div class="rlist">${list}</div><div class="rmain">
+      <div class="rhead"><h3>${esc(this.t(label))}</h3></div>
+      <div class="gcols">${keysOf.map((k) => cards[k]).join("")}</div></div></div>`;
   }
 
   // -------- devices: list on the left, settings of the selected device on the right

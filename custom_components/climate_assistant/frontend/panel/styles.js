@@ -208,6 +208,7 @@ export const CSS = `
         .scard .sec select, .scard .sec .inw { max-width:520px; } /* the page is full width, single fields are not */
         .scard, .mlist, .mdetail { background:linear-gradient(180deg,var(--c1),var(--c2)); border:1px solid var(--line); border-radius:18px; padding:14px 16px; }
         .scard h3, .sec h4 { margin:0 0 8px; font-size:11.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+        .gcols { display:flex; flex-direction:column; gap:14px; } .gcols > .scard { margin:0; }
         .cards2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
         .inrow, .in2 { display:grid; gap:10px; align-items:end; } /* inputs line up even if one label wraps */
         .inrow { grid-template-columns:repeat(3,minmax(0,1fr)); }

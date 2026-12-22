@@ -684,7 +684,7 @@ test("the heating page shows the return temperature with the spread and warns of
 
 test("the comfort settings can be set generally and per room and are sent when saving", async () => {
   await begin();
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "comfort"; e._renderSettings(); });
   const setVal = (sel, val, evt = "change") => S.page.evaluate(([s, v, ev]) => { const i = window.__el.shadowRoot.querySelector(s); i.value = v; i.dispatchEvent(new Event(ev, { bubbles: true })); }, [sel, val, evt]);
   await setVal('[data-bind="comfort/tol"]', "2", "input");
   await setVal('select[data-bind="comfort/night_mode"]', "skip");
@@ -767,7 +767,7 @@ test("the design follows Home Assistant, can be set to light or dark, and the ch
   assert.equal(await theme(), "light"); // auto: Home Assistant is light
   await S.page.evaluate(() => { const e = window.__el; e.hass = { ...e._hass, themes: { darkMode: true } }; });
   assert.equal(await theme(), "dark");
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); window.__calls.length = 0; });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "system"; e._renderSettings(); window.__calls.length = 0; });
   await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-act="theme"][data-val="light"]').click());
   assert.equal(await theme(), "light");
   const saved = (await calls("c.type === 'frontend/set_user_data'"))[0];
@@ -782,7 +782,7 @@ test("the design follows Home Assistant, can be set to light or dark, and the ch
 
 test("the sidebar name and the dashboard card are changed in the appearance card", async () => {
   await begin();
-  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); window.__calls.length = 0; });
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "system"; e._renderSettings(); window.__calls.length = 0; });
   await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-panelset="title"]'); i.value = "Heizung Zuhause"; i.dispatchEvent(new Event("change", { bubbles: true })); });
   await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-panelset="card"]'); i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); });
   const sent = await calls("c.type === 'climate_assistant/set_panel_settings'");
@@ -877,6 +877,28 @@ test("awnings: found by device class in their room, switched on there, saved, an
   assert.ok(!("cover.markise" in sent.covers)); // an awning is no shutter
   await S.page.evaluate(() => window.__el.shadowRoot.querySelector('[data-awning-toggle="cover.markise"]').click());
   assert.equal(await root((r) => !!r.querySelector('[data-bind="awnings/cover.markise/wind_limit"]')), false);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("the general settings are grouped in sections, every card is in exactly one, and switching keeps the draft", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el; e._openSettings(); e._tab = "general";
+    const seen = {};
+    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard h3")].map((h) => h.textContent.trim()); }
+    e._genTab = "operation"; e._renderSettings();
+    const i = e.shadowRoot.querySelector('[data-bind="profiles/comfort"]'); i.value = "23"; i.dispatchEvent(new Event("input", { bubbles: true }));
+    e.shadowRoot.querySelector('[data-gen-tab="energy"]').click();
+    const tab = e._genTab; e.shadowRoot.querySelector('[data-gen-tab="operation"]').click();
+    return { seen, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
+  });
+  const all = Object.values(r.seen).flat();
+  assert.equal(all.length, new Set(all).size);
+  assert.ok(all.length >= 12);
+  assert.ok(Object.values(r.seen).every((x) => x.length > 0));
+  assert.equal(r.tab, "energy");
+  assert.equal(r.comfort, "23");
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });

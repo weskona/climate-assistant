@@ -69,7 +69,8 @@ test("a long entity list becomes a search field with a short result list; typing
   await page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._renderSettings(); });
   await page.waitForTimeout(300);
   assert.ok((await root((r) => r.querySelectorAll("input.pk").length)) >= 2, "summer and vacation mode become search fields");
-  const box = await root((r) => { const b = r.querySelectorAll("input.pk")[1].getBoundingClientRect(); return { x: b.x + 20, y: b.y + b.height / 2 }; });
+  const where = () => root((r) => { const b = r.querySelectorAll("input.pk")[1].getBoundingClientRect(); return { x: b.x + 20, y: b.y + b.height / 2 }; });
+  let box = await where();
   await page.mouse.click(box.x, box.y);
   await page.keyboard.type("drucker 3", { delay: 20 });
   const list = await root((r) => { const l = [...r.querySelectorAll(".pklist")].find((x) => !x.hidden); const b = l.getBoundingClientRect(); return { h: b.height, n: l.querySelectorAll(".pki").length, texts: [...l.querySelectorAll(".pki")].map((x) => x.textContent) }; });
@@ -78,11 +79,13 @@ test("a long entity list becomes a search field with a short result list; typing
   await page.keyboard.press("Enter");
   assert.match(await page.evaluate(() => window.__el._draft.vacation_entity || ""), /^input_boolean\.t\d*3\d*$/);
 
+  box = await where();
   await page.mouse.click(box.x, box.y);
   await page.keyboard.press("Control+A");
   await page.keyboard.type("input_boolean.t12");
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => window.__el._draft.vacation_entity), "input_boolean.t12");
+  box = await where();
   await page.mouse.click(box.x, box.y);
   await page.keyboard.press("Control+A");
   await page.keyboard.press("Backspace");

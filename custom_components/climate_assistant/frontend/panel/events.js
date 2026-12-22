@@ -415,6 +415,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       this._selPlan = d.schedules.length - 1;
       return this._renderSettings();
     }
+    if (ds.genTab !== undefined) { this._genTab = ds.genTab; return this._renderSettings(); }
     if (ds.heatSetTab !== undefined) { this._heatSetTab = ds.heatSetTab; return this._renderSettings(); }
     if (ds.ovTab !== undefined) { this._ovTab = Number(ds.ovTab); return this._renderSettings(); }
     if (ds.entryDaytype !== undefined) { // workdays / free days instead of weekdays
