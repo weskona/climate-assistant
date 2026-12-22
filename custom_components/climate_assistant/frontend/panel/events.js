@@ -63,6 +63,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (el.dataset.type === "int") v = v === "" ? "" : parseInt(v, 10);
     else if (el.dataset.type === "float") v = v === "" ? "" : parseFloat(v);
     else if (el.dataset.type === "bool") v = el.checked;
+    else if (el.dataset.type === "tri") v = v === "" ? "" : v === "1"; // follows the general setting / yes / no
     else if (el.dataset.type === "deg") {
       const n = parseFloat(String(el.value).replace(",", ".").match(/-?\d+(?:\.\d+)?/)?.[0] ?? "");
       if (el.value.trim() === "") v = "";

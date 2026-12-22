@@ -365,3 +365,18 @@ async def test_a_low_room_like_an_attic_or_cellar_is_accepted(hass, panel):
     result = await call(hass, api.ws_set_config, **base, room_loads={"dennis": {"include": True, "room_area": 13.32, "room_height": 1.91}})
     assert not result.errors
     assert (await call(hass, api.ws_get_config)).results[0][1]["room_loads"]["dennis"]["room_height"] == 1.91
+
+
+async def test_set_config_stores_the_comfort_settings_general_and_per_room(hass, panel):
+    opts = await _save(hass, comfort={"tol": 1.5, "night_mode": "skip", "night_from": 23, "night_to": 5, "grace": 90, "skip_off": True, "yellow": 70, "red": 50},
+                       comfort_rooms={"bad": {"tol": 0.5, "night_mode": ""}, "leer": {"tol": ""}})
+    assert opts["comfort"] == {"tol": 1.5, "night_mode": "skip", "night_from": 23, "night_to": 5, "grace": 90, "skip_off": True, "yellow": 70, "red": 50}
+    assert opts["comfort_rooms"] == {"bad": {"tol": 0.5}}  # an empty room entry is dropped
+    cleared = await _save(hass, comfort={"tol": ""}, comfort_rooms={})
+    assert "comfort" not in cleared and "comfort_rooms" not in cleared
+
+
+@pytest.mark.parametrize("bad", [{"tol": 9}, {"night_mode": "x"}, {"night_from": 24}, {"yellow": 5}])
+async def test_set_config_refuses_wrong_comfort_values(hass, panel, bad):
+    with pytest.raises(Exception):
+        await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, comfort=bad)

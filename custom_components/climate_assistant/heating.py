@@ -57,7 +57,7 @@ HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
 STANDBY_WORDS = ("standby", "stand-by", "stand_by", "bereitschaft")  # the heating circuit rests: a burning boiler then heats hot water
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
-ENTITY_KEYS = ("outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
+ENTITY_KEYS = ("outdoor", "flow", "return", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
 # what a recommendation may write: parameter -> (largest step in one go, default lowest, default highest)
 APPLY_PARAMS = {"curve": (0.15, 0.8, 1.6), "cutoff": (4.0, 14.0, 19.0), "min_flow": (6.0, 25.0, 40.0)}
@@ -670,7 +670,7 @@ class HeatingAnalyzer:
         """The current values (what the page shows under "Now"); cheap, the panel asks for it every few seconds."""
         cfg = self.config()
         return {
-            "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "state": self._state_text(),
+            "outdoor": self._number(cfg["outdoor"]), "flow": self._number(cfg["flow"]), "return": self._number(cfg["return"]), "state": self._state_text(),
             "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
             "power": self._pulse_power() if cfg["gas_pulse"] else (None if self._power is None else round(self._power, 1)), "valve_max": self._valves()[0],
             "dhw_temp": self._number(cfg["dhw_temp"]), "dhw_target": self._number(cfg["dhw_target"]),
@@ -1326,6 +1326,7 @@ class HeatingAnalyzer:
 _RULES: dict[str, dict[str, Any]] = {
     "outdoor": {"domains": ("sensor",), "any": ("outdoor", "outside", "aussen", "außen"), "none": ("min", "cutoff", "threshold", "setpoint", "forecast")},
     "flow": {"domains": ("sensor",), "any": ("flow_temp", "flow temp", "vorlauf"), "none": ("min", "desired", "target", "setpoint", "return", "ruecklauf", "rücklauf", "cooling")},
+    "return": {"domains": ("sensor",), "any": ("return_temp", "return temp", "return_flow", "return flow", "ruecklauf", "rücklauf"), "none": ("min", "desired", "target", "setpoint", "cooling")},
     "state": {"domains": ("sensor",), "any": ("state", "zustand", "status"), "none": ("cooling", "water", "battery", "error", "pressure", "zone", "ventilation"),
               "prefer": ("energy_manager", "energy manager")},  # the state of the whole boiler (heating / hot water), not of one circuit
     "curve": {"domains": ("number", "sensor"), "any": ("curve", "kurve"), "none": ()},
@@ -1358,7 +1359,7 @@ def suggest_heating(rows: list[dict[str, Any]]) -> dict[str, str]:
                 continue
             if rule.get("need") and not any(w in text for w in rule["need"]):
                 continue
-            if role in ("outdoor", "flow") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
+            if role in ("outdoor", "flow", "return") and row.get("device_class") not in (None, "temperature") and row.get("unit") not in ("°C", "°F"):
                 continue
             score = (0 if any(t in text for t in rule.get("prefer", ())) else 1,
                      0 if any(t in text for t in ("circuit_0", "circuit 0", "zone_1", "zone 1")) else 1, len(entity_id), entity_id)

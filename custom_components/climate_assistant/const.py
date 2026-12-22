@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.19"
+VERSION = "0.58.0-beta.21"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -103,6 +103,8 @@ CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating pa
 CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"
 NOTIFY_PERSISTENT = "persistent_notification"
 CONF_ELECTRIC = "electric_heaters"  # electric floor heaters: [{id, name, entity, sensor, target, setback, hysteresis, schedule, presence, pv_sensor, pv_min, pv_delta}]
+CONF_COMFORT = "comfort"  # how the room evaluation rates comfort: {tol, night_mode, night_from, night_to, grace, skip_off, yellow, red}
+CONF_COMFORT_ROOMS = "comfort_rooms"  # the same per room (area key); what a room leaves out follows the general setting
 CONF_ROOM_LOADS = "room_loads"  # per room (area): which rooms enter the heat load calculation and their size / building parts
 CONF_OBSERVED = "observed_sensors"  # temperature sensors of rooms without a controlled radiator (laundry cellar): shown and watched only
 CONF_PRESENCE = "presence_entities"  # persons / trackers: nobody home = away
@@ -142,6 +144,7 @@ DEV_VALVE_SENSOR = "valve_sensor"  # optional sensor/number with the valve posit
 DEV_AREA_WINDOWS = "use_area_windows"  # also react to the window/door contacts in the device's area (default on)
 DEV_TYPE = "device_type"  # "radiator" or "ac"; empty = recognised from the modes the device offers
 DEVICE_TYPES = ("radiator", "ac")
+DEV_HIDE_WINTER = "hide_winter"  # an air conditioner: its card is hidden on the panel in winter mode (only a display setting)
 DEV_COOLING_ONLY = "cooling_only"  # an air conditioner used only for cooling: left alone in winter mode, and in summer mode unless it has a plan
 PLAN_AC_MODE = "ac_mode"  # air conditioners in a heating plan: the mode inside the time windows (empty = like a radiator: only the temperature)
 PLAN_AC_TARGET = "ac_target"  # ... and its target temperature (empty = the plan's target)

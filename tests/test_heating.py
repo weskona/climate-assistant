@@ -193,6 +193,7 @@ def test_a_boiler_integration_is_recognised_by_what_its_entities_are_called():
     assert found == {
         "outdoor": "sensor.casa_outdoor_temperature",
         "flow": "sensor.casa_circuit_0_flow_temperature",  # circuit 0 before circuit 1, never the return temperature
+        "return": "sensor.casa_circuit_0_return_temperature",
         "state": "sensor.casa_circuit_0_state",  # not the cooling state
         "curve": "number.casa_circuit_0_heating_curve",
         "cutoff": "number.casa_circuit_0_heating_threshold_outdoor_temperature",
@@ -1273,3 +1274,14 @@ def test_room_loads_are_accepted_per_area_and_validated():
     for bad in ({"x": {"load_wall": "wood"}}, {"x": {"unknown": 1}}, {"bad key!": {"include": True}}):
         with pytest.raises(Exception):
             schema({**base, "room_loads": bad})
+
+
+async def test_the_return_temperature_is_part_of_the_live_values(hass, make_manager):
+    hass.states.async_set(FLOW, "45")
+    hass.states.async_set("sensor.return_t", "38.5")
+    manager = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "return": "sensor.return_t", "state": STATE}})
+    live = manager.heating.live()
+    assert live["return"] == 38.5 and live["flow"] == 45.0
+    assert "return" in manager.heating.config()
+    manager2 = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "state": STATE}})
+    assert manager2.heating.live()["return"] is None

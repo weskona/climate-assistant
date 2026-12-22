@@ -32,6 +32,8 @@ from .const import (
     CONF_HUM_BOOST,
     CONF_KEEP_HEATING,
     CONF_SUMMER_INVERT,
+    CONF_COMFORT,
+    CONF_COMFORT_ROOMS,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -79,6 +81,7 @@ from .const import (
     DEV_OPEN_DELAY,
     DEV_PREHEAT,
     DEV_COOLING_ONLY,
+    DEV_HIDE_WINTER,
     DEV_TYPE,
     DEVICE_TYPES,
     AC_MODES,
@@ -205,6 +208,8 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "area_windows": options.get(CONF_AREA_WINDOWS, True),
         "keep_heating": options.get(CONF_KEEP_HEATING, True),
         "summer_invert": options.get(CONF_SUMMER_INVERT, False),
+        "comfort": dict(options.get(CONF_COMFORT) or {}),
+        "comfort_rooms": {k: dict(v) for k, v in (options.get(CONF_COMFORT_ROOMS) or {}).items()},
         "humidity_boost": options.get(CONF_HUM_BOOST, False),
         "summer_entity": options.get(CONF_SUMMER_ENTITY) or "",
         "vacation_entity": options.get(CONF_VACATION_ENTITY) or "",
@@ -337,6 +342,7 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_AC_MAX): _OPT_TEMP,
         vol.Optional(DEV_FILTER_HOURS): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))),
         vol.Optional(DEV_COOLING_ONLY): cv.boolean,
+        vol.Optional(DEV_HIDE_WINTER): cv.boolean,
         vol.Optional(DEV_RAD_TYPE): vol.Any(None, "", vol.In(["10", "11", "20", "21", "22", "30", "33", "towel"])),
         vol.Optional(DEV_RAD_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=150, max=2500))),
         vol.Optional(DEV_RAD_LENGTH): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=200, max=5000))),
@@ -375,6 +381,17 @@ _ELECTRIC = vol.Schema(
     }
 )
 
+_HOUR = vol.All(vol.Coerce(int), vol.Range(min=0, max=23))
+_COMFORT = vol.Schema({
+    vol.Optional("tol"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.3, max=5))),
+    vol.Optional("night_mode"): vol.Any(None, "", vol.In(["rate", "skip"])),
+    vol.Optional("night_from"): vol.Any(None, "", _HOUR),
+    vol.Optional("night_to"): vol.Any(None, "", _HOUR),
+    vol.Optional("grace"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=360))),
+    vol.Optional("skip_off"): vol.Any(None, "", cv.boolean),
+    vol.Optional("yellow"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=10, max=100))),
+    vol.Optional("red"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=99))),
+})
 _ROOM_LOAD = vol.Schema(
     {
         vol.Optional("include"): cv.boolean,
@@ -541,6 +558,8 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("area_windows"): cv.boolean,
         vol.Optional("keep_heating"): cv.boolean,
         vol.Optional("summer_invert"): cv.boolean,
+        vol.Optional("comfort"): _COMFORT,
+        vol.Optional("comfort_rooms"): {vol.All(str, vol.Match(r"^[A-Za-z0-9_.\-]{1,100}$")): _COMFORT},
         vol.Optional("humidity_boost"): cv.boolean,
         vol.Optional("notify_service"): vol.Any(None, "", NOTIFY_PERSISTENT, vol.Match(r"^notify\.[a-z0-9_]+$")),
         vol.Optional("presence_entities"): [cv.entity_id],
@@ -556,7 +575,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
             vol.Optional("allowed"): cv.boolean,
             **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
         }),
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "return", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("away_cool"): _OPT_TEMP,
@@ -732,6 +751,19 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         options[CONF_HUM_BOOST] = msg["humidity_boost"]
     if "summer_invert" in msg:
         options[CONF_SUMMER_INVERT] = msg["summer_invert"]
+    if "comfort" in msg:
+        kept = {k: v for k, v in msg["comfort"].items() if v not in (None, "")}
+        if kept:
+            options[CONF_COMFORT] = kept
+        else:
+            options.pop(CONF_COMFORT, None)
+    if "comfort_rooms" in msg:
+        rooms = {k: {a: b for a, b in v.items() if b not in (None, "")} for k, v in msg["comfort_rooms"].items()}
+        rooms = {k: v for k, v in rooms.items() if v}
+        if rooms:
+            options[CONF_COMFORT_ROOMS] = rooms
+        else:
+            options.pop(CONF_COMFORT_ROOMS, None)
     if "keep_heating" in msg:
         options[CONF_KEEP_HEATING] = msg["keep_heating"]
     if "plan" in msg:

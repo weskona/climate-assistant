@@ -28,10 +28,12 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const fill = (key, map) => this.t(key).replace(/\{(\w+)\}/g, (_, k) => (map[k] ?? "–"));
     const noteKey = { comfort: "rsNComfort", under: "rsNUnder", air: "rsNAir", air_humid: "rsNAirHumid", air_co2: "rsNAirCo2", air_dry: "rsNAirDry", air_burst: "rsNAirBurst", forgotten: "rsNForgotten", cold_windows: "rsNColdWin", poor_insulation: "rsNInsul", slow_heatup: "rsNSlow", too_warm: "rsNWarm" };
     const tile = (label, value, sub, cls = "") => `<div class="at"><span>${label}</span><b class="${cls}">${value}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+    const comfortInfo = (c) => fill("rsInfo", { t: c.cfg.tol, u: unit, g: c.cfg.grace, y: c.limits[1], r: c.limits[0] })
+      + (c.cfg.skip_off ? ` ${this.t("rsInfoOff")}` : "") + (c.cfg.night_mode === "skip" ? ` ${fill("rsInfoNightSkip", { a: c.cfg.night_from, b: c.cfg.night_to })}` : ` ${fill("rsInfoNight", { a: c.cfg.night_from, b: c.cfg.night_to })}`) + ` ${fill("rsInfoEnd", { y: c.limits[1], r: c.limits[0] })}`;
     const cards = rooms.map((r) => {
       const c = r.comfort, p = r.preheat, cd = r.cooldown, w = r.windows, v = r.valve;
       const tiles = [
-        c ? tile(this.t("rsComfort"), `${pct(c.overall)} %`, fill("rsComfortSub", { d: pct(c.day), n: pct(c.night) }), c.overall < 0.6 ? "bad" : c.overall < 0.8 ? "mid" : "") : "",
+        c ? tile(this.t("rsComfort"), `${pct(c.overall)} %`, fill("rsComfortSub", { d: pct(c.day), n: pct(c.night) }), c.overall < (c.limits || [60, 80])[0] / 100 ? "bad" : c.overall < (c.limits || [60, 80])[1] / 100 ? "mid" : "") : "",
         p ? tile(this.t("rsPreheat"), fill("rsPreheatVal", { m: p.per_degree }), fill("rsPreheatSub", { m: p.minutes, d: p.delta, n: p.count }), p.per_degree >= 60 ? "mid" : "") : "",
         cd ? tile(this.t("rsCool"), `τ ${cd.tau} h`, this.t(cd.rating === "good" ? "rsCoolGood" : cd.rating === "mid" ? "rsCoolMid" : "rsCoolPoor"), cd.rating === "poor" ? "bad" : cd.rating === "mid" ? "mid" : "") : "",
         w ? tile(this.t("rsWin"), fill("rsWinVal", { n: w.per_day }), fill("rsWinSub", { m: w.minutes_per_day }), w.forgotten ? "bad" : "") : "",
@@ -53,6 +55,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       return `<div class="aircard ${level(r.score)}" data-room="${esc(r.key)}">
         <div class="airhd"><h3>${esc(r.name)}</h3><span class="airv ${level(r.score)}">${r.score == null ? this.t("airCollect") : `${r.score}/100`}</span></div>
         ${tiles ? `<div class="airtiles">${tiles}</div>` : ""}
+        ${(r.notes || []).some((n) => n[0] === "comfort") && c && c.cfg ? `<details class="rsinfo"><summary>ⓘ ${this.t("rsInfoTitle")}</summary><div class="sub">${esc(comfortInfo(c))}</div></details>` : ""}
         ${(r.notes || []).map((n) => `<div class="airflag ${esc(n[1])}">${this.t(noteKey[n[0]] || "rsNComfort")}</div>`).join("")}
         ${lines.length ? `<div class="airstats">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}
       </div>`;

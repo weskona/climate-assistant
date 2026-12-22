@@ -374,3 +374,66 @@ async def test_the_report_carries_the_heat_distribution(hass, make_manager):
     room = manager.room_report(1)["rooms"][0]
     assert manager._balance_input(room)["volume"] == pytest.approx(48.0)
     assert manager.room_report(1)["balance"] is None  # one room only
+
+
+def _night_start(day=1):
+    return int(datetime(2026, 12, day, 23, 0, tzinfo=timezone.utc).timestamp())
+
+
+def test_times_with_the_heating_switched_off_are_not_rated():
+    rows = series(40, lambda i: (21.0, 21.0, 20, 0))  # noon, on target
+    rows += series(40, lambda i: (17.0, 21.0, 0, 1), start=T0 + 40 * 300)  # the thermostat was off and the room cooled
+    assert rs.comfort(rows, [], local)["overall"] == 1.0
+    cfg = rs.comfort_settings({"skip_off": False})
+    assert rs.comfort(rows, [], local, cfg)["overall"] == 0.5
+
+
+def test_the_night_can_be_left_out_and_its_hours_and_limits_are_adjustable():
+    day = series(40, lambda i: (21.0, 21.0, 20, 0))
+    cold_night = series(40, lambda i: (18.0, 21.0, 0, 0), start=_night_start())
+    rows = day + cold_night
+    assert rs.comfort(rows, [], local)["overall"] == 0.5
+    skip = rs.comfort(rows, [], local, rs.comfort_settings({"night_mode": "skip"}))
+    assert skip["overall"] == 1.0 and skip["night"] is None
+    # a night that starts at 1 o'clock: the first two hours of the cold stretch (23:00-01:00) are then day
+    late = rs.comfort(rows, [], local, rs.comfort_settings({"night_from": 1, "night_to": 5}))
+    assert late["day"] == 0.625 and late["night"] == 0.0
+    # a wider tolerance accepts 18 K against 21 K
+    assert rs.comfort(rows, [], local, rs.comfort_settings({"tol": 3.5}))["overall"] == 1.0
+    assert rs.comfort(rows, [], local, rs.comfort_settings({"tol": 3.5, "yellow": 70, "red": 40}))["limits"] == [40, 70]
+
+
+def test_the_heat_up_time_after_a_rise_is_adjustable():
+    rows = series(10, lambda i: (19.0, 19.0, 50, 0)) + series(40, lambda i: (19.0, 21.0, 100, 0), start=T0 + 10 * 300)
+    assert rs.comfort(rows, [], local)["samples"] == 10 + 40 - 24  # two hours after the rise are not judged
+    assert rs.comfort(rows, [], local, rs.comfort_settings({"grace": 0}))["samples"] == 50
+
+
+def test_comfort_settings_ignore_nonsense_and_a_room_overrides_the_general_setting():
+    cfg = rs.comfort_settings({"tol": 2, "night_mode": "skip", "bogus": 1, "yellow": 50, "red": 70}, {"tol": 0.5, "night_mode": "nope", "grace": ""})
+    assert cfg["tol"] == 0.5 and cfg["night_mode"] == "skip" and "bogus" not in cfg and cfg["red"] == 50  # red never above yellow
+    assert rs.comfort_settings(None)["tol"] == 1.0
+
+
+def test_the_score_note_follows_the_chosen_limits():
+    base = {"comfort": {"overall": 0.7, "warm": 0.0, "limits": [60, 80]}}
+    assert rs.score(base)[1] == [["comfort", "mid"]]
+    assert rs.score({"comfort": {"overall": 0.7, "warm": 0.0, "limits": [75, 90]}})[1] == [["comfort", "bad"]]
+    assert rs.score({"comfort": {"overall": 0.7, "warm": 0.0, "limits": [40, 60]}})[1] == []
+
+
+async def test_a_room_uses_its_own_comfort_settings_over_the_general_ones(hass, make_manager):
+    import time
+
+    trv_state(hass, "heat", target=21, cur=19.0)
+    manager = await make_manager({"comfort": {"tol": 1.0}, "comfort_rooms": {"bad": {"tol": 3.0}}})
+    manager._entity_area[TRV] = "bad"
+    base = int(time.time()) - 6 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 19.0, 21.0, 30, 0] for i in range(72)]}
+    manager._data["history"] = [[base + i * 300, 19.0, 1, 5.0] for i in range(72)]
+    [room] = manager.room_report(1)["rooms"]
+    assert room["comfort"]["overall"] == 1.0 and room["comfort"]["limits"] == [60, 80]  # 2 K cold is fine for this room
+    manager.options["comfort_rooms"] = {}
+    manager._entity_area[TRV] = "bad"
+    [room] = manager.room_report(1)["rooms"]
+    assert room["comfort"]["overall"] == 0.0

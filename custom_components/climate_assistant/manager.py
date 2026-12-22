@@ -64,6 +64,8 @@ from .const import (
     BOOST_DEFAULT_K,
     BOOST_DEFAULT_MINUTES,
     CONF_SUMMER_INVERT,
+    CONF_COMFORT,
+    CONF_COMFORT_ROOMS,
     CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
     CONF_WEATHER,
@@ -166,7 +168,8 @@ _BATTERY_LOW = 20  # percent; at or below this a battery counts as low
 _VALVE_KEYS = ("valve_position", "valve_opening", "pi_heating_demand", "heating_demand", "valve")
 _VALVE_EXCLUDE = ("battery", "detection", "adapt", "closing", "opening_degree", "alarm", "stuck", "fault", "motor", "offset", "calibrat")
 _FREQUENT_EVENTS = {"check", "send", "valve", "battery", "offset", "retry", "retry_slow", "cover_position"}  # pure log lines: written with the next slow save
-_LOG_LIMIT = 300  # entries kept (and persisted) in the activity log
+_LOG_LIMIT = 2000  # entries kept (and persisted) in the activity log: several days
+_NOISY_EVENTS = {"check", "plan_active", "plan_inactive", "send", "send_shift", "valve", "battery", "offset", "retry", "retry_slow"}  # repeated on every restart or reload: they are dropped first, so they cannot push out what happened
 _HISTORY_STEP = 5  # minutes between two samples of the house temperature
 _HISTORY_LIMIT = 7 * 24 * 60 // _HISTORY_STEP  # a week of samples
 _HUM_OUTAGE = 1800  # seconds a silent humidity sensor keeps the boost
@@ -828,7 +831,8 @@ class ClimateManager:
         }
         log = self._data["log"]
         log.append(entry)
-        del log[:-_LOG_LIMIT]
+        while len(log) > _LOG_LIMIT:  # the oldest noisy line goes first: ten reloads of the settings (a check and two plan lines per device each) must not wipe the shutter moves of the evening
+            del log[next((i for i, e in enumerate(log) if e["kind"] in _NOISY_EVENTS), 0)]
         self._save(slow=kind in _FREQUENT_EVENTS)
         level = logging.WARNING if kind == "error" else logging.INFO
         _LOGGER.log(level, "[%s] %s", entity_id or "global", message)
@@ -2286,7 +2290,9 @@ class ClimateManager:
             rows = store.setdefault(entity_id, [])
             if rows and stamp - rows[-1][0] < 60:
                 continue
-            rows.append([stamp, self._current_temperature(entity_id), self._data["devices"].get(entity_id, {}).get("target"), self.valve_position(entity_id)])
+            state = self.hass.states.get(entity_id)
+            rows.append([stamp, self._current_temperature(entity_id), self._data["devices"].get(entity_id, {}).get("target"), self.valve_position(entity_id),
+                         1 if state is not None and state.state == "off" else 0])
             del rows[:-_DEVICE_HISTORY_LIMIT]
         for entity_id in [e for e in store if e not in self.entities]:
             store.pop(entity_id)
@@ -2463,7 +2469,8 @@ class ClimateManager:
             air_rows = [r for r in self._data.get("air_history", {}).get(key, []) if r[0] >= since]
             parts: dict[str, Any] = {}
             # comfort and the rest are worked out per thermostat and then pooled (two thermostats of a room count by their samples)
-            per = [(roomstats.comfort(rows, windows, local), len(rows)) for rows in by_dev.values()]
+            cfg = roomstats.comfort_settings(self.options.get(CONF_COMFORT), (self.options.get(CONF_COMFORT_ROOMS) or {}).get(key))
+            per = [(roomstats.comfort(rows, windows, local, cfg), len(rows)) for rows in by_dev.values()]
             per = [(c, n) for c, n in per if c]
             if per:
                 total = sum(c["samples"] for c, _ in per)
@@ -2471,7 +2478,7 @@ class ClimateManager:
                     sum(c[k] * c["samples"] for c, _ in per if c.get(k) is not None) / sum(c["samples"] for c, _ in per if c.get(k) is not None), 3))
                 parts["comfort"] = {"day": pool("day"), "night": pool("night"), "overall": pool("overall"), "warm": pool("warm"), "under": pool("under"),
                                     "deviation": round(sum(c["deviation"] * c["samples"] for c, _ in per) / total, 2), "samples": total,
-                                    "under_n": sum(c["under_n"] for c, _ in per), "under_total": round(sum(c["under_total"] * c["samples"] for c, _ in per) / total, 3)}
+                                    "limits": per[0][0]["limits"], "cfg": cfg, "under_n": sum(c["under_n"] for c, _ in per), "under_total": round(sum(c["under_total"] * c["samples"] for c, _ in per) / total, 3)}
             parts["preheat"] = roomstats.preheat(learn, int(since))
             cds = [c for rows in by_dev.values() if (c := roomstats.cooldown(rows, outdoor, windows))]
             if cds:
