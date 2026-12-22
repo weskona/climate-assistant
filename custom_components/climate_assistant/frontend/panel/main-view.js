@@ -1,6 +1,47 @@
 // Panel part "main-view": methods of the panel class, added to it by climate-assistant-panel.js.
 export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel) {
   return class {
+  // ------------------------------------------------------------------ appearance
+  /** The chosen design: "auto" (follows the theme of Home Assistant), "light" or "dark". It is kept in the browser and in the user account. */
+  _themeMode() {
+    const m = this._themePref;
+    return m === "light" || m === "dark" ? m : "auto";
+  }
+
+  _applyTheme() {
+    const m = this._themeMode();
+    const dark = m === "dark" ? true : m === "light" ? false : !(this._hass && this._hass.themes && this._hass.themes.darkMode === false);
+    const v = dark ? "dark" : "light";
+    if (this.getAttribute("data-theme") !== v) this.setAttribute("data-theme", v);
+  }
+
+  async _loadTheme() {
+    try { this._themePref = localStorage.getItem("climate_assistant_theme") || ""; } catch (e) { /* no storage */ }
+    this._applyTheme();
+    try {
+      const r = await this._hass.callWS({ type: "frontend/get_user_data", key: "climate_assistant_theme" });
+      const v = r && r.value;
+      if ((v === "light" || v === "dark" || v === "auto") && v !== this._themePref) { this._themePref = v === "auto" ? "" : v; this._applyTheme(); }
+    } catch (e) { /* the account has no stored choice */ }
+  }
+
+  _setTheme(mode) {
+    if (!["auto", "light", "dark"].includes(mode)) return;
+    this._themePref = mode === "auto" ? "" : mode;
+    try { localStorage.setItem("climate_assistant_theme", this._themePref); } catch (e) { /* no storage */ }
+    if (this._hass && this._hass.callWS) this._hass.callWS({ type: "frontend/set_user_data", key: "climate_assistant_theme", value: mode }).catch(() => {});
+    this._applyTheme();
+  }
+
+  async _loadPanelSettings() {
+    try { this._panelSettings = await this._hass.callWS({ type: "climate_assistant/get_panel_settings" }); } catch (e) { this._panelSettings = this._panelSettings || {}; }
+  }
+
+  async _savePanelSetting(patch) {
+    try { this._panelSettings = await this._hass.callWS({ type: "climate_assistant/set_panel_settings", ...patch }); } catch (e) { this._toast && this._toast(String((e && e.message) || e)); }
+    this._render();
+  }
+
   // ------------------------------------------------------------------ main view
   _render() {
     if (!this._hass || !this._config) return;
@@ -9,7 +50,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     R.querySelector(".gear").title = this.t("settings");
     R.querySelector(".logbtn").title = this.t("log");
     this._markHeader();
-    R.querySelector("h1 span").textContent = this.t("title");
+    R.querySelector("h1 span").textContent = (this._panelSettings || {}).panel_title || this.t("title");
     this._updateMode();
     this._updateAlerts();
     if (this._view !== "main") return; // settings and log re-render themselves on demand

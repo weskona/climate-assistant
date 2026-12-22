@@ -355,7 +355,7 @@ def _entry():
 
 async def test_a_failed_setup_stops_the_manager_and_forgets_it(hass, integration, monkeypatch):
     monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
-    monkeypatch.setattr(integration, "_async_register_panel", AsyncMock())
+    monkeypatch.setattr(integration, "async_register_panel", AsyncMock())
     hass.config_entries.async_forward_entry_setups = AsyncMock(side_effect=RuntimeError("platform broke"))
     with pytest.raises(RuntimeError, match="platform broke"):
         await integration.async_setup_entry(hass, _entry())
@@ -364,7 +364,7 @@ async def test_a_failed_setup_stops_the_manager_and_forgets_it(hass, integration
 
 async def test_changed_options_reconfigure_or_reload_when_the_generator_type_changes(hass, integration, monkeypatch):
     monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
-    monkeypatch.setattr(integration, "_async_register_panel", AsyncMock())
+    monkeypatch.setattr(integration, "async_register_panel", AsyncMock())
     hass.config_entries.async_forward_entry_setups = AsyncMock()
     hass.config_entries.async_schedule_reload = MagicMock()
     entry = _entry()
@@ -383,11 +383,45 @@ async def test_changed_options_reconfigure_or_reload_when_the_generator_type_cha
 
 
 async def test_the_panel_and_the_static_files_are_registered_once(hass, integration, monkeypatch):
+    from custom_components.climate_assistant import panel as panel_module
+
     hass.data.setdefault(DOMAIN, {})
     hass.http = MagicMock(async_register_static_paths=AsyncMock())
     register = AsyncMock()
-    monkeypatch.setattr(integration.panel_custom, "async_register_panel", register)
-    await integration._async_register_panel(hass)
-    await integration._async_register_panel(hass)
+    monkeypatch.setattr(panel_module.panel_custom, "async_register_panel", register)
+    await panel_module.async_register_panel(hass)
+    await panel_module.async_register_panel(hass)
     hass.http.async_register_static_paths.assert_awaited_once()
     assert register.await_count == 2 and register.await_args.kwargs["webcomponent_name"] == "climate-assistant-panel"
+    assert register.await_args.kwargs["sidebar_title"] == "Climate Assistant"
+
+
+async def test_the_sidebar_is_renamed_and_the_dashboard_card_switched(hass, integration, monkeypatch):
+    from custom_components.climate_assistant import panel as panel_module
+
+    hass.data.setdefault(DOMAIN, {})
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    register, remove, add_js, remove_js = AsyncMock(), MagicMock(), MagicMock(), MagicMock()
+    monkeypatch.setattr(panel_module.panel_custom, "async_register_panel", register)
+    monkeypatch.setattr(panel_module.frontend, "async_remove_panel", remove)
+    monkeypatch.setattr(panel_module.frontend, "add_extra_js_url", add_js)
+    monkeypatch.setattr(panel_module.frontend, "remove_extra_js_url", remove_js)
+    assert await panel_module.async_get_settings(hass) == {"panel_title": "", "dashboard_card": False}
+    await panel_module.async_save_settings(hass, {"panel_title": "  Heizung \n Zuhause ", "dashboard_card": True})
+    assert await panel_module.async_get_settings(hass) == {"panel_title": "Heizung Zuhause", "dashboard_card": True}
+    await panel_module.async_register_panel(hass, rename=True)
+    remove.assert_called_once()
+    assert register.await_args.kwargs["sidebar_title"] == "Heizung Zuhause"
+    add_js.assert_called_once()
+    assert "climate-assistant-card.js" in add_js.call_args.args[1]
+    await panel_module.async_apply_card(hass, True)
+    add_js.assert_called_once()  # not loaded twice
+    await panel_module.async_apply_card(hass, False)
+    remove_js.assert_called_once()
+    # a name that cannot be registered after a rename: the default name keeps the entry in the sidebar
+    register.reset_mock()
+    register.side_effect = [RuntimeError("no"), None]
+    await panel_module.async_save_settings(hass, {"panel_title": "Neu", "dashboard_card": False})
+    await panel_module.async_register_panel(hass, rename=True)
+    assert [c.kwargs["sidebar_title"] for c in register.await_args_list] == ["Neu", "Climate Assistant"]
+    assert panel_module.clean_title("x" * 99) == "x" * 40
