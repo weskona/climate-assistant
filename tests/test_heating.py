@@ -1285,3 +1285,69 @@ async def test_the_return_temperature_is_part_of_the_live_values(hass, make_mana
     assert "return" in manager.heating.config()
     manager2 = await make_manager({"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "state": STATE}})
     assert manager2.heating.live()["return"] is None
+
+
+POWER, RETURN_T, TANK = "sensor.boiler_power", "sensor.return_t", "sensor.tank_t"
+
+
+async def _derived_manager(hass, make_manager, power, flow=36.0, back=33.0, tank=50.0, **detect):
+    gas(hass, 1000.0)
+    hass.states.async_set(OUT, "3")
+    hass.states.async_set(FLOW, str(flow))
+    hass.states.async_set(RETURN_T, str(back))
+    hass.states.async_set(TANK, str(tank))
+    hass.states.async_set(POWER, str(power), {"unit_of_measurement": "W"})
+    trv_state(hass, "heat", target=21, cur=20.0)
+    opts = {"heating": {"gas": GAS, "outdoor": OUT, "flow": FLOW, "return": RETURN_T, "dhw_temp": TANK, "boiler_power": POWER}}
+    if detect:
+        opts["heating_detect"] = detect
+    return await make_manager(opts)
+
+
+async def test_without_a_state_entity_the_mode_follows_the_power_the_return_and_the_tank(hass, make_manager):
+    manager = await _derived_manager(hass, make_manager, 10)
+    heating = manager.heating
+    assert heating.derived() and heating._state_text() == "STANDBY" and heating._category_now() == "other"
+    hass.states.async_set(POWER, "37", {"unit_of_measurement": "W"})
+    assert heating._state_text() == "HEATING" and heating._category_now() == "heat"  # working, return below the flow
+    hass.states.async_set(RETURN_T, "48")  # the return is clearly above the flow: the tank is being charged
+    assert heating._state_text() == "DHW" and heating._category_now() == "dhw"
+    assert heating.live()["derived"] is True and heating.live()["state"] == "DHW"
+    hass.states.async_set(RETURN_T, "33")
+    heating._dhw_hist = [(1000.0, 47.0), (1300.0, 48.5), (1600.0, 50.5)]  # the tank warms by 3.5 K in 10 minutes
+    assert heating._dhw_rise() == pytest.approx(4.0) and heating._state_text() == "DHW"  # (2 K in the last 5 minutes, scaled to 10)
+    heating._dhw_hist = [(1000.0, 55.0), (1300.0, 54.8), (1600.0, 54.6)]
+    assert heating._state_text() == "HEATING"
+    hass.states.async_set(POWER, "0.037", {"unit_of_measurement": "kW"})
+    assert heating._state_text() == "HEATING"  # kW is converted: 0.037 kW are 37 W
+    hass.states.async_set(POWER, "0.01", {"unit_of_measurement": "kW"})
+    assert heating._state_text() == "STANDBY"
+    hass.states.async_set(POWER, "unavailable")
+    assert heating._state_text() is None
+
+
+async def test_the_thresholds_are_adjustable_and_a_state_entity_wins(hass, make_manager):
+    manager = await _derived_manager(hass, make_manager, 25, power_min=20, return_delta=10)
+    assert manager.heating._state_text() == "HEATING"  # 25 W are enough with a lower limit
+    hass.states.async_set(RETURN_T, "40")
+    assert manager.heating._state_text() == "HEATING"  # +4 K is not enough for a limit of 10 K
+    assert manager.heating.detect_settings() == {"power_min": 20.0, "return_delta": 10.0, "dhw_rise": 1.5}
+    assert manager.heating.splits()
+    withstate = await heating_manager(hass, make_manager, boiler="DHW")
+    assert not withstate.heating.derived() and withstate.heating._state_text() == "DHW"
+
+
+async def test_the_tank_history_keeps_a_quarter_of_an_hour(hass, make_manager):
+    from datetime import datetime, timezone
+
+    manager = await _derived_manager(hass, make_manager, 40)
+    heating = manager.heating
+    heating._dhw_hist = []
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+    for minute in range(0, 30):
+        hass.states.async_set(TANK, str(50 + minute * 0.2))
+        heating._note_dhw(start + timedelta(minutes=minute))
+    assert len(heating._dhw_hist) <= 16 and heating._dhw_hist[-1][1] == pytest.approx(55.8)
+    assert heating._dhw_rise() == pytest.approx(2.0, abs=0.3)  # 0.2 K per minute
+    heating._note_dhw(start + timedelta(minutes=29, seconds=10))
+    assert len(heating._dhw_hist) <= 16  # a second reading within 50 seconds is skipped

@@ -810,3 +810,34 @@ test("the dashboard card shows the panel inside a dashboard", async () => {
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("boiler without a state entity: a power sensor can be chosen, the thresholds appear and are sent, the mode is marked as derived", async () => {
+  await begin();
+  await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["sensor.therme_leistung"] = { entity_id: "sensor.therme_leistung", state: "37", attributes: { friendly_name: "Therme Leistung", device_class: "power", unit_of_measurement: "W" } };
+    e._openSettings(); e._tab = "heating"; e._heatSetTab = "heating"; e._heatCands = []; e._renderSettings();
+  });
+  const opts = await root((r) => [...r.querySelectorAll('[data-heat-role="boiler_power"] option')].map((o) => o.value));
+  assert.ok(opts.includes("sensor.therme_leistung"));
+  assert.equal(await root((r) => !!r.querySelector('[data-bind="heating_detect/power_min"]')), false); // no sensor chosen yet
+  await S.page.evaluate(() => { const e = window.__el; e._draft.heating = { ...e._draft.heating, boiler_power: "sensor.therme_leistung" }; delete e._draft.heating.state; e._renderSettings(); });
+  assert.equal(await root((r) => !!r.querySelector('[data-bind="heating_detect/power_min"]')), true);
+  await S.page.evaluate(() => { const i = window.__el.shadowRoot.querySelector('[data-bind="heating_detect/power_min"]'); i.value = "25"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.heating.boiler_power, "sensor.therme_leistung");
+  assert.deepEqual(sent.heating_detect, { power_min: 25 });
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("the heating page marks a mode derived from measurements", async () => {
+  const heating = { ...HEAT, live: { state: "DHW", derived: true, flow: 36, return: 48 }, tasks: [], recommendations: [], hints: [] };
+  await begin(CONFIG, { heating });
+  await S.page.evaluate(async () => { window.__el._heatTab = "overview"; await window.__el._openHeating(); });
+  const text = await root((r) => r.querySelector(".hstate").textContent.replace(/\s+/g, " "));
+  assert.match(text, /DHW \((from measurements|aus Messwerten)\)/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

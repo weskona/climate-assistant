@@ -17,6 +17,7 @@ from .const import (
     CONF_DOOR_DELAY,
     CONF_HEATING,
     CONF_HEATING_APPLY,
+    CONF_HEATING_DETECT,
     CONF_HEATING_INTEGRATION,
     CONF_HEATING_KWH_PER_M3,
     CONF_HEATING_KWH_PULSE,
@@ -231,6 +232,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
+        "heating_detect": dict(options.get(CONF_HEATING_DETECT) or {}),
         "heating_type": options.get(CONF_HEATING_TYPE, "gas"),
         "heating_kwh_per_pulse": options.get(CONF_HEATING_KWH_PULSE, ""),
         "heating_pulse_m3": options.get(CONF_HEATING_PULSE_M3, ""),
@@ -590,11 +592,16 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
         vol.Optional("heating_pulse_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.0001, max=10))),
         vol.Optional("heating_kwh_per_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=20))),
+        vol.Optional("heating_detect"): vol.Schema({
+            vol.Optional("power_min"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=5000))),
+            vol.Optional("return_delta"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=30))),
+            vol.Optional("dhw_rise"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.1, max=20))),
+        }),
         vol.Optional("heating_apply"): vol.Schema({
             vol.Optional("allowed"): cv.boolean,
             **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
         }),
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "return", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "return", "boiler_power", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("away_cool"): _OPT_TEMP,
@@ -695,6 +702,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                 options.pop(option, None)
             else:
                 options[option] = msg[key]
+    if "heating_detect" in msg:
+        detect = {k: v for k, v in msg["heating_detect"].items() if v not in (None, "")}
+        if detect:
+            options[CONF_HEATING_DETECT] = detect
+        else:
+            options.pop(CONF_HEATING_DETECT, None)
     if "heating_apply" in msg:
         apply = {k: v for k, v in msg["heating_apply"].items() if v is not None and v != "" and not (k == "allowed" and v is False)}
         for param in ("curve", "cutoff", "min_flow"):  # a lower limit above the upper one makes no sense: drop both

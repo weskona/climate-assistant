@@ -319,13 +319,14 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       // a temperature may also come from a number or an input_number (the boiler has no integration: the value is typed in or copied by an automation)
       temp: (st, likely) => /^(sensor|number|input_number)\./.test(st.entity_id) && (st.attributes.device_class === "temperature" || ["°C", "°F"].includes(unitOf(st)) || (!st.entity_id.startsWith("sensor.") && likely) || (st.entity_id.startsWith("sensor.") && num(st) && likely)),
       text: (st) => st.entity_id.startsWith("sensor.") && !num(st) && !["unknown", "unavailable"].includes(st.state),
+      watt: (st) => /^(sensor|number|input_number)\./.test(st.entity_id) && (st.attributes.device_class === "power" || ["W", "kW"].includes(unitOf(st))),
       energy: (st) => st.entity_id.startsWith("sensor.") && (["gas", "energy"].includes(st.attributes.device_class) || ["kWh", "Wh", "MWh", "m³", "m3", "ft³"].includes(unitOf(st))),
       binary: (st) => st.entity_id.startsWith("binary_sensor."),
       onoff: (st) => /^(binary_sensor|switch|input_boolean)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && ["on", "off", "ein", "aus"].includes(String(st.state).toLowerCase())),
       value: (st, likely) => /^(number|input_number)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
     };
     const roles = {
-      outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], return: ["temp", /return|r(ü|ue)ck/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
+      outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], return: ["temp", /return|r(ü|ue)ck/], boiler_power: ["watt", /boiler|therme|heiz|kessel|heat/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
       gas_pulse: ["binary", /pulse|impuls/], curve: ["value", /curve|kurve/], cutoff: ["value", /cut.?off|threshold|abschalt/], min_flow: ["value", /min.*(flow|vorlauf)/],
       dhw_active: ["onoff", /domestic.?hot.?water|warmwasser/], dhw_temp: ["temp", /tank|speicher|storage|hot.?water|warmwasser/], dhw_target: ["value", /(target|desired|ziel).*(tank|speicher|storage|water)|(tank|speicher|storage|water).*(target|desired|ziel)/],
       dhw_circ: ["onoff", /circulat|zirkul/], dhw_special: ["text", /special|sonder/],
@@ -335,7 +336,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const own = new Set(integ0 ? integ0.entities || [] : []);
     const pick = (key) => {
       const [kind, ...tiers] = roles[key]; // the name patterns, the best one first
-      const label = { outdoor: "heatOutdoor", flow: "heatFlow", return: "heatReturn", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_active: "heatDhwActive", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_circ: "heatDhwCirc", dhw_special: "heatDhwSpecial" }[key];
+      const label = { outdoor: "heatOutdoor", flow: "heatFlow", return: "heatReturn", boiler_power: "heatBoilerPower", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_active: "heatDhwActive", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_circ: "heatDhwCirc", dhw_special: "heatDhwSpecial" }[key];
       const states = Object.values(this._hass.states);
       // 0 = the chosen integration's entities, 1 = the whole house (the gas meter is rarely part of the boiler's integration), 2 = everything
       const mode = mode0[key] ?? (integ0 && !["gas", "gas_pulse"].includes(key) ? 0 : 1);
@@ -371,7 +372,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           ${[["gas", "heatTypeGas"], ["heatpump", "heatTypeHeatpump"], ["other", "heatTypeOther"]].map(([k, l]) => `<option value="${k}" ${(d.heating_type || "gas") === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label>
         <div class="sub">${this.t("heatTypeHint")}</div>
         ${integ}
-        ${fields(`${pick("outdoor")}${pick("flow")}${pick("return")}${pick("state")}`)}
+        ${fields(`${pick("outdoor")}${pick("flow")}${pick("return")}${pick("boiler_power")}${pick("state")}`)}
+        ${(d.heating || {}).boiler_power && !(d.heating || {}).state ? `<div class="sub" style="margin-top:8px">${this.t("heatDetectHint")}</div>
+        <div class="in2" style="margin-top:6px">${this._numIn(this.t("heatDetectPower"), "heating_detect/power_min", (d.heating_detect || {}).power_min, { type: "float", min: 1, max: 5000, step: 1, unit: "W", placeholder: "30" })}
+          ${this._numIn(this.t("heatDetectReturn"), "heating_detect/return_delta", (d.heating_detect || {}).return_delta, { type: "float", min: 0, max: 30, step: 0.5, unit: "K", placeholder: "3" })}
+          ${this._numIn(this.t("heatDetectRise"), "heating_detect/dhw_rise", (d.heating_detect || {}).dhw_rise, { type: "float", min: 0.1, max: 20, step: 0.1, unit: "K", placeholder: "1.5" })}</div>` : ""}
         <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
         ${fields(`${pick("curve")}${pick("cutoff")}${pick("min_flow")}`)}</div>`,
       dhw: `<div class="scard"><h3>${this.t("dhwTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint3")}</div>
