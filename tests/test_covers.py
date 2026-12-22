@@ -1105,3 +1105,12 @@ def dt_util_now():
     from homeassistant.util import dt as dt_util
 
     return dt_util.now()
+
+
+async def test_a_shutter_opens_at_its_time_only_on_days_that_time_is_before_sunrise(hass, make_manager):
+    dark = await _sun_manager(hass, make_manager, 7 * 60, 17 * 60, {"open_mode": "before_sunrise"})
+    assert dark.covers.events(COVER, at(MON, 12, 0), True)[0] == (6 * 60 + 30, "open", None)  # 06:30 is before sunrise at 07:00
+    light = await _sun_manager(hass, make_manager, 6 * 60 + 10, 17 * 60, {"open_mode": "before_sunrise"})
+    assert light.covers.events(COVER, at(MON, 12, 0), True) == [(21 * 60, "close", None)]  # sunrise is earlier: no opening today
+    shifted = await _sun_manager(hass, make_manager, 6 * 60 + 10, 17 * 60, {"open_mode": "before_sunrise"}, sunrise_offset=30)
+    assert shifted.covers.events(COVER, at(MON, 12, 0), True)[0] == (6 * 60 + 30, "open", None)  # with +30 min 06:40 is after the time

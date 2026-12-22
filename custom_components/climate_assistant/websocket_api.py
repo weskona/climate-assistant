@@ -432,7 +432,7 @@ _COVER = vol.Schema(
         vol.Optional(COVER_NO_CONTACTS): vol.Any(None, "", cv.boolean),
         vol.Optional(COVER_DAILY): cv.boolean,
         vol.Optional(COVER_SUNSET_FOLLOW): vol.Any(None, "", cv.boolean),
-        vol.Optional(COVER_OPEN_MODE): vol.Any(None, "", vol.In(["time", "sunrise", "never"])),
+        vol.Optional(COVER_OPEN_MODE): vol.Any(None, "", vol.In(["time", "sunrise", "before_sunrise", "never"])),
         vol.Optional(COVER_CLOSE_MODE): vol.Any(None, "", vol.In(["time", "sunset"])),
         vol.Optional(COVER_SUNRISE_OFFSET): _opt(int, -180, 180),
         vol.Optional(COVER_SUNSET_OFFSET): _opt(int, -180, 180),

@@ -216,14 +216,17 @@ class CoverController:
         open_mode, close_mode = cfg.get(COVER_OPEN_MODE) or "time", cfg.get(COVER_CLOSE_MODE) or "time"
         if open_mode == "time" and close_mode == "time":
             return events
-        rise = self.sun_minute(local, "sunrise", self._offset(entity_id, COVER_SUNRISE_OFFSET)) if open_mode == "sunrise" else None
+        rise = self.sun_minute(local, "sunrise", self._offset(entity_id, COVER_SUNRISE_OFFSET)) if open_mode in ("sunrise", "before_sunrise") else None
         sets = self.sun_minute(local, "sunset", self._offset(entity_id, COVER_SUNSET_OFFSET)) if close_mode == "sunset" else None
         out = []
         for minute, kind, position in events:
             if kind == "open":
                 if open_mode == "never":
                     continue
-                if rise is not None:
+                if open_mode == "before_sunrise":
+                    if rise is not None and minute >= rise:
+                        continue  # the time is not before sunrise: no opening today
+                elif rise is not None:
                     minute = max(minute, rise)
             elif sets is not None and minute > sets and minute >= 12 * 60:
                 minute = sets
