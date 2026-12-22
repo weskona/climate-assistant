@@ -1069,11 +1069,26 @@ async def test_a_shutter_opens_at_sunrise_but_not_before_its_time(hass, make_man
     assert early.covers.events(COVER, at(MON, 12, 0), True)[0] == (6 * 60 + 30, "open", None)  # sunrise before: at its time
 
 
-async def test_a_shutter_closes_at_sunset_but_not_after_its_time(hass, make_manager):
-    early = await _sun_manager(hass, make_manager, 7 * 60, 16 * 60 + 40, {"close_mode": "sunset"})
-    assert early.covers.events(COVER, at(MON, 12, 0), True)[-1] == (16 * 60 + 40, "close", None)
-    late = await _sun_manager(hass, make_manager, 4 * 60, 21 * 60 + 40, {"close_mode": "sunset"})
-    assert late.covers.events(COVER, at(MON, 12, 0), True)[-1] == (21 * 60, "close", None)  # sunset after 21:00: at its time
+async def test_a_shutter_closes_at_sunset_or_at_sunset_but_not_before_its_time(hass, make_manager):
+    winter = await _sun_manager(hass, make_manager, 7 * 60, 16 * 60 + 40, {"close_mode": "sunset_late"})
+    assert winter.covers.events(COVER, at(MON, 12, 0), True)[-1] == (21 * 60, "close", None)  # sunset before 21:00: at 21:00
+    summer = await _sun_manager(hass, make_manager, 4 * 60, 21 * 60 + 40, {"close_mode": "sunset_late"})
+    assert summer.covers.events(COVER, at(MON, 12, 0), True)[-1] == (21 * 60 + 40, "close", None)  # later sunset: at sunset
+    exact = await _sun_manager(hass, make_manager, 7 * 60, 16 * 60 + 40, {"close_mode": "sunset"})
+    assert exact.covers.events(COVER, at(MON, 12, 0), True)[-1] == (16 * 60 + 40, "close", None)  # exactly at sunset, whatever the time
+
+
+async def test_without_a_closing_time_the_sun_alone_closes(hass, make_manager):
+    manager = await make_manager(options({"close_mode": "sunset"}, open_workday="06:30"), start=False)
+    manager.covers.sun_minute = lambda local, event, offset=0: (8 * 60 if event == "sunrise" else 17 * 60) + offset  # noqa: E731
+    assert manager.covers.events(COVER, at(MON, 12, 0), True) == [(6 * 60 + 30, "open", None), (17 * 60, "close", None)]
+
+
+async def test_a_dark_position_is_taken_at_the_time_and_sunrise_opens_fully(hass, make_manager):
+    m = await _sun_manager(hass, make_manager, 8 * 60 + 15, 17 * 60, {"open_mode": "sunrise", "dark_position": 43})
+    assert m.covers.events(COVER, at(MON, 12, 0), True)[:2] == [(6 * 60 + 30, "open", 43.0), (8 * 60 + 15, "open", None)]
+    light = await _sun_manager(hass, make_manager, 5 * 60, 17 * 60, {"open_mode": "sunrise", "dark_position": 43})
+    assert light.covers.events(COVER, at(MON, 12, 0), True)[0] == (6 * 60 + 30, "open", None)  # sunrise is earlier: no dark position
 
 
 async def test_the_offsets_move_sunrise_and_sunset_and_a_shutter_may_have_its_own(hass, make_manager):

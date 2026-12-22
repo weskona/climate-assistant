@@ -35,6 +35,7 @@ from .const import (
     CONF_SCHEDULES,
     CONF_WORKDAY_ENTITY,
     COVER_CLOSE_MODE,
+    COVER_DARK_POSITION,
     COVER_CLOSE_POSITION,
     COVER_OPEN_MODE,
     COVER_SUNRISE_OFFSET,
@@ -210,15 +211,21 @@ class CoverController:
         return at.hour * 60 + at.minute if at.date() == local.date() else None
 
     def _sun_events(self, entity_id: str, local, events: list[tuple[int, str, float | None]]) -> list[tuple[int, str, float | None]]:
-        """The opening/closing events of a shutter that follows the sun: opening at sunrise but not before its time, closing at
-        sunset but not after its time (a shutter set to "never" does not open by itself)."""
+        """The opening/closing events of a shutter that follows the sun.
+
+        Opening "sunrise": at sunrise, but not before its time; with a dark position it first goes to that position at its time
+        when that is before sunrise. "before_sunrise": at its time, only on days that is before sunrise. "never": no daily opening.
+        Closing "sunset": exactly at sunset (also without a closing time). "sunset_late": at sunset, but not before its time."""
         cfg = self.cfg(entity_id)
         open_mode, close_mode = cfg.get(COVER_OPEN_MODE) or "time", cfg.get(COVER_CLOSE_MODE) or "time"
         if open_mode == "time" and close_mode == "time":
             return events
         rise = self.sun_minute(local, "sunrise", self._offset(entity_id, COVER_SUNRISE_OFFSET)) if open_mode in ("sunrise", "before_sunrise") else None
-        sets = self.sun_minute(local, "sunset", self._offset(entity_id, COVER_SUNSET_OFFSET)) if close_mode == "sunset" else None
-        out = []
+        sets = self.sun_minute(local, "sunset", self._offset(entity_id, COVER_SUNSET_OFFSET)) if close_mode in ("sunset", "sunset_late") else None
+        dark = cfg.get(COVER_DARK_POSITION)
+        dark = None if dark in (None, "") else float(dark)
+        out: list[tuple[int, str, float | None]] = []
+        closes = False
         for minute, kind, position in events:
             if kind == "open":
                 if open_mode == "never":
@@ -226,11 +233,20 @@ class CoverController:
                 if open_mode == "before_sunrise":
                     if rise is not None and minute >= rise:
                         continue  # the time is not before sunrise: no opening today
-                elif rise is not None:
-                    minute = max(minute, rise)
-            elif sets is not None and minute > sets and minute >= 12 * 60:
-                minute = sets
+                elif rise is not None and open_mode == "sunrise":
+                    if minute < rise and dark is not None:
+                        out.append((minute, kind, dark))  # still dark: only to the dark position, the sunrise opens it fully
+                    out.append((max(minute, rise), kind, position))
+                    continue
+            elif sets is not None and minute >= 12 * 60:
+                closes = True
+                if close_mode == "sunset":
+                    minute = sets
+                else:
+                    minute = max(minute, sets)
             out.append((minute, kind, position))
+        if sets is not None and not closes:
+            out.append((sets, "close", None))  # no closing time given: the sun alone closes
         return out
 
     def events(self, entity_id: str, local, workday: bool) -> list[tuple[int, str, float | None]]:

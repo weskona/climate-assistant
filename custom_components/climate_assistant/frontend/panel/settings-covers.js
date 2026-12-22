@@ -65,10 +65,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="sub">${this.t("cvContactsHint")}</div>`}</div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
-        ${cfg.daily !== false ? `<div class="in2" style="margin-top:8px"><label class="in"><span>${this.t("cvOpenMode")}</span><select data-bind="${bind("open_mode")}" data-pk="0">
+        ${cfg.daily !== false ? `<div class="in2" style="margin-top:8px"><label class="in"><span>${this.t("cvOpenMode")}</span><select data-bind="${bind("open_mode")}" data-pk="0" data-rerender="1">
             ${[["", "cvModeTime"], ["sunrise", "cvModeSunrise"], ["before_sunrise", "cvModeBeforeSunrise"], ["never", "cvModeNever"]].map(([v, l]) => `<option value="${v}" ${(cfg.open_mode || "") === v ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label>
           <label class="in"><span>${this.t("cvCloseMode")}</span><select data-bind="${bind("close_mode")}" data-pk="0">
-            ${[["", "cvModeTime"], ["sunset", "cvModeSunset"]].map(([v, l]) => `<option value="${v}" ${(cfg.close_mode || "") === v ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label></div>
+            ${[["", "cvModeTime"], ["sunset", "cvModeSunset"], ["sunset_late", "cvModeSunsetLate"]].map(([v, l]) => `<option value="${v}" ${(cfg.close_mode || "") === v ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label></div>
+          ${cfg.open_mode === "sunrise" ? `<div class="in2" style="margin-top:6px">${this._posIn(this.t("cvDarkPos"), bind("dark_position"), cfg.dark_position)}</div><div class="sub">${this.t("cvDarkHint")}</div>` : ""}
           <div class="in2" style="margin-top:6px">${this._numIn(this.t("cvSunriseOffset"), bind("sunrise_offset"), cfg.sunrise_offset, { type: "int", min: -180, max: 180, step: 5, unit: "min", placeholder: String(((this._draft.cover_settings || {}).sunrise_offset) ?? 0) })}
             ${this._numIn(this.t("cvSunsetOffset"), bind("sunset_offset"), cfg.sunset_offset, { type: "int", min: -180, max: 180, step: 5, unit: "min", placeholder: String(((this._draft.cover_settings || {}).sunset_offset) ?? 0) })}</div>
           <div class="sub">${this.t("cvSunHint")}</div>
