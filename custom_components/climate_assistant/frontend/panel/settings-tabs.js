@@ -167,7 +167,6 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>
       <div class="scard" style="grid-column:1/-1"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>
-      ${this._awningCard().replace('class="scard" style="margin-top:16px"', 'class="scard" style="grid-column:1/-1"')}
       ${this._windowGlobalsCard()}
     </div>`;
   }

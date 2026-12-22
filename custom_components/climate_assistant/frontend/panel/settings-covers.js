@@ -3,7 +3,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   return class {
   // -------- shutters: list on the left, settings of the selected shutter on the right
   _coverIds() {
-    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("cover.") && !(id in (this._draft.awnings || {})));
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("cover.") && !(id in (this._draft.awnings || {})) && (!this._isAwning(id) || id in (this._draft.covers || {})));
     for (const id of Object.keys(this._draft.covers || {})) if (!all.includes(id)) all.push(id);
     return all.sort((a, b) => this._name(a).localeCompare(this._name(b)));
   }
@@ -27,52 +27,56 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <div class="mdetail">${this._coverDetail(this._selCover)}</div></div>`;
   }
 
-  /** Awnings: a cover each, with wind and rain protection and the sun rules. Optional; nothing is controlled without one. */
-  _awningCard() {
+  /** An awning is a cover of the device class "awning" (it is not offered as a shutter unless it is one already). */
+  _isAwning(id) {
+    return ((this._hass.states[id] || {}).attributes || {}).device_class === "awning";
+  }
+
+  _awningIds() {
+    const all = Object.keys(this._hass.states).filter((id) => id.startsWith("cover.") && this._isAwning(id) && !(id in (this._draft.covers || {})));
+    for (const id of Object.keys(this._draft.awnings || {})) if (!all.includes(id)) all.push(id);
+    return all.sort((a, b) => this._name(a).localeCompare(this._name(b)));
+  }
+
+  /** One awning in the room: switch it on, then wind and rain protection and the sun rules. Optional; nothing is controlled while it is off. */
+  _awningDetail(id) {
     const aw = this._draft.awnings || {};
+    const l = this._loc(id);
+    const head = `<div class="dhead"><h3>${esc(this._name(id))}<small>${l.areaName ? esc(l.areaName) + " · " : ""}${esc(id)}</small></h3>
+      <label class="row"><input type="checkbox" data-awning-toggle="${esc(id)}" ${id in aw ? "checked" : ""}> ${this.t("awOn")}</label></div>`;
+    if (!(id in aw)) return `${head}<div class="sub">${this.t("awHint")}</div>`;
     const states = this._hass.states;
-    const covers = Object.keys(states).filter((x) => x.startsWith("cover.") && !(x in aw) && !(x in (this._draft.covers || {}))).sort((a, b) => this._name(a).localeCompare(this._name(b)));
     const sensors = Object.keys(states).filter((x) => x.startsWith("sensor.") || x.startsWith("weather.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
     const rain = Object.keys(states).filter((x) => x.startsWith("binary_sensor.") || x.startsWith("sensor.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
-    const pick = (id, key, list, label) => {
-      const cur = (aw[id] || {})[key] || "";
+    const c = aw[id] || {};
+    const pick = (key, list, label) => {
+      const cur = c[key] || "";
       const opts = cur && !list.includes(cur) ? [...list, cur] : list;
       return `<label class="in"><span>${label}</span><select data-bind="awnings/${esc(id)}/${key}"><option value="">${this.t("none")}</option>
         ${opts.map((x) => `<option value="${esc(x)}" ${cur === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select></label>`;
     };
-    const cards = Object.keys(aw).map((id) => {
-      const c = aw[id] || {};
-      const n = (label, key, o) => this._numIn(label, `awnings/${esc(id)}/${key}`, c[key], o);
-      return `<div class="sec" style="margin-top:12px"><h4>${esc(this._name(id))} <small>${esc(id)}</small>
-          <button class="chip" data-rm-awning="${esc(id)}">${this.t("awRemove")}</button></h4>
-        <span class="lbl">${this.t("awWind")}</span>
-        ${pick(id, "wind_sensor", sensors, this.t("awWindSensor"))}
+    const n = (label, key, o) => this._numIn(label, `awnings/${esc(id)}/${key}`, c[key], o);
+    return `${head}<div class="sub">${this.t("awHint")}</div>
+      <div class="sec"><h4>${this.t("awWind")}</h4>${pick("wind_sensor", sensors, this.t("awWindSensor"))}
         <div class="in2" style="margin-top:8px">${n(this.t("awWindLimit"), "wind_limit", { min: 1, max: 200, step: 1, unit: "km/h", placeholder: "40" })}
           ${n(this.t("awWindDuration"), "wind_duration", { min: 0, max: 60, step: 0.5, unit: "min", placeholder: "1" })}
-          ${n(this.t("awHold"), "wind_hold", { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: "30" })}</div>
-        <span class="lbl" style="margin-top:12px">${this.t("awRain")}</span>
-        ${pick(id, "rain_sensor", rain, this.t("awRainSensor"))}
+          ${n(this.t("awHold"), "wind_hold", { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: "30" })}</div></div>
+      <div class="sec"><h4>${this.t("awRain")}</h4>${pick("rain_sensor", rain, this.t("awRainSensor"))}
         <div class="in2" style="margin-top:8px">${n(this.t("awRainThr"), "rain_threshold", { min: 0, max: 100000, step: 0.1, unit: "", placeholder: "–" })}
-          ${n(this.t("awHold"), "rain_hold", { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: "30" })}</div>
-        <span class="lbl" style="margin-top:12px">${this.t("awSun")}</span>
-        <div class="in2" style="margin-top:8px">${n(this.t("awAzimuth"), "azimuth", { min: 0, max: 360, step: 5, unit: "°", placeholder: "180" })}
+          ${n(this.t("awHold"), "rain_hold", { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: "30" })}</div></div>
+      <div class="sec"><h4>${this.t("awSun")}</h4>
+        <div class="in2">${n(this.t("awAzimuth"), "azimuth", { min: 0, max: 360, step: 5, unit: "°", placeholder: "180" })}
           ${n(this.t("awRange"), "range", { type: "int", min: 0, max: 180, step: 5, unit: "°", placeholder: "80" })}
           ${n(this.t("awElevation"), "min_elevation", { min: 0, max: 90, step: 1, unit: "°", placeholder: "20" })}</div>
         <div class="in2" style="margin-top:8px">${n(this.t("awOutdoorMin"), "min_outdoor", { min: -30, max: 50, step: 1, placeholder: "18" })}
           ${n(this.t("awSunDelay"), "sun_delay", { type: "int", min: 0, max: 240, step: 1, unit: "min", placeholder: "5" })}
           ${n(this.t("awRetractDelay"), "retract_delay", { type: "int", min: 0, max: 240, step: 1, unit: "min", placeholder: "15" })}</div>
-        ${pick(id, "lux_sensor", sensors, this.t("awLux"))}
-        ${pick(id, "indoor_sensor", sensors, this.t("awIndoor"))}
+        <div style="margin-top:8px">${pick("lux_sensor", sensors, this.t("awLux"))}${pick("indoor_sensor", sensors, this.t("awIndoor"))}</div>
         <div class="in2" style="margin-top:8px">${n(this.t("awLuxMin"), "lux_min", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
           ${n(this.t("awIndoorMin"), "indoor_min", { min: 0, max: 40, step: 0.5, placeholder: "24" })}
           ${n(this.t("awManualPause"), "manual_pause", { type: "int", min: 0, max: 1440, step: 5, unit: "min", placeholder: "120" })}</div>
         <div class="in2" style="margin-top:8px">${n(this.t("awOutPos"), "out_position", { type: "int", min: 0, max: 100, step: 5, unit: "%", placeholder: "100" })}
           ${n(this.t("awInPos"), "in_position", { type: "int", min: 0, max: 100, step: 5, unit: "%", placeholder: "0" })}</div></div>`;
-    }).join("");
-    return `<div class="scard" style="margin-top:16px"><h3>${this.t("awTitle")}</h3>
-      <div class="sub">${this.t("awHint")}</div>${cards}
-      <select data-add-awning style="margin-top:10px"><option value="">${this.t("awAdd")}</option>
-        ${covers.map((x) => `<option value="${esc(x)}">${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select></div>`;
   }
 
   _coverDetail(id) {
