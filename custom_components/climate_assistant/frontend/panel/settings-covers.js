@@ -62,7 +62,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           ${binary.filter(isContact).sort(sortName).map(opt).join("")}
           ${this._tiltSensors(contacts).length ? `<optgroup label="${this.t("tiltGroup")}">${this._tiltSensors(contacts).sort(sortName).map(opt).join("")}</optgroup>` : ""}
           <optgroup label="…">${binary.filter((x) => !isContact(x)).sort(sortName).map(opt).join("")}</optgroup></select>
-        <div class="sub">${this.t("cvContactsHint")}</div>`}</div>
+        <div class="sub">${this.t("cvContactsHint")}</div>`}
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("lockout_guard")}" ${cfg.lockout_guard ? "checked" : ""}> ${this.t("cvLockout")}</label>
+        <div class="sub">${this.t("cvLockoutHint")}</div>
+        <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("lift_on_open")}" ${cfg.lift_on_open ? "checked" : ""}> ${this.t("cvLift")}</label>
+        <div class="sub">${this.t("cvLiftHint")}</div></div>
       <div class="sec"><h4>${this.t("cvDaily")}</h4>
         <label class="row"><input type="checkbox" data-type="bool" data-bind="${bind("daily")}" ${cfg.daily !== false ? "checked" : ""}> ${this.t("cvDailyOn")}</label>
         ${cfg.daily !== false ? `<div class="in2" style="margin-top:8px"><label class="in"><span>${this.t("cvOpenMode")}</span><select data-bind="${bind("open_mode")}" data-pk="0" data-rerender="1">

@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.22"
+VERSION = "0.58.0-beta.23"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -74,6 +74,8 @@ COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (
 COVER_SUNSET_POSITION = "sunset_position"  # position (HA scale) at sunset, global default and per shutter override
 COVER_OPEN_MODE = "open_mode"  # per shutter: "time" (default: the opening time), "sunrise" (at sunrise, but not before the opening time), "before_sunrise" (at the opening time, only on days it is before sunrise) or "never" (no daily opening)
 COVER_CLOSE_MODE = "close_mode"  # per shutter: "time" (default), "sunset" (exactly at sunset) or "sunset_late" (at sunset, but not before the closing time)
+COVER_LOCKOUT = "lockout_guard"  # per shutter (off by default): while a contact of it is open, a shutter that is driven down is driven back up
+COVER_LIFT_ON_OPEN = "lift_on_open"  # per shutter (off by default): opening a contact moves a lower shutter fully up (a door to the terrace); it returns when the contact is closed
 COVER_DARK_POSITION = "dark_position"  # with open_mode "sunrise": the position it moves to at its opening time while it is still dark (sunrise opens it fully)
 COVER_SUNRISE_OFFSET = "sunrise_offset"  # minutes after (+) or before (-) sunrise; general setting, a shutter may have its own
 COVER_SUNSET_OFFSET = "sunset_offset"  # minutes after (+) or before (-) sunset (the sunset position and "close at sunset")

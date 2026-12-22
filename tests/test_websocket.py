@@ -390,3 +390,8 @@ async def test_set_config_stores_the_sun_settings_of_a_shutter(hass, panel):
     for bad in ({"open_mode": "dawn"}, {"sunrise_offset": 500}):
         with pytest.raises(Exception):
             await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, covers={"cover.a": bad})
+
+
+async def test_set_config_stores_the_door_options_of_a_shutter(hass, panel):
+    opts = await _save(hass, covers={"cover.a": {"lockout_guard": True, "lift_on_open": True}})
+    assert opts["covers"]["cover.a"]["lockout_guard"] is True and opts["covers"]["cover.a"]["lift_on_open"] is True

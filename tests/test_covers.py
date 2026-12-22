@@ -1129,3 +1129,63 @@ async def test_a_shutter_opens_at_its_time_only_on_days_that_time_is_before_sunr
     assert light.covers.events(COVER, at(MON, 12, 0), True) == [(21 * 60, "close", None)]  # sunrise is earlier: no opening today
     shifted = await _sun_manager(hass, make_manager, 6 * 60 + 10, 17 * 60, {"open_mode": "before_sunrise"}, sunrise_offset=30)
     assert shifted.covers.events(COVER, at(MON, 12, 0), True)[0] == (6 * 60 + 30, "open", None)  # with +30 min 06:40 is after the time
+
+
+TERRACE = "binary_sensor.terrace_door"
+
+
+async def _door_manager(hass, make_manager, position, **cover):
+    cover_state(hass, position)
+    hass.states.async_set(TERRACE, "off")
+    manager = await manager_with(hass, make_manager, cover={"contacts": [TERRACE], **cover})
+    manager.covers._grace = None
+    return manager
+
+
+async def test_the_lock_out_guard_drives_a_shutter_back_up_that_is_closed_while_the_door_is_open(hass, make_manager, cover_calls):
+    manager = await _door_manager(hass, make_manager, 100, lockout_guard=True)
+    hass.states.async_set(TERRACE, "on")
+    await manager.covers.async_contacts_changed()
+    assert manager.covers._st(COVER)["guard_pos"] == 100
+    cover_state(hass, 0)  # someone closes it by hand, by a switch or another automation
+    await manager.covers.async_guard(COVER)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 100})
+    assert [e["kind"] for e in manager.log if e["kind"] == "cover_lockout_guard"] == ["cover_lockout_guard"]
+    hass.states.async_set(TERRACE, "off")
+    await manager.covers.async_contacts_changed()
+    await manager.covers.async_guard(COVER)
+    assert "guard_pos" not in manager.covers._st(COVER)  # the door is closed: nothing to keep any more
+    cover_state(hass, 0)
+    before = len(cover_calls)
+    await manager.covers.async_guard(COVER)
+    assert len(cover_calls) == before  # a closed door: it may be closed
+
+
+async def test_the_lock_out_guard_is_off_by_default_and_does_not_drive_a_shutter_that_was_already_low(hass, make_manager, cover_calls):
+    off = await _door_manager(hass, make_manager, 100)
+    hass.states.async_set(TERRACE, "on")
+    await off.covers.async_contacts_changed()
+    cover_state(hass, 0)
+    await off.covers.async_guard(COVER)
+    assert not cover_calls  # without the option nothing happens
+    low = await _door_manager(hass, make_manager, 20, lockout_guard=True)
+    hass.states.async_set(TERRACE, "on")
+    await low.covers.async_contacts_changed()
+    cover_state(hass, 0)
+    await low.covers.async_guard(COVER)
+    assert low.covers._st(COVER)["guard_pos"] == 20 and cover_calls[-1][1]["position"] == 20  # back to where it stood, not further up
+
+
+async def test_a_shutter_that_lifts_on_opening_goes_fully_up_and_returns_when_the_door_is_closed(hass, make_manager, cover_calls):
+    manager = await _door_manager(hass, make_manager, 0, lift_on_open=True)
+    hass.states.async_set(TERRACE, "on")
+    await manager.covers.async_contacts_changed()
+    assert hass.states.get(COVER).attributes["current_position"] == 100
+    hass.states.async_set(TERRACE, "off")
+    await manager.covers.async_contacts_changed()
+    await manager.covers._async_end_vent(COVER)
+    assert hass.states.get(COVER).attributes["current_position"] == 0
+    plain = await _door_manager(hass, make_manager, 0)
+    hass.states.async_set(TERRACE, "on")
+    await plain.covers.async_contacts_changed()
+    assert hass.states.get(COVER).attributes["current_position"] == 0  # without the option nothing moves

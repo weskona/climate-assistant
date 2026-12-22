@@ -744,3 +744,18 @@ test("a shutter can follow sunrise and sunset with offsets, and the values are s
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("the lock-out protection and the lift-on-open option are off by default and sent when ticked", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "rooms"; e._roomTab = "covers"; e._room = e._loc("cover.wz").areaId || "__none"; e._renderSettings(); });
+  const checked = (sel) => S.page.evaluate((s) => window.__el.shadowRoot.querySelector(s).checked, sel);
+  assert.equal(await checked('input[data-bind="covers/cover.wz/lockout_guard"]'), false);
+  assert.equal(await checked('input[data-bind="covers/cover.wz/lift_on_open"]'), false);
+  await S.page.evaluate(() => { for (const k of ["lockout_guard", "lift_on_open"]) { const i = window.__el.shadowRoot.querySelector(`input[data-bind="covers/cover.wz/${k}"]`); i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.covers["cover.wz"].lockout_guard, true);
+  assert.equal(sent.covers["cover.wz"].lift_on_open, true);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
