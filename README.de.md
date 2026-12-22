@@ -273,7 +273,7 @@ Neue Funktionen erscheinen zuerst als **Beta-Versionen** (Pre-Releases wie `0.58
 
 Betas sind vor dem Release nur mit simulierten Geräten getestet: Bitte melde, was du siehst, in den [Issues](../../issues) (was du getan hast, was passiert ist, das Protokoll des Panels hilft). Sichere vorher deine Einstellungen (Einstellungen → Sicherung). Betas entstehen auf dem Branch `beta`, `main` enthält immer die stabile Version.
 
-Siehe auch [README.md](README.md) und [CHANGELOG.md](CHANGELOG.md).
+Siehe auch [README.md](README.md), [CHANGELOG.md](CHANGELOG.md) und das [Wiki](https://github.com/weskona/climate-assistant/wiki).
 
 ## Umstieg von „Heat Assistant“
 Das Projekt wurde umbenannt, der interne Name der Integration ist jetzt `climate_assistant` statt `heat_assistant`.
