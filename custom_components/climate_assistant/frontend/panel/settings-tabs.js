@@ -144,11 +144,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${this._priceSelect("energy_price_entity", d.energy_price_entity)}
         <label class="row" style="margin-top:6px"><input type="checkbox" data-price-all="1" ${this._priceAll ? "checked" : ""}> ${this.t("priceAll")}</label>
         <div class="sub">${this.t("energyPriceHint")} ${this.t("priceEntityHint")}</div>
-        <span class="lbl" style="margin-top:10px">${this.t("elPrice")}</span>
+        </div>`,
+      electricity: `<div class="scard"><h3>${this.t("elPrice")}</h3>
         <div class="in2">${this._numIn(this.t("elPrice"), "electricity_price", d.electricity_price, { type: "float", min: 0.001, max: 5, step: 0.005, unit: "€", placeholder: "0.30" })}</div>
         ${this._priceSelect("electricity_price_entity", d.electricity_price_entity)}
         <div class="sub">${this.t("elPriceHint")}</div>
-        <span class="lbl" style="margin-top:10px">${this.t("weatherTitle")}</span>
+        </div>`,
+      weather: `<div class="scard"><h3>${this.t("weatherTitle")}</h3>
         <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
           ${Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")).sort().map((x) => `<option value="${esc(x)}" ${d.weather_entity === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select>
         <div class="sub">${this.t("weatherHint")}</div></div>`,
@@ -166,23 +168,33 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       workday: `<div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>`,
-      covers: `<div class="scard"><h3>${this.t("coversTab")}</h3>${this._coverGeneral()}</div>`,
+      covers: `<div class="scard flat">${this._coverGeneral()}</div>`,
       windows: this._windowGlobalsCard(),
     };
     const sections = [
       ["operation", "gsOperation", ["summer", "profiles", "vacation", "presence", "workday"]],
       ["comfort", "gsComfort", ["comfort", "windows", "observed"]],
       ["covers", "gsCovers", ["covers"]],
-      ["energy", "gsEnergy", ["energy", "building", "assumptions"]],
+      ["energy", "gsEnergy", ["energy", "electricity", "weather", "building", "assumptions"]],
       ["system", "gsSystem", ["appearance", "notify"]],
     ];
     const tab = this._genTab = sections.some(([id]) => id === this._genTab) ? this._genTab : "operation";
-    const titles = (keys) => keys.map((k) => ((/<h3>(.*?)<\/h3>/.exec(cards[k]) || [])[1] || "").replace(/<[^>]*>/g, "").trim()).filter(Boolean).join(" · ");
+    const titles = (keys) => keys.map((k) => ((/<h[34]>(.*?)<\/h[34]>/.exec(cards[k]) || [])[1] || "").replace(/<[^>]*>/g, "").trim()).filter(Boolean).join(" · ");
     const list = sections.map(([id, label, keys]) => `<button class="rrow ${tab === id ? "sel" : ""}" data-gen-tab="${id}"><b>${esc(this.t(label))}</b><small>${esc(titles(keys))}</small></button>`).join("");
     const [, label, keysOf] = sections.find(([id]) => id === tab);
     return `<div class="rlayout"><div class="rlist">${list}</div><div class="rmain">
       <div class="rhead"><h3>${esc(this.t(label))}</h3></div>
-      <div class="gcols">${keysOf.map((k) => cards[k]).join("")}</div></div></div>`;
+      <div class="gcols">${keysOf.map((k) => this._tidyHints(cards[k])).join("")}</div></div></div>`;
+  }
+
+  /** Long hint texts show their first sentence; the rest folds in behind "More", so a card stays short. */
+  _tidyHints(html) {
+    return html.replace(/<div class="sub"([^>]*)>([^<]{110,})<\/div>/g, (all, attrs, text) => {
+      const cut = text.search(/(?<!\be\.g|\bz\. ?B|\bi\.e|\bd\. ?h|\bu\. ?a)[.!?](\s|$)/);
+      const first = cut > 20 && cut < 130 ? text.slice(0, cut + 1) : "";
+      const rest = text.slice(first.length).trim();
+      return rest ? `<div class="sub"${attrs}>${first} <details class="more"><summary>${this.t(first ? "gsMore" : "gsHint")}</summary>${rest}</details></div>` : all;
+    });
   }
 
   // -------- devices: list on the left, settings of the selected device on the right

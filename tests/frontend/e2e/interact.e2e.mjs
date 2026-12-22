@@ -886,7 +886,7 @@ test("the general settings are grouped in sections, every card is in exactly one
   const r = await S.page.evaluate(() => {
     const e = window.__el; e._openSettings(); e._tab = "general";
     const seen = {};
-    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard h3")].map((h) => h.textContent.trim()); }
+    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
     e._genTab = "operation"; e._renderSettings();
     const i = e.shadowRoot.querySelector('[data-bind="profiles/comfort"]'); i.value = "23"; i.dispatchEvent(new Event("input", { bubbles: true }));
     e.shadowRoot.querySelector('[data-gen-tab="energy"]').click();
