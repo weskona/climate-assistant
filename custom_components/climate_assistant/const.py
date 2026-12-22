@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.24"
+VERSION = "0.58.0-beta.26"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -44,6 +44,7 @@ CONF_DEVICES = "devices"
 CONF_SCHEDULES = "schedules"
 # Shutters / covers: shading by sun position and window orientation, and a ventilation position
 CONF_COVERS = "covers"  # {cover entity: settings}
+CONF_AWNINGS = "awnings"  # per awning: sun range, wind and rain protection
 CONF_COVER_SETTINGS = "cover_settings"  # global shading settings
 COVER_AZIMUTH = "azimuth"  # direction the window faces in degrees (0 = north, 180 = south); unset = no shading
 COVER_RANGE = "azimuth_range"  # legacy: the same number of degrees to both sides (used if left/right are not set)
@@ -105,6 +106,7 @@ DEFAULT_KWH_PULSE = 0.001  # 1000 pulses per kWh
 DEFAULT_PULSE_M3 = 0.01
 DEFAULT_KWH_PER_M3 = 10.3
 CONF_HEATING_APPLY = "heating_apply"  # {allowed, curve_min, curve_max, cutoff_min, cutoff_max, min_flow_min, min_flow_max}: may a recommendation be applied by a button
+CONF_HEATING_DETECT = "heating_detect"  # thresholds that tell heating from hot water without a state entity: {power_min W, return_delta K, dhw_rise K per 10 min}
 CONF_HEATING = "heating"  # entities of the central heating (read-only analysis): outdoor, flow, state, curve, cutoff, min_flow, gas
 CONF_WINDOW_ALERT = "window_alert"  # minutes a window may stay open (heating paused) before it counts as a problem; empty = off
 CONF_NOTIFY_SERVICE = "notify_service"  # where problems are announced: "persistent_notification" or a notify service such as "notify.mobile_app_x"

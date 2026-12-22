@@ -43,6 +43,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .contacts import contact_open, is_tilt_sensor
+from .awnings import AwningController
 from .covers import CoverController
 from .electric import ElectricController
 from .heating import HeatingAnalyzer
@@ -187,7 +188,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "awning_out": "cover", "awning_in": "cover", "awning_wind": "cover", "awning_rain": "cover", "awning_manual": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "electric_on": "plan", "electric_off": "plan", "electric_mode": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -236,6 +237,11 @@ _MESSAGES = {
     "valve": "Valve position {value} %",
     "cover_shade": "Shading: shutter moves to {position} % (was {previous} %)",
     "cover_unshade": "Shading over: shutter moves back to {position} %",
+    "awning_out": "Sun: awning extends to {position} %",
+    "awning_in": "Sun gone: awning retracts to {position} %",
+    "awning_wind": "Wind ({wind} km/h) above the limit: awning retracts to {position} %",
+    "awning_rain": "Rain: awning retracts to {position} %",
+    "awning_manual": "Awning moved by hand: the sun automation pauses for {minutes} min",
     "cover_vent": "Window open: shutter moves to the ventilation position {position} % (was {previous} %)",
     "cover_vent_end": "Window closed: shutter moves back to {position} %",
     "cover_daily_open": "Daily time ({daytype}, {at}): shutter opens to {position} %",
@@ -289,6 +295,7 @@ class ClimateManager:
         self._started_unsub = None
         self._slow_save = None
         self.covers = CoverController(self)
+        self.awnings = AwningController(self)
         self.electric = ElectricController(self)
         self.monitor = ProblemMonitor(self)
         self.heating = HeatingAnalyzer(self)
@@ -629,6 +636,7 @@ class ClimateManager:
                 "log": list(stored.get("log", []))[-_LOG_LIMIT:],
                 "history": list(stored.get("history", []))[-_HISTORY_LIMIT:],
                 "covers": dict(stored.get("covers", {})),
+                "awnings": dict(stored.get("awnings", {})),
                 "cover_history": dict(stored.get("cover_history", {})),
                 "ac_run": dict(stored.get("ac_run", {})),
                 "air_history": dict(stored.get("air_history", {})),
@@ -768,6 +776,8 @@ class ClimateManager:
         watched.extend(self.covers.watched())
         watched.extend(self._window_entities())
         watched.extend(self.covers.ids())
+        watched.extend(self.awnings.ids())
+        watched.extend(self.awnings.watched())
         for entity_id in self.entities:
             watched.append(entity_id)
             cfg = self.device_cfg(entity_id)
@@ -2024,6 +2034,9 @@ class ClimateManager:
         if changed in self.covers.watched():
             await self.covers.async_contacts_changed()
             self._notify()
+        if changed in self.awnings.watched():
+            await self.awnings.async_evaluate()  # a gust or the first drops do not wait for the next minute
+            self._notify()
         if changed in self.covers.ids():
             self.covers.log_position(changed)
             await self.covers.async_guard(changed)
@@ -2156,6 +2169,7 @@ class ClimateManager:
         for name, step in (
             ("schedules", lambda: self._async_run_schedules()),
             ("shutters", lambda: self.covers.async_evaluate(_now)),
+            ("awnings", lambda: self.awnings.async_evaluate(_now)),
             ("problem monitor", lambda: self.monitor.async_evaluate(_now)),
             ("humidity boost", lambda: self._async_update_humidity_boost()),
             ("boost", lambda: self._async_update_boost()),
@@ -2443,6 +2457,7 @@ class ClimateManager:
             "version": VERSION,
             "log": self.log,
             "covers": {e: dict(st) for e, st in self._data.get("covers", {}).items()},
+            "awnings": {e: dict(st) for e, st in self._data.get("awnings", {}).items()},
         }
 
     def room_eval(self, area_id: str) -> dict[str, Any]:
@@ -2787,6 +2802,7 @@ class ClimateManager:
             "vacation_entity": self.vacation_entity(),
             "vacation_controllable": self.vacation_controllable(),
             "covers": self.covers.snapshot(),
+            "awnings": self.awnings.snapshot(),
             "windows_total": len(self._windows),
             "windows_open": self.window_status()["open"],
             "windows_tilted": self.window_status()["tilted"],

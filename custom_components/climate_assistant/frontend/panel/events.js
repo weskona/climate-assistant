@@ -116,6 +116,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       } else if (el.dataset.coverToggle !== undefined && el.type === "checkbox") {
         this._toggleCover(el.dataset.coverToggle);
         this._renderSettings();
+      } else if (el.dataset.addAwning !== undefined) {
+        if (el.value) { this._draft.awnings = this._draft.awnings || {}; this._draft.awnings[el.value] = {}; delete (this._draft.covers || {})[el.value]; this._dirty = true; this._renderSettings(); }
       } else if (el.dataset.addCoverContact !== undefined) {
         if (el.value) { this._toggle(`covers/${el.dataset.addCoverContact}/contacts`, el.value); this._renderSettings(); }
       } else if (el.dataset.heatRole !== undefined && el.value === "__all__") {
@@ -343,6 +345,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       return this._renderSettings();
     }
     if (ds.selCover !== undefined) { this._selCover = ds.selCover; return this._renderSettings(); }
+    if (ds.rmAwning !== undefined) { delete (this._draft.awnings || {})[ds.rmAwning]; this._dirty = true; return this._renderSettings(); }
     if (ds.coverToggle !== undefined) { this._toggleCover(ds.coverToggle); return this._renderSettings(); }
     if (ds.rmCoverContact) { this._toggle(`covers/${ds.rmCoverContact}/contacts`, ds.val); return this._renderSettings(); }
     if (ds.selPlan !== undefined) { this._selPlan = Number(ds.selPlan); return this._renderSettings(); }

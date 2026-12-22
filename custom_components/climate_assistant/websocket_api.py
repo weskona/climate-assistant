@@ -17,6 +17,7 @@ from .const import (
     CONF_DOOR_DELAY,
     CONF_HEATING,
     CONF_HEATING_APPLY,
+    CONF_HEATING_DETECT,
     CONF_HEATING_INTEGRATION,
     CONF_HEATING_KWH_PER_M3,
     CONF_HEATING_KWH_PULSE,
@@ -34,6 +35,7 @@ from .const import (
     CONF_SUMMER_INVERT,
     CONF_COMFORT,
     CONF_COMFORT_ROOMS,
+    CONF_AWNINGS,
     CONF_COVER_SETTINGS,
     CONF_COVERS,
     COVER_AZIMUTH,
@@ -231,6 +233,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "heating": {k: v for k, v in (options.get(CONF_HEATING) or {}).items() if v},
         "energy_gas": manager.heating.energy_gas or "",
         "heating_apply": dict(options.get(CONF_HEATING_APPLY) or {}),
+        "heating_detect": dict(options.get(CONF_HEATING_DETECT) or {}),
         "heating_type": options.get(CONF_HEATING_TYPE, "gas"),
         "heating_kwh_per_pulse": options.get(CONF_HEATING_KWH_PULSE, ""),
         "heating_pulse_m3": options.get(CONF_HEATING_PULSE_M3, ""),
@@ -254,6 +257,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "schedules": options.get(CONF_SCHEDULES, []),
         "covers": options.get(CONF_COVERS, {}),
         "cover_settings": options.get(CONF_COVER_SETTINGS, {}),
+        "awnings": options.get(CONF_AWNINGS, {}),
     }
 
 
@@ -453,6 +457,32 @@ _COVER = vol.Schema(
     }
 )
 
+_AWNING = vol.Schema(
+    {
+        vol.Optional("azimuth"): _opt(float, 0, 360),
+        vol.Optional("range"): _opt(int, 0, 180),
+        vol.Optional("min_elevation"): _opt(float, 0, 90),
+        vol.Optional("min_outdoor"): _opt(float, -30, 50),
+        vol.Optional("outdoor_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("lux_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("lux_min"): _opt(float, 0, 200000),
+        vol.Optional("indoor_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("indoor_min"): _opt(float, 0, 40),
+        vol.Optional("out_position"): _opt(int, 0, 100),
+        vol.Optional("in_position"): _opt(int, 0, 100),
+        vol.Optional("sun_delay"): _opt(int, 0, 240),
+        vol.Optional("retract_delay"): _opt(int, 0, 240),
+        vol.Optional("manual_pause"): _opt(int, 0, 1440),
+        vol.Optional("wind_sensor"): vol.Any(None, "", _domain_id("sensor")),
+        vol.Optional("wind_limit"): _opt(float, 1, 200),
+        vol.Optional("wind_duration"): _opt(float, 0, 60),
+        vol.Optional("wind_hold"): _opt(int, 0, 1440),
+        vol.Optional("rain_sensor"): vol.Any(None, "", cv.entity_id),
+        vol.Optional("rain_threshold"): _opt(float, 0, 100000),
+        vol.Optional("rain_hold"): _opt(int, 0, 1440),
+    }
+)
+
 _COVER_SETTINGS = vol.Schema(
     {
         vol.Optional(COVER_LUX_SENSOR): vol.Any(None, "", _domain_id("sensor")),
@@ -590,11 +620,16 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("heating_kwh_per_pulse"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.000001, max=100))),
         vol.Optional("heating_pulse_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.0001, max=10))),
         vol.Optional("heating_kwh_per_m3"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=20))),
+        vol.Optional("heating_detect"): vol.Schema({
+            vol.Optional("power_min"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=5000))),
+            vol.Optional("return_delta"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=30))),
+            vol.Optional("dhw_rise"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.1, max=20))),
+        }),
         vol.Optional("heating_apply"): vol.Schema({
             vol.Optional("allowed"): cv.boolean,
             **{vol.Optional(f"{p}_{b}"): vol.Any(None, "", vol.Coerce(float)) for p in ("curve", "cutoff", "min_flow") for b in ("min", "max")},
         }),
-        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "return", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
+        vol.Optional("heating"): vol.Schema({vol.In(["outdoor", "flow", "return", "boiler_power", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse"]): vol.Any(None, "", "__energy__", cv.entity_id)}),
         vol.Optional("window_alert"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("away_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=240))),
         vol.Optional("away_cool"): _OPT_TEMP,
@@ -620,6 +655,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("schedules"): [_SCHEDULE],
         vol.Optional("covers"): {_domain_id("cover"): _COVER},
         vol.Optional("cover_settings"): _COVER_SETTINGS,
+        vol.Optional("awnings"): {_domain_id("cover"): _AWNING},
     }
 )
 @websocket_api.async_response
@@ -695,6 +731,12 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
                 options.pop(option, None)
             else:
                 options[option] = msg[key]
+    if "heating_detect" in msg:
+        detect = {k: v for k, v in msg["heating_detect"].items() if v not in (None, "")}
+        if detect:
+            options[CONF_HEATING_DETECT] = detect
+        else:
+            options.pop(CONF_HEATING_DETECT, None)
     if "heating_apply" in msg:
         apply = {k: v for k, v in msg["heating_apply"].items() if v is not None and v != "" and not (k == "allowed" and v is False)}
         for param in ("curve", "cutoff", "min_flow"):  # a lower limit above the upper one makes no sense: drop both
@@ -834,6 +876,8 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
         # times and the sunset position live in the schedules and the default times, no longer per shutter
         gone = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, "shade_temp")
         options[CONF_COVERS] = {eid: {k: v for k, v in _clean(cfg).items() if k not in gone} for eid, cfg in msg["covers"].items()}
+    if "awnings" in msg:
+        options[CONF_AWNINGS] = {eid: _clean(cfg) for eid, cfg in msg["awnings"].items()}
     if "cover_settings" in msg:
         gone_settings = ("position_scale", COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE, COVER_OPEN_POSITION, COVER_CLOSE_POSITION)  # default times and positions are gone: shutters follow their schedules
         options[CONF_COVER_SETTINGS] = {k: v for k, v in _clean(msg["cover_settings"]).items() if k not in gone_settings}

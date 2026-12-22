@@ -29,6 +29,7 @@ from .const import (
     CONF_WEATHER,
     NOTIFY_PERSISTENT,
     CONF_HEATING_APPLY,
+    CONF_HEATING_DETECT,
     CONF_HEATING_KWH_PER_M3,
     CONF_HEATING_KWH_PULSE,
     CONF_HEATING_PULSE_M3,
@@ -57,7 +58,7 @@ HEAT_WORDS = ("heat", "heiz")
 DHW_WORDS = ("dhw", "water", "wasser", "hot")
 STANDBY_WORDS = ("standby", "stand-by", "stand_by", "bereitschaft")  # the heating circuit rests: a burning boiler then heats hot water
 BIN_WIDTH = 2  # degrees of outdoor temperature per bin
-ENTITY_KEYS = ("outdoor", "flow", "return", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
+ENTITY_KEYS = ("outdoor", "flow", "return", "boiler_power", "state", "curve", "cutoff", "min_flow", "gas", "dhw_temp", "dhw_target", "dhw_special", "dhw_circ", "dhw_active", "gas_pulse")
 ENERGY = "__energy__"  # as the gas meter: the one of the Energy dashboard
 # what a recommendation may write: parameter -> (largest step in one go, default lowest, default highest)
 APPLY_PARAMS = {"curve": (0.15, 0.8, 1.6), "cutoff": (4.0, 14.0, 19.0), "min_flow": (6.0, 25.0, 40.0)}
@@ -89,6 +90,7 @@ class HeatingAnalyzer:
         self._applied: dict[str, float] = {}  # when a value was last applied (timestamp)
         self._gas_prev: float | None = None  # the meter at the last pulse (for the burner runs)
         self._cycle: dict[str, Any] | None = None  # the burner run in progress
+        self._dhw_hist: list[tuple[float, float]] = []  # (timestamp, hot water temperature) of the last quarter of an hour
         self._power: float | None = None  # kW over the last sample interval
         self._steps: list[float] = []  # the last increases of the gas meter (a pulse is one step)
         self._pulse_total: float = 0.0  # kWh counted from the pulse sensor (our own meter: it never falls back to zero)
@@ -141,7 +143,7 @@ class HeatingAnalyzer:
         """Can heating and hot water be told apart? Only with a state or a "hot water active" entity; without them all
         consumption counts as heating energy (hot water included) so that the key figures per degree day still work."""
         cfg = self.config()
-        return bool(cfg["state"] or cfg["dhw_active"])
+        return bool(cfg["state"] or cfg["dhw_active"] or cfg["boiler_power"])
 
     def watched(self) -> list[str]:
         out = [e for e in (self.gas_entity(), self.config()["gas_pulse"]) if e]
@@ -503,8 +505,75 @@ class HeatingAnalyzer:
         self._cycle["category"] = self._burning_category()
 
     def _state_text(self) -> str | None:
-        state = self._state(self.config()["state"])
+        cfg = self.config()
+        if not cfg["state"]:
+            return self._derived_state()  # no state entity: judged from the power, the return and the hot water temperature
+        state = self._state(cfg["state"])
         return state.state if state is not None else None
+
+    DETECT_DEFAULTS = {"power_min": 30.0, "return_delta": 3.0, "dhw_rise": 1.5}
+
+    def detect_settings(self) -> dict[str, float]:
+        """The thresholds of the derived mode: the defaults, overridden by the user's values."""
+        out = dict(self.DETECT_DEFAULTS)
+        for key, value in (self.m.options.get(CONF_HEATING_DETECT) or {}).items():
+            try:
+                if key in out and value not in (None, ""):
+                    out[key] = float(value)
+            except (TypeError, ValueError):
+                continue
+        return out
+
+    def derived(self) -> bool:
+        """Is the mode of the boiler derived from measurements (a power sensor and no state entity)?"""
+        cfg = self.config()
+        return bool(cfg["boiler_power"] and not cfg["state"])
+
+    def _note_dhw(self, now: datetime) -> None:
+        """Keep the hot water temperature of the last quarter of an hour: its rise tells that the tank is being charged."""
+        value = self._number(self.config()["dhw_temp"])
+        if value is None:
+            return
+        history = self._dhw_hist
+        if history and now.timestamp() - history[-1][0] < 50:
+            return
+        history.append((now.timestamp(), value))
+        while history and now.timestamp() - history[0][0] > 15 * 60:
+            history.pop(0)
+
+    def _dhw_rise(self) -> float | None:
+        """Rise of the hot water temperature over (about) the last ten minutes, scaled to ten minutes; None without enough history."""
+        history = self._dhw_hist
+        if len(history) < 3:
+            return None
+        ts, value = history[-1]
+        older = [h for h in history if ts - h[0] >= 5 * 60]
+        if not older:
+            return None
+        t0, v0 = older[-1] if ts - older[-1][0] <= 12 * 60 else older[0]
+        span = max(ts - t0, 60)
+        return (value - v0) * 600 / span
+
+    def _derived_state(self) -> str | None:
+        """Heating, hot water or standby from the power of the boiler (it works above the threshold), the return temperature (clearly above
+        the flow: the tank is being charged) and the rise of the hot water temperature. None without a power reading."""
+        cfg = self.config()
+        if not cfg["boiler_power"]:
+            return None
+        power = self._number(cfg["boiler_power"])
+        if power is None:
+            return None
+        state = self._state(cfg["boiler_power"])
+        if state is not None and str(state.attributes.get("unit_of_measurement") or "").lower() == "kw":
+            power *= 1000
+        limits = self.detect_settings()
+        if power < limits["power_min"]:
+            return "STANDBY"
+        flow, back = self._number(cfg["flow"]), self._number(cfg["return"])
+        rise = self._dhw_rise()
+        if (flow is not None and back is not None and back - flow >= limits["return_delta"]) or (rise is not None and rise >= limits["dhw_rise"]):
+            return "DHW"
+        return "HEATING"
 
     def _close_cycle(self, now: datetime) -> None:
         run = self._cycle
@@ -521,6 +590,7 @@ class HeatingAnalyzer:
         """Once a minute: close burner runs, every few minutes take a sample."""
         if not self.configured():
             return
+        self._note_dhw(now)
         if now.minute == 0:
             old = self.energy_gas
             await self.async_refresh_energy()
@@ -674,7 +744,7 @@ class HeatingAnalyzer:
             "curve": self._number(cfg["curve"]), "cutoff": self._number(cfg["cutoff"]), "min_flow": self._number(cfg["min_flow"]),
             "power": self._pulse_power() if cfg["gas_pulse"] else (None if self._power is None else round(self._power, 1)), "valve_max": self._valves()[0],
             "dhw_temp": self._number(cfg["dhw_temp"]), "dhw_target": self._number(cfg["dhw_target"]),
-            "dhw_special": (self._state(cfg["dhw_special"]).state if self._state(cfg["dhw_special"]) is not None else None),
+            "derived": self.derived(), "dhw_special": (self._state(cfg["dhw_special"]).state if self._state(cfg["dhw_special"]) is not None else None),
             "circulation": self._circulating(),
         }
 
