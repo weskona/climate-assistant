@@ -1,0 +1,44 @@
+name: Wiki
+
+# The wiki pages live in docs/wiki (reviewed in pull requests like the code) and are copied to the GitHub wiki when the stable
+# branch changes them. "Run workflow" publishes the current pages of the chosen branch at any time (for example a beta).
+# The wiki repository must exist: create the first page once in the GitHub web interface (Wiki tab).
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the pages
+        run: |
+          test -f docs/wiki/Home.md
+          for f in docs/wiki/*.md; do test -s "$f" || { echo "empty page: $f"; exit 1; }; done
+
+      - name: Copy the pages to the wiki
+        run: |
+          git clone "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.wiki.git" wiki
+          rsync -a --delete --exclude ".git" docs/wiki/ wiki/
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+          else
+            git commit -m "Update the wiki from ${GITHUB_SHA::7}"
+            git push
+          fi

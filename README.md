@@ -21,7 +21,7 @@
 
 Home Assistant integration with its own sidebar panel for central control of radiator
 thermostats (TRVs), air conditioners and any other `climate` entity.
-The UI follows your Home Assistant language (English and German). [Deutsche Anleitung](README.de.md)
+The UI follows your Home Assistant language (English and German). [Deutsche Anleitung](README.de.md) · [Wiki](https://github.com/weskona/climate-assistant/wiki)
 
 ## Features
 - Panel with all devices at a glance: target temperature via +/-, HVAC mode, presets
