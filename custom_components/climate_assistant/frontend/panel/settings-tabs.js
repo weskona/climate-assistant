@@ -278,7 +278,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       value: (st, likely) => /^(number|input_number)\./.test(st.entity_id) || (st.entity_id.startsWith("sensor.") && num(st) && likely), // a numeric sensor only if its name fits
     };
     const roles = {
-      outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
+      outdoor: ["temp", /outdoor|outside|auss?en|außen/], flow: ["temp", /flow|vorlauf/], return: ["temp", /return|r(ü|ue)ck/], state: ["text", /energy.?manager/, /state|zustand|status/], gas: ["energy", /gas/],
       gas_pulse: ["binary", /pulse|impuls/], curve: ["value", /curve|kurve/], cutoff: ["value", /cut.?off|threshold|abschalt/], min_flow: ["value", /min.*(flow|vorlauf)/],
       dhw_active: ["onoff", /domestic.?hot.?water|warmwasser/], dhw_temp: ["temp", /tank|speicher|storage|hot.?water|warmwasser/], dhw_target: ["value", /(target|desired|ziel).*(tank|speicher|storage|water)|(tank|speicher|storage|water).*(target|desired|ziel)/],
       dhw_circ: ["onoff", /circulat|zirkul/], dhw_special: ["text", /special|sonder/],
@@ -288,7 +288,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const own = new Set(integ0 ? integ0.entities || [] : []);
     const pick = (key) => {
       const [kind, ...tiers] = roles[key]; // the name patterns, the best one first
-      const label = { outdoor: "heatOutdoor", flow: "heatFlow", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_active: "heatDhwActive", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_circ: "heatDhwCirc", dhw_special: "heatDhwSpecial" }[key];
+      const label = { outdoor: "heatOutdoor", flow: "heatFlow", return: "heatReturn", state: "heatState", gas: "heatGas", gas_pulse: "heatGasPulse", curve: "heatCurve", cutoff: "heatCutoff", min_flow: "heatMinFlow", dhw_active: "heatDhwActive", dhw_temp: "heatDhwTemp", dhw_target: "heatDhwTarget", dhw_circ: "heatDhwCirc", dhw_special: "heatDhwSpecial" }[key];
       const states = Object.values(this._hass.states);
       // 0 = the chosen integration's entities, 1 = the whole house (the gas meter is rarely part of the boiler's integration), 2 = everything
       const mode = mode0[key] ?? (integ0 && !["gas", "gas_pulse"].includes(key) ? 0 : 1);
@@ -324,7 +324,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           ${[["gas", "heatTypeGas"], ["heatpump", "heatTypeHeatpump"], ["other", "heatTypeOther"]].map(([k, l]) => `<option value="${k}" ${(d.heating_type || "gas") === k ? "selected" : ""}>${this.t(l)}</option>`).join("")}</select></label>
         <div class="sub">${this.t("heatTypeHint")}</div>
         ${integ}
-        ${fields(`${pick("outdoor")}${pick("flow")}${pick("state")}`)}
+        ${fields(`${pick("outdoor")}${pick("flow")}${pick("return")}${pick("state")}`)}
         <div class="sub" style="margin-top:14px">${this.t("heatingSetHint2")}</div>
         ${fields(`${pick("curve")}${pick("cutoff")}${pick("min_flow")}`)}</div>`,
       dhw: `<div class="scard"><h3>${this.t("dhwTitle")}</h3><div class="sub" style="margin-top:0">${this.t("heatingSetHint3")}</div>

@@ -669,3 +669,15 @@ test("the heated floor area of the building key figure adds up the rooms of the 
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("the heating page shows the return temperature with the spread and warns of a high return with a gas boiler", async () => {
+  const heating = { ...HEAT, live: { state: "HEATING", flow: 62, return: 58, outdoor: 3 }, tasks: [], recommendations: [], hints: [] };
+  await begin(CONFIG, { heating });
+  await S.page.evaluate(async () => { window.__el._heatTab = "overview"; await window.__el._openHeating(); });
+  const text = await root((r) => [...r.querySelectorAll(".htiles, .hchips, .hhint")].map((x) => x.textContent.replace(/\s+/g, " ")).join(" | "));
+  assert.match(text, /(Return temperature|Rücklauftemperatur)\s*58 °C/, text);
+  assert.match(text, /(Spread|Spreizung)\s*4 K/);
+  assert.match(text, /55 °C/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
