@@ -864,3 +864,16 @@ test("awnings: a cover is added in the general tab, its wind and rain fields are
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("a room with only door contacts says doors, with only windows windows, with both windows and doors", async () => {
+  await begin();
+  const r = await S.page.evaluate(() => {
+    const e = window.__el, st = e._hass.states;
+    st["binary_sensor.tuer"] = { entity_id: "binary_sensor.tuer", state: "off", attributes: { device_class: "door" } };
+    st["binary_sensor.fenster"] = { entity_id: "binary_sensor.fenster", state: "off", attributes: { device_class: "window" } };
+    return [e._contactTab(["binary_sensor.tuer"]), e._contactTab(["binary_sensor.fenster"]), e._contactTab(["binary_sensor.tuer", "binary_sensor.fenster"]), e._contactTab([])];
+  });
+  assert.deepEqual(r, ["doorsTab", "windowsTab", "windowsDoorsTab", "windowsTab"]);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

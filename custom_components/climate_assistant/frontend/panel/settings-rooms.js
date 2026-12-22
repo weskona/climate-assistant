@@ -33,8 +33,15 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     return out;
   }
 
+  /** Label key for a room's contacts: only doors say "Doors", only windows "Windows", a mix "Windows & doors". */
+  _contactTab(ids) {
+    const door = (x) => ["door", "garage_door"].includes(((this._hass.states[x] || {}).attributes || {}).device_class);
+    const doors = ids.filter(door).length;
+    return doors === 0 ? "windowsTab" : doors === ids.length ? "doorsTab" : "windowsDoorsTab";
+  }
+
   _roomCounts(r) {
-    return [[r.radiators, "trvTab"], [r.acs, "acTab"], [r.covers, "coversTab"], [r.contacts, "windowsTab"]].filter(([ids]) => ids.length).map(([ids, l]) => `${ids.length} ${this.t(l)}`).join(" · ");
+    return [[r.radiators, "trvTab"], [r.acs, "acTab"], [r.covers, "coversTab"], [r.contacts, this._contactTab(r.contacts)]].filter(([ids]) => ids.length).map(([ids, l]) => `${ids.length} ${this.t(l)}`).join(" · ");
   }
 
   /** Settings tab "Rooms": the list of the rooms by floor (floors fold in) on the left, the chosen room with one tab per kind of device on the right. */
@@ -48,7 +55,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const issues = (x) => this._roomIssues([...x.radiators, ...x.acs, ...x.covers]).length;
     const row = (x) => `<button class="rrow ${x.key === r.key ? "sel" : ""}" data-room-pick="${esc(x.key)}"><b>${esc(x.name)}</b>${issues(x) ? `<span class="rw">⚠ ${issues(x)}</span>` : ""}<small>${esc(this._roomCounts(x))}</small></button>`;
     const list = `<div class="rlist">${groups.map((g) => `${groups.length > 1 || g.key !== "__none" ? `<button class="rfl" data-room-floor="${esc(g.key)}"><span>${closed.has(g.key) ? "▸" : "▾"} ${esc(g.name)}</span><small>${g.rooms.length}</small></button>` : ""}${closed.has(g.key) ? "" : g.rooms.map(row).join("")}`).join("")}</div>`;
-    const tabs = [["trv", "trvTab", r.radiators.length], ["ac", "acTab", r.acs.length], ["covers", "coversTab", r.covers.length], ["windows", "windowsTab", r.contacts.length], ["load", "loadTab", r.key === "__none" ? 0 : 1]].filter((x) => x[2] > 0);
+    const tabs = [["trv", "trvTab", r.radiators.length], ["ac", "acTab", r.acs.length], ["covers", "coversTab", r.covers.length], ["windows", this._contactTab(r.contacts), r.contacts.length], ["load", "loadTab", r.key === "__none" ? 0 : 1]].filter((x) => x[2] > 0);
     if (!tabs.some((x) => x[0] === this._roomTab)) this._roomTab = tabs.length ? tabs[0][0] : "trv";
     const dev = (html) => `<div class="mdetail rdev">${html}</div>`;
     const body = {
