@@ -311,7 +311,7 @@ async def test_commands_are_registered_once(hass):
         api.async_register_websocket(hass)
     finally:
         websocket_api.async_register_command = orig
-    assert len(registered) == 22 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered and api.ws_export_room_data in registered and api.ws_export_log in registered
+    assert len(registered) == 24 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered and api.ws_export_room_data in registered and api.ws_export_log in registered
 
 
 @pytest.mark.parametrize("check,good,bad", [
@@ -390,3 +390,46 @@ async def test_set_config_stores_the_sun_settings_of_a_shutter(hass, panel):
     for bad in ({"open_mode": "dawn"}, {"sunrise_offset": 500}):
         with pytest.raises(Exception):
             await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, covers={"cover.a": bad})
+
+
+async def test_set_config_stores_the_door_options_of_a_shutter(hass, panel):
+    opts = await _save(hass, covers={"cover.a": {"lockout_guard": True, "lift_on_open": True}})
+    assert opts["covers"]["cover.a"]["lockout_guard"] is True and opts["covers"]["cover.a"]["lift_on_open"] is True
+
+
+async def _slow(hass, func, **fields):
+    """Like call, for a handler that really waits (the settings file is read in a worker thread)."""
+    import asyncio
+
+    conn = await call(hass, func, **fields)
+    for _ in range(100):
+        if conn.results or conn.errors:
+            break
+        await asyncio.sleep(0.02)
+    return conn
+
+
+async def test_panel_settings_are_readable_by_everyone_and_changeable_by_admins(hass, panel, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from homeassistant.exceptions import Unauthorized
+
+    renamed, card = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(api, "async_register_panel", renamed)
+    monkeypatch.setattr(api, "async_apply_card", card)
+    got = (await _slow(hass, api.ws_get_panel_settings, admin=False)).results[0][1]
+    assert got == {"panel_title": "", "dashboard_card": False}
+    with pytest.raises(Unauthorized):
+        await _slow(hass, api.ws_set_panel_settings, admin=False, panel_title="x")
+    conn = await _slow(hass, api.ws_set_panel_settings, panel_title="  Heizung \n Haus ")
+    assert conn.results[0][1] == {"panel_title": "Heizung Haus", "dashboard_card": False}
+    renamed.assert_awaited_once_with(hass, rename=True)
+    card.assert_not_awaited()
+    conn = await _slow(hass, api.ws_set_panel_settings, dashboard_card=True)
+    assert conn.results[0][1] == {"panel_title": "Heizung Haus", "dashboard_card": True}
+    card.assert_awaited_once_with(hass, True)
+    assert renamed.await_count == 1  # the name did not change: no second registration
+    conn = await _slow(hass, api.ws_set_panel_settings, panel_title="")
+    assert conn.results[0][1]["panel_title"] == "" and renamed.await_count == 2
+    with pytest.raises(Exception):
+        await call(hass, api.ws_set_panel_settings, nothing=1)

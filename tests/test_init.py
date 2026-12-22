@@ -25,7 +25,7 @@ def integration():
 
 async def test_setup_registers_services_and_unload_removes_them(hass, integration, monkeypatch):
     monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
-    monkeypatch.setattr(integration, "_async_register_panel", AsyncMock())
+    monkeypatch.setattr(integration, "async_register_panel", AsyncMock())
     entry = MagicMock()
     entry.entry_id = "abc"
     entry.options = {"entities": [TRV], "profiles": {}, "devices": {}, "schedules": []}
@@ -53,7 +53,7 @@ async def test_the_services_reach_only_managed_thermostats(hass, integration, mo
     from .conftest import trv_state
 
     monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
-    monkeypatch.setattr(integration, "_async_register_panel", AsyncMock())
+    monkeypatch.setattr(integration, "async_register_panel", AsyncMock())
     hass.config_entries.async_forward_entry_setups = AsyncMock()
     entry = MagicMock()
     entry.entry_id = "abc"

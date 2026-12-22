@@ -92,6 +92,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       if (el.dataset.logfilter) { this._logFilter[el.dataset.logfilter] = el.value; this._renderLogRows(); }
       return;
     }
+    if (this._view === "settings" && el.dataset.panelset) {
+      if (el.dataset.panelset === "title") this._savePanelSetting({ panel_title: el.value });
+      else if (el.dataset.panelset === "card") this._savePanelSetting({ dashboard_card: !!el.checked });
+      return;
+    }
     if (this._view === "settings") {
       if (el.dataset.contactUse !== undefined) {
         const list = this._draft.ignored_contacts;
@@ -377,6 +382,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       dev.preheat_minutes = Number(ds.val);
       return this._renderSettings();
     }
+    if (ds.act === "theme") { this._setTheme(ds.val); return this._renderSettings(); }
     if (ds.act === "export") return this._exportBackup();
     if (ds.act === "exportRoomData") return this._exportRoomData();
     if (ds.act === "exportLog") return this._exportLog();

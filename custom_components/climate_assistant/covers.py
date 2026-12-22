@@ -36,6 +36,8 @@ from .const import (
     CONF_WORKDAY_ENTITY,
     COVER_CLOSE_MODE,
     COVER_DARK_POSITION,
+    COVER_LIFT_ON_OPEN,
+    COVER_LOCKOUT,
     COVER_CLOSE_POSITION,
     COVER_OPEN_MODE,
     COVER_SUNRISE_OFFSET,
@@ -384,12 +386,43 @@ class CoverController:
             return float(settings[COVER_OPEN_POSITION])
         return float(settings[COVER_CLOSE_POSITION])
 
+    def vent_position(self, entity_id: str) -> float | None:
+        """The position a shutter takes while its window or door is open: 100 for a shutter that lifts fully when opened, else its ventilation position."""
+        cfg = self.cfg(entity_id)
+        if cfg.get(COVER_LIFT_ON_OPEN):
+            return 100.0
+        value = cfg.get(COVER_VENT_POSITION)
+        return None if value in (None, "") else float(value)
+
+    async def async_guard(self, entity_id: str) -> None:
+        """Lock-out protection (a setting of the shutter, off by default): while a contact of the shutter is open, a shutter that is driven
+        down (by hand, a wall switch, another automation) is driven back to where it stood."""
+        if not self.cfg(entity_id).get(COVER_LOCKOUT) or self.starting:
+            return
+        st = self._st(entity_id)
+        if self.contacts_open(entity_id) is not True:
+            if st.pop("guard_pos", None) is not None:
+                self.m._save()
+            return
+        position = self.position(entity_id)
+        if position is None:
+            return
+        ref = st.get("guard_pos")
+        if ref is None or position > ref:
+            st["guard_pos"] = position  # the highest position seen while the door is open is the one to keep
+            return
+        now_ts = dt_util.utcnow().timestamp()
+        if position < ref - _TOLERANCE and now_ts - st.get("guard_ts", 0) > 20:
+            st["guard_ts"] = now_ts
+            self._cancel(entity_id)
+            await self._move(entity_id, ref, "cover_lockout_guard", previous=round(position))
+
     async def _async_close_with_open_window(self, entity_id: str, position: float, workday: bool, kind: str = "close") -> bool:
         """Closing (daily time or sunset) while the window is open (e.g. tilted): only down to the ventilation position,
         the rest follows once the window is closed. Without a ventilation position the closing just waits."""
         st = self._st(entity_id)
-        vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
-        if vent in (None, ""):
+        vent = self.vent_position(entity_id)
+        if vent is None:
             if not st.get("postponed"):
                 st["postponed"] = True
                 self.m._event(entity_id, "cover_postponed")
@@ -635,12 +668,14 @@ class CoverController:
             await self._async_vent(entity_id)
 
     async def _async_vent(self, entity_id: str) -> None:
-        vent = self.cfg(entity_id).get(COVER_VENT_POSITION)
+        vent = self.vent_position(entity_id)
         st = self._st(entity_id)
         is_open = self.contacts_open(entity_id)
         if is_open is True:
             self._cancel(entity_id)
-            if st.get("mode") == "vent" or vent in (None, ""):
+            if self.cfg(entity_id).get(COVER_LOCKOUT) and st.get("guard_pos") is None and (here := self.position(entity_id)) is not None:
+                st["guard_pos"] = here  # where it stood when the door was opened
+            if st.get("mode") == "vent" or vent is None:
                 return
             position = self.position(entity_id)
             if position is not None and position < float(vent) - 1:

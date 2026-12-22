@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 import voluptuous as vol
-from homeassistant.components import panel_custom
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
     ATTR_TEMPERATURE,
     HVACMode,
 )
-from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -23,9 +20,6 @@ from .const import (
     PLATFORMS,
     ATTR_PROFILE,
     DOMAIN,
-    PANEL_COMPONENT,
-    PANEL_ICON,
-    PANEL_TITLE,
     PANEL_URL_PATH,
     PROFILES,
     SERVICE_APPLY_PROFILE,
@@ -34,10 +28,9 @@ from .const import (
     SERVICE_SET_SUMMER,
     SERVICE_SET_TEMPERATURE,
     SERVICE_SET_VACATION,
-    STATIC_URL,
-    VERSION,
 )
 from .manager import ClimateManager
+from .panel import async_apply_card, async_register_panel
 from .websocket_api import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -131,7 +124,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     async_register_websocket(hass)
-    await _async_register_panel(hass)
+    await async_register_panel(hass)
     try:
         await manager.async_start()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -168,32 +161,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.components import frontend
 
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    await async_apply_card(hass, False)
     manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
     await manager.async_stop()
     return True
-
-
-async def _async_register_panel(hass: HomeAssistant) -> None:
-    """Serve the frontend and register the sidebar panel."""
-    if not hass.data[DOMAIN].get("static_registered"):
-        await hass.http.async_register_static_paths(
-            [
-                StaticPathConfig(
-                    STATIC_URL,
-                    str(Path(__file__).parent / "frontend"),
-                    cache_headers=False,
-                )
-            ]
-        )
-        hass.data[DOMAIN]["static_registered"] = True
-
-    await panel_custom.async_register_panel(
-        hass,
-        webcomponent_name=PANEL_COMPONENT,
-        frontend_url_path=PANEL_URL_PATH,
-        module_url=f"{STATIC_URL}/climate-assistant-panel.js?v={VERSION}",
-        sidebar_title=PANEL_TITLE,
-        sidebar_icon=PANEL_ICON,
-        require_admin=False,
-        config={},
-    )

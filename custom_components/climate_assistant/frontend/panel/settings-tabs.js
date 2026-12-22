@@ -58,6 +58,20 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <div class="inrow">${num(this.t("cfYellow"), "yellow", { type: "int", min: 10, max: 100, step: 5, unit: "%" }, 80)}${num(this.t("cfRed"), "red", { type: "int", min: 0, max: 99, step: 5, unit: "%" }, 60)}</div>`;
   }
 
+  /** Design (auto / light / dark, per user), the name in the sidebar and the dashboard card. */
+  _appearanceCard() {
+    const mode = this._themeMode(), ps = this._panelSettings || {};
+    const b = (v, label) => `<button type="button" class="chip ${mode === v ? "save" : ""}" data-act="theme" data-val="${v}" aria-pressed="${mode === v}">${this.t(label)}</button>`;
+    return `<div class="scard"><h3>${this.t("apTitle")}</h3>
+      <span class="lbl">${this.t("apTheme")}</span>
+      <div class="chips">${b("auto", "apAuto")}${b("light", "apLight")}${b("dark", "apDark")}</div>
+      <div class="sub">${this.t("apThemeHint")}</div>
+      <label class="in" style="margin-top:12px"><span>${this.t("apName")}</span><input type="text" maxlength="40" data-panelset="title" value="${esc(ps.panel_title || "")}" placeholder="Climate Assistant"></label>
+      <div class="sub">${this.t("apNameHint")}</div>
+      <label class="row" style="margin-top:12px"><input type="checkbox" data-panelset="card" ${ps.dashboard_card ? "checked" : ""}> ${this.t("apCard")}</label>
+      <div class="sub">${this.t("apCardHint")}</div></div>`;
+  }
+
   _comfortCard() {
     const d = this._draft;
     const rooms = this._loadRooms(d).filter((r) => r.ids.length);
@@ -103,6 +117,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="sub">${this.t("keepHeatingHint")}</div>
         <label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="humidity_boost" ${d.humidity_boost ? "checked" : ""}> ${this.t("humBoost")}</label>
         <div class="sub">${this.t("humBoostHint")}</div></div>
+      ${this._appearanceCard()}
       ${this._comfortCard()}
       <div class="scard"><h3>${this.t("vacationEntity")}</h3>
         <select data-bind="vacation_entity"><option value="">${this.t("summerNone")}</option>${vacation}</select>

@@ -43,6 +43,8 @@ from .const import (
     COVER_OPEN_MODE,
     COVER_CLOSE_MODE,
     COVER_DARK_POSITION,
+    COVER_LOCKOUT,
+    COVER_LIFT_ON_OPEN,
     COVER_SUNRISE_OFFSET,
     COVER_SUNSET_OFFSET,
     COVER_LUX_SENSOR,
@@ -160,6 +162,7 @@ from .const import (
     PROFILES,
 )
 from .manager import ClimateManager
+from .panel import async_apply_card, async_get_settings, async_register_panel, async_save_settings, clean_title
 
 
 @callback
@@ -176,6 +179,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_rooms)
     websocket_api.async_register_command(hass, ws_export_room_data)
     websocket_api.async_register_command(hass, ws_export_log)
+    websocket_api.async_register_command(hass, ws_get_panel_settings)
+    websocket_api.async_register_command(hass, ws_set_panel_settings)
     websocket_api.async_register_command(hass, ws_get_heating)
     websocket_api.async_register_command(hass, ws_get_heating_candidates)
     websocket_api.async_register_command(hass, ws_get_heating_live)
@@ -436,6 +441,8 @@ _COVER = vol.Schema(
         vol.Optional(COVER_OPEN_MODE): vol.Any(None, "", vol.In(["time", "sunrise", "before_sunrise", "never"])),
         vol.Optional(COVER_CLOSE_MODE): vol.Any(None, "", vol.In(["time", "sunset", "sunset_late"])),
         vol.Optional(COVER_DARK_POSITION): _opt(int, 0, 100),
+        vol.Optional(COVER_LOCKOUT): vol.Any(None, "", cv.boolean),
+        vol.Optional(COVER_LIFT_ON_OPEN): vol.Any(None, "", cv.boolean),
         vol.Optional(COVER_SUNRISE_OFFSET): _opt(int, -180, 180),
         vol.Optional(COVER_SUNSET_OFFSET): _opt(int, -180, 180),
         vol.Optional(COVER_SUNSET_POSITION): _opt(int, 0, 100),
@@ -1103,3 +1110,38 @@ def ws_subscribe_log(hass: HomeAssistant, connection, msg) -> None:
     connection.subscriptions[msg["id"]] = manager.async_add_log_listener(_send)
     connection.send_result(msg["id"])
     connection.send_message(websocket_api.event_message(msg["id"], {"entries": manager.log, "history": True}))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_panel_settings"})
+@websocket_api.async_response
+async def ws_get_panel_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The name in the sidebar and the card switch (readable by everyone, changeable by admins only)."""
+    connection.send_result(msg["id"], await async_get_settings(hass))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_panel_settings",
+        vol.Optional("panel_title"): vol.All(str, vol.Length(max=200)),
+        vol.Optional("dashboard_card"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_set_panel_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Change the sidebar name (the entry is renamed at once) and switch the dashboard card on or off."""
+    if "panel_title" not in msg and "dashboard_card" not in msg:
+        connection.send_error(msg["id"], "invalid_format", "nothing to change")
+        return
+    current = await async_get_settings(hass)
+    new = dict(current)
+    if "panel_title" in msg:
+        new["panel_title"] = clean_title(msg["panel_title"])
+    if "dashboard_card" in msg:
+        new["dashboard_card"] = msg["dashboard_card"]
+    await async_save_settings(hass, new)
+    if new["panel_title"] != current["panel_title"]:
+        await async_register_panel(hass, rename=True)
+    elif new["dashboard_card"] != current["dashboard_card"]:
+        await async_apply_card(hass, new["dashboard_card"])
+    connection.send_result(msg["id"], await async_get_settings(hass))

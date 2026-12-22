@@ -78,7 +78,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._root.addEventListener("input", (e) => this._onInput(e));
     new MutationObserver(() => this._enhancePickers()).observe(this._root, { childList: true, subtree: true }); // long entity lists become a search field
     if (this.isConnected) this.connectedCallback();
-    if (this._hass) { this._init(); this._render(); }
+    if (this._hass) { this._loadTheme(); this._init(); this._render(); }
   }
 
   /** A drop-down with many entities is hard to use: it gets a search field (type to filter, or paste an entity id) with its own short result list.
@@ -156,7 +156,9 @@ class ClimateAssistantPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     this._lang = (hass.language || "en").startsWith("de") ? "de" : "en";
-    if (!this._booted) return; // _boot starts everything with the latest hass
+    if (!this._booted) return; // (the parts with the theme code are not there yet: _boot loads the theme)
+    if (first) this._loadTheme();
+    else this._applyTheme(); // the theme of Home Assistant may have changed // _boot starts everything with the latest hass
     if (first) { this._init(); this._render(); return; }
     // Home Assistant hands over a new hass object on every state change of the whole house: render at most every
     // few hundred milliseconds, or the buttons are swapped under the mouse and clicks are lost.
@@ -439,6 +441,7 @@ class ClimateAssistantPanel extends HTMLElement {
     const token = this._initToken = (this._initToken || 0) + 1; // a second start (panel put back) replaces this one
     await this._loadConfig();
     if (this._gone || token !== this._initToken) return;
+    this._loadPanelSettings().then(() => this._render());
     clearInterval(this._historyTimer);
     this._loadHistory();
     this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);

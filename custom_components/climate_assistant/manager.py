@@ -2026,6 +2026,7 @@ class ClimateManager:
             self._notify()
         if changed in self.covers.ids():
             self.covers.log_position(changed)
+            await self.covers.async_guard(changed)
         if changed in self._window_entities() or changed in self.covers.ids():
             self._notify()  # the counters of open/tilted windows and of open/closed shutters
         for entity_id in self.entities:
