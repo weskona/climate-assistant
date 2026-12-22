@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.21"
+VERSION = "0.58.0-beta.22"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -72,6 +72,10 @@ COVER_CLOSE_FREE = "close_free"
 COVER_OPEN_POSITION = "open_position"  # position the daily opening moves to (default 100)
 COVER_CLOSE_POSITION = "close_position"  # position the daily closing moves to (default 0)
 COVER_SUNSET_POSITION = "sunset_position"  # position (HA scale) at sunset, global default and per shutter override
+COVER_OPEN_MODE = "open_mode"  # per shutter: "time" (default: the opening time), "sunrise" (at sunrise, but not before the opening time) or "never" (no daily opening)
+COVER_CLOSE_MODE = "close_mode"  # per shutter: "time" (default) or "sunset" (at sunset, but not after the closing time)
+COVER_SUNRISE_OFFSET = "sunrise_offset"  # minutes after (+) or before (-) sunrise; general setting, a shutter may have its own
+COVER_SUNSET_OFFSET = "sunset_offset"  # minutes after (+) or before (-) sunset (the sunset position and "close at sunset")
 COVER_TIME_KEYS = (COVER_OPEN_WORKDAY, COVER_CLOSE_WORKDAY, COVER_OPEN_FREE, COVER_CLOSE_FREE)
 DEFAULT_COVER = {
     COVER_RANGE: 90, COVER_MIN_ELEVATION: 10, COVER_SHADE_POSITION: 30,
