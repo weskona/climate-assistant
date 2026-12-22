@@ -26,6 +26,7 @@ from homeassistant.const import STATE_ON
 from homeassistant.core import CALLBACK_TYPE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from .contacts import contact_open
@@ -33,7 +34,12 @@ from .const import (
     CONF_COVER_SETTINGS,
     CONF_SCHEDULES,
     CONF_WORKDAY_ENTITY,
+    COVER_CLOSE_MODE,
+    COVER_DARK_POSITION,
     COVER_CLOSE_POSITION,
+    COVER_OPEN_MODE,
+    COVER_SUNRISE_OFFSET,
+    COVER_SUNSET_OFFSET,
     COVER_DAILY,
     COVER_OPEN_POSITION,
     COVER_SUNSET_POSITION,
@@ -182,6 +188,67 @@ class CoverController:
                 days[day.isoformat()] = value
         self._days = days
 
+    def _offset(self, entity_id: str, key: str) -> int:
+        """Minutes after (+) / before (-) sunrise or sunset: the shutter's own value, else the general one, else 0."""
+        for source in (self.cfg(entity_id), self.settings()):
+            value = source.get(key)
+            if value not in (None, ""):
+                try:
+                    return int(float(value))
+                except (TypeError, ValueError):
+                    continue
+        return 0
+
+    def sun_minute(self, local, event: str, offset: int = 0) -> int | None:
+        """Minute of the (local) day of sunrise / sunset plus the offset; None where the sun does not rise or set."""
+        try:
+            moment = get_astral_event_date(self.hass, event, local.date())
+        except Exception:  # noqa: BLE001 - no location known
+            return None
+        if moment is None:
+            return None
+        at = dt_util.as_local(moment) + timedelta(minutes=offset)
+        return at.hour * 60 + at.minute if at.date() == local.date() else None
+
+    def _sun_events(self, entity_id: str, local, events: list[tuple[int, str, float | None]]) -> list[tuple[int, str, float | None]]:
+        """The opening/closing events of a shutter that follows the sun.
+
+        Opening "sunrise": at sunrise, but not before its time; with a dark position it first goes to that position at its time
+        when that is before sunrise. "before_sunrise": at its time, only on days that is before sunrise. "never": no daily opening.
+        Closing "sunset": exactly at sunset (also without a closing time). "sunset_late": at sunset, but not before its time."""
+        cfg = self.cfg(entity_id)
+        open_mode, close_mode = cfg.get(COVER_OPEN_MODE) or "time", cfg.get(COVER_CLOSE_MODE) or "time"
+        if open_mode == "time" and close_mode == "time":
+            return events
+        rise = self.sun_minute(local, "sunrise", self._offset(entity_id, COVER_SUNRISE_OFFSET)) if open_mode in ("sunrise", "before_sunrise") else None
+        sets = self.sun_minute(local, "sunset", self._offset(entity_id, COVER_SUNSET_OFFSET)) if close_mode in ("sunset", "sunset_late") else None
+        dark = cfg.get(COVER_DARK_POSITION)
+        dark = None if dark in (None, "") else float(dark)
+        out: list[tuple[int, str, float | None]] = []
+        closes = False
+        for minute, kind, position in events:
+            if kind == "open":
+                if open_mode == "never":
+                    continue
+                if open_mode == "before_sunrise":
+                    if rise is not None and minute >= rise:
+                        continue  # the time is not before sunrise: no opening today
+                elif rise is not None and open_mode == "sunrise":
+                    if minute < rise and dark is not None:
+                        out.append((minute, kind, dark))  # still dark: only to the dark position, the sunrise opens it fully
+                    out.append((max(minute, rise), kind, position))
+                    continue
+            elif sets is not None and minute >= 12 * 60:
+                closes = True
+                if close_mode == "sunset":
+                    minute = sets
+                else:
+                    minute = max(minute, sets)
+            out.append((minute, kind, position))
+        if sets is not None and not closes:
+            out.append((sets, "close", None))  # no closing time given: the sun alone closes
+        return out
+
     def events(self, entity_id: str, local, workday: bool) -> list[tuple[int, str, float | None]]:
         """Opening and closing events of today as (minute of the day, "open"/"close", position or None for the default).
 
@@ -190,7 +257,7 @@ class CoverController:
         schedules = self.schedules(entity_id)
         if not schedules:
             opening, closing = self.times(entity_id, workday)
-            return [(m, kind, None) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None]
+            return self._sun_events(entity_id, local, sorted([(m, kind, None) for m, kind in ((_minutes(opening), "open"), (_minutes(closing), "close")) if m is not None], key=lambda e: (e[0], e[1] != "close")))
         events: list[tuple[int, str, float | None]] = []
         yesterday = local - timedelta(days=1)
 
@@ -210,7 +277,7 @@ class CoverController:
                         events.append((end, "close", position(schedule, COVER_CLOSE_POSITION)))
                 if wraps and self._applies(entry, yesterday, None):
                     events.append((end, "close", position(schedule, COVER_CLOSE_POSITION)))
-        return sorted(events, key=lambda e: (e[0], e[1] != "close"))
+        return sorted(self._sun_events(entity_id, local, events), key=lambda e: (e[0], e[1] != "close"))
 
     async def _async_daily(self, entity_id: str, now, position: float) -> bool:
         """Open/close at the scheduled or default times. Returns True if the shutter was moved."""
@@ -250,7 +317,7 @@ class CoverController:
             st["pending"], st["pending_pos"], st["pending_at"] = "close", target, at
         # sunset: once per day, only while the closing time has not passed. The day counts as done when the move was made (or
         # there is nothing to do today), not when it was queued: a restart at sunset must not lose it.
-        if self.sunset_position(entity_id) is not None and self._sunset_passed(local):
+        if self.sunset_position(entity_id) is not None and self._sunset_passed(local, entity_id):
             today = local.date().isoformat()
             # a day counts as done only if the move was made or deliberately skipped: a marker from before that (set when the move was only
             # queued, and then lost in a restart) says nothing, so the sunset is looked at again
@@ -301,8 +368,13 @@ class CoverController:
                 return float(value)
         return None
 
-    def _sunset_passed(self, local) -> bool:
-        """The sun is below the horizon in the afternoon or evening (not before sunrise)."""
+    def _sunset_passed(self, local, entity_id: str | None = None) -> bool:
+        """The sun is below the horizon in the afternoon or evening (not before sunrise); with an offset: that many minutes after (before) sunset."""
+        offset = self._offset(entity_id, COVER_SUNSET_OFFSET) if entity_id else 0
+        if offset:
+            at = self.sun_minute(local, "sunset", offset)
+            if at is not None:
+                return local.hour * 60 + local.minute >= at and local.hour >= 12
         state = self.hass.states.get("sun.sun")
         return state is not None and state.state == "below_horizon" and local.hour >= 12
 

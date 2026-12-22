@@ -728,3 +728,19 @@ test("an air conditioner marked 'hide in winter mode' disappears in winter mode 
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("a shutter can follow sunrise and sunset with offsets, and the values are sent when saving", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "rooms"; e._roomTab = "covers"; e._room = e._loc("cover.wz").areaId || "__none"; e._renderSettings(); });
+  const setVal = (sel, val, evt) => S.page.evaluate(([s, v, ev]) => { const i = window.__el.shadowRoot.querySelector(s); i.value = v; i.dispatchEvent(new Event(ev, { bubbles: true })); }, [sel, val, evt]);
+  await setVal('select[data-bind="covers/cover.wz/open_mode"]', "sunrise", "change");
+  await setVal('select[data-bind="covers/cover.wz/close_mode"]', "sunset", "change");
+  await setVal('[data-bind="covers/cover.wz/sunset_offset"]', "15", "input");
+  await S.page.evaluate(() => { window.__calls.length = 0; return window.__el._saveSettingsNow(); });
+  const sent = (await calls("c.type === 'climate_assistant/set_config'"))[0];
+  assert.equal(sent.covers["cover.wz"].open_mode, "sunrise");
+  assert.equal(sent.covers["cover.wz"].close_mode, "sunset");
+  assert.equal(sent.covers["cover.wz"].sunset_offset, 15);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

@@ -380,3 +380,13 @@ async def test_set_config_stores_the_comfort_settings_general_and_per_room(hass,
 async def test_set_config_refuses_wrong_comfort_values(hass, panel, bad):
     with pytest.raises(Exception):
         await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, comfort=bad)
+
+
+async def test_set_config_stores_the_sun_settings_of_a_shutter(hass, panel):
+    opts = await _save(hass, covers={"cover.a": {"open_mode": "sunrise", "close_mode": "sunset", "sunrise_offset": 10, "sunset_offset": -15}},
+                       cover_settings={"sunset_offset": 15})
+    assert opts["covers"]["cover.a"]["open_mode"] == "sunrise" and opts["covers"]["cover.a"]["sunset_offset"] == -15
+    assert opts["cover_settings"]["sunset_offset"] == 15
+    for bad in ({"open_mode": "dawn"}, {"sunrise_offset": 500}):
+        with pytest.raises(Exception):
+            await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, covers={"cover.a": bad})
