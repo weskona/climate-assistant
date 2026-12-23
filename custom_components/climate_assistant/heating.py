@@ -75,6 +75,17 @@ def _empty_day() -> dict[str, Any]:
     }
 
 
+def derive_mode(power: float | None, flow: float | None, back: float | None, rise: float | None, limits: dict[str, float]) -> str | None:
+    """STANDBY, DHW or HEATING from the power of the boiler (W), the return above the flow and the rise of the hot water (per 10 minutes)."""
+    if power is None:
+        return None
+    if power < limits["power_min"]:
+        return "STANDBY"
+    if (flow is not None and back is not None and back - flow >= limits["return_delta"]) or (rise is not None and rise >= limits["dhw_rise"]):
+        return "DHW"
+    return "HEATING"
+
+
 class HeatingAnalyzer:
     """Collects the heating data and turns it into a report."""
 
@@ -566,14 +577,7 @@ class HeatingAnalyzer:
         state = self._state(cfg["boiler_power"])
         if state is not None and str(state.attributes.get("unit_of_measurement") or "").lower() == "kw":
             power *= 1000
-        limits = self.detect_settings()
-        if power < limits["power_min"]:
-            return "STANDBY"
-        flow, back = self._number(cfg["flow"]), self._number(cfg["return"])
-        rise = self._dhw_rise()
-        if (flow is not None and back is not None and back - flow >= limits["return_delta"]) or (rise is not None and rise >= limits["dhw_rise"]):
-            return "DHW"
-        return "HEATING"
+        return derive_mode(power, self._number(cfg["flow"]), self._number(cfg["return"]), self._dhw_rise(), self.detect_settings())
 
     def _close_cycle(self, now: datetime) -> None:
         run = self._cycle

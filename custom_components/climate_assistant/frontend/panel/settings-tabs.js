@@ -419,7 +419,16 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="sub">${this.t("applyHint")}</div>
         <div class="in2" style="margin-top:10px">${this._numIn(this.t("heatCurve") + " min", "heating_apply/curve_min", (d.heating_apply || {}).curve_min, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "0.8" })}${this._numIn(this.t("heatCurve") + " max", "heating_apply/curve_max", (d.heating_apply || {}).curve_max, { min: 0.2, max: 3.5, step: 0.05, unit: "", placeholder: "1.6" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatCutoff") + " min", "heating_apply/cutoff_min", (d.heating_apply || {}).cutoff_min, { min: 5, max: 30, step: 0.5, placeholder: "14" })}${this._numIn(this.t("heatCutoff") + " max", "heating_apply/cutoff_max", (d.heating_apply || {}).cutoff_max, { min: 5, max: 30, step: 0.5, placeholder: "19" })}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatMinFlow") + " min", "heating_apply/min_flow_min", (d.heating_apply || {}).min_flow_min, { min: 15, max: 60, step: 1, placeholder: "25" })}${this._numIn(this.t("heatMinFlow") + " max", "heating_apply/min_flow_max", (d.heating_apply || {}).min_flow_max, { min: 15, max: 60, step: 1, placeholder: "40" })}</div></div>` : ""}`;
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("heatMinFlow") + " min", "heating_apply/min_flow_min", (d.heating_apply || {}).min_flow_min, { min: 15, max: 60, step: 1, placeholder: "25" })}${this._numIn(this.t("heatMinFlow") + " max", "heating_apply/min_flow_max", (d.heating_apply || {}).min_flow_max, { min: 15, max: 60, step: 1, placeholder: "40" })}</div></div>` : ""}${tab === "gas" ? this._backfillCard() : ""}`;
+  }
+
+  /** Rebuild the history of the heating analysis from the recorder (once, on request). */
+  _backfillCard() {
+    const b = this._backfill || {};
+    const result = b.error ? `<div class="sub" style="color:var(--red)">${esc(this.t(["no_gas_meter", "no_mode_source"].includes(b.error) ? `bf_${b.error}` : "bfFailed"))}</div>`
+      : b.done ? `<div class="sub">${esc(this.t("bfDone").replace("{e}", b.done.exact).replace("{a}", b.done.approx).replace("{s}", b.done.skipped))}</div>` : "";
+    return `<div class="scard"><h3>${this.t("bfTitle")}</h3><div class="sub" style="margin-top:0">${this.t("bfHint")}</div>
+      <button class="chip" data-backfill="1" ${b.busy ? "disabled" : ""}>${this.t(b.busy ? "bfBusy" : "bfButton")}</button>${result}</div>`;
   }
 
   async _loadHeatCandidates() {

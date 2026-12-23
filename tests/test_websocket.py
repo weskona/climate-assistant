@@ -311,7 +311,7 @@ async def test_commands_are_registered_once(hass):
         api.async_register_websocket(hass)
     finally:
         websocket_api.async_register_command = orig
-    assert len(registered) == 24 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered and api.ws_export_room_data in registered and api.ws_export_log in registered
+    assert len(registered) == 25 and api.ws_set_config in registered and api.ws_get_air in registered and api.ws_get_rooms in registered and api.ws_export_room_data in registered and api.ws_export_log in registered
 
 
 @pytest.mark.parametrize("check,good,bad", [
@@ -451,3 +451,20 @@ async def test_set_config_stores_awnings_and_refuses_a_wrong_entity(hass, panel)
     for bad in ({"sensor.x": {}}, {"cover.markise": {"wind_limit": 0}}):
         with pytest.raises(Exception):
             await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, awnings=bad)
+
+
+async def test_the_heating_history_rebuild_is_for_admins_and_reports_what_it_did(hass, panel, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from homeassistant.exceptions import Unauthorized
+
+    from custom_components.climate_assistant import heating_backfill
+
+    monkeypatch.setattr(heating_backfill, "async_backfill", AsyncMock(return_value={"exact": 3, "approx": 2, "skipped": 1}))
+    assert (await _slow(hass, api.ws_backfill_heating)).results[0][1] == {"exact": 3, "approx": 2, "skipped": 1}
+    with pytest.raises(Unauthorized):
+        await _slow(hass, api.ws_backfill_heating, admin=False)
+    monkeypatch.setattr(heating_backfill, "async_backfill", AsyncMock(side_effect=heating_backfill.BackfillError("no_gas_meter")))
+    assert (await _slow(hass, api.ws_backfill_heating)).errors[0][1] == "no_gas_meter"
+    monkeypatch.setattr(heating_backfill, "async_backfill", AsyncMock(side_effect=RuntimeError("recorder is busy")))
+    assert (await _slow(hass, api.ws_backfill_heating)).errors[0][1:] == ("failed", "recorder is busy")

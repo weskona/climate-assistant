@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
@@ -195,8 +196,11 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_delete_marker)
     websocket_api.async_register_command(hass, ws_reset_filter)
     websocket_api.async_register_command(hass, ws_apply_heating)
+    websocket_api.async_register_command(hass, ws_backfill_heating)
     websocket_api.async_register_command(hass, ws_reset_heating)
     hass.data[DOMAIN]["ws_registered"] = True
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _manager_option(hass: HomeAssistant, key: str) -> Any:
@@ -1037,6 +1041,30 @@ def ws_delete_marker(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
     connection.send_result(msg["id"], {"ok": manager.heating.delete_marker(msg["marker_id"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/backfill_heating"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_backfill_heating(hass: HomeAssistant, connection, msg) -> None:
+    """Rebuild the heating history from the recorder (once, on request; days measured live stay as they are)."""
+    from .heating_backfill import BackfillError, async_backfill
+
+    manager = _manager(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
+        return
+    try:
+        result = await async_backfill(manager.heating)
+    except BackfillError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+        return
+    except Exception as err:  # noqa: BLE001 - the recorder may be missing or busy
+        _LOGGER.exception("Rebuilding the heating history failed")
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    manager._notify()
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_heating_forecast"})
