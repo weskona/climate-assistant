@@ -415,6 +415,12 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       this._selPlan = d.schedules.length - 1;
       return this._renderSettings();
     }
+    if (ds.backfill !== undefined) {
+      this._backfill = { busy: true };
+      this._renderSettings();
+      this._hass.callWS({ type: "climate_assistant/backfill_heating" }).then((r) => { this._backfill = { done: r }; }, (e) => { this._backfill = { error: (e && e.code) || "failed" }; }).then(() => this._renderSettings());
+      return;
+    }
     if (ds.genTab !== undefined) { this._genTab = ds.genTab; return this._renderSettings(); }
     if (ds.heatSetTab !== undefined) { this._heatSetTab = ds.heatSetTab; return this._renderSettings(); }
     if (ds.ovTab !== undefined) { this._ovTab = Number(ds.ovTab); return this._renderSettings(); }

@@ -902,3 +902,18 @@ test("the general settings are grouped in sections, every card is in exactly one
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("heating settings: the history can be rebuilt from the recorder and the result is shown", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "heating"; e._heatSetTab = "gas"; e._heatCands = []; e._renderSettings(); });
+  assert.equal(await root((r) => !!r.querySelector("[data-backfill]")), true);
+  await S.page.evaluate(() => { const e = window.__el; const call = e._hass.callWS; e._hass.callWS = (m) => (m.type === "climate_assistant/backfill_heating" ? Promise.resolve({ exact: 3, approx: 40, skipped: 1 }) : call(m)); window.__calls.length = 0; });
+  await S.page.evaluate(() => window.__el.shadowRoot.querySelector("[data-backfill]").click());
+  await S.page.waitForTimeout(300);
+  assert.match(await root((r) => r.querySelector("[data-backfill]").closest(".scard").textContent.replace(/\s+/g, " ")), /3 (days exact|Tage genau)/);
+  await S.page.evaluate(() => { const e = window.__el; e._hass.callWS = () => Promise.reject({ code: "no_gas_meter" }); window.__el.shadowRoot.querySelector("[data-backfill]").click(); });
+  await S.page.waitForTimeout(300);
+  assert.match(await root((r) => r.querySelector("[data-backfill]").closest(".scard").textContent), /gas meter|Gaszähler/);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

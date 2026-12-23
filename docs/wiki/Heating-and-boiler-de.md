@@ -12,3 +12,6 @@ Hat die Therme keine „Zustand“-Entität, kann Climate Assistant die Betriebs
 - **Heizen:** Die Therme arbeitet und es gibt kein Warmwasser-Zeichen.
 
 Alle drei Grenzwerte sind einstellbar. Die Heizungsseite kennzeichnet die Betriebsart mit „aus Messwerten“. Ein gewählter Zustandssensor hat immer Vorrang. Kurze Leistungsspitzen (z. B. einer Kondensatpumpe) über dem Grenzwert können im Standby kurz „Heizen“ anzeigen.
+
+## Verlauf aus dem Recorder
+Climate Assistant zählt nur, seit er läuft. **Einstellungen → Wärmeerzeuger → Gaszähler → Verlauf aus dem Recorder berechnen** rechnet die Vergangenheit einmalig auf Wunsch nach: die letzten Tage (so weit der Recorder Zustände behält, meist etwa 10) genau im 5-Minuten-Raster, ältere Tage als Näherung aus den Stundenmittelwerten der Langzeitstatistik (nicht mit einem Zustandssensor der Therme). Tage, die selbst gemessen wurden, werden nie überschrieben. Nötig sind der Gaszähler (kein Impulssensor) und ein Leistungs- oder Zustandssensor; die Sensoren dürfen im Recorder nicht ausgeschlossen sein.
