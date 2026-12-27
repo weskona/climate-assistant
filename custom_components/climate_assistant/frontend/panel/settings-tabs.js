@@ -194,6 +194,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       workday: `<div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>`,
+      coverWeather: this._coverWeather(),
       covers: `<div class="scard flat">${this._coverGeneral()}</div>`,
       windows: this._windowGlobalsCard(),
     };
@@ -201,7 +202,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ["operation", "gsOperation", ["summer", "profiles", "vacation", "presence", "workday"]],
       ["comfort", "gsComfort", ["comfort", "windows", "observed"]],
       ["covers", "gsCovers", ["covers"]],
-      ["energy", "gsEnergy", ["energy", "electricity", "weather", "building", "assumptions"]],
+      ["weather", "gsWeather", ["weather", "coverWeather"]],
+      ["energy", "gsEnergy", ["energy", "electricity", "building", "assumptions"]],
       ["system", "gsSystem", ["appearance", "notify"]],
     ];
     const tab = this._genTab = sections.some(([id]) => id === this._genTab) ? this._genTab : "operation";

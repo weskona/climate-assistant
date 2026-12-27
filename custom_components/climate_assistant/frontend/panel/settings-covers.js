@@ -342,8 +342,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       value="${has ? esc(`${value}° ${this._compassName(value)}`) : ""}" placeholder="180° S"></div></label>`;
   }
 
-  /** Time input with a small label; the label shows the default time if there is one. */
-  _coverGeneral() {
+  /** What the shutters take from the weather: outdoor temperature, early shading on a hot day, brightness. Shown in the weather section. */
+  _coverWeather() {
     const cs = this._draft.cover_settings || {};
     const lux = Object.keys(this._hass.states).filter((x) => x.startsWith("sensor.") && this._hass.states[x].attributes.device_class === "illuminance")
       .sort((a, b) => this._name(a).localeCompare(this._name(b)));
@@ -355,9 +355,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       .sort((a, b) => (a.startsWith("weather.") ? 0 : 1) - (b.startsWith("weather.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
     if (cs.outdoor_sensor && !outdoor.includes(cs.outdoor_sensor)) outdoor.push(cs.outdoor_sensor);
     const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
-    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
-      <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
-      <span class="lbl">${this.t("cvOutdoor")}</span>
+    return `<div class="scard"><h3>${this.t("cvWeatherTitle")}</h3>
+      <span class="lbl" style="margin-top:14px">${this.t("cvOutdoor")}</span>
       <select data-bind="cover_settings/outdoor_sensor"><option value="">${this.t("none")}</option>
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: String(this._recommendedOutdoorMin()) })}</div>
@@ -372,8 +371,16 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
         ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
-      <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}
-        ${n(this.t("cvShadeDelay"), "shade_delay", { type: "int", min: 0, max: 120, step: 1, unit: "", placeholder: "5" })}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvLuxThr"), "lux_threshold", { min: 0, max: 200000, step: 1000, unit: "lx", placeholder: "20000" })}</div></div>`;
+  }
+
+  /** Time input with a small label; the label shows the default time if there is one. */
+  _coverGeneral() {
+    const cs = this._draft.cover_settings || {};
+    const n = (label, key, o) => this._numIn(label, `cover_settings/${key}`, cs[key], o);
+    return `<div class="sec" style="margin-top:14px"><h4>${this.t("cvGeneral")}</h4>
+      <div class="sub" style="margin:0 0 12px">${this.t("cvShadeHow")}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvShadeDelay"), "shade_delay", { type: "int", min: 0, max: 120, step: 1, unit: "", placeholder: "5" })}</div>
       <div class="in2" style="margin-top:8px">${n(this.t("cvOpenDelay"), "open_delay", { type: "int", min: 0, max: 240, step: 1, unit: "", placeholder: "15" })}
         ${n(this.t("cvManualPause"), "manual_pause", { type: "int", min: 0, max: 1440, step: 5, unit: "", placeholder: "60" })}</div>
       <div class="in2" style="margin-top:8px">${n(this.t("cvSunriseOffset"), "sunrise_offset", { type: "int", min: -180, max: 180, step: 5, unit: "min", placeholder: "0" })}

@@ -895,12 +895,18 @@ test("the general settings are grouped in sections, every card is in exactly one
   const r = await S.page.evaluate(() => {
     const e = window.__el; e._openSettings(); e._tab = "general";
     const seen = {};
-    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
+    for (const t of ["operation", "comfort", "covers", "weather", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
     e._genTab = "operation"; e._renderSettings();
     const i = e.shadowRoot.querySelector('[data-bind="profiles/comfort"]'); i.value = "23"; i.dispatchEvent(new Event("input", { bubbles: true }));
     e.shadowRoot.querySelector('[data-gen-tab="energy"]').click();
     const tab = e._genTab; e.shadowRoot.querySelector('[data-gen-tab="operation"]').click();
-    return { seen, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
+    e._genTab = "weather"; e._renderSettings();
+    const has = (k) => !!e.shadowRoot.querySelector(`[data-bind="${k}"]`);
+    const weatherBinds = { station: has("outdoor_station") && has("weather_entity"), forecast: has("cover_settings/forecast_weather"), outdoor: has("cover_settings/outdoor_sensor"), lux: has("cover_settings/lux_sensor") };
+    e._genTab = "covers"; e._renderSettings();
+    const shutterWeather = has("cover_settings/outdoor_sensor") || has("cover_settings/lux_sensor") || has("cover_settings/forecast_weather");
+    e._genTab = "operation"; e._renderSettings();
+    return { seen, weatherBinds, shutterWeather, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
   });
   const all = Object.values(r.seen).flat();
   assert.equal(all.length, new Set(all).size);
@@ -908,6 +914,8 @@ test("the general settings are grouped in sections, every card is in exactly one
   assert.ok(Object.values(r.seen).every((x) => x.length > 0));
   assert.equal(r.tab, "energy");
   assert.equal(r.comfort, "23");
+  assert.equal(r.weatherBinds.station && r.weatherBinds.forecast && r.weatherBinds.outdoor && r.weatherBinds.lux, true); // everything weather is in one section
+  assert.equal(r.shutterWeather, false);
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
