@@ -56,6 +56,9 @@ COVER_VENT_POSITION = "vent_position"  # position while a window is open (unset 
 COVER_NO_CONTACTS = "no_contacts"  # this shutter has no contact of its own: it ignores the contacts of its room
 COVER_CONTACTS = "contacts"  # contacts of this cover's window; unset = all contacts of its area
 COVER_OUTDOOR_SENSOR = "outdoor_sensor"  # outdoor temperature (a temperature sensor or a weather entity): shade only when it is warm outside
+COVER_FORECAST_HIGH = "forecast_high"  # shade early: the forecast high of today is above this (empty = off)
+COVER_FORECAST_FROM = "forecast_from"  # ... from this time of day (HH:MM)
+COVER_FORECAST_OUTDOOR = "forecast_outdoor_min"  # ... and the outdoor temperature is at least this
 COVER_OUTDOOR_MIN = "outdoor_min"  # minimum outdoor temperature for shading
 COVER_LUX_SENSOR = "lux_sensor"
 COVER_LUX_THRESHOLD = "lux_threshold"

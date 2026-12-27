@@ -339,6 +339,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: String(this._recommendedOutdoorMin()) })}</div>
       <div class="sub">${this.t("cvOutdoorHint")}</div>
+      <div class="in2" style="margin-top:8px">${n(this.t("cvFcHigh"), "forecast_high", { min: -30, max: 60, step: 1, unit: "°C", placeholder: "—" })}
+        ${n(this.t("cvFcOutdoor"), "forecast_outdoor_min", { min: -30, max: 50, step: 1, unit: "°C", placeholder: "18" })}</div>
+      <label class="in" style="margin-top:8px"><span>${this.t("cvFcFrom")}</span><input type="time" data-bind="cover_settings/forecast_from" value="${esc(cs.forecast_from || "")}" placeholder="10:00"></label>
+      <div class="sub">${this.t("cvFcHint")}</div>
       <span class="lbl" style="margin-top:14px">${this.t("cvLux")}</span>
       <select data-bind="cover_settings/lux_sensor"><option value="">${this.t("none")}</option>
         ${lux.map((x) => `<option value="${esc(x)}" ${cs.lux_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
