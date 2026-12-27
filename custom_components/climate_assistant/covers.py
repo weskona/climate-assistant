@@ -626,7 +626,8 @@ class CoverController:
             return False
         start, end = float(cfg[COVER_TV_FROM]) % 360, float(cfg[COVER_TV_TO]) % 360
         azimuth = sun[1] % 360
-        if not (start <= azimuth <= end if start <= end else azimuth >= start or azimuth <= end):
+        full_circle = float(cfg[COVER_TV_TO]) - float(cfg[COVER_TV_FROM]) >= 360
+        if not full_circle and not (start <= azimuth <= end if start <= end else azimuth >= start or azimuth <= end):
             return False
         state = self.hass.states.get(cfg[COVER_TV_ENTITY])
         if state is None or state.state in _UNKNOWN:
@@ -636,7 +637,7 @@ class CoverController:
             return state.state not in ("off", "standby")
         if domain == "sensor":
             try:
-                return float(state.state) >= float(cfg.get(COVER_TV_POWER) or 20)
+                return float(state.state) >= float(20 if cfg.get(COVER_TV_POWER) in (None, "") else cfg[COVER_TV_POWER])
             except ValueError:
                 return False
         return state.state == "on"
@@ -864,8 +865,10 @@ class CoverController:
         if await self._async_daily(entity_id, now, position):
             return
         if now_ts < st.get("manual_until", 0) or st.get("mode") == "vent":
+            self._want.pop(entity_id, None)  # the delays start afresh when the shutter is free again, not from a moment long ago
             return
         if self.contacts_open(entity_id) is True:
+            self._want.pop(entity_id, None)
             return  # never move a shutter in front of an open window or door
         # Once per day: shading starts when the sun hits the window (and it is bright and warm enough) and ends when the
         # sun has moved on. Clouds or a cooling room do not matter in between, and it does not start again that day.

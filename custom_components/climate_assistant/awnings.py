@@ -30,7 +30,7 @@ DEFAULT_AWNING: dict[str, Any] = {
 _UNKNOWN = ("unknown", "unavailable", None, "")
 _SETTLE = 90  # seconds after our own command before a different position counts as manual
 _TOLERANCE = 5
-_ON = ("on", "true", "1", "rain", "raining", "wet", "ein")
+_ON = ("on", "true", "1", "rain", "raining", "rainy", "pouring", "wet", "ein")
 _SPEED = {"m/s": 3.6, "mph": 1.609344, "kn": 1.852, "kt": 1.852, "km/h": 1.0}  # to km/h
 
 
@@ -176,6 +176,7 @@ class AwningController:
                     await self._move(entity_id, float(cfg["in_position"]), f"awning_{st.get('lock_kind', 'wind')}", wind=round(wind) if wind is not None else None)
             else:
                 st.pop("cmd", None)  # it stands where it should: an earlier command must not look like a manual move later
+            self._want.pop(entity_id, None)
             return
         if self.m.covers._moving(entity_id):
             return
@@ -189,6 +190,7 @@ class AwningController:
             return
         st.pop("lock_kind", None)
         if ts < st.get("manual_until", 0):
+            self._want.pop(entity_id, None)  # the delays start afresh after the pause
             return
         # sun: extend when it hits and the conditions hold for a while, retract when they are gone for a while
         out = st.get("mode") == "out"

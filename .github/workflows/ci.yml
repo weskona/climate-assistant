@@ -1,9 +1,9 @@
 name: CI
 
+# Pull requests run it directly; a push to main or beta runs it through release.yml (workflow_call), so there is no push trigger here
+# (it would run everything twice).
 on:
   pull_request:
-  push:
-    branches: [main, beta]
   workflow_call:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
             node --check "$RUNNER_TEMP/$(basename "$f" .js).mjs"
           done
       - name: Undefined names in the panel parts
-        run: npx --yes eslint@9 -c tests/frontend/eslint.config.mjs custom_components/climate_assistant/frontend
+        run: npx --yes eslint@9.39.5 -c tests/frontend/eslint.config.mjs custom_components/climate_assistant/frontend
       - name: Panel unit tests
         run: node --test tests/frontend/*.test.mjs
 

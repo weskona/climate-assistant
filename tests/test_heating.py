@@ -1368,3 +1368,10 @@ async def test_a_meter_that_updates_only_every_hour_keeps_its_consumption(hass, 
     gas(hass, 1060.0)  # a jump of 54 kWh within five minutes is still no consumption
     manager.heating.sample(at(65))
     assert manager.heating.report()["days"][-1]["kwh"] == pytest.approx(6.0)
+
+
+async def test_a_value_whose_entity_is_unavailable_during_the_reset_keeps_its_original(hass, make_manager, monkeypatch):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating._base = {"curve": 1.35}
+    monkeypatch.setattr(manager.heating, "_writable", lambda param: False)
+    assert await manager.heating.async_reset() == {} and manager.heating._base == {"curve": 1.35}  # it can still be put back later

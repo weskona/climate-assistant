@@ -1279,7 +1279,9 @@ class HeatingAnalyzer:
             await self._write(param, base)
             self.m._event(None, "heating_reset", param=param, old=now, new=base)
             restored[param] = base
-        self._base.clear()
+        for param in list(self._base):
+            if self._writable(param) or param in restored:
+                self._base.pop(param, None)  # (a value whose entity is unavailable right now keeps its original: it can still be restored later)
         self._applied_value.clear()  # (the 24 hour pause after an applied value stays: apply, reset, apply must not get around it)
         self._save()
         return restored

@@ -38,8 +38,18 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   async _savePanelSetting(patch) {
-    try { this._panelSettings = await this._hass.callWS({ type: "climate_assistant/set_panel_settings", ...patch }); } catch (e) { this._toast && this._toast(String((e && e.message) || e)); }
+    try { this._panelSettings = await this._hass.callWS({ type: "climate_assistant/set_panel_settings", ...patch }); } catch (e) { this._toast(String((e && e.message) || e)); }
     this._render();
+  }
+
+  /** A short message at the bottom of the panel (an error that would otherwise go unnoticed). */
+  _toast(text) {
+    const box = document.createElement("div");
+    box.setAttribute("role", "alert");
+    box.textContent = text;
+    box.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;max-width:80%;padding:10px 16px;border-radius:8px;background:var(--red,#c0392b);color:#fff;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)";
+    this._root.appendChild(box);
+    setTimeout(() => box.remove(), 5000);
   }
 
   // ------------------------------------------------------------------ main view

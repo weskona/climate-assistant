@@ -426,7 +426,7 @@ _DEVICE = vol.Schema(
         vol.Optional(DEV_RAD_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=150, max=2500))),
         vol.Optional(DEV_RAD_LENGTH): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=200, max=5000))),
         vol.Optional(DEV_EXT_PUSH): vol.Any(None, "", vol.All(str, vol.Match(r"^[a-z_]+\.[a-z0-9_]+$"))),
-        vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=300))),
+        vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.5, max=300))),
         vol.Optional(DEV_FLOOR_M2): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1, max=200))),
         vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1.5, max=6))),
         vol.Optional(DEV_LOAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=30000))),
@@ -475,7 +475,7 @@ _ROOM_LOAD = vol.Schema(
     {
         vol.Optional("include"): cv.boolean,
         vol.Optional("power_sensor"): vol.Any(None, "", _domain_id("sensor")),  # an electric heating of the room, measured (for example a Shelly): shown and counted, not controlled
-        vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=2, max=300))),
+        vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.5, max=300))),
         vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1.5, max=6))),
         vol.Optional(DEV_LOAD_WATT): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=20, max=30000))),
         vol.Optional(DEV_LOAD_WALL_LEN): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=80))),

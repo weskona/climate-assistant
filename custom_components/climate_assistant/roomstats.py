@@ -378,7 +378,7 @@ def balance(rooms: list[dict[str, Any]]) -> dict[str, Any] | None:
             demand = r["volume"] / vol_total
             valve_share = r["share"] / share_total
             ratio = valve_share / demand
-        under = ((r.get("under") or 0) >= BAL_UNDER and r.get("under_n", 0) >= 24) or ((r.get("overall") or 1) < 0.7 and (r.get("valve") or 0) >= 60)
+        under = ((r.get("under") or 0) >= BAL_UNDER and r.get("under_n", 0) >= 24) or ((1 if r.get("overall") is None else r["overall"]) < 0.7 and (r.get("valve") or 0) >= 60)
         over = (r.get("warm") or 0) >= BAL_WARM and (ratio is None or ratio >= BAL_RATIO)
         out.append({"key": r["key"], "name": r["name"], "state": "under" if under else "over" if over else "ok",
                     "valve_share": None if valve_share is None else round(valve_share, 3), "demand": None if demand is None else round(demand, 3)})

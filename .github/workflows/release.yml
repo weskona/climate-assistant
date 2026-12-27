@@ -57,6 +57,7 @@ jobs:
         if: steps.branch.outputs.fits == 'true' && steps.tag.outputs.exists == 'false'
         run: |
           awk -v v="$(echo "${{ steps.v.outputs.version }}" | cut -d- -f1)" '
+            BEGIN {gsub(/\./, "\\.", v)}  # the dots of the version are no wildcards
             $0 ~ "^## \\[" v "\\]" {found=1; next}
             found && /^## \[/ {exit}
             found {print}

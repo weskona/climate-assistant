@@ -63,6 +63,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Room size: rooms smaller than 2 m² (a bathroom of 1.29 m²) can be saved; the smallest accepted size is 0.5 m² (saving failed with "not a valid value at room_loads.….room_area"). (Kleine Räume speichern.)
+- Panel: errors while saving the sidebar title or the card switch are shown (a short message) instead of being swallowed; Escape from another Home Assistant dialog or from a text field no longer leaves the view of the panel or card; a second start of the panel can no longer overwrite the subscription of the first.
+- Shutters: the delays (shading, un-shading) start afresh after a manual pause, a ventilation phase or an open window instead of counting from a moment long before; the same for awnings after a lock or pause. TV shading accepts a full circle (0 to 360) and a power threshold of 0.
+- Boost: a boost of a device that was taken out of the settings no longer leaves an empty device record behind.
+- Room balance: a room with 0 % comfort and an open valve is now recognised as undersupplied.
+- Heating recommendations: a reset does not forget the original value of a setting whose entity is unavailable at that moment.
+- Electric floor heating: a thermostat that rounds the target to its step is no longer set again every minute.
+- Awnings: rain sensors with the states "rainy" and "pouring" are recognised.
+- Manifest: `sun` and `weather` are after-dependencies (they are read).
+- CI: runs once per push (through the release workflow) instead of twice; ESLint is pinned to a version; the release notes are cut at the exact version heading.
 - Start-up and reload: a failed setup now takes the sidebar panel and the services back out, so a retry (reload) works without restarting Home Assistant; one failing step of the start-up no longer stops the others; panels that are open follow a reloaded integration instead of freezing; two quick saves of the settings are applied one after the other.
 - Service `set_temperature` only accepts 5 to 35 °C (it took `nan` and `inf` and stored them).
 - Importing heating data checks the tables inside the days (bins, rooms, observed sensors, electric, special) so a broken file can no longer break the heating page; older exports with fewer fields still import.
