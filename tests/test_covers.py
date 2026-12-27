@@ -1007,7 +1007,7 @@ def test_websocket_accepts_radiator_and_room_data():
     with pytest.raises(vol.Invalid):
         _DEVICE({"radiator_type": "44"})
     with pytest.raises(vol.Invalid):
-        _DEVICE({"room_area": 1})
+        _DEVICE({"room_area": 0.2})
 
 
 async def test_a_queued_sunset_is_kept_until_it_is_made_also_over_a_restart(hass, make_manager, cover_calls):
