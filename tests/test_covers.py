@@ -1189,3 +1189,61 @@ async def test_a_shutter_that_lifts_on_opening_goes_fully_up_and_returns_when_th
     hass.states.async_set(TERRACE, "on")
     await plain.covers.async_contacts_changed()
     assert hass.states.get(COVER).attributes["current_position"] == 0  # without the option nothing moves
+
+
+async def test_vacation_only_opening_and_the_random_shift(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    manager = await daily_manager(hass, make_manager, cover={"vacation_open": True, "vacation_jitter": 20})
+    manager._data["covers"] = {COVER: {"daily_done": []}}
+    await manager.covers.async_evaluate(at(MON, 6, 30))
+    assert cover_calls == []  # not in vacation mode: it stays closed
+    manager._data["covers"] = {COVER: {"daily_done": []}}
+    manager._data["vacation"] = True
+    local, events = at(MON, 6, 30), [(390, "open", None), (1320, "close", None)]
+    shifted = manager.covers._vacation_events(COVER, local, events)
+    assert shifted == manager.covers._vacation_events(COVER, local, events)  # the same all day
+    assert all(abs(a[0] - b[0]) <= 20 for a, b in zip(shifted, events))
+    assert any(manager.covers._vacation_events(COVER, local + timedelta(days=d), events) != shifted for d in range(1, 6))  # another day, another shift
+    await manager.covers.async_evaluate(at(MON, 12, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 100})]
+    manager._data["vacation"] = False
+    assert manager.covers._vacation_events(COVER, local, events) == events
+
+
+async def test_early_shading_when_a_hot_day_is_forecast(hass, make_manager, cover_calls):
+    from homeassistant.core import SupportsResponse
+
+    asked = []
+    high = {"value": 26.0}
+
+    async def forecasts(call):
+        asked.append(call.data["entity_id"])
+        return {"weather.home": {"forecast": [{"datetime": at(MON, 0, 0).isoformat(), "temperature": high["value"]}]}}
+
+    hass.services.async_register("weather", "get_forecasts", forecasts, supports_response=SupportsResponse.ONLY)
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.aussen", "20.0")
+    opts = options(outdoor_sensor="sensor.aussen", outdoor_min=25, forecast_high=24, forecast_outdoor_min=20, forecast_from="10:00")
+    manager = await make_manager({**opts, "weather_entity": "weather.home"}, start=False)
+    t0 = at(MON, 9, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
+    assert cover_calls == []  # before the time of day
+    t1 = at(MON, 10, 0)
+    await manager.covers.async_evaluate(t1)
+    await manager.covers.async_evaluate(t1 + timedelta(minutes=6))
+    assert len(cover_calls) == 1 and asked == ["weather.home"] * 2  # 9:00 and 10:00; the call at 10:06 uses the cached value
+    # a cooler forecast or a colder morning: no early shading; without the setting nothing is asked
+    manager.covers._forecast_high = 22.0
+    assert manager.covers._forecast_allows(20.0) is False
+    manager.covers._forecast_high = 26.0
+    assert manager.covers._forecast_allows(19.0) is False
+    manager.covers._forecast_asked = None
+    high["value"] = 21.0
+    await manager.covers._async_refresh_forecast(t1 + timedelta(hours=2))
+    assert manager.covers._forecast_high == 21.0
+    manager.options["cover_settings"] = {**manager.options["cover_settings"], "forecast_high": ""}
+    await manager.covers._async_refresh_forecast(t1 + timedelta(hours=5))
+    assert manager.covers._forecast_high is None and manager.covers._forecast_allows(20.0) is False

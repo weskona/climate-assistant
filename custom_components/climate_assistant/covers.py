@@ -18,6 +18,7 @@ position and returns to where it was once the window is closed again.
 from __future__ import annotations
 
 import logging
+import random
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -32,12 +33,15 @@ from homeassistant.util import dt as dt_util
 from .contacts import contact_open
 from .const import (
     CONF_COVER_SETTINGS,
+    CONF_WEATHER,
     CONF_SCHEDULES,
     CONF_WORKDAY_ENTITY,
     COVER_CLOSE_MODE,
     COVER_DARK_POSITION,
     COVER_LIFT_ON_OPEN,
     COVER_LOCKOUT,
+    COVER_VAC_JITTER,
+    COVER_VAC_OPEN,
     COVER_CLOSE_POSITION,
     COVER_OPEN_MODE,
     COVER_SUNRISE_OFFSET,
@@ -53,6 +57,9 @@ from .const import (
     COVER_LUX_SENSOR,
     COVER_LUX_THRESHOLD,
     COVER_MANUAL_PAUSE,
+    COVER_FORECAST_FROM,
+    COVER_FORECAST_HIGH,
+    COVER_FORECAST_OUTDOOR,
     COVER_OUTDOOR_MIN,
     COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
@@ -103,6 +110,8 @@ class CoverController:
         self.hass = manager.hass
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._want: dict[str, tuple[bool, float]] = {}  # entity -> (wanted shading, since)
+        self._forecast_high: float | None = None  # today's forecast high (only asked when the early shading is set)
+        self._forecast_asked = None
         self._now = None  # the time of the evaluation that is running (commands are stamped with it)
         self._last_eval = None  # the time of the last evaluation
         self._logged: dict[str, float] = {}  # shutter -> the position last written to the log
@@ -281,13 +290,26 @@ class CoverController:
                     events.append((end, "close", position(schedule, COVER_CLOSE_POSITION)))
         return sorted(self._sun_events(entity_id, local, events), key=lambda e: (e[0], e[1] != "close"))
 
+    def _vacation_events(self, entity_id: str, local, events: list[tuple[int, str, float | None]]) -> list[tuple[int, str, float | None]]:
+        """In vacation mode the daily times shift by a random number of minutes (the same all day, a different one every day) so
+        that it looks less like a timer."""
+        jitter = self.cfg(entity_id).get(COVER_VAC_JITTER)
+        if not self.m.vacation or jitter in (None, "", 0):
+            return events
+        limit = int(float(jitter))
+        out = []
+        for minute, kind, target in events:
+            shift = random.Random(f"{entity_id}:{local.date().isoformat()}:{kind}").randint(-limit, limit)
+            out.append((max(0, min(1439, minute + shift)), kind, target))
+        return sorted(out, key=lambda e: (e[0], e[1] != "close"))
+
     async def _async_daily(self, entity_id: str, now, position: float) -> bool:
         """Open/close at the scheduled or default times. Returns True if the shutter was moved."""
         if self.cfg(entity_id).get(COVER_DAILY) is False:
             return False
         local = dt_util.as_local(now)
         workday = self.is_workday(local)
-        events = self.events(entity_id, local, workday)
+        events = self._vacation_events(entity_id, local, self.events(entity_id, local, workday))
         closing = max((m for m, kind, _ in events if kind == "close"), default=None)
         st = self._st(entity_id)
         minute_now = local.hour * 60 + local.minute
@@ -315,6 +337,9 @@ class CoverController:
             self.m._save()
             if kind == "open":
                 st.pop("pending", None)
+                if self.cfg(entity_id).get(COVER_VAC_OPEN) and not self.m.vacation:
+                    self.m._event(entity_id, "cover_open_skipped_vacation", at=at)  # opens only as a presence simulation
+                    return False
                 return await self._async_daily_move(entity_id, "open", position, workday, target, at)
             st["pending"], st["pending_pos"], st["pending_at"] = "close", target, at
         # sunset: once per day, only while the closing time has not passed. The day counts as done when the move was made (or
@@ -616,7 +641,45 @@ class CoverController:
             except ValueError:
                 pass  # no usable reading: ignore the brightness
         outdoor = self.outdoor_temperature()
-        return not (outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]))  # too cold outside: the sun is welcome (free heat)
+        if outdoor is not None and outdoor < float(self.settings()[COVER_OUTDOOR_MIN]):
+            return self._forecast_allows(outdoor)  # too cold outside: the sun is welcome (free heat), unless a hot day is forecast
+        return True
+
+    def _forecast_allows(self, outdoor: float) -> bool:
+        """Early shading on a day that will get hot: from the set time, with the set outdoor temperature, when today's forecast high is above the limit."""
+        cfg = self.settings()
+        limit = cfg.get(COVER_FORECAST_HIGH)
+        if limit in (None, "") or self._forecast_high is None:
+            return False
+        local = dt_util.as_local(self._now or dt_util.utcnow())
+        start = _minutes(cfg.get(COVER_FORECAST_FROM) or "10:00")
+        floor = cfg.get(COVER_FORECAST_OUTDOOR)
+        return (start is not None and local.hour * 60 + local.minute >= start and outdoor >= float(18 if floor in (None, "") else floor)
+                and self._forecast_high > float(limit))
+
+    async def _async_refresh_forecast(self, now) -> None:
+        """Today's forecast high from the weather entity (asked at most every 30 minutes, only when the early shading is set)."""
+        if self.settings().get(COVER_FORECAST_HIGH) in (None, ""):
+            self._forecast_high = None
+            return
+        if self._forecast_asked is not None and (now - self._forecast_asked).total_seconds() < 1800:
+            return
+        self._forecast_asked = now
+        entity = self.m.options.get(CONF_WEATHER) or (self.settings().get(COVER_OUTDOOR_SENSOR) if str(self.settings().get(COVER_OUTDOOR_SENSOR) or "").startswith("weather.") else None)
+        self._forecast_high = None
+        if not entity:
+            return
+        try:
+            result = await self.hass.services.async_call("weather", "get_forecasts", {"entity_id": entity, "type": "daily"}, blocking=True, return_response=True)
+        except Exception:  # noqa: BLE001 - a weather integration without a daily forecast simply means no early shading
+            return
+        today = dt_util.as_local(now).date().isoformat()
+        for day in ((result or {}).get(entity) or {}).get("forecast") or []:
+            parsed = dt_util.parse_datetime(str(day.get("datetime", "")))
+            key = (dt_util.as_local(parsed) if parsed is not None and parsed.tzinfo else parsed).date().isoformat() if parsed is not None else str(day.get("datetime", ""))[:10]
+            if key == today and isinstance(day.get("temperature"), (int, float)):
+                self._forecast_high = float(day["temperature"])
+                return
 
     # ------------------------------------------------------------- commands
     async def _move(self, entity_id: str, position: float, kind: str, **data: Any) -> None:
@@ -736,6 +799,7 @@ class CoverController:
         now = now or dt_util.utcnow()
         self._now = self._last_eval = now
         try:
+            await self._async_refresh_forecast(now)
             for entity_id in self.ids():
                 try:
                     await self._async_evaluate_one(entity_id, now)
