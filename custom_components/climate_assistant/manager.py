@@ -691,6 +691,7 @@ class ClimateManager:
         await self._async_reconcile(entity_id, immediate=True)
         self._log_valve(entity_id)
         self._log_battery(entity_id)
+        self._track_window(entity_id, started=self._window_open_since(entity_id))  # a window that is open already counts from when it was opened
 
     async def _async_startup(self) -> None:
         """After (re)start: check every window contact and reconcile."""
@@ -1623,13 +1624,20 @@ class ClimateManager:
         for entity_id in changed:
             await self._async_apply(entity_id)
 
-    def _track_window(self, entity_id: str) -> None:
-        """Keep the openings of a device's windows ([start, end, room temperature at the start, at the end]) for the room evaluation."""
+    def _window_open_since(self, entity_id: str) -> float | None:
+        """Since when the window contacts of a device report open: the oldest change among the open ones."""
+        times = [state.last_changed.timestamp() for s in self.window_sensors(entity_id)
+                 if (state := self.hass.states.get(s)) is not None and contact_open(state, self.tilt_threshold()) is True]
+        return min(times) if times else None
+
+    def _track_window(self, entity_id: str, started: float | None = None) -> None:
+        """Keep the openings of a device's windows ([start, end, room temperature at the start, at the end]) for the room evaluation.
+        `started` is the time an already open window was opened (at the start-up, when no change is seen)."""
         is_open = self.window_open(entity_id)
         now = dt_util.utcnow().timestamp()
         since = self._win_since.get(entity_id)
         if is_open and since is None:
-            self._win_since[entity_id] = (now, self._current_temperature(entity_id))
+            self._win_since[entity_id] = (min(started, now) if started else now, self._current_temperature(entity_id))
         elif is_open is False and since is not None:
             self._win_since.pop(entity_id)
             rows = self._data.setdefault("win_log", {}).setdefault(entity_id, [])
@@ -2550,6 +2558,7 @@ class ClimateManager:
             hist = [r for e in heaters for r in self._data.get("device_history", {}).get(e, []) if r[0] >= since]
             by_dev = {e: [r for r in self._data.get("device_history", {}).get(e, []) if r[0] >= since] for e in heaters}
             windows = [w for e in devices for w in self._data.get("win_log", {}).get(e, []) if w[1] >= since]
+            windows += [[int(self._win_since[e][0]), int(now), self._win_since[e][1], self._current_temperature(e)] for e in devices if e in self._win_since]  # an opening that is still going on
             learn = [r for e in heaters for r in self._data.get("learn", {}).get(e, [])]
             air_rows = [r for r in self._data.get("air_history", {}).get(key, []) if r[0] >= since]
             parts: dict[str, Any] = {}

@@ -442,3 +442,22 @@ async def test_a_room_uses_its_own_comfort_settings_over_the_general_ones(hass, 
 def test_a_room_with_no_comfort_at_all_and_an_open_valve_is_undersupplied():
     result = rs.balance([_bal("a", 0.5, 40), _bal("cold", 0.5, 40, overall=0.0, valve=80)])
     assert {r["key"]: r["state"] for r in result["rooms"]}["cold"] == "under"  # 0 % is not "unknown"
+
+
+async def test_a_window_that_is_open_for_a_day_counts_in_the_room_evaluation(hass, make_manager):
+    from custom_components.climate_assistant.const import DEV_WINDOW_SENSORS
+
+    trv_state(hass, "heat", target=21, cur=20.5)
+    hass.states.async_set("binary_sensor.fenster", "on", {"device_class": "window"})  # already open when Climate Assistant starts
+    manager = await make_manager({"devices": {TRV: {DEV_WINDOW_SENSORS: ["binary_sensor.fenster"]}}})
+    assert TRV in manager._win_since  # no change is seen, but the open window is picked up at the start
+    import time
+
+    manager._entity_area[TRV] = "gast"
+    now = int(time.time())
+    manager._win_since[TRV] = (now - 24 * 3600, 20.0)  # open for 24 hours
+    base = now - 30 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 0] for i in range(360)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(360)]
+    [room] = manager.room_report(7)["rooms"]
+    assert room["windows"]["count"] == 1 and room["windows"]["longest"] >= 24 * 60 - 1 and room["windows"]["forgotten"] == 1
