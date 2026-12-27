@@ -517,3 +517,8 @@ async def test_set_config_stores_the_own_weather_station(hass, panel):
     assert (await call(hass, api.ws_get_config)).results[0][1]["outdoor_station"] == "0123abcd"
     await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, outdoor_station="")
     assert (await call(hass, api.ws_get_config)).results[0][1]["outdoor_station"] == ""
+
+
+async def test_set_config_stores_long_windows_per_room(hass, panel):
+    opts = await _save(hass, comfort={"long_windows": False}, comfort_rooms={"schlafzimmer": {"long_windows": True}})
+    assert opts["comfort_rooms"] == {"schlafzimmer": {"long_windows": True}} and opts["comfort"] == {"long_windows": False}

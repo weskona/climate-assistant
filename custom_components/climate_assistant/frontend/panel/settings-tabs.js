@@ -81,6 +81,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ${["rate", "skip"].map((m) => `<option value="${m}" ${cfg.night_mode === m ? "selected" : ""}>${this.t(m === "rate" ? "cfNightRate" : "cfNightSkip")}</option>`).join("")}</select></label>`;
     return `<div class="inrow">${num(this.t("cfTol"), "tol", { min: 0.3, max: 5, step: 0.1 }, 1)}${num(this.t("cfGrace"), "grace", { type: "int", min: 0, max: 360, step: 5, unit: "min" }, 120)}</div>
       <div class="inrow">${mode}${tri(this.t("cfSkipOff"), "skip_off", true)}</div>
+      <div class="inrow">${tri(this.t("cfLongWin"), "long_windows", false)}</div>
+      <div class="sub">${this.t("cfLongWinHint")}</div>
       <div class="inrow">${num(this.t("cfNightFrom"), "night_from", { type: "int", min: 0, max: 23, step: 1, unit: this.t("cfOclock") }, 22)}${num(this.t("cfNightTo"), "night_to", { type: "int", min: 0, max: 23, step: 1, unit: this.t("cfOclock") }, 6)}</div>
       <div class="inrow">${num(this.t("cfYellow"), "yellow", { type: "int", min: 10, max: 100, step: 5, unit: "%" }, 80)}${num(this.t("cfRed"), "red", { type: "int", min: 0, max: 99, step: 5, unit: "%" }, 60)}</div>`;
   }
