@@ -264,7 +264,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("radHeight"), bind("radiator_height"), cfg.radiator_height, { type: "int", min: 150, max: 2500, step: 50, unit: "mm", placeholder: "600" })}
           ${this._numIn(this.t("radLength"), bind("radiator_length"), cfg.radiator_length, { type: "int", min: 200, max: 5000, step: 100, unit: "mm", placeholder: "1000" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("radWatt"), bind("radiator_watt"), cfg.radiator_watt, { type: "int", min: 20, max: 20000, step: 10, unit: "W", placeholder: "–" })}</div>
-        <div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), bind("room_area"), cfg.room_area, { type: "float", min: 2, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
+        <div class="in2" style="margin-top:8px">${this._numIn(this.t("roomArea"), bind("room_area"), cfg.room_area, { type: "float", min: 0.5, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
           ${this._numIn(this.t("roomHeight"), bind("room_height"), cfg.room_height, { type: "float", min: 1.5, max: 6, step: 0.1, unit: "m", placeholder: "2.5" })}</div>
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("floorLabel"), bind("floor_heating_m2"), cfg.floor_heating_m2, { type: "float", min: 1, max: 200, step: 0.5, unit: "m²", placeholder: "–" })}</div>
         <div class="sub">${this.t("floorHint")}</div>

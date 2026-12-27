@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Room size: rooms smaller than 2 m² (a bathroom of 1.29 m²) can be saved; the smallest accepted size is 0.5 m² (saving failed with "not a valid value at room_loads.….room_area"). (Kleine Räume speichern.)
 - Panel: errors while saving the sidebar title or the card switch are shown (a short message) instead of being swallowed; Escape from another Home Assistant dialog or from a text field no longer leaves the view of the panel or card; a second start of the panel can no longer overwrite the subscription of the first.
 - Shutters: the delays (shading, un-shading) start afresh after a manual pause, a ventilation phase or an open window instead of counting from a moment long before; the same for awnings after a lock or pause. TV shading accepts a full circle (0 to 360) and a power threshold of 0.
 - Boost: a boost of a device that was taken out of the settings no longer leaves an empty device record behind.

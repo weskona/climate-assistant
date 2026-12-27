@@ -485,3 +485,11 @@ async def test_open_panels_follow_a_reloaded_manager(hass, panel):
     assert connection.send_message.call_count > first and new.async_add_listener.called  # the panel gets the new state at once
     connection.subscriptions[7]()  # the browser closes the subscription: nothing is left behind
     assert not hass.data[api._SUBS]
+
+
+async def test_a_small_room_such_as_a_bathroom_can_be_saved(hass, panel):
+    saved = await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21},
+                       room_loads={"bad": {"include": True, "room_area": 1.29, "room_height": 1.9}}, devices={"climate.trv": {"room_area": 1.29}})
+    assert not saved.errors
+    config = (await call(hass, api.ws_get_config)).results[0][1]
+    assert config["room_loads"]["bad"]["room_area"] == 1.29 and config["devices"]["climate.trv"]["room_area"] == 1.29
