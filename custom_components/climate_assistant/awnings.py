@@ -156,7 +156,28 @@ class AwningController:
         ts = now.timestamp()
         cfg, st = self.cfg(entity_id), self._st(entity_id)
         position = self.m.covers.position(entity_id)
-        if position is None or self.m.covers._moving(entity_id):
+        if position is None:
+            return
+        # wind and rain come first, whatever else is going on (a move under way, a manual pause, a manual move just made)
+        wind = self.wind_kmh(entity_id)
+        if wind is not None and wind > float(cfg["wind_limit"]):
+            st.setdefault("wind_since", ts)
+            if ts - st["wind_since"] >= float(cfg["wind_duration"]) * 60:
+                st["lock_until"], st["lock_kind"] = max(st.get("lock_until", 0), ts + float(cfg["wind_hold"]) * 60), "wind"
+        else:
+            st.pop("wind_since", None)
+        if self.raining(entity_id):
+            st["lock_until"], st["lock_kind"] = max(st.get("lock_until", 0), ts + float(cfg["rain_hold"]) * 60), st.get("lock_kind") or "rain"
+        if ts < st.get("lock_until", 0):
+            st["mode"] = None  # no sun state is kept while locked (it is decided afresh when the lock ends)
+            if not self._retracted(entity_id, position, cfg):
+                if ts - st.get("lock_cmd", 0) > 60:
+                    st["lock_cmd"] = ts
+                    await self._move(entity_id, float(cfg["in_position"]), f"awning_{st.get('lock_kind', 'wind')}", wind=round(wind) if wind is not None else None)
+            else:
+                st.pop("cmd", None)  # it stands where it should: an earlier command must not look like a manual move later
+            return
+        if self.m.covers._moving(entity_id):
             return
         cmd = st.get("cmd")
         if not self.m.covers.starting and cmd is not None and ts - st.get("cmd_ts", 0) > _SETTLE and abs(position - cmd) > _TOLERANCE:
@@ -165,21 +186,6 @@ class AwningController:
             st["manual_until"] = ts + int(cfg["manual_pause"]) * 60
             self.m._save()
             self.m._event(entity_id, "awning_manual", position=round(position), minutes=int(cfg["manual_pause"]))
-            return
-        # wind: above the limit for the set time retracts at once and holds
-        wind = self.wind_kmh(entity_id)
-        if wind is not None and wind > float(cfg["wind_limit"]):
-            st.setdefault("wind_since", ts)
-            if ts - st["wind_since"] >= float(cfg["wind_duration"]) * 60:
-                st["lock_until"], st["lock_kind"] = ts + float(cfg["wind_hold"]) * 60, "wind"
-        else:
-            st.pop("wind_since", None)
-        if self.raining(entity_id):
-            st["lock_until"], st["lock_kind"] = max(st.get("lock_until", 0), ts + float(cfg["rain_hold"]) * 60), st.get("lock_kind") or "rain"
-        if ts < st.get("lock_until", 0):
-            if not self._retracted(entity_id, position, cfg) and ts - st.get("lock_cmd", 0) > 60:
-                st["lock_cmd"], st["mode"] = ts, None
-                await self._move(entity_id, float(cfg["in_position"]), f"awning_{st.get('lock_kind', 'wind')}", wind=round(wind) if wind is not None else None)
             return
         st.pop("lock_kind", None)
         if ts < st.get("manual_until", 0):

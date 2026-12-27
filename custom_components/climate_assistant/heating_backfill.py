@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 _UNKNOWN = ("unknown", "unavailable", "", None)
 STATE_DAYS = 14  # how far back the state history is asked for (the recorder keeps what its purge setting allows)
-_ROLES = ("outdoor", "flow", "return", "boiler_power", "state", "dhw_temp")
+_ROLES = ("outdoor", "flow", "return", "boiler_power", "state", "dhw_temp", "dhw_active")
+_ACTIVE = ("on", "true", "1", "ein", "heating", "charging", "active", "running")  # as HeatingAnalyzer._category_now
 
 Series = list[tuple[float, Any]]  # (timestamp, value) sorted by time
 
@@ -97,6 +98,7 @@ def replay_states(series: dict[str, Series], first: float, last: float, *, limit
     step = SAMPLE_MINUTES * 60
     days: dict[str, dict[str, Any]] = {}
     previous = "other"
+    changed = first - step  # when the gas meter last moved
     ts = first
     while ts < last:
         values = {role: _at(rows, stamps[role], ts) for role, rows in series.items()}
@@ -109,12 +111,15 @@ def replay_states(series: dict[str, Series], first: float, last: float, *, limit
             power *= 1000
         text = None if "state" not in series else str(values.get("state") or "")
         mode = None if text is not None else derive_mode(power, _num(values.get("flow")), _num(values.get("return")), rise, limits)
-        category = _category(text, mode)
+        category = "dhw" if str(values.get("dhw_active") or "").strip().lower() in _ACTIVE else _category(text, mode)
         kwh = 0.0
         if gas_now is not None and gas_before is not None:
             delta = (gas_now - gas_before) * gas_factor
-            if 0 < delta <= 50 * SAMPLE_MINUTES / 60:
+            span = min((ts - changed) / 60, 360.0)  # a meter that updates every quarter of an hour or hour moves by what it burned since its last update
+            if 0 < delta <= 50 * max(SAMPLE_MINUTES, span) / 60:
                 kwh = delta
+        if gas_now is not None and gas_before is not None and gas_now != gas_before:
+            changed = ts
         if kwh > 0 and category == "other" and (mode == "STANDBY" or any(w in (text or "").lower() for w in STANDBY_WORDS)):
             category = "dhw"  # burning while the heating circuit rests: hot water
         local = datetime.fromtimestamp(ts, tz)
@@ -130,14 +135,15 @@ def replay_states(series: dict[str, Series], first: float, last: float, *, limit
 def replay_hours(hours: list[dict[str, Any]], *, limits: dict[str, float], kw: bool, gas_factor: float, tz) -> dict[str, dict[str, Any]]:
     """Days from hourly statistics: every row has start, gas (kWh/m³ change in the hour) and the means of the other sensors."""
     days: dict[str, dict[str, Any]] = {}
-    previous, last_tank = "other", None
+    previous, last_tank, last_start = "other", None, None
     for row in hours:
         power = _num(row.get("boiler_power"))
         if power is not None and kw:
             power *= 1000
         tank = _num(row.get("dhw_temp"))
-        rise = (tank - last_tank) / 6 if tank is not None and last_tank is not None else None  # per hour -> per ten minutes
-        last_tank = tank
+        contiguous = last_start is not None and row["start"] - last_start <= 3600 + 1  # a gap in the statistics: no rise can be told
+        rise = (tank - last_tank) / 6 if tank is not None and last_tank is not None and contiguous else None  # per hour -> per ten minutes
+        last_tank, last_start = tank, row["start"]
         mode = derive_mode(power, _num(row.get("flow")), _num(row.get("return")), rise, limits)
         category = _category(None, mode)
         kwh = (_num(row.get("gas")) or 0.0) * gas_factor
@@ -158,7 +164,7 @@ async def fetch_states(hass, entity_ids: list[str], start: datetime, end: dateti
 
     out: dict[str, Series] = {}
     for entity_id in entity_ids:
-        states = await get_instance(hass).async_add_executor_job(history.state_changes_during_period, hass, start, end, entity_id, True, False, None, False)
+        states = await get_instance(hass).async_add_executor_job(history.state_changes_during_period, hass, start, end, entity_id, True, False, None, True)
         rows = states.get(entity_id, [])
         out[entity_id] = [(s.last_changed.timestamp(), s.state) for s in rows if s.state not in _UNKNOWN]
     return out
@@ -186,7 +192,7 @@ async def async_backfill(analyzer: HeatingAnalyzer) -> dict[str, int]:
     gas_entity = analyzer.gas_entity()
     if cfg["gas_pulse"] or not gas_entity:
         raise BackfillError("no_gas_meter")
-    if not (cfg["state"] or cfg["boiler_power"]):
+    if not (cfg["state"] or cfg["boiler_power"] or cfg["dhw_active"]):
         raise BackfillError("no_mode_source")
     hass, tz = analyzer.hass, dt_util.get_default_time_zone()
     roles = {role: cfg[role] for role in _ROLES if cfg[role]}
@@ -213,7 +219,7 @@ async def async_backfill(analyzer: HeatingAnalyzer) -> dict[str, int]:
             for key, day in replayed.items():
                 day["calc"] = "exact"
                 built[key] = day
-        stats_end = first_day
+        stats_end = min(first_day, today)  # (the history may begin today)
     else:
         stats_end = today
     if not cfg["state"]:  # the classification of older times needs numbers; a state text cannot be averaged

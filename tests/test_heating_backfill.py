@@ -115,11 +115,12 @@ async def test_the_recorder_is_asked_for_states_and_for_hourly_statistics(hass, 
             return func(*args)
 
     monkeypatch.setattr(recorder, "get_instance", lambda hass_: Instance())
-    fake_history = SimpleNamespace(state_changes_during_period=lambda hass_, start, end, entity_id, *rest: {entity_id: [
+    fake_history = SimpleNamespace(state_changes_during_period=lambda hass_, start, end, entity_id, *rest: asked.update(rest=rest) or {entity_id: [
         SimpleNamespace(last_changed=stamp, state="12.5"), SimpleNamespace(last_changed=stamp, state="unavailable")]})
     monkeypatch.setattr(recorder, "history", fake_history, raising=False)
     got = await bf.fetch_states(hass, ["sensor.a"], stamp, stamp)
     assert got == {"sensor.a": [(stamp.timestamp(), "12.5")]}  # unavailable readings are left out
+    assert asked["rest"][-1] is True  # the state at the start of the window is part of the answer (a sensor that did not change since has a value)
 
     def stats(hass_, start, end, ids, period, units, types):
         assert period == "hour" and types == {"mean", "change"}
@@ -129,3 +130,45 @@ async def test_the_recorder_is_asked_for_states_and_for_hourly_statistics(hass, 
     monkeypatch.setattr(statistics, "statistics_during_period", stats)
     rows = await bf.fetch_hours(hass, {"gas": "sensor.gas", "outdoor": "sensor.out"}, stamp, stamp)
     assert rows == [{"start": stamp.timestamp(), "gas": 0.5, "outdoor": 3.0}] or rows[0]["outdoor"] == 3.0
+
+
+def test_the_replay_counts_a_hot_water_active_entity_like_live_does():
+    series = {
+        "state": steps(DAY, [(0, "Heating")]),
+        "dhw_active": steps(DAY, [(0, "off"), (30, "on"), (60, "off")]),
+        "gas": steps(DAY, [(m, str(m * 0.05)) for m in range(0, 121, 5)]),
+    }
+    day = replay_states(series, DAY.timestamp(), (DAY + timedelta(hours=2)).timestamp(), limits=LIMITS, kw=False, gas_factor=1.0, tz=TZ)["2026-12-01"]
+    assert day["kwh_dhw"] == pytest.approx(0.05 * 30, abs=0.06) and day["kwh_heat"] > 0.05 * 60 - 0.1
+    assert day["dhw_charges"] == 1
+
+
+def test_a_gap_in_the_hourly_statistics_gives_no_tank_rise():
+    hours = [{"start": (DAY + timedelta(hours=h)).timestamp(), "boiler_power": 80, "flow": 36, "return": 33, "outdoor": 3, "dhw_temp": 40 if h == 1 else 52, "gas": 1.0} for h in (1, 8)]
+    day = replay_hours(hours, limits=LIMITS, kw=False, gas_factor=1.0, tz=TZ)["2026-12-01"]
+    assert day["dhw_charges"] == 0  # 12 K "rise" over seven missing hours is no hot water charge
+
+
+async def test_the_history_may_begin_today_and_the_recorder_is_asked_with_the_start_state(hass, make_manager, monkeypatch):
+    manager = await _derived_manager(hass, make_manager, 10)
+    today = dt_util.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    got = {}
+
+    async def fake_states(hass_, ids, start, end):
+        return {i: [] for i in ids} | {GAS: steps(today, [(0, "1000"), (5, "1000.1")]), POWER: steps(today, [(0, "37")])}
+
+    async def fake_hours(hass_, ids, start, end):
+        got["end"] = end
+        return []
+
+    monkeypatch.setattr(bf, "fetch_states", fake_states)
+    monkeypatch.setattr(bf, "fetch_hours", fake_hours)
+    await async_backfill(manager.heating)
+    assert got["end"] <= today  # no statistics are taken for today's hours (the live measurement has them)
+
+
+def test_a_gas_meter_that_updates_only_every_hour_is_not_dropped_by_the_jump_limit():
+    # 6 kWh arrive in one update after an hour of burning: more than a five-minute step may hold, not more than an hour may
+    series = {"boiler_power": steps(DAY, [(0, "37")]), "gas": steps(DAY, [(0, "1000"), (60, "1006"), (120, "1012")])}
+    day = replay_states(series, DAY.timestamp(), (DAY + timedelta(hours=3)).timestamp(), limits=LIMITS, kw=False, gas_factor=1.0, tz=TZ)["2026-12-01"]
+    assert day["kwh"] == pytest.approx(12.0)

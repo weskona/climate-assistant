@@ -63,6 +63,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Awning settings: the pickers for the wind, brightness and indoor sensor no longer offer weather entities, which the backend rejected (saving the whole configuration failed). (Markisen-Auswahl.)
+- Electric heating: a heater card without an entity no longer makes saving fail; it is left out until an entity is chosen.
+- Shutters: the lock-out protection no longer drives a shutter back up when the integration itself closes it to the ventilation position at the daily closing time.
+- Shutters: a schedule that runs over midnight (e.g. 07:00 to 02:00) no longer cancels the sunset position because of yesterday's closing time.
+- Awnings: wind and rain retract at once even while the awning is still moving or was just extended by hand (that no longer starts a manual pause during a lock); a shorter wind lock no longer shortens a longer rain lock.
+- Heating history from the recorder: sensors that did not change inside the window now have their value from its start (the start state is requested); a hot water active entity is used like live; hours after a gap in the statistics give no tank rise; today's hours are not approximated.
+- Heating analysis: a gas meter that only updates every quarter of an hour or hour no longer loses its consumption to the jump limit (the limit now follows the time since its last update).
 - Radiator settings: with a room size entered but no radiator data yet, the hint no longer asks for the room size again; it says that the radiator type with its dimensions (or the standard output) is missing. (Hinweis bei Raumgröße ohne Heizkörperdaten.)
 - Room evaluation: times with the thermostat switched off are no longer rated as "too cold" (can be turned off in the comfort settings). (Zeiten mit ausgeschalteter Heizung zählen nicht mehr als zu kalt.)
 - Activity log: lines repeated on every restart or reload of the settings (startup check, heating plan active/inactive, sent commands, retries) are dropped first when the log is full. Before, saving the settings ten times in a few minutes filled the 300 entries with them and wiped everything else, such as the shutter moves of the evening. (Aktivitätsprotokoll: wiederholte Startzeilen verdrängen keine anderen Einträge mehr.)

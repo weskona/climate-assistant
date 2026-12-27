@@ -620,7 +620,7 @@ class HeatingAnalyzer:
         kwh = 0.0
         minutes = float(SAMPLE_MINUTES)
         last = self._last
-        gap = False
+        gap = coarse = False
         if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 6 * 3600:
             real = (ts - last["ts"]) / 60
             gap = real > 15  # samples were missing (restart, sensor offline): the consumption in between still counts, the timing does not
@@ -628,9 +628,12 @@ class HeatingAnalyzer:
             delta = gas - last["gas"]
             if delta < 0:  # the counter fell back (an update or reboot of the sensor): what it shows now was counted since the reset
                 delta = gas
-            if 0 <= delta <= 50 * real / 60:  # a jump is not consumption
+            # a meter that only updates every quarter of an hour or hour moves by what it burned since its last update, not since the last sample
+            span = min((ts - last.get("gas_ts", last["ts"])) / 60, 360.0)
+            coarse = span > real + 1
+            if 0 <= delta <= 50 * max(real, span) / 60:  # a jump is not consumption
                 kwh = delta
-        self._power = kwh * 60 / minutes if gas is not None and last and not gap else None
+        self._power = kwh * 60 / minutes if gas is not None and last and not gap and not coarse else None
         if kwh > 0:
             category = self._burning_category()  # burning while the heating circuit is in standby: hot water
             if not cfg["gas_pulse"] and self._cycle is not None:
@@ -685,7 +688,9 @@ class HeatingAnalyzer:
             profile[hour_key] = round(profile.get(hour_key, 0.0) + minutes, 1)
         if category == "dhw" and (last or {}).get("cat") != "dhw":
             day["dhw_charges"] += 1
-        self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category}  # a missing reading keeps the last valid one
+        changed = gas is not None and (not last or gas != last.get("gas"))
+        self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category,
+                      "gas_ts": ts if changed or not last else last.get("gas_ts", last["ts"])}  # a missing reading keeps the last valid one
         self._save()
 
     # ------------------------------------------------------------------ report

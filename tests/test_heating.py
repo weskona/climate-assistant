@@ -1351,3 +1351,16 @@ async def test_the_tank_history_keeps_a_quarter_of_an_hour(hass, make_manager):
     assert heating._dhw_rise() == pytest.approx(2.0, abs=0.3)  # 0.2 K per minute
     heating._note_dhw(start + timedelta(minutes=29, seconds=10))
     assert len(heating._dhw_hist) <= 16  # a second reading within 50 seconds is skipped
+
+
+async def test_a_meter_that_updates_only_every_hour_keeps_its_consumption(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    for minute in range(5, 60, 5):
+        manager.heating.sample(at(minute))  # the meter shows no change for an hour
+    gas(hass, 1006.0)  # 6 kWh in one update: more than a five-minute sample may hold, normal for an hour
+    manager.heating.sample(at(60))
+    assert manager.heating.report()["days"][-1]["kwh"] == pytest.approx(6.0)
+    gas(hass, 1060.0)  # a jump of 54 kWh within five minutes is still no consumption
+    manager.heating.sample(at(65))
+    assert manager.heating.report()["days"][-1]["kwh"] == pytest.approx(6.0)
