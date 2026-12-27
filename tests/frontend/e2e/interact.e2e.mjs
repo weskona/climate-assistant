@@ -957,3 +957,26 @@ test("settings: an electric heater without an entity is not sent and the awning 
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("panel: an error while saving the panel title is shown, and Escape from another dialog or a text field does not leave the view", async () => {
+  await begin();
+  const r = await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._hass.callWS = () => Promise.reject(new Error("no admin"));
+    await e._savePanelSetting({ title: "x" });
+    const toast = e._root.querySelector("[role=alert]");
+    e._view = "log";
+    const key = (target) => { const ev = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }); target.dispatchEvent(ev); };
+    const other = document.createElement("div");
+    document.body.appendChild(other);
+    key(other);
+    const stayedOutside = e._view === "log";
+    key(document.body);
+    return { toast: toast && toast.textContent, stayedOutside, left: e._view !== "log" };
+  });
+  assert.equal(r.toast, "no admin");
+  assert.equal(r.stayedOutside, true);
+  assert.equal(r.left, true);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

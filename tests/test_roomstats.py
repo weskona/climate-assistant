@@ -437,3 +437,8 @@ async def test_a_room_uses_its_own_comfort_settings_over_the_general_ones(hass, 
     manager._entity_area[TRV] = "bad"
     [room] = manager.room_report(1)["rooms"]
     assert room["comfort"]["overall"] == 0.0
+
+
+def test_a_room_with_no_comfort_at_all_and_an_open_valve_is_undersupplied():
+    result = rs.balance([_bal("a", 0.5, 40), _bal("cold", 0.5, 40, overall=0.0, valve=80)])
+    assert {r["key"]: r["state"] for r in result["rooms"]}["cold"] == "under"  # 0 % is not "unknown"

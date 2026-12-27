@@ -1320,3 +1320,13 @@ async def test_the_sunset_is_not_skipped_by_a_closing_that_belongs_to_yesterdays
     await manager.covers.async_evaluate(at(MON, 16, 0))
     assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 20})]
     assert not [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]
+
+
+async def test_tv_full_circle_and_a_power_threshold_of_zero(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 123)
+    hass.states.async_set("sensor.tv_power", "0.5")
+    manager = await make_manager(options(cover={"tv_entity": "sensor.tv_power", "tv_from": 0, "tv_to": 360, "tv_position": 10, "tv_power_min": 0}), start=False)
+    assert manager.covers.tv_shading(COVER) is True  # any direction; 0 W counts as the threshold, not "unset"
+    hass.states.async_set("sensor.tv_power", "-1")
+    assert manager.covers.tv_shading(COVER) is False

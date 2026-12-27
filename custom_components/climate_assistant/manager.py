@@ -942,7 +942,7 @@ class ClimateManager:
         now = dt_util.utcnow().timestamp()
         for entity_id in [e for e, b in boosts.items() if e not in self.entities or b["until"] <= now]:
             b = boosts.pop(entity_id)
-            dev = self._dev(entity_id)
+            dev = self._dev(entity_id) if entity_id in self.entities else {}  # (a device taken out of the settings gets no record)
             if entity_id in self.entities and b.get("prev") is not None and dev.get("target") == b.get("wish"):
                 dev["target"] = float(b["prev"])
                 self._event(entity_id, "boost_off", value=float(b["prev"]))

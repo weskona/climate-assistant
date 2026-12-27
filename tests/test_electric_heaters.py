@@ -120,3 +120,12 @@ async def test_switching_and_a_new_reason_are_written_to_the_log(hass, make_mana
     hass.states.async_set(PERSON, "not_home")
     await manager.electric.async_evaluate(_noon())
     assert kinds() == ["electric_off", "electric_mode"] and manager.log[-1]["data"]["reason_key"] == "away"
+
+
+async def test_a_climate_that_rounds_to_its_step_is_not_set_again_every_minute(hass, make_manager):
+    trv_state(hass, "heat", target=21)
+    sent = await _calls(hass)
+    manager = await make_manager({"electric_heaters": [{"id": "f2", "entity": FLOOR_C, "target": 21.3, "setback": 17}]})
+    hass.states.async_set(FLOOR_C, "heat", {"hvac_modes": ["off", "heat"], "temperature": 21.5, "target_temp_step": 0.5, "current_temperature": 20})
+    await manager.electric.async_evaluate(_noon())
+    assert not [s for s in sent if s[1] == "set_temperature"]  # 21.5 is what 21.3 becomes on this device

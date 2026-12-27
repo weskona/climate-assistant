@@ -69,7 +69,10 @@ class ClimateAssistantPanel extends HTMLElement {
     });
     this._root.querySelector("h1").addEventListener("click", () => { if (this._view !== "main") this._goMain(); });
     this._onKey = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const path = e.composedPath();
+      if (!path.includes(this) && path[0] !== document.body && path[0] !== document.documentElement) return; // an Escape in another dialog of Home Assistant is not ours
+      if (path[0] && /^(INPUT|TEXTAREA|SELECT)$/.test(path[0].tagName || "")) return; // nor is one that leaves a text field
       if (this._bulkOpen) { this._bulkOpen = false; this._render(); return; }
       if (this._view !== "main") this._goMain();
     };
@@ -446,7 +449,7 @@ class ClimateAssistantPanel extends HTMLElement {
     this._loadHistory();
     this._historyTimer = setInterval(() => this._loadHistory(), 5 * 60 * 1000);
     try {
-      this._unsub = await this._hass.connection.subscribeMessage((snap) => {
+      const unsub = await this._hass.connection.subscribeMessage((snap) => {
         this._managed = Object.fromEntries(snap.devices.map((s) => [s.entity_id, s]));
         this._vacation = !!snap.vacation;
         this._away = !!snap.away;
@@ -468,14 +471,16 @@ class ClimateAssistantPanel extends HTMLElement {
         this._vacationControllable = snap.vacation_controllable !== false;
         this._render();
       }, { type: "climate_assistant/subscribe_state" });
-      if ((this._gone || token !== this._initToken) && this._unsub) { this._unsub(); this._unsub = null; }
+      if (this._gone || token !== this._initToken) unsub(); // a newer start owns the subscription (or the panel is gone): never overwrite its handle
+      else this._unsub = unsub;
     } catch (e) { /* panel still works from plain states */ }
     try {
-      this._unsubLog = await this._hass.connection.subscribeMessage((msg) => {
+      const unsubLog = await this._hass.connection.subscribeMessage((msg) => {
         this._log = msg.history ? msg.entries : [...(this._log || []), ...msg.entries].slice(-500);
         if (this._view === "log") this._renderLogRows();
       }, { type: "climate_assistant/subscribe_log" });
-      if ((this._gone || token !== this._initToken) && this._unsubLog) { this._unsubLog(); this._unsubLog = null; }
+      if (this._gone || token !== this._initToken) unsubLog();
+      else this._unsubLog = unsubLog;
     } catch (e) { /* log view stays empty */ }
   }
 

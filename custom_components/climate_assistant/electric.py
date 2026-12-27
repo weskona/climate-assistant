@@ -159,7 +159,8 @@ class ElectricController:
         if state.state == STATE_OFF and "heat" in (state.attributes.get("hvac_modes") or []):
             await self._svc(CLIMATE_DOMAIN, "set_hvac_mode", {ATTR_ENTITY_ID: entity, "hvac_mode": "heat"})
         current = state.attributes.get(ATTR_TEMPERATURE)
-        if current is None or abs(float(current) - wish) > 0.05:
+        step = float(state.attributes.get("target_temp_step") or 0.0)
+        if current is None or abs(float(current) - wish) > max(0.05, step / 2 + 1e-6):  # (a device that rounds to its step is where it should be)
             await self._svc(CLIMATE_DOMAIN, "set_temperature", {ATTR_ENTITY_ID: entity, ATTR_TEMPERATURE: wish})
         info["on"] = state.attributes.get("hvac_action") == "heating" if state.attributes.get("hvac_action") else None
 
