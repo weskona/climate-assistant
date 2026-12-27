@@ -35,9 +35,15 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   _stationReadings(deviceId) {
     if (!deviceId) return "";
     const ent = this._hass.entities || {};
-    const rows = Object.entries(ent).filter(([id, e]) => e.device_id === deviceId && id.startsWith("sensor.") && this._hass.states[id])
-      .map(([id]) => { const st = this._hass.states[id]; return `${esc(this._name(id))}: <b>${esc(st.state)}${st.attributes.unit_of_measurement ? " " + esc(st.attributes.unit_of_measurement) : ""}</b>`; });
-    return rows.length ? `<div class="sub" style="margin-top:6px">${rows.join(" · ")}</div>` : "";
+    const dev = (this._hass.devices || {})[deviceId] || {}, prefix = String(dev.name_by_user || dev.name || "").trim();
+    const rows = Object.entries(ent).filter(([id, e]) => e.device_id === deviceId && id.startsWith("sensor.") && this._hass.states[id] && !["unknown", "unavailable", ""].includes(this._hass.states[id].state))
+      .map(([id]) => {
+        const st = this._hass.states[id];
+        let name = this._name(id);
+        if (prefix && name.startsWith(prefix + " ")) name = name.slice(prefix.length + 1); // "Wetterstation Luftfeuchtigkeit" -> "Luftfeuchtigkeit"
+        return [name, `${st.state}${st.attributes.unit_of_measurement ? " " + st.attributes.unit_of_measurement : ""}`];
+      }).sort((a, b) => a[0].localeCompare(b[0]));
+    return rows.length ? `<div class="sub" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px">${rows.map(([n, v]) => `<span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)}</span><b>${esc(v)}</b></span>`).join("")}</div>` : "";
   }
 
   _priceSelect(bind, selected) {

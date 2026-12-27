@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 import time as monotonic_time
 from collections.abc import Callable
 from datetime import datetime, time as dtime, timedelta
@@ -260,6 +261,9 @@ _MESSAGES = {
     "retry_slow": "The device is still not reachable ({hours} h so far): trying again every 5 minutes until it answers",
     "error": "Command {service} failed: {error}",
 }
+
+
+_DERIVED_TEMPERATURE = re.compile(r"feel|gef(ü|ue)hlt|apparent|dew|tau ?punkt|taupunkt|chill|humidex|heat.?index|hitze|wet.?bulb|frost", re.I)  # derived values of a weather station that share the device class temperature
 
 
 class ClimateManager:
@@ -2285,6 +2289,7 @@ class ClimateManager:
         device_id = self.options.get(CONF_OUTDOOR_STATION)
         if not device_id:
             return None
+        found: list[tuple[bool, str, float]] = []
         for entry in er.async_get(self.hass).entities.values():
             if entry.device_id != device_id or entry.domain != "sensor" or entry.disabled:
                 continue
@@ -2292,10 +2297,12 @@ class ClimateManager:
             if state is None or (state.attributes.get("device_class") or entry.device_class or entry.original_device_class) != device_class:
                 continue
             try:
-                return float(state.state)
+                value = float(state.state)
             except (TypeError, ValueError):
                 continue
-        return None
+            name = f"{entry.entity_id} {entry.original_name or ''} {entry.name or ''} {state.attributes.get('friendly_name') or ''}"
+            found.append((bool(_DERIVED_TEMPERATURE.search(name)), entry.entity_id, value))  # feels-like, dew point, wind chill ... are temperatures too, but not the air temperature
+        return min(found)[2] if found else None
 
     def outdoor_now(self) -> float | None:
         """The outdoor temperature: the outdoor sensor of the heating, else the own weather station, else the one of the shutter settings."""
