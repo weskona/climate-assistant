@@ -473,6 +473,7 @@ _COMFORT = vol.Schema({
     vol.Optional("night_to"): vol.Any(None, "", _HOUR),
     vol.Optional("grace"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=360))),
     vol.Optional("skip_off"): vol.Any(None, "", cv.boolean),
+    vol.Optional("long_windows"): vol.Any(None, "", cv.boolean),
     vol.Optional("yellow"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=10, max=100))),
     vol.Optional("red"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=99))),
 })

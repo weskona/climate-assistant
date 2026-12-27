@@ -25,7 +25,7 @@ UNDER_FULL = 72  # wide-open valve samples (6 hours) from which the "not reached
 
 
 COMFORT_DEFAULTS: dict[str, Any] = {"tol": COMFORT_TOL, "night_mode": "rate", "night_from": NIGHT_FROM, "night_to": NIGHT_TO,
-                                    "grace": GRACE // 60, "skip_off": True, "yellow": 80, "red": 60}
+                                    "grace": GRACE // 60, "skip_off": True, "yellow": 80, "red": 60, "long_windows": False}
 
 
 def comfort_settings(*layers: dict[str, Any] | None) -> dict[str, Any]:
@@ -38,7 +38,7 @@ def comfort_settings(*layers: dict[str, Any] | None) -> dict[str, Any]:
             if key == "night_mode":
                 if value in ("rate", "skip"):
                     cfg[key] = value
-            elif key == "skip_off":
+            elif key in ("skip_off", "long_windows"):
                 cfg[key] = bool(value)
             elif isinstance(value, (int, float)) and not isinstance(value, bool):
                 cfg[key] = value
@@ -268,8 +268,9 @@ def shutter(rows: list[list[Any]], cover: list[list[Any]], outdoor: list[tuple[i
     return result or None
 
 
-def windows_summary(windows: list[list[Any]], outdoor: list[tuple[int, float]], days: float) -> dict[str, Any] | None:
-    """Window openings: how many, how long, how much the room cooled down while open, and the ones that hurt (cold, forgotten)."""
+def windows_summary(windows: list[list[Any]], outdoor: list[tuple[int, float]], days: float, tolerate_long: bool = False) -> dict[str, Any] | None:
+    """Window openings: how many, how long, how much the room cooled down while open, and the ones that hurt (cold, forgotten).
+    `tolerate_long`: long openings are normal in this room (a bedroom): they are shown, but neither a note nor points off."""
     rows = sorted((w for w in windows if w[1] > w[0]), key=lambda w: w[0])
     merged: list[list[Any]] = []
     for w in rows:  # two thermostats of a room log the same opening
@@ -285,7 +286,7 @@ def windows_summary(windows: list[list[Any]], outdoor: list[tuple[int, float]], 
     return {
         "count": len(merged), "per_day": round(len(merged) / max(days, 1), 1), "minutes_per_day": round(sum(minutes) / max(days, 1)),
         "longest": round(max(minutes)), "avg_drop": None if not drops else round(sum(drops) / len(drops), 1),
-        "cold": cold, "forgotten": sum(1 for m in minutes if m >= 120),
+        "cold": 0 if tolerate_long else cold, "forgotten": 0 if tolerate_long else sum(1 for m in minutes if m >= 120),
     }
 
 

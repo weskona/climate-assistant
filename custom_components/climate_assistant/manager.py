@@ -2578,7 +2578,7 @@ class ClimateManager:
             if cds:
                 tau = sorted(c["tau"] for c in cds)[len(cds) // 2]
                 parts["cooldown"] = {"tau": tau, "runs": sum(c["runs"] for c in cds), "rating": "good" if tau >= 40 else "mid" if tau >= 20 else "poor"}
-            parts["windows"] = roomstats.windows_summary(windows, outdoor, days)
+            parts["windows"] = roomstats.windows_summary(windows, outdoor, days, bool(cfg.get("long_windows")))
             covers_here = [c for c in self.covers.ids() if self.covers.area(c) == key]
             effects = [x for rows in by_dev.values() for c in covers_here
                        if (x := roomstats.shutter(rows, [r for r in self._data.get("cover_history", {}).get(c, []) if r[0] >= since], outdoor, windows, local))]

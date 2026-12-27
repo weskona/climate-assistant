@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.58.0] - 2026-12-18
 
 ### Added
+- Room evaluation: setting "Long open windows are normal" (general and per room, default off; Settings › Comfort), for example for bedrooms. Openings over 2 hours and long openings in the cold are then shown in the statistics, but give no note and no points off. (Lange offene Fenster sind normal, z. B. im Schlafzimmer.)
 - Own weather station (Settings › General › Weather): choose the device of a weather station; its temperature and humidity are the local outdoor values (the airing advice uses them, the outdoor sensor of the heating still takes precedence for the temperature), and all its readings are listed under the choice. The weather entity stays the source of the forecast and the fallback. (Eigene Wetterstation für die Werte vor Ort.)
 - Airing: the device card shows the numbers behind the airing advice: water in the air inside and outside in g/m³ and the verdict (airing dries / room not humid / outside not drier / window open / no outdoor humidity). Needs the weather entity for the outdoor humidity. (Lüften: Anzeige der Werte dahinter.)
 - Shutters, early shading: its own weather entity for the forecast high of the day (Settings › General › Weather); the current temperature still comes from the outdoor sensor. Without a choice the general weather entity is used as before. (Eigene Wetter-Entität für den Tageshöchstwert.)

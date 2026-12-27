@@ -76,6 +76,14 @@ def test_window_openings_are_merged_and_the_bad_ones_counted():
     assert result["count"] == 3 and result["per_day"] == 1.5 and result["forgotten"] == 1
     assert result["longest"] == 133 and result["cold"] == 1 and result["avg_drop"] == 3.0
     assert rs.windows_summary([], outdoor, 1) is None
+    tolerated = rs.windows_summary(windows, outdoor, 2, tolerate_long=True)  # a bedroom: long openings are shown, but not a problem
+    assert tolerated["count"] == 3 and tolerated["longest"] == 133 and tolerated["forgotten"] == 0 and tolerated["cold"] == 0
+
+
+def test_the_long_windows_setting_is_a_comfort_setting_of_the_room():
+    assert rs.comfort_settings()["long_windows"] is False
+    assert rs.comfort_settings({"long_windows": True})["long_windows"] is True
+    assert rs.comfort_settings({"long_windows": True}, {"long_windows": False})["long_windows"] is False  # the room's own setting wins
 
 
 def test_the_valve_share_and_mean():
@@ -461,3 +469,25 @@ async def test_a_window_that_is_open_for_a_day_counts_in_the_room_evaluation(has
     manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(360)]
     [room] = manager.room_report(7)["rooms"]
     assert room["windows"]["count"] == 1 and room["windows"]["longest"] >= 24 * 60 - 1 and room["windows"]["forgotten"] == 1
+
+
+async def test_a_bedroom_with_long_open_windows_gets_no_note_and_no_points_off(hass, make_manager):
+    import time
+
+    from custom_components.climate_assistant.const import DEV_WINDOW_SENSORS
+
+    trv_state(hass, "heat", target=21, cur=20.5)
+    hass.states.async_set("binary_sensor.fenster", "on", {"device_class": "window"})
+    manager = await make_manager({"devices": {TRV: {DEV_WINDOW_SENSORS: ["binary_sensor.fenster"]}}})
+    manager._entity_area[TRV] = "schlaf"
+    now = int(time.time())
+    manager._win_since[TRV] = (now - 8 * 3600, 20.0)
+    base = now - 12 * 3600
+    manager._data["device_history"] = {TRV: [[base + i * 300, 21.0, 21.0, 0] for i in range(144)]}
+    manager._data["history"] = [[base + i * 300, 21.0, 1, 5.0] for i in range(144)]
+    [room] = manager.room_report(7)["rooms"]
+    assert room["windows"]["forgotten"] == 1
+    manager.options["comfort_rooms"] = {"schlaf": {"long_windows": True}}
+    [room] = manager.room_report(7)["rooms"]
+    assert room["windows"]["forgotten"] == 0 and room["windows"]["longest"] >= 8 * 60 - 1
+    assert "forgotten" not in [n[0] for n in room["notes"]]
