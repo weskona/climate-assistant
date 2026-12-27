@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Radiator settings: with a room size entered but no radiator data yet, the hint no longer asks for the room size again; it says that the radiator type with its dimensions (or the standard output) is missing. (Hinweis bei Raumgröße ohne Heizkörperdaten.)
 - Room evaluation: times with the thermostat switched off are no longer rated as "too cold" (can be turned off in the comfort settings). (Zeiten mit ausgeschalteter Heizung zählen nicht mehr als zu kalt.)
 - Activity log: lines repeated on every restart or reload of the settings (startup check, heating plan active/inactive, sent commands, retries) are dropped first when the log is full. Before, saving the settings ten times in a few minutes filled the 300 entries with them and wiped everything else, such as the shutter moves of the evening. (Aktivitätsprotokoll: wiederholte Startzeilen verdrängen keine anderen Einträge mehr.)
 - The room height may be as low as 1.5 m (an attic room of 1.91 m could not be saved: "not a valid value at room_height"). (Raumhöhe ab 1,5 m erlaubt, z. B. Dachschräge.)
