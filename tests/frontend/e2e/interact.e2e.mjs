@@ -366,6 +366,15 @@ test("humidity: the sensor choice is saved, the card shows humidity (red when hi
   });
   assert.match(html[0], /mini hum high[^>]*>💧 74 %/);
   assert.match(html[0], /mini vent/);
+  const vi = await S.page.evaluate(() => {
+    const e = window.__el, s = e._hass.states["climate.bad"];
+    e._managed = { "climate.bad": { humidity: 70, vent_info: { abs_in: 12.9, abs_out: 3.2, out_t: 2, out_h: 60, gain: 9.7, verdict: "yes" } } };
+    const a = e._card(s, "°C", true);
+    e._managed = { "climate.bad": { humidity: 70, vent_info: { abs_in: 12.9, abs_out: null, out_t: null, out_h: null, gain: null, verdict: "no_outdoor" } } };
+    return [a, e._card(s, "°C", true)];
+  });
+  assert.match(vi[0], /mini vinfo yes[^>]*>💨 12[.,]9 \/ 3[.,]2 g\/m³/);
+  assert.match(vi[1], /mini vinfo [^>]*>💨 12[.,]9 \/ – g\/m³/);
   const air = await S.page.evaluate(() => {
     const e = window.__el;
     e._managed = { "climate.bad": { co2: 1650, co2_level: "bad", voc: 320, voc_unit: "µg/m³", vent_hint: true, vent_reason: "co2" } };
@@ -994,5 +1003,26 @@ test("heat load: the roof and dormer fields appear only when the room is ticked 
   assert.equal(await root((r) => !!r.querySelector('input[data-bind$="/load_dormer_m2"]')), true);
   assert.ok(box);
   assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("settings: a weather station device is offered with all its readings", async () => {
+  await begin();
+  const out = await S.page.evaluate(() => {
+    const e = window.__el, h = e._hass;
+    h.devices = { dev_ws: { name: "Wetterstation" }, dev_other: { name: "Nur Temperatur" } };
+    h.entities = { ...h.entities, "sensor.ws_t": { device_id: "dev_ws" }, "sensor.ws_h": { device_id: "dev_ws" }, "sensor.ws_p": { device_id: "dev_ws" }, "sensor.o_t": { device_id: "dev_other" } };
+    h.states = { ...h.states,
+      "sensor.ws_t": { state: "1.5", attributes: { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Außen Temperatur" } },
+      "sensor.ws_h": { state: "88", attributes: { device_class: "humidity", unit_of_measurement: "%", friendly_name: "Außen Feuchte" } },
+      "sensor.ws_p": { state: "1012", attributes: { device_class: "pressure", unit_of_measurement: "hPa", friendly_name: "Luftdruck" } },
+      "sensor.o_t": { state: "3", attributes: { device_class: "temperature", friendly_name: "Nur T" } } };
+    const names = e._stationDevices("").map((x) => x[1]);
+    e._draft = { ...(e._draft || {}), outdoor_station: "dev_ws" };
+    return { names, readings: e._stationReadings("dev_ws") };
+  });
+  assert.deepEqual(out.names, ["Wetterstation"]);
+  assert.match(out.readings, /88 %/);
+  assert.match(out.readings, /1012 hPa/);
   await S.page.close();
 });

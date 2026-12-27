@@ -114,6 +114,7 @@ from .const import (
     CONF_PRICE_EL,
     CONF_PRICE_EL_ENTITY,
     CONF_PRICE_ENTITY,
+    CONF_OUTDOOR_STATION,
     CONF_WEATHER,
     DEFAULT_AWAY_COOL,
     DEV_AC_MAX,
@@ -320,6 +321,7 @@ def _config(manager: ClimateManager) -> dict[str, Any]:
         "electricity_price_entity": options.get(CONF_PRICE_EL_ENTITY, ""),
         "assumptions": options.get(CONF_ASSUMPTIONS, {}),
         "weather_entity": options.get(CONF_WEATHER, ""),
+        "outdoor_station": options.get(CONF_OUTDOOR_STATION, ""),
         "ignored_contacts": options.get(CONF_IGNORED_CONTACTS, []),
         "devices": options.get(CONF_DEVICES, {}),
         "schedules": options.get(CONF_SCHEDULES, []),
@@ -726,6 +728,7 @@ def _check_ranges(msg: dict[str, Any]) -> str | None:
         vol.Optional("electricity_price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.001, max=5))),
         vol.Optional("electricity_price_entity"): vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
         vol.Optional("weather_entity"): vol.Any(None, "", vol.Match(r"^weather\.[a-z0-9_]+$")),
+        vol.Optional("outdoor_station"): vol.Any(None, "", vol.Match(r"^[a-f0-9]{1,64}$")),
         vol.Optional("building_standard"): vol.Any(None, "", vol.In(["old", "standard", "new"])),
         vol.Optional("door_delay"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))),
         vol.Optional("summer_entity"): vol.Any(None, "", cv.entity_id),
@@ -877,7 +880,7 @@ async def ws_set_config(hass: HomeAssistant, connection, msg) -> None:
             options[CONF_ASSUMPTIONS] = assumptions
         else:
             options.pop(CONF_ASSUMPTIONS, None)
-    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("electricity_price", CONF_PRICE_EL), ("electricity_price_entity", CONF_PRICE_EL_ENTITY), ("weather_entity", CONF_WEATHER)):
+    for key, option in (("energy_price", CONF_PRICE), ("energy_price_entity", CONF_PRICE_ENTITY), ("electricity_price", CONF_PRICE_EL), ("electricity_price_entity", CONF_PRICE_EL_ENTITY), ("weather_entity", CONF_WEATHER), ("outdoor_station", CONF_OUTDOOR_STATION)):
         if key in msg:
             if msg[key] in (None, ""):
                 options.pop(option, None)

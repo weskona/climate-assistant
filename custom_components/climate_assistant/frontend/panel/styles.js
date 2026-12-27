@@ -156,7 +156,7 @@ export const CSS = `
         .airtiles .at small { display:block; font-size:11px; opacity:.7; }
         .airflag { font-size:12.5px; border-radius:10px; padding:6px 10px; border:1px solid var(--tileb); } .airflag.bad { color:var(--red); background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.3); } .airflag.mid { color:var(--gold, var(--amber)); background:rgba(247,183,51,.08); border-color:rgba(247,183,51,.3); }
         .airstats { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:3px; } .airstats .dim { color:var(--dim); }
-        .mini.hum { color:var(--cool); } .mini.hum.high { color:var(--red); } .mini.vent { color:var(--green); } .mini.co2.good { color:var(--green); } .mini.co2.mid { color:var(--gold, var(--amber)); } .mini.co2.bad { color:var(--red); }
+        .mini.hum { color:var(--cool); } .mini.hum.high { color:var(--red); } .mini.vent { color:var(--green); } .mini.vinfo { color:var(--muted, inherit); } .mini.vinfo.yes { color:var(--green); } .mini.co2.good { color:var(--green); } .mini.co2.mid { color:var(--gold, var(--amber)); } .mini.co2.bad { color:var(--red); }
         .card .area { font-size:11.5px; color:var(--dim); margin:-3px 0 6px; }
         .lgroup[hidden] { display:none; }
         /* ---- settings: navigation on the left, lists and details side by side ---- */

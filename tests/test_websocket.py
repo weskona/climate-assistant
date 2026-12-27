@@ -510,3 +510,10 @@ async def test_set_config_stores_the_weather_entity_of_the_early_shading(hass, p
     assert opts["cover_settings"]["forecast_weather"] == "weather.dwd"
     with pytest.raises(Exception):
         await _save(hass, covers={"cover.a": {}}, cover_settings={"forecast_weather": "sensor.no"})
+
+
+async def test_set_config_stores_the_own_weather_station(hass, panel):
+    await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, outdoor_station="0123abcd")
+    assert (await call(hass, api.ws_get_config)).results[0][1]["outdoor_station"] == "0123abcd"
+    await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, outdoor_station="")
+    assert (await call(hass, api.ws_get_config)).results[0][1]["outdoor_station"] == ""

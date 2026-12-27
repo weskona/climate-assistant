@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.37"
+VERSION = "0.58.0-beta.38"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -199,6 +199,7 @@ CONF_PRICE_ENTITY = "energy_price_entity"  # a sensor / number with the current 
 CONF_PRICE_EL_ENTITY = "electricity_price_entity"  # the same for the electricity price (electric heating measured with a power sensor)
 CONF_PRICE_EL = "electricity_price"  # price of one kWh of electricity (EUR)
 CONF_PRICE = "energy_price"  # price of one kWh of the heating energy (EUR): costs in the heating analysis
+CONF_OUTDOOR_STATION = "outdoor_station"  # device id of an own weather station: its temperature and humidity sensors are the outdoor values (the weather entity otherwise)
 CONF_WEATHER = "weather_entity"  # a weather entity: the forecast for tomorrow in the heating analysis
 CONF_BUILDING = "building_standard"  # "old", "standard" or "new": how much heat a square metre needs (a rough guide)
 DEFAULT_MIN_RUN = 5
