@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.35"
+VERSION = "0.58.0-beta.36"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -182,6 +182,8 @@ DEV_RAD_WATT = "radiator_watt"  # rated output at 75/65/20 from the data sheet (
 DEV_EXT_PUSH = "ext_push"  # a number entity or a service (e.g. rest_command.x) that is given the external room temperature
 DEV_LOAD_WATT = "load_watt"  # the room heat load from a report (W): replaces the calculation from the building parts
 DEV_LOAD_WALL_LEN = "load_wall_len"  # m of outside wall of the room (optional room heat load)
+DEV_LOAD_ROOF = "load_roof_m2"  # m2 of (sloping) roof above the room: replaces the floor area as the ceiling area (rooms under the roof)
+DEV_LOAD_DORMER = "load_dormer_m2"  # m2 of dormer walls (cheeks, front without the windows): added to the outside wall area
 DEV_LOAD_WINDOW = "load_window_m2"  # m2 of windows and outside doors
 DEV_LOAD_WALL = "load_wall"  # wall construction preset
 DEV_LOAD_WALL_U = "load_wall_u"  # own U value of the outside wall (replaces the preset)

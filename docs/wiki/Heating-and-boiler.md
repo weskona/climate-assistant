@@ -15,3 +15,6 @@ All three limits are adjustable. The heating page marks the mode as "from measur
 
 ## History from the recorder
 Climate Assistant only counts since it runs. **Settings → Heat generator → Gas meter → Rebuild the history from the recorder** recalculates the past once, on request: the last days (as far as the recorder keeps states, usually about 10) exactly in steps of five minutes, older days as an approximation from the hourly long-term statistics (not with a boiler state sensor). Days measured live are never overwritten. It needs the gas meter (not a pulse sensor) and a power or state sensor, and the sensors must not be excluded from the recorder.
+
+## Rooms under the roof (dormers)
+In the heat load of a room (Settings → Heat generator → Heat load) tick **Room under the roof / with dormers**. Two fields appear: the **roof area above the room** (the sloping area replaces the room size as the ceiling area; choose "an insulated roof" as the ceiling) and the **dormer walls** (cheeks and front without the windows; they count as outside wall). Use the mean room height (volume divided by floor area) as the room height. Without the tick the calculation is as before. A figure from a heat load report in "Heat load from heat load report" replaces the whole calculation.

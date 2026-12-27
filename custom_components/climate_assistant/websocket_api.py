@@ -121,6 +121,8 @@ from .const import (
     DEV_EXT_PUSH,
     DEV_RAD_HEIGHT,
     DEV_LOAD_CEILING,
+    DEV_LOAD_DORMER,
+    DEV_LOAD_ROOF,
     DEV_LOAD_FLOOR,
     DEV_LOAD_GLAZING,
     DEV_LOAD_WALL,
@@ -474,6 +476,9 @@ _COMFORT = vol.Schema({
 _ROOM_LOAD = vol.Schema(
     {
         vol.Optional("include"): cv.boolean,
+        vol.Optional("load_attic"): vol.Any(None, "", cv.boolean),  # a room under the roof / with dormers: the two areas below count
+        vol.Optional(DEV_LOAD_ROOF): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=300))),
+        vol.Optional(DEV_LOAD_DORMER): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0, max=80))),
         vol.Optional("power_sensor"): vol.Any(None, "", _domain_id("sensor")),  # an electric heating of the room, measured (for example a Shelly): shown and counted, not controlled
         vol.Optional(DEV_ROOM_AREA): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.5, max=300))),
         vol.Optional(DEV_ROOM_HEIGHT): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=1.5, max=6))),
