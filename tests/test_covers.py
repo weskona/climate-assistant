@@ -1330,3 +1330,24 @@ async def test_tv_full_circle_and_a_power_threshold_of_zero(hass, make_manager, 
     assert manager.covers.tv_shading(COVER) is True  # any direction; 0 W counts as the threshold, not "unset"
     hass.states.async_set("sensor.tv_power", "-1")
     assert manager.covers.tv_shading(COVER) is False
+
+
+async def test_early_shading_takes_the_high_from_its_own_weather_entity(hass, make_manager, cover_calls):
+    from homeassistant.core import SupportsResponse
+
+    asked = []
+
+    async def forecasts(call):
+        asked.append(call.data["entity_id"])
+        return {call.data["entity_id"]: {"forecast": [{"datetime": at(MON, 0, 0).isoformat(), "temperature": 26.0}]}}
+
+    hass.services.async_register("weather", "get_forecasts", forecasts, supports_response=SupportsResponse.ONLY)
+    cover_state(hass, 100)
+    sun(hass, 40, 180)
+    hass.states.async_set("sensor.aussen", "20.0")  # the current temperature comes from a sensor; there is no general weather entity
+    opts = options(outdoor_sensor="sensor.aussen", outdoor_min=25, forecast_high=24, forecast_outdoor_min=20, forecast_from="10:00", forecast_weather="weather.dwd")
+    manager = await make_manager(opts, start=False)
+    t1 = at(MON, 10, 0)
+    await manager.covers.async_evaluate(t1)
+    await manager.covers.async_evaluate(t1 + timedelta(minutes=6))
+    assert asked == ["weather.dwd"] and len(cover_calls) == 1

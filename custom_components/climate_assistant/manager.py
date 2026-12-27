@@ -70,6 +70,7 @@ from .const import (
     CONF_COMFORT_ROOMS,
     CONF_IGNORED_CONTACTS,
     CONF_TILT_THRESHOLD,
+    CONF_OUTDOOR_STATION,
     CONF_WEATHER,
     CONF_VACATION_ENTITY,
     CONF_WORKDAY_ENTITY,
@@ -1417,7 +1418,10 @@ class ClimateManager:
         return 243.12 * gamma / (17.62 - gamma)
 
     def outdoor_humidity(self) -> float | None:
-        """Outdoor humidity from the weather entity (its humidity attribute)."""
+        """Outdoor humidity: the own weather station, else the weather entity (its humidity attribute)."""
+        own = self.station_value("humidity")
+        if own is not None and 0 <= own <= 100:
+            return own
         state = self.hass.states.get(self.options.get(CONF_WEATHER) or "")
         if state is None:
             return None
@@ -1458,6 +1462,23 @@ class ClimateManager:
     @staticmethod
     def co2_level(ppm: float | None) -> str | None:
         return None if ppm is None else "good" if ppm < CO2_MID else "mid" if ppm < CO2_BAD else "bad"
+
+    def vent_info(self, entity_id: str, humidity: float | None, room: float | None) -> dict[str, Any] | None:
+        """The numbers behind the airing advice: water in the air inside and outside (g/m3) and the verdict (yes / dry_room / outside_wetter / window_open / no_outdoor)."""
+        if humidity is None or room is None:
+            return None
+        out_t, out_h = self.outdoor_now(), self.outdoor_humidity()
+        inside = self.absolute_humidity(room, humidity)
+        info: dict[str, Any] = {"abs_in": round(inside, 1), "out_t": None if out_t is None else round(out_t, 1),
+                                "out_h": None if out_h is None else round(out_h), "abs_out": None, "gain": None}
+        if out_t is None or out_h is None:
+            info["verdict"] = "no_outdoor"
+            return info
+        outside = self.absolute_humidity(out_t, out_h)
+        info["abs_out"], info["gain"] = round(outside, 1), round(inside - outside, 1)
+        info["verdict"] = ("window_open" if self.window_open(entity_id) else "dry_room" if humidity < VENT_MIN_RH
+                           else "yes" if inside - outside >= VENT_GAIN else "outside_wetter")
+        return info
 
     def vent_hint(self, entity_id: str, humidity: float | None, room: float | None) -> bool:
         """Airing out would dry the room: it is humid inside and the air outside holds clearly less water than the air inside."""
@@ -2259,9 +2280,28 @@ class ClimateManager:
         """Average current temperature of the managed devices on a floor."""
         return self._average(lambda area: self._floor_of(area) == floor_id)
 
+    def station_value(self, device_class: str) -> float | None:
+        """A reading of the own weather station (a device chosen in the settings): the first sensor of the device with this device class."""
+        device_id = self.options.get(CONF_OUTDOOR_STATION)
+        if not device_id:
+            return None
+        for entry in er.async_get(self.hass).entities.values():
+            if entry.device_id != device_id or entry.domain != "sensor" or entry.disabled:
+                continue
+            state = self.hass.states.get(entry.entity_id)
+            if state is None or (state.attributes.get("device_class") or entry.device_class or entry.original_device_class) != device_class:
+                continue
+            try:
+                return float(state.state)
+            except (TypeError, ValueError):
+                continue
+        return None
+
     def outdoor_now(self) -> float | None:
-        """The outdoor temperature: the outdoor sensor of the heating, else the one of the shutter settings."""
+        """The outdoor temperature: the outdoor sensor of the heating, else the own weather station, else the one of the shutter settings."""
         value = self.heating._number(self.heating.config()["outdoor"]) if self.heating.config()["outdoor"] else None
+        if value is None:
+            value = self.station_value("temperature")
         return value if value is not None else self.covers.outdoor_temperature()
 
     def _sample_history(self, force: bool = False) -> None:
@@ -2789,6 +2829,7 @@ class ClimateManager:
                     "humidity": None if humidity is None else round(humidity, 1),
                     "dew_point": None if humidity is None or room is None or (dp := self.dew_point(room, humidity)) is None else round(dp, 1),
                     "vent_hint": self.vent_hint(entity_id, humidity, room) or (co2 is not None and co2 >= CO2_BAD and not self.window_open(entity_id)),
+                    "vent_info": self.vent_info(entity_id, humidity, room),
                     "vent_reason": "co2" if co2 is not None and co2 >= CO2_BAD else "humidity",
                     "co2": None if co2 is None else round(co2),
                     "co2_level": self.co2_level(co2),

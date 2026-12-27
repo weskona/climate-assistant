@@ -43,6 +43,14 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   /** A short message at the bottom of the panel (an error that would otherwise go unnoticed). */
+  /** The numbers behind the airing advice: water in the air inside and outside (g/m³) and what that means. */
+  _ventInfo(v) {
+    const n = (x) => String(x).replace(".", this._lang === "de" ? "," : ".");
+    const out = v.abs_out == null ? "–" : n(v.abs_out);
+    const title = [this.t("viTitle").replace("{i}", n(v.abs_in)).replace("{o}", out).replace("{t}", v.out_t ?? "–").replace("{h}", v.out_h ?? "–"), this.t("vi_" + v.verdict)].join(" · ");
+    return `<span class="mini vinfo ${v.verdict === "yes" ? "yes" : ""}" title="${esc(title)}">💨 ${n(v.abs_in)} / ${out} g/m³ <small>${esc(this.t("vi_" + v.verdict))}</small></span>`;
+  }
+
   _toast(text) {
     const box = document.createElement("div");
     box.setAttribute("role", "alert");
@@ -403,6 +411,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       m.humidity != null ? `<span class="mini hum ${m.humidity >= 70 ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= 70 ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %${m.hum_boost ? ` <b title="${esc(this.t("humBoostBadge"))}">+1</b>` : ""}</span>` : "",
       m.co2 != null ? `<span class="mini co2 ${esc(m.co2_level || "")}" title="${esc(this.t("co2Title").replace("{v}", m.co2).replace("{l}", this.t({ good: "co2Good", mid: "co2Mid", bad: "co2Bad" }[m.co2_level] || "co2Good")))}">CO₂ ${m.co2}</span>` : "",
       m.voc != null ? `<span class="mini voc" title="${esc(this.t("vocTitle").replace("{v}", m.voc).replace("{u}", m.voc_unit || ""))}">VOC ${m.voc}</span>` : "",
+      m.vent_info ? this._ventInfo(m.vent_info) : "",
       m.vent_hint ? `<span class="mini vent" title="${esc(this.t(m.vent_reason === "co2" ? "ventCo2Title" : "ventHintTitle"))}">🌬 ${this.t("ventHint")}</span>` : "",
       m.valve != null ? `<span class="mini vt ${m.valve > 0 ? "on" : ""}" title="${this.t("valve")}: ${Math.round(m.valve)} %">${valveIcon}${Math.round(m.valve)} %</span>` : "",
       m.battery != null ? `<span class="mini bat ${m.battery_low ? "low" : ""}" title="${this.t("battery")}: ${Math.round(m.battery)} %">${batteryIcon(m.battery)}${Math.round(m.battery)} %</span>`

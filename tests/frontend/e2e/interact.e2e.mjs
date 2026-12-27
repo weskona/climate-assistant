@@ -366,6 +366,15 @@ test("humidity: the sensor choice is saved, the card shows humidity (red when hi
   });
   assert.match(html[0], /mini hum high[^>]*>💧 74 %/);
   assert.match(html[0], /mini vent/);
+  const vi = await S.page.evaluate(() => {
+    const e = window.__el, s = e._hass.states["climate.bad"];
+    e._managed = { "climate.bad": { humidity: 70, vent_info: { abs_in: 12.9, abs_out: 3.2, out_t: 2, out_h: 60, gain: 9.7, verdict: "yes" } } };
+    const a = e._card(s, "°C", true);
+    e._managed = { "climate.bad": { humidity: 70, vent_info: { abs_in: 12.9, abs_out: null, out_t: null, out_h: null, gain: null, verdict: "no_outdoor" } } };
+    return [a, e._card(s, "°C", true)];
+  });
+  assert.match(vi[0], /mini vinfo yes[^>]*>💨 12[.,]9 \/ 3[.,]2 g\/m³/);
+  assert.match(vi[1], /mini vinfo [^>]*>💨 12[.,]9 \/ – g\/m³/);
   const air = await S.page.evaluate(() => {
     const e = window.__el;
     e._managed = { "climate.bad": { co2: 1650, co2_level: "bad", voc: 320, voc_unit: "µg/m³", vent_hint: true, vent_reason: "co2" } };
@@ -886,12 +895,18 @@ test("the general settings are grouped in sections, every card is in exactly one
   const r = await S.page.evaluate(() => {
     const e = window.__el; e._openSettings(); e._tab = "general";
     const seen = {};
-    for (const t of ["operation", "comfort", "covers", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
+    for (const t of ["operation", "comfort", "covers", "weather", "energy", "system"]) { e._genTab = t; e._renderSettings(); seen[t] = [...e.shadowRoot.querySelectorAll(".gcols > .scard")].map((c) => ((c.querySelector("h3, h4") || {}).textContent || "").trim()); }
     e._genTab = "operation"; e._renderSettings();
     const i = e.shadowRoot.querySelector('[data-bind="profiles/comfort"]'); i.value = "23"; i.dispatchEvent(new Event("input", { bubbles: true }));
     e.shadowRoot.querySelector('[data-gen-tab="energy"]').click();
     const tab = e._genTab; e.shadowRoot.querySelector('[data-gen-tab="operation"]').click();
-    return { seen, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
+    e._genTab = "weather"; e._renderSettings();
+    const has = (k) => !!e.shadowRoot.querySelector(`[data-bind="${k}"]`);
+    const weatherBinds = { station: has("outdoor_station") && has("weather_entity"), forecast: has("cover_settings/forecast_weather"), outdoor: has("cover_settings/outdoor_sensor"), lux: has("cover_settings/lux_sensor") };
+    e._genTab = "covers"; e._renderSettings();
+    const shutterWeather = has("cover_settings/outdoor_sensor") || has("cover_settings/lux_sensor") || has("cover_settings/forecast_weather");
+    e._genTab = "operation"; e._renderSettings();
+    return { seen, weatherBinds, shutterWeather, tab, comfort: e.shadowRoot.querySelector('[data-bind="profiles/comfort"]').value };
   });
   const all = Object.values(r.seen).flat();
   assert.equal(all.length, new Set(all).size);
@@ -899,6 +914,8 @@ test("the general settings are grouped in sections, every card is in exactly one
   assert.ok(Object.values(r.seen).every((x) => x.length > 0));
   assert.equal(r.tab, "energy");
   assert.equal(r.comfort, "23");
+  assert.equal(r.weatherBinds.station && r.weatherBinds.forecast && r.weatherBinds.outdoor && r.weatherBinds.lux, true); // everything weather is in one section
+  assert.equal(r.shutterWeather, false);
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
@@ -994,5 +1011,26 @@ test("heat load: the roof and dormer fields appear only when the room is ticked 
   assert.equal(await root((r) => !!r.querySelector('input[data-bind$="/load_dormer_m2"]')), true);
   assert.ok(box);
   assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
+
+test("settings: a weather station device is offered with all its readings", async () => {
+  await begin();
+  const out = await S.page.evaluate(() => {
+    const e = window.__el, h = e._hass;
+    h.devices = { dev_ws: { name: "Wetterstation" }, dev_other: { name: "Nur Temperatur" } };
+    h.entities = { ...h.entities, "sensor.ws_t": { device_id: "dev_ws" }, "sensor.ws_h": { device_id: "dev_ws" }, "sensor.ws_p": { device_id: "dev_ws" }, "sensor.o_t": { device_id: "dev_other" } };
+    h.states = { ...h.states,
+      "sensor.ws_t": { state: "1.5", attributes: { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Außen Temperatur" } },
+      "sensor.ws_h": { state: "88", attributes: { device_class: "humidity", unit_of_measurement: "%", friendly_name: "Außen Feuchte" } },
+      "sensor.ws_p": { state: "1012", attributes: { device_class: "pressure", unit_of_measurement: "hPa", friendly_name: "Luftdruck" } },
+      "sensor.o_t": { state: "3", attributes: { device_class: "temperature", friendly_name: "Nur T" } } };
+    const names = e._stationDevices("").map((x) => x[1]);
+    e._draft = { ...(e._draft || {}), outdoor_station: "dev_ws" };
+    return { names, readings: e._stationReadings("dev_ws") };
+  });
+  assert.deepEqual(out.names, ["Wetterstation"]);
+  assert.match(out.readings, /88 %/);
+  assert.match(out.readings, /1012 hPa/);
   await S.page.close();
 });

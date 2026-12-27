@@ -19,6 +19,27 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
   }
 
   /** The drop-down for a price sensor (the list is narrowed to price-like entities unless "show all" is ticked). */
+  /** Devices that measure temperature and humidity (a weather station): [id, name] pairs. */
+  _stationDevices(current) {
+    const ent = this._hass.entities || {}, dev = this._hass.devices || {}, kinds = {};
+    for (const [id, e] of Object.entries(ent)) {
+      const st = this._hass.states[id];
+      if (!e.device_id || !st || !id.startsWith("sensor.")) continue;
+      (kinds[e.device_id] = kinds[e.device_id] || new Set()).add(st.attributes.device_class);
+    }
+    return Object.entries(kinds).filter(([id, k]) => (k.has("temperature") && k.has("humidity")) || id === current)
+      .map(([id]) => [id, (dev[id] || {}).name_by_user || (dev[id] || {}).name || id]).sort((a, b) => a[1].localeCompare(b[1]));
+  }
+
+  /** Every reading the chosen station has, as a short list. */
+  _stationReadings(deviceId) {
+    if (!deviceId) return "";
+    const ent = this._hass.entities || {};
+    const rows = Object.entries(ent).filter(([id, e]) => e.device_id === deviceId && id.startsWith("sensor.") && this._hass.states[id])
+      .map(([id]) => { const st = this._hass.states[id]; return `${esc(this._name(id))}: <b>${esc(st.state)}${st.attributes.unit_of_measurement ? " " + esc(st.attributes.unit_of_measurement) : ""}</b>`; });
+    return rows.length ? `<div class="sub" style="margin-top:6px">${rows.join(" · ")}</div>` : "";
+  }
+
   _priceSelect(bind, selected) {
     const st = this._hass.states;
     return `<select data-bind="${bind}"><option value="">${this.t("priceEntityNone")}</option>
@@ -153,7 +174,12 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       weather: `<div class="scard"><h3>${this.t("weatherTitle")}</h3>
         <select data-bind="weather_entity"><option value="">${this.t("weatherNone")}</option>
           ${Object.keys(this._hass.states).filter((x) => x.startsWith("weather.")).sort().map((x) => `<option value="${esc(x)}" ${d.weather_entity === x ? "selected" : ""}>${esc(this._name(x))}</option>`).join("")}</select>
-        <div class="sub">${this.t("weatherHint")}</div></div>`,
+        <div class="sub">${this.t("weatherHint")}</div>
+        <span class="lbl" style="margin-top:14px">${this.t("stationTitle")}</span>
+        <select data-bind="outdoor_station"><option value="">${this.t("stationNone")}</option>
+          ${this._stationDevices(d.outdoor_station).map(([id, name]) => `<option value="${esc(id)}" ${d.outdoor_station === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
+        ${this._stationReadings(d.outdoor_station)}
+        <div class="sub">${this.t("stationHint")}</div></div>`,
       assumptions: `<div class="scard"><h3>${this.t("assTitle")}</h3>
         <div class="in2">${this._numIn(this.t("assHdd"), "assumptions/annual_hdd", (d.assumptions || {}).annual_hdd, { type: "int", min: 500, max: 6000, step: 50, unit: "Kd", placeholder: "3000" })}
           ${this._numIn(this.t("assScop"), "assumptions/scop", (d.assumptions || {}).scop, { type: "float", min: 1.5, max: 8, step: 0.1, unit: "", placeholder: "3" })}</div>
@@ -168,6 +194,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       workday: `<div class="scard"><h3>${this.t("workdayEntity")}</h3>
         <select data-bind="workday_entity"><option value="">${this.t("workdayNone")}</option>${workday}</select>
         <div class="sub">${this.t("workdayHint")}</div></div>`,
+      coverWeather: this._coverWeather(),
       covers: `<div class="scard flat">${this._coverGeneral()}</div>`,
       windows: this._windowGlobalsCard(),
     };
@@ -175,7 +202,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       ["operation", "gsOperation", ["summer", "profiles", "vacation", "presence", "workday"]],
       ["comfort", "gsComfort", ["comfort", "windows", "observed"]],
       ["covers", "gsCovers", ["covers"]],
-      ["energy", "gsEnergy", ["energy", "electricity", "weather", "building", "assumptions"]],
+      ["weather", "gsWeather", ["weather", "coverWeather"]],
+      ["energy", "gsEnergy", ["energy", "electricity", "building", "assumptions"]],
       ["system", "gsSystem", ["appearance", "notify"]],
     ];
     const tab = this._genTab = sections.some(([id]) => id === this._genTab) ? this._genTab : "operation";

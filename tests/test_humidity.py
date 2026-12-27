@@ -401,3 +401,46 @@ async def test_the_room_sensors_report_humidity_co2_mould_and_airing(hass, make_
         await platform.async_setup_entry(hass, SimpleNamespace(entry_id="e1", async_on_unload=lambda f: None), lambda ents: added.extend(ents))
     names = {type(e).__name__ for e in added}
     assert {"RoomHumiditySensor", "RoomCo2Sensor", "RoomMouldSensor", "RoomAiringSensor"} <= names
+
+
+async def test_the_numbers_behind_the_airing_advice(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=21.0)
+    hum(hass, 70)
+    hass.states.async_set("weather.home", "cloudy", {"humidity": 60, "temperature": 2})
+    hass.states.async_set("sensor.aussen", "2")
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}, "weather_entity": "weather.home", "heating": {"outdoor": "sensor.aussen"}})
+    info = manager.snapshot()["devices"][0]["vent_info"]
+    assert info["verdict"] == "yes" and info["abs_in"] == pytest.approx(12.9, abs=0.2) and info["abs_out"] == pytest.approx(3.2, abs=0.2)
+    assert info["gain"] == pytest.approx(info["abs_in"] - info["abs_out"], abs=0.11) and info["out_h"] == 60
+    hass.states.async_set("weather.home", "cloudy", {"humidity": 100, "temperature": 22})
+    hass.states.async_set("sensor.aussen", "22")
+    assert manager.snapshot()["devices"][0]["vent_info"]["verdict"] == "outside_wetter"
+    hum(hass, 50)
+    hass.states.async_set("sensor.aussen", "2")
+    hass.states.async_set("weather.home", "cloudy", {"humidity": 60, "temperature": 2})
+    assert manager.snapshot()["devices"][0]["vent_info"]["verdict"] == "dry_room"
+    hass.states.async_set("weather.home", "cloudy", {"temperature": 2})  # no outdoor humidity: the numbers inside are still shown
+    info = manager.snapshot()["devices"][0]["vent_info"]
+    assert info["verdict"] == "no_outdoor" and info["abs_in"] is not None and info["abs_out"] is None
+
+
+async def test_an_own_weather_station_gives_the_outdoor_temperature_and_humidity(hass, make_manager):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.config_entries import ConfigEntry
+
+    entry = ConfigEntry(data={}, discovery_keys={}, domain="test", minor_version=1, options={}, source="user", title="station", unique_id=None, version=1, subentries_data=None)
+    hass.config_entries._entries[entry.entry_id] = entry
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test", "station")})
+    registry = er.async_get(hass)
+    for key, value, cls in (("t", "1.5", "temperature"), ("h", "88", "humidity"), ("p", "1012", "pressure")):
+        registry.async_get_or_create("sensor", "test", f"st_{key}", suggested_object_id=f"station_{key}", device_id=device.id, config_entry=entry)
+        hass.states.async_set(f"sensor.station_{key}", value, {"device_class": cls})
+    trv_state(hass, "heat", target=21, cur=21.0)
+    hum(hass, 70)
+    hass.states.async_set("weather.home", "cloudy", {"humidity": 10, "temperature": 20})
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}, "weather_entity": "weather.home", "outdoor_station": device.id})
+    assert manager.outdoor_humidity() == 88 and manager.outdoor_now() == 1.5  # the station wins over the weather entity
+    info = manager.snapshot()["devices"][0]["vent_info"]
+    assert info["out_h"] == 88 and info["out_t"] == 1.5
+    hass.states.async_set("sensor.station_h", "unavailable", {"device_class": "humidity"})  # a silent station: the weather entity takes over
+    assert manager.outdoor_humidity() == 10
