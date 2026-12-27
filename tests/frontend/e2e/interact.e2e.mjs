@@ -917,3 +917,21 @@ test("heating settings: the history can be rebuilt from the recorder and the res
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("radiator settings: a room size without radiator data says what is missing, not that the size is missing", async () => {
+  await begin();
+  const html = await S.page.evaluate(() => {
+    const e = window.__el;
+    e._openSettings();
+    const id = e._draft.entities.find((x) => e._typeOf(x, e._draft) !== "ac");
+    e._draft.building_standard = "standard";
+    e._draft.devices = { ...(e._draft.devices || {}), [id]: { room_area: 35.24 } };
+    const withSize = e._radSection(id, e._draft.devices[id]);
+    e._draft.devices[id] = {};
+    return { withSize, without: e._radSection(id, e._draft.devices[id]), tag: e.t("roomNeedRad"), miss: e.t("roomNeedMissing") };
+  });
+  assert.ok(html.withSize.includes(html.tag) && !html.withSize.includes(html.miss));
+  assert.ok(html.without.includes(html.miss));
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});
