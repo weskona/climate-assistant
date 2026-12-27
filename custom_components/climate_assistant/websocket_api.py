@@ -218,6 +218,57 @@ def _manager_option(hass: HomeAssistant, key: str) -> Any:
     return manager.options.get(key) if manager is not None else None
 
 
+_SUBS = f"{DOMAIN}_subscriptions"
+
+
+def _attach(sub: dict[str, Any], manager: ClimateManager) -> None:
+    """Connect an open panel subscription to a manager (and send what the panel needs to start from)."""
+    connection, msg_id = sub["connection"], sub["id"]
+    if sub["kind"] == "state":
+
+        @callback
+        def _send() -> None:
+            connection.send_message(websocket_api.event_message(msg_id, manager.snapshot()))
+
+        sub["inner"] = manager.async_add_listener(_send)
+        _send()
+    else:
+
+        @callback
+        def _send_entry(entry: dict[str, Any]) -> None:
+            connection.send_message(websocket_api.event_message(msg_id, {"entries": [entry]}))
+
+        sub["inner"] = manager.async_add_log_listener(_send_entry)
+        connection.send_message(websocket_api.event_message(msg_id, {"entries": manager.log, "history": True}))
+
+
+def _subscribe(hass: HomeAssistant, connection, msg_id: int, kind: str, manager: ClimateManager) -> None:
+    subs = hass.data.setdefault(_SUBS, [])
+    sub: dict[str, Any] = {"connection": connection, "id": msg_id, "kind": kind, "inner": None}
+    subs.append(sub)
+
+    @callback
+    def _unsubscribe() -> None:
+        if sub["inner"] is not None:
+            sub["inner"]()
+            sub["inner"] = None
+        if sub in subs:
+            subs.remove(sub)
+
+    connection.subscriptions[msg_id] = _unsubscribe
+    connection.send_result(msg_id)
+    _attach(sub, manager)
+
+
+@callback
+def async_rebind_subscriptions(hass: HomeAssistant, manager: ClimateManager) -> None:
+    """After a reload of the integration the panels that are open follow the new manager (they would otherwise stop updating)."""
+    for sub in list(hass.data.get(_SUBS, [])):
+        if sub["inner"] is not None:
+            sub["inner"]()
+        _attach(sub, manager)
+
+
 def _manager(hass: HomeAssistant) -> ClimateManager | None:
     for value in hass.data.get(DOMAIN, {}).values():
         if isinstance(value, ClimateManager):
@@ -1177,13 +1228,7 @@ def ws_subscribe_state(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
 
-    @callback
-    def _send() -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], manager.snapshot()))
-
-    connection.subscriptions[msg["id"]] = manager.async_add_listener(_send)
-    connection.send_result(msg["id"])
-    _send()
+    _subscribe(hass, connection, msg["id"], "state", manager)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_log"})
@@ -1195,13 +1240,7 @@ def ws_subscribe_log(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Climate Assistant is not set up")
         return
 
-    @callback
-    def _send(entry: dict[str, Any]) -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], {"entries": [entry]}))
-
-    connection.subscriptions[msg["id"]] = manager.async_add_log_listener(_send)
-    connection.send_result(msg["id"])
-    connection.send_message(websocket_api.event_message(msg["id"], {"entries": manager.log, "history": True}))
+    _subscribe(hass, connection, msg["id"], "log", manager)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_panel_settings"})

@@ -982,6 +982,15 @@ class HeatingAnalyzer:
                         raise ValueError(f"{key}: {field} is not a table")
                 elif not number(value) and not (value is None and field == "dhw_target"):
                     raise ValueError(f"{key}: {field} is not a number")
+            shapes = {  # the tables of a day: what the report reads from every entry
+                "bins": ("n", "vm", "vn", "fl", "fn"), "rooms": (), "obs": ("t", "o", "h", "n"), "el": ("wh", "peak"),
+            }
+            for field, names in shapes.items():
+                for name, entry in merged[field].items():
+                    if not isinstance(entry, dict) or not all(number(v) for v in entry.values()) or not all(number(entry.get(n)) for n in names) or (field == "bins" and not re.fullmatch(r"-?\d+", str(name))):
+                        raise ValueError(f"{key}: {field} has a broken entry")
+            if not all(number(v) for v in merged["special"].values()):
+                raise ValueError(f"{key}: special has a broken entry")
             clean[key] = merged
         markers = [m for m in (data.get("markers") or []) if isinstance(m, dict) and all(isinstance(m.get(f), str) for f in ("id", "day", "text")) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", m["day"])][-30:]
         changes = [c for c in (data.get("changes") or []) if isinstance(c, dict) and isinstance(c.get("day"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c["day"])][-60:]

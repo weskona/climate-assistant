@@ -31,7 +31,7 @@ from .const import (
 )
 from .manager import ClimateManager
 from .panel import async_apply_card, async_register_panel
-from .websocket_api import async_register_websocket
+from .websocket_api import async_rebind_subscriptions, async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 TEMPERATURE_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_ENTITY_ID): cv.entity_ids,
-        vol.Required(ATTR_TEMPERATURE): vol.Coerce(float),
+        vol.Required(ATTR_TEMPERATURE): vol.All(vol.Coerce(float), vol.Range(min=5, max=35)),  # also keeps nan and inf out
     }
 )
 HVAC_MODE_SCHEMA = vol.Schema(
@@ -131,7 +131,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:
         await manager.async_stop()  # do not leave listeners and timers of a failed setup behind
         hass.data[DOMAIN].pop(entry.entry_id, None)
+        await _async_remove_panel_and_services(hass)  # a retry (reload) must find the panel and the services as they were before
         raise
+    async_rebind_subscriptions(hass, manager)  # panels that are open follow a reloaded integration
 
     heating_type = manager.heating.heating_type()
 
@@ -149,6 +151,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload Climate Assistant."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False  # still fully working: leave services, panel and manager alone
+    await _async_remove_panel_and_services(hass)
+    manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
+    await manager.async_stop()
+    return True
+
+
+async def _async_remove_panel_and_services(hass: HomeAssistant) -> None:
+    """Take the services, the sidebar panel and the dashboard card back out."""
     for service in (
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,
@@ -160,8 +170,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, service)
     from homeassistant.components import frontend
 
-    frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    try:
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    except Exception:  # noqa: BLE001 - not registered (the setup failed before it)
+        pass
     await async_apply_card(hass, False)
-    manager: ClimateManager = hass.data[DOMAIN].pop(entry.entry_id)
-    await manager.async_stop()
-    return True

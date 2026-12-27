@@ -468,3 +468,20 @@ async def test_the_heating_history_rebuild_is_for_admins_and_reports_what_it_did
     assert (await _slow(hass, api.ws_backfill_heating)).errors[0][1] == "no_gas_meter"
     monkeypatch.setattr(heating_backfill, "async_backfill", AsyncMock(side_effect=RuntimeError("recorder is busy")))
     assert (await _slow(hass, api.ws_backfill_heating)).errors[0][1:] == ("failed", "recorder is busy")
+
+
+async def test_open_panels_follow_a_reloaded_manager(hass, panel):
+    from unittest.mock import MagicMock
+
+    connection = MagicMock()
+    connection.subscriptions = {}
+    old = api._manager(hass)
+    api._subscribe(hass, connection, 7, "state", old)
+    first = connection.send_message.call_count
+    new = MagicMock()
+    new.snapshot.return_value = {"x": 1}
+    new.log = []
+    api.async_rebind_subscriptions(hass, new)
+    assert connection.send_message.call_count > first and new.async_add_listener.called  # the panel gets the new state at once
+    connection.subscriptions[7]()  # the browser closes the subscription: nothing is left behind
+    assert not hass.data[api._SUBS]

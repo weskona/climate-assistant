@@ -116,11 +116,11 @@ der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die
 
 ## Verlauf, Lernen und Sicherung
 - **Verlauf pro Thermostat:** Karte aufklappen (▾): Raumtemperatur, Soll und Ventilöffnung der letzten 24 Stunden.
-- **Fenster-Warnung:** Einstellungen → Fenster → *Fenster-Warnung nach (min)* meldet ein Fenster, das die Heizung so lange
+- **Fenster-Warnung:** Einstellungen → Allgemein → *Komfort & Fenster* → *Fenster-Warnung nach (min)* meldet ein Fenster, das die Heizung so lange
   pausiert (ein Problem wie unter *Braucht Aufmerksamkeit*; bei gewählter Benachrichtigung auch als Meldung).
 - **Aufheizzeiten lernen (passiv):** Startet ein Heizplan und liegt der Raum mindestens 1 Grad unter dem Soll, wird die
   Zeit bis auf 0,3 Grad an das Soll gemessen (gestörte Läufe - offenes Fenster, Handänderung, Moduswechsel - zählen nicht).
-  Unter *Einstellungen → Geräte → Vorheizen* steht der Vorschlag (Median der letzten Beobachtungen, ab drei) mit einem
+  Unter *Einstellungen → Räume → (Raum) → TRVs → Vorheizen* steht der Vorschlag (Median der letzten Beobachtungen, ab drei) mit einem
   Knopf *Übernehmen*. **Es wird nichts automatisch geändert.**
 - **Einstellungen kopieren:** Ein Thermostat oder Rollladen kann die Einstellungen eines anderen übernehmen (Fenster- und
   Türzeiten, Vorheizen; Winkel, Positionen, Lüften, Sonnenuntergang); gespeichert wird erst mit „Speichern“.
@@ -128,7 +128,7 @@ der Plan. Urlaubs- und Sommermodus haben Vorrang. Bleibt die Liste leer, ist die
   landen sie ungespeichert in den Einstellungen und werden mit „Speichern“ übernommen.
 
 ## Zentralheizung (Brennwerttherme, nur lesen)
-Einstellungen → Heizung: Wähle die **Integration deiner Therme** (zum Beispiel myVAILLANT), dann werden die passenden Entitäten
+Einstellungen → Wärmeerzeuger: Wähle die **Integration deiner Therme** (zum Beispiel myVAILLANT), dann werden die passenden Entitäten
 automatisch eingetragen (jede lässt sich ändern; den Gaszähler wählst du selbst), oder wähle die Sensoren deiner Therme (Außentemperatur, Vorlauftemperatur, Zustand der Therme, den
 Gaszähler in kWh und optional Heizkurve, Außentemperatur-Abschaltgrenze und Min. Vorlauftemperatur als reine Anzeige). Ist
 etwas gesetzt, erscheint neben den Modus-Knöpfen ein Knopf **Heizung**. Die Seite zeigt über 7, 28 oder 90 Tage:
@@ -140,7 +140,7 @@ etwas gesetzt, erscheint neben den Modus-Knöpfen ein Knopf **Heizung**. Die Sei
 - Beobachtungen in einfachen Worten (zum Beispiel „Heizen bei warmem Wetter“). Das sind Beobachtungen, keine Anweisungen.
 
 Es wird nichts gesteuert: Climate Assistant liest nur. Die Daten liegen 400 Tage in einer eigenen Datei
-(`.storage/climate_assistant_heating`). Hinweise: Der Gaszähler kann die Gasquelle des **Energie-Dashboards** sein (Einstellungen → Heizung → Gaszähler) oder ein eigener Sensor;
+(`.storage/climate_assistant_heating`). Hinweise: Der Gaszähler kann die Gasquelle des **Energie-Dashboards** sein (Einstellungen → Wärmeerzeuger → Gaszähler) oder ein eigener Sensor;
 erzählt in kWh (Kubikmeter werden mit einem üblichen Faktor umgerechnet und sind nur eine Schätzung) und **darf auf null zurückfallen**
 (zum Beispiel ein ESPHome-Zähler nach einem Update): Was er nach dem Reset anzeigt, zählt als Verbrauch seit dem Reset; sehr kurze Brennerläufe unter etwa zwei Minuten gehen verloren, weil
 der Zähler nur bei jedem Impuls meldet; Heizen und Warmwasser werden an den Wörtern im Zustand der Therme erkannt
@@ -155,7 +155,7 @@ Mit weniger als 7 Heiztagen wird nichts vorgeschlagen. Climate Assistant ändert
 selbst, wartest 7 bis 14 Tage und liest das Ergebnis unter **Änderungen und Wirkung** (Gas je Gradtag vorher und nachher, mit
 Warnung bei stark unterschiedlichem Wetter).
 
-Optional (Einstellungen → Heizung) trägst du die Warmwasser-Entitäten ein (Speichertemperatur, Zieltemperatur,
+Optional (Einstellungen → Wärmeerzeuger) trägst du die Warmwasser-Entitäten ein (Speichertemperatur, Zieltemperatur,
 Zirkulationspumpe, Sonderfunktion wie Boost oder Legionellenschutz): Die Seite zeigt dann die Speichertemperatur, die
 Laufzeit der Zirkulationspumpe pro Tag, wie oft der Speicher nachgeladen wird und die Sonderfunktionen.
 
@@ -185,7 +185,7 @@ Vorlauftemperatur in dieser Zeit. Aus den letzten 7 Tagen folgt, ob der Wärmema
 wird empfohlen, diese Heizkörper zu prüfen, und die Kurve des ganzen Hauses wird *nicht* erhöht).
 
 ### Empfehlung übernehmen (nur auf Knopfdruck)
-Einstellungen → Heizung → *Empfehlungen übernehmen* (standardmäßig aus) erlaubt bei einer Empfehlung den Knopf
+Einstellungen → Wärmeerzeuger → *Empfehlungen übernehmen* (standardmäßig aus) erlaubt bei einer Empfehlung den Knopf
 **Übernehmen**. Er schreibt genau den vorgeschlagenen Wert in die **Zahlen-Entität** deiner Therme (Heizkurve oder
 Abschaltgrenze; ein Sensor lässt sich nicht beschreiben), nach einer Bestätigung und nur wenn
 - die Empfehlung aktuell ist (das Backend prüft es noch einmal),
@@ -216,7 +216,7 @@ ausgenommen. Abschaltbar unter Einstellungen → Allgemein → *Heizkörper-Ther
 Lege Thermostate und Fenster-/Türsensoren in denselben Bereich von Home Assistant. Climate Assistant nutzt dann alle
 Binärsensoren der Klassen `window`, `door`, `opening` und `garage_door` dieses Bereichs für jedes Thermostat darin:
 Öffnet eines von drei Fenstern im Wohnzimmer, gehen beide Heizkörperthermostate im Wohnzimmer aus, und sie gehen erst wieder
-an, wenn alle drei geschlossen sind. Unter Einstellungen → Allgemein (alle Geräte) oder Einstellungen → Geräte (ein Gerät) lässt sich das abschalten, und
+an, wenn alle drei geschlossen sind. Unter Einstellungen → Allgemein (alle Geräte) oder Einstellungen → Räume (ein Thermostat) lässt sich das abschalten, und
 einzelne Kontakte können weiterhin je Gerät ergänzt werden. Das Panel gruppiert nach Etage und Bereich und zeigt die
 Kontakte jedes Raums mit ihrem Zustand.
 
