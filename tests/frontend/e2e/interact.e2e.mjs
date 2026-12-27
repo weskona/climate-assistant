@@ -1023,7 +1023,7 @@ test("settings: a weather station device is offered with all its readings", asyn
     h.states = { ...h.states,
       "sensor.ws_t": { state: "1.5", attributes: { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Außen Temperatur" } },
       "sensor.ws_h": { state: "88", attributes: { device_class: "humidity", unit_of_measurement: "%", friendly_name: "Außen Feuchte" } },
-      "sensor.ws_p": { state: "1012", attributes: { device_class: "pressure", unit_of_measurement: "hPa", friendly_name: "Luftdruck" } },
+      "sensor.ws_p": { state: "1012", attributes: { device_class: "pressure", unit_of_measurement: "hPa", friendly_name: "Wetterstation Luftdruck" } },
       "sensor.o_t": { state: "3", attributes: { device_class: "temperature", friendly_name: "Nur T" } } };
     const names = e._stationDevices("").map((x) => x[1]);
     e._draft = { ...(e._draft || {}), outdoor_station: "dev_ws" };
@@ -1032,5 +1032,6 @@ test("settings: a weather station device is offered with all its readings", asyn
   assert.deepEqual(out.names, ["Wetterstation"]);
   assert.match(out.readings, /88 %/);
   assert.match(out.readings, /1012 hPa/);
+  assert.doesNotMatch(out.readings, /Wetterstation Luftdruck/); // the name of the device in front of a reading is cut off
   await S.page.close();
 });

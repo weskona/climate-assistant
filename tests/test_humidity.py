@@ -435,6 +435,9 @@ async def test_an_own_weather_station_gives_the_outdoor_temperature_and_humidity
     for key, value, cls in (("t", "1.5", "temperature"), ("h", "88", "humidity"), ("p", "1012", "pressure")):
         registry.async_get_or_create("sensor", "test", f"st_{key}", suggested_object_id=f"station_{key}", device_id=device.id, config_entry=entry)
         hass.states.async_set(f"sensor.station_{key}", value, {"device_class": cls})
+    for key, value, name in (("a_feels", "-3.0", "Gefühlte Temperatur"), ("b_dew", "0.1", "Taupunkt")):  # derived values with the same device class must not count as the air temperature
+        registry.async_get_or_create("sensor", "test", f"st_{key}", suggested_object_id=f"station_{key}", device_id=device.id, config_entry=entry, original_name=name)
+        hass.states.async_set(f"sensor.station_{key}", value, {"device_class": "temperature", "friendly_name": name})
     trv_state(hass, "heat", target=21, cur=21.0)
     hum(hass, 70)
     hass.states.async_set("weather.home", "cloudy", {"humidity": 10, "temperature": 20})
