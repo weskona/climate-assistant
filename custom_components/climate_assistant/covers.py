@@ -18,6 +18,7 @@ position and returns to where it was once the window is closed again.
 from __future__ import annotations
 
 import logging
+import random
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -38,6 +39,8 @@ from .const import (
     COVER_DARK_POSITION,
     COVER_LIFT_ON_OPEN,
     COVER_LOCKOUT,
+    COVER_VAC_JITTER,
+    COVER_VAC_OPEN,
     COVER_CLOSE_POSITION,
     COVER_OPEN_MODE,
     COVER_SUNRISE_OFFSET,
@@ -281,13 +284,26 @@ class CoverController:
                     events.append((end, "close", position(schedule, COVER_CLOSE_POSITION)))
         return sorted(self._sun_events(entity_id, local, events), key=lambda e: (e[0], e[1] != "close"))
 
+    def _vacation_events(self, entity_id: str, local, events: list[tuple[int, str, float | None]]) -> list[tuple[int, str, float | None]]:
+        """In vacation mode the daily times shift by a random number of minutes (the same all day, a different one every day) so
+        that it looks less like a timer."""
+        jitter = self.cfg(entity_id).get(COVER_VAC_JITTER)
+        if not self.m.vacation or jitter in (None, "", 0):
+            return events
+        limit = int(float(jitter))
+        out = []
+        for minute, kind, target in events:
+            shift = random.Random(f"{entity_id}:{local.date().isoformat()}:{kind}").randint(-limit, limit)
+            out.append((max(0, min(1439, minute + shift)), kind, target))
+        return sorted(out, key=lambda e: (e[0], e[1] != "close"))
+
     async def _async_daily(self, entity_id: str, now, position: float) -> bool:
         """Open/close at the scheduled or default times. Returns True if the shutter was moved."""
         if self.cfg(entity_id).get(COVER_DAILY) is False:
             return False
         local = dt_util.as_local(now)
         workday = self.is_workday(local)
-        events = self.events(entity_id, local, workday)
+        events = self._vacation_events(entity_id, local, self.events(entity_id, local, workday))
         closing = max((m for m, kind, _ in events if kind == "close"), default=None)
         st = self._st(entity_id)
         minute_now = local.hour * 60 + local.minute
@@ -315,6 +331,9 @@ class CoverController:
             self.m._save()
             if kind == "open":
                 st.pop("pending", None)
+                if self.cfg(entity_id).get(COVER_VAC_OPEN) and not self.m.vacation:
+                    self.m._event(entity_id, "cover_open_skipped_vacation", at=at)  # opens only as a presence simulation
+                    return False
                 return await self._async_daily_move(entity_id, "open", position, workday, target, at)
             st["pending"], st["pending_pos"], st["pending_at"] = "close", target, at
         # sunset: once per day, only while the closing time has not passed. The day counts as done when the move was made (or

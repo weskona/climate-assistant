@@ -188,7 +188,7 @@ LOG_CATEGORIES = {
     "window_open": "window", "window_closed": "window", "pause_scheduled": "window",
     "resume_scheduled": "window", "paused": "window", "resumed": "window",
     "plan_active": "plan", "plan_inactive": "plan", "vacation_on": "plan", "vacation_off": "plan",
-    "cover_shade": "cover", "cover_unshade": "cover", "awning_out": "cover", "awning_in": "cover", "awning_wind": "cover", "awning_rain": "cover", "awning_manual": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
+    "cover_shade": "cover", "cover_unshade": "cover", "awning_out": "cover", "awning_in": "cover", "awning_wind": "cover", "awning_rain": "cover", "awning_manual": "cover", "cover_vent": "cover", "cover_vent_end": "cover", "cover_manual": "cover", "cover_position": "cover", "cover_daily_open": "cover", "cover_open_skipped_vacation": "cover", "cover_daily_close": "cover", "cover_postponed": "cover", "cover_sunset": "cover", "cover_sunset_skip_closing": "cover", "cover_sunset_skip_pending": "cover", "cover_daily_vent": "cover",
     "target_set": "user", "mode_set": "user", "boost_on": "user", "boost_off": "plan", "electric_on": "plan", "electric_off": "plan", "electric_mode": "plan", "adopted": "user",
     "send": "command", "send_shift": "command", "retry": "command", "retry_slow": "error", "offset": "command", "valve": "valve", "error": "error",
 }
@@ -245,6 +245,7 @@ _MESSAGES = {
     "cover_vent": "Window open: shutter moves to the ventilation position {position} % (was {previous} %)",
     "cover_vent_end": "Window closed: shutter moves back to {position} %",
     "cover_daily_open": "Daily time ({daytype}, {at}): shutter opens to {position} %",
+    "cover_open_skipped_vacation": "Daily opening ({at}) skipped: this shutter only opens by itself in vacation mode",
     "cover_daily_close": "Daily time ({daytype}, {at}): shutter closes to {position} %",
     "cover_daily_vent": "Daily time ({daytype}, {at}): window open, shutter closes only to the ventilation position {position} %",
     "cover_sunset": "Sunset: shutter moves to {position} %",

@@ -131,7 +131,11 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
           <div class="sub">${this.t("cvSunHint")}</div>
           <label class="row"><input type="checkbox" data-type="bool" data-rerender="1" data-bind="${bind("sunset_follow")}" ${cfg.sunset_follow ? "checked" : ""}> ${this.t("cvSunsetOn")}</label>
           ${cfg.sunset_follow ? `<div class="in2" style="margin-top:6px">${this._posIn(this.t("cvSunsetPos"), bind("sunset_position"), cfg.sunset_position)}</div><div class="sub">${this.t("cvSunsetHint")}</div>` : ""}` : ""}
-        <div class="sub">${this.t("cvDailyHint")}</div></div>
+        <div class="sub">${this.t("cvDailyHint")}</div>
+        ${cfg.daily !== false ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-bind="${bind("vacation_open")}" ${cfg.vacation_open ? "checked" : ""}> ${this.t("cvVacOpen")}</label>
+        <div class="sub">${this.t("cvVacOpenHint")}</div>
+        <div class="in2" style="margin-top:6px">${this._numIn(this.t("cvVacJitter"), bind("vacation_jitter"), cfg.vacation_jitter, { type: "int", min: 0, max: 120, step: 5, unit: "min", placeholder: "0" })}</div>
+        <div class="sub">${this.t("cvVacJitterHint")}</div>` : ""}</div>
     </div>`;
   }
 

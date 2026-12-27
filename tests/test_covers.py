@@ -1189,3 +1189,23 @@ async def test_a_shutter_that_lifts_on_opening_goes_fully_up_and_returns_when_th
     hass.states.async_set(TERRACE, "on")
     await plain.covers.async_contacts_changed()
     assert hass.states.get(COVER).attributes["current_position"] == 0  # without the option nothing moves
+
+
+async def test_vacation_only_opening_and_the_random_shift(hass, make_manager, cover_calls):
+    cover_state(hass, 0)
+    hass.states.async_set(WORKDAY, "on")
+    manager = await daily_manager(hass, make_manager, cover={"vacation_open": True, "vacation_jitter": 20})
+    manager._data["covers"] = {COVER: {"daily_done": []}}
+    await manager.covers.async_evaluate(at(MON, 6, 30))
+    assert cover_calls == []  # not in vacation mode: it stays closed
+    manager._data["covers"] = {COVER: {"daily_done": []}}
+    manager._data["vacation"] = True
+    local, events = at(MON, 6, 30), [(390, "open", None), (1320, "close", None)]
+    shifted = manager.covers._vacation_events(COVER, local, events)
+    assert shifted == manager.covers._vacation_events(COVER, local, events)  # the same all day
+    assert all(abs(a[0] - b[0]) <= 20 for a, b in zip(shifted, events))
+    assert any(manager.covers._vacation_events(COVER, local + timedelta(days=d), events) != shifted for d in range(1, 6))  # another day, another shift
+    await manager.covers.async_evaluate(at(MON, 12, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 100})]
+    manager._data["vacation"] = False
+    assert manager.covers._vacation_events(COVER, local, events) == events
