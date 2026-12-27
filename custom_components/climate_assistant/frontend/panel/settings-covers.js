@@ -46,7 +46,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       <label class="row"><input type="checkbox" data-awning-toggle="${esc(id)}" ${id in aw ? "checked" : ""}> ${this.t("awOn")}</label></div>`;
     if (!(id in aw)) return `${head}<div class="sub">${this.t("awHint")}</div>`;
     const states = this._hass.states;
-    const sensors = Object.keys(states).filter((x) => x.startsWith("sensor.") || x.startsWith("weather.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
+    const sensors = Object.keys(states).filter((x) => x.startsWith("sensor.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
     const rain = Object.keys(states).filter((x) => x.startsWith("binary_sensor.") || x.startsWith("sensor.")).sort((a, b) => this._name(a).localeCompare(this._name(b)));
     const c = aw[id] || {};
     const pick = (key, list, label) => {

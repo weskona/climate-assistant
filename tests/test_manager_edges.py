@@ -643,3 +643,34 @@ async def test_a_valve_and_a_battery_sensor_of_the_same_device_are_logged(hass, 
     for sensor in ("sensor.trv_valve_position", "sensor.trv_battery"):
         await manager._async_state_event(SimpleNamespace(data={"entity_id": sensor, "new_state": None, "old_state": None}))
     assert valves == [TRV] and batteries == [TRV]
+
+
+async def test_one_failing_step_of_the_start_up_does_not_stop_the_others(hass, make_manager, caplog, monkeypatch):
+    manager = await make_manager(start=False)
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("summer entity broke")
+
+    monkeypatch.setattr(manager, "_async_sync_summer", broken)
+    monkeypatch.setattr(manager, "_sample_history", lambda force=False: (_ for _ in ()).throw(RuntimeError("history")))
+    notified = []
+    manager.async_add_listener(lambda: notified.append(1))
+    await manager._async_startup()
+    assert notified and "summer failed" in caplog.text and "sampling the history failed" in caplog.text
+
+
+async def test_two_option_saves_in_a_row_are_applied_one_after_the_other(hass, make_manager, monkeypatch):
+    import asyncio
+
+    manager = await make_manager()
+    running, overlap = [], []
+
+    async def slow():
+        running.append(1)
+        overlap.append(len(running))
+        await asyncio.sleep(0.01)
+        running.pop()
+
+    monkeypatch.setattr(manager, "_async_reconfigure", slow)
+    await asyncio.gather(manager.async_reconfigure(), manager.async_reconfigure())
+    assert max(overlap) == 1

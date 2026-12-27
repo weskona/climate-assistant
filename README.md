@@ -137,11 +137,11 @@ summer mode take precedence. Leave the list empty to switch the feature off.
 
 ## Device history, learning and backup
 - **History per thermostat:** expand a card (▾) to see the last 24 hours of room temperature, target and valve opening.
-- **Window alert:** Settings → Windows → *Window alert after (min)* reports a window that keeps the heating paused for
+- **Window alert:** Settings → General → *Comfort & windows* → *Window alert after (min)* reports a window that keeps the heating paused for
   that long (a problem like those under *Needs attention*; also sent as a notification if you chose one).
 - **Learning heat-up times (passive):** whenever a heating plan starts and the room is at least 1 degree below the target,
   the time until the room is within 0.3 degrees of it is recorded (disturbed runs - open window, manual change, mode
-  changes - are dropped). Under *Settings → Devices → Preheat* you see the suggestion (median of the last observations,
+  changes - are dropped). Under *Settings → Rooms → (room) → TRVs → Preheat* you see the suggestion (median of the last observations,
   from three on) with an *Apply* button. **Nothing is changed automatically.**
 - **Copy settings:** a thermostat or shutter can take over the settings of another one (window and door times, preheating;
   angles, positions, ventilation, sunset); nothing is stored until you press Save.
@@ -149,7 +149,7 @@ summer mode take precedence. Leave the list empty to switch the feature off.
   unsaved, you apply them with Save.
 
 ## Central heating (condensing boiler, read only)
-Settings → Heating: choose the **integration of your boiler** (for example myVAILLANT) and the matching entities are filled in
+Settings → Heat generator: choose the **integration of your boiler** (for example myVAILLANT) and the matching entities are filled in
 automatically (you can change each one; the gas meter you pick yourself), or pick the sensors of your boiler (outdoor temperature, flow temperature, boiler state, the gas meter in
 kWh, and optionally heating curve, outdoor cut-off and minimum flow temperature as read-only values). If anything is set, a
 **Heating** button appears next to the mode buttons. The page shows, over 7, 28 or 90 days:
@@ -161,7 +161,7 @@ kWh, and optionally heating curve, outdoor cut-off and minimum flow temperature 
 - observations in plain words (for example "heating in warm weather"). They are observations, not instructions.
 
 Nothing is controlled: Climate Assistant only reads. The data is kept for 400 days in its own file
-(`.storage/climate_assistant_heating`). Notes: the gas meter can be the gas source of the **Energy dashboard** (Settings → Heating → Gas meter) or your own sensor;
+(`.storage/climate_assistant_heating`). Notes: the gas meter can be the gas source of the **Energy dashboard** (Settings → Heat generator → Gas meter) or your own sensor;
 it counts up in kWh (cubic metres are converted with a typical factor and are only an estimate) and **may fall back to zero**
 (for example an ESPHome counter after an update): what it shows after the reset counts as consumption since the reset; short burner runs under about two minutes are missed because the meter only
 reports every pulse; hot water and heating are told apart by the words in the boiler state ("heat..." / "dhw", "water").
@@ -175,7 +175,7 @@ the circulation pump. With fewer than 7 heating days nothing is suggested. Clima
 boiler: you set one value yourself, wait 7 to 14 days and read the result under **Changes and effect** (gas per heating
 degree day before and after, with a warning if the weather differed a lot).
 
-Optionally (Settings → Heating) you add the hot water entities (storage temperature, target temperature, circulation pump,
+Optionally (Settings → Heat generator) you add the hot water entities (storage temperature, target temperature, circulation pump,
 special function such as boost or legionella protection): the page then shows the storage temperature, the hours the
 circulation pump runs per day, how often the storage is recharged and the special functions.
 
@@ -203,7 +203,7 @@ reason: air in the radiator, a sticking valve, missing hydraulic balancing, a ra
 recommendation is to check these radiators and the curve of the whole house is *not* raised).
 
 ### Applying a recommendation (on request only)
-Settings → Heating → *Apply recommendations* (off by default) allows an **Apply** button on a recommendation. It writes
+Settings → Heat generator → *Apply recommendations* (off by default) allows an **Apply** button on a recommendation. It writes
 exactly the suggested value to the **number entity** of your boiler (heating curve or cut-off; a sensor cannot be written),
 after a confirmation, and only if
 - the recommendation is current (the backend checks it again),
@@ -240,7 +240,7 @@ data:
 Put your thermostats and your window/door sensors in the same Home Assistant area (Settings → Areas, labels &
 zones). Climate Assistant then uses every `window`, `door`, `opening` and `garage_door` binary sensor of that area for
 every thermostat in it: if one of the three windows in the living room opens, both radiator thermostats of the living
-room switch off, and they switch back on only when all three are closed again. Under Settings → General (all devices) or Settings → Devices (one device) you can turn this
+room switch off, and they switch back on only when all three are closed again. Under Settings → General (all devices) or Settings → Rooms (one thermostat) you can turn this
 off globally or per device, and you can still add contacts to a single thermostat. The panel groups devices by floor and
 area and shows each room's contacts and their state.
 

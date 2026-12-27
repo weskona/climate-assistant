@@ -1187,10 +1187,14 @@ async def test_import_refuses_wrong_types_and_keeps_the_old_data(hass, make_mana
     manager = await heating_manager(hass, make_manager)
     fill(manager, [(1, 4.0, 48.0, 5.0, 50.0)])
     before = dict(manager.heating._days)
-    for bad in ({"days": {"2026-11-01": {"rooms": []}}}, {"days": {"2026-11-01": {"t_n": "x"}}}):
+    for bad in ({"days": {"2026-11-01": {"rooms": []}}}, {"days": {"2026-11-01": {"t_n": "x"}}},
+                {"days": {"2026-11-01": {"bins": {"x": {}}}}}, {"days": {"2026-11-01": {"bins": {"5": {"n": 1}}}}},
+                {"days": {"2026-11-01": {"rooms": {"climate.a": {"heated": "x"}}}}}, {"days": {"2026-11-01": {"special": {"a": "b"}}}}):
         with pytest.raises(ValueError):
             manager.heating.import_data(bad)
     assert manager.heating._days == before
+    good_bins = {"5": {"n": 2, "vm": 0.5, "vn": 2, "fl": 40.0, "fn": 2}}
+    manager.heating.import_data({"days": {"2026-11-02": {"bins": good_bins, "rooms": {"climate.a": {"heated": 5.0}}, "special": {"party": 10.0}}}})  # (an older export has fewer room fields)
     manager.heating.import_data({"days": {"2026-11-01": {"kwh": 3.0}}, "tasks": {"a": "done", "b": {"state": "done"}}, "markers": [{"id": 1, "day": "x", "text": "y"}]})
     assert manager.heating._tasks == {"b": {"state": "done"}} and manager.heating._markers == []
 
@@ -1351,3 +1355,16 @@ async def test_the_tank_history_keeps_a_quarter_of_an_hour(hass, make_manager):
     assert heating._dhw_rise() == pytest.approx(2.0, abs=0.3)  # 0.2 K per minute
     heating._note_dhw(start + timedelta(minutes=29, seconds=10))
     assert len(heating._dhw_hist) <= 16  # a second reading within 50 seconds is skipped
+
+
+async def test_a_meter_that_updates_only_every_hour_keeps_its_consumption(hass, make_manager):
+    manager = await heating_manager(hass, make_manager)
+    manager.heating.sample(at(0))
+    for minute in range(5, 60, 5):
+        manager.heating.sample(at(minute))  # the meter shows no change for an hour
+    gas(hass, 1006.0)  # 6 kWh in one update: more than a five-minute sample may hold, normal for an hour
+    manager.heating.sample(at(60))
+    assert manager.heating.report()["days"][-1]["kwh"] == pytest.approx(6.0)
+    gas(hass, 1060.0)  # a jump of 54 kWh within five minutes is still no consumption
+    manager.heating.sample(at(65))
+    assert manager.heating.report()["days"][-1]["kwh"] == pytest.approx(6.0)

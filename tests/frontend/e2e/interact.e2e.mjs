@@ -935,3 +935,25 @@ test("radiator settings: a room size without radiator data says what is missing,
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("settings: an electric heater without an entity is not sent and the awning pickers offer no weather entity", async () => {
+  await begin();
+  const r = await S.page.evaluate(async () => {
+    const e = window.__el;
+    e._openSettings();
+    e._hass.states["weather.home"] = { entity_id: "weather.home", state: "sunny", attributes: { friendly_name: "Wetter", temperature: 20 } };
+    e._hass.states["sensor.wind_x"] = { entity_id: "sensor.wind_x", state: "5", attributes: { friendly_name: "Wind X" } };
+    e._draft.awnings = { "cover.markise": {} };
+    const html = e._awningDetail("cover.markise");
+    e._draft.electric_heaters = [{ id: "e1", name: "leer", entity: "", presence: [] }, { id: "e2", name: "voll", entity: "climate.ac", presence: [] }];
+    window.__calls.length = 0;
+    await e._saveSettingsNow();
+    const sent = window.__calls.find((m) => m.type === "climate_assistant/set_config");
+    return { weather: html.includes("weather.home"), sensor: html.includes("sensor.wind_x"), heaters: ((sent || {}).electric_heaters || []).map((h) => h.id) };
+  });
+  assert.equal(r.weather, false);
+  assert.equal(r.sensor, true);
+  assert.deepEqual(r.heaters, ["e2"]);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

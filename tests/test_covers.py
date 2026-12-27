@@ -1289,3 +1289,34 @@ async def test_tv_range_over_north_and_the_other_entity_kinds(hass, make_manager
     manager.options["covers"][COVER]["tv_entity"] = "switch.tv"
     hass.states.async_set("switch.tv", "on")
     assert manager.covers.tv_shading(COVER) is True
+
+
+async def test_the_lock_out_guard_leaves_our_own_closing_to_the_ventilation_position_alone(hass, make_manager, cover_calls):
+    manager = await _door_manager(hass, make_manager, 100, lockout_guard=True, vent_position=40)
+    hass.states.async_set(TERRACE, "on")
+    await manager.covers.async_contacts_changed()
+    await manager.covers._move(COVER, 40, "cover_daily_vent", daytype="workday", at="22:00")  # the daily closing stops at the ventilation position
+    moved = len(cover_calls)
+    cover_state(hass, 70)  # on its way
+    await manager.covers.async_guard(COVER)
+    cover_state(hass, 40)
+    await manager.covers.async_guard(COVER)
+    assert len(cover_calls) == moved and manager.covers._st(COVER)["guard_pos"] == 40
+    manager.covers._st(COVER)["cmd_ts"] -= 600
+    cover_state(hass, 0)  # now someone closes it by hand: that is still driven back
+    await manager.covers.async_guard(COVER)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 40})
+
+
+async def test_the_sunset_is_not_skipped_by_a_closing_that_belongs_to_yesterdays_entry(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    hass.states.async_set(WORKDAY, "on")
+    sun_state(hass, "above_horizon", 5)
+    entries = [{"daytype": "workday", "start": "07:00", "end": "02:00"}, {"daytype": "free", "start": "07:00", "end": "02:00"}]  # open over midnight
+    manager = await sunset_manager(hass, make_manager, schedules=[cover_schedule(entries)])
+    await manager.covers.async_evaluate(at(MON, 15, 0))
+    cover_calls.clear()
+    sun_state(hass, "below_horizon")
+    await manager.covers.async_evaluate(at(MON, 16, 0))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 20})]
+    assert not [e for e in manager.log if e["kind"] == "cover_sunset_skip_closing"]

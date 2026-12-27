@@ -620,7 +620,7 @@ class HeatingAnalyzer:
         kwh = 0.0
         minutes = float(SAMPLE_MINUTES)
         last = self._last
-        gap = False
+        gap = coarse = False
         if gas is not None and last and last.get("gas") is not None and 0 < ts - last["ts"] <= 6 * 3600:
             real = (ts - last["ts"]) / 60
             gap = real > 15  # samples were missing (restart, sensor offline): the consumption in between still counts, the timing does not
@@ -628,9 +628,12 @@ class HeatingAnalyzer:
             delta = gas - last["gas"]
             if delta < 0:  # the counter fell back (an update or reboot of the sensor): what it shows now was counted since the reset
                 delta = gas
-            if 0 <= delta <= 50 * real / 60:  # a jump is not consumption
+            # a meter that only updates every quarter of an hour or hour moves by what it burned since its last update, not since the last sample
+            span = min((ts - last.get("gas_ts", last["ts"])) / 60, 360.0)
+            coarse = span > real + 1
+            if 0 <= delta <= 50 * max(real, span) / 60:  # a jump is not consumption
                 kwh = delta
-        self._power = kwh * 60 / minutes if gas is not None and last and not gap else None
+        self._power = kwh * 60 / minutes if gas is not None and last and not gap and not coarse else None
         if kwh > 0:
             category = self._burning_category()  # burning while the heating circuit is in standby: hot water
             if not cfg["gas_pulse"] and self._cycle is not None:
@@ -685,7 +688,9 @@ class HeatingAnalyzer:
             profile[hour_key] = round(profile.get(hour_key, 0.0) + minutes, 1)
         if category == "dhw" and (last or {}).get("cat") != "dhw":
             day["dhw_charges"] += 1
-        self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category}  # a missing reading keeps the last valid one
+        changed = gas is not None and (not last or gas != last.get("gas"))
+        self._last = {"ts": ts, "gas": gas if gas is not None else (last or {}).get("gas"), "cat": category,
+                      "gas_ts": ts if changed or not last else last.get("gas_ts", last["ts"])}  # a missing reading keeps the last valid one
         self._save()
 
     # ------------------------------------------------------------------ report
@@ -977,6 +982,15 @@ class HeatingAnalyzer:
                         raise ValueError(f"{key}: {field} is not a table")
                 elif not number(value) and not (value is None and field == "dhw_target"):
                     raise ValueError(f"{key}: {field} is not a number")
+            shapes = {  # the tables of a day: what the report reads from every entry
+                "bins": ("n", "vm", "vn", "fl", "fn"), "rooms": (), "obs": ("t", "o", "h", "n"), "el": ("wh", "peak"),
+            }
+            for field, names in shapes.items():
+                for name, entry in merged[field].items():
+                    if not isinstance(entry, dict) or not all(number(v) for v in entry.values()) or not all(number(entry.get(n)) for n in names) or (field == "bins" and not re.fullmatch(r"-?\d+", str(name))):
+                        raise ValueError(f"{key}: {field} has a broken entry")
+            if not all(number(v) for v in merged["special"].values()):
+                raise ValueError(f"{key}: special has a broken entry")
             clean[key] = merged
         markers = [m for m in (data.get("markers") or []) if isinstance(m, dict) and all(isinstance(m.get(f), str) for f in ("id", "day", "text")) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", m["day"])][-30:]
         changes = [c for c in (data.get("changes") or []) if isinstance(c, dict) and isinstance(c.get("day"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c["day"])][-60:]

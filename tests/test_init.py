@@ -74,3 +74,30 @@ async def test_the_services_reach_only_managed_thermostats(hass, integration, mo
     assert manager.vacation is True
     await hass.services.async_call(DOMAIN, "set_summer_mode", {"enabled": True}, blocking=True)
     await manager.async_stop()
+
+
+async def test_a_failed_setup_takes_the_services_and_the_panel_back_so_a_retry_can_succeed(hass, integration, monkeypatch):
+    from homeassistant.components import frontend
+
+    removed = []
+    monkeypatch.setattr(integration, "async_register_websocket", lambda hass: None)
+    monkeypatch.setattr(integration, "async_register_panel", AsyncMock())
+    monkeypatch.setattr(frontend, "async_remove_panel", lambda *a, **k: removed.append(a))
+    hass.config_entries.async_forward_entry_setups = AsyncMock(side_effect=RuntimeError("platform broke"))
+    entry = MagicMock()
+    entry.entry_id = "abc"
+    entry.options = {"entities": [TRV], "profiles": {}, "devices": {}, "schedules": []}
+    with pytest.raises(RuntimeError):
+        await integration.async_setup_entry(hass, entry)
+    assert not hass.services.has_service(DOMAIN, SERVICE_SET_TEMPERATURE) and removed and "abc" not in hass.data[DOMAIN]
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    assert await integration.async_setup_entry(hass, entry)  # the retry works
+
+
+async def test_the_set_temperature_service_refuses_nan_inf_and_absurd_values(hass, integration, monkeypatch):
+    import voluptuous as vol
+
+    for bad in (float("nan"), float("inf"), 99, 1):
+        with pytest.raises(vol.Invalid):
+            integration.TEMPERATURE_SCHEMA({"temperature": bad})
+    assert integration.TEMPERATURE_SCHEMA({"temperature": "21.5"})["temperature"] == 21.5

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time as monotonic_time
@@ -270,6 +271,7 @@ class ClimateManager:
         self._data: dict[str, Any] = {"devices": {}, "applied": {}, "vacation": False, "away": False, "summer": False, "learn": {}, "device_history": {}, "log": [], "history": [], "covers": {}, "cover_history": {}, "ac_run": {}, "air_history": {}, "hum_boost": [], "win_log": {}, "boost": {}, "seasons": [], "started": None}
         self._log_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
+        self._reconfigure_lock = asyncio.Lock()
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._listeners: list[Callable[[], None]] = []
         self._ignore_until: dict[str, float] = {}
@@ -672,22 +674,35 @@ class ClimateManager:
         self._started_unsub = None  # fired: there is nothing left to unsubscribe
         await self._async_startup()
 
+    async def _guarded(self, what: str, coro) -> None:
+        """One step of the start-up: an error in it is logged and must not stop the others (the minute loop is guarded the same way)."""
+        try:
+            await coro
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Climate Assistant start-up: %s failed", what)
+
+    async def _async_startup_device(self, entity_id: str) -> None:
+        self._init_desired(entity_id)
+        await self._async_reconcile(entity_id, immediate=True)
+        self._log_valve(entity_id)
+        self._log_battery(entity_id)
+
     async def _async_startup(self) -> None:
         """After (re)start: check every window contact and reconcile."""
         self._started = True
         self.covers.begin_grace()  # shutters in the ventilation position must not move because of stale start-up values
         self._event(None, "start", count=len(self.entities))
-        await self._async_sync_summer(startup=True)
+        await self._guarded("summer", self._async_sync_summer(startup=True))
         for entity_id in self.entities:
-            self._init_desired(entity_id)
-            await self._async_reconcile(entity_id, immediate=True)
-            self._log_valve(entity_id)
-            self._log_battery(entity_id)
-        await self._async_sync_vacation()  # follow the configured entity (needs the desired state set up above)
-        await self._async_sync_away()  # nobody home while we were down (or somebody came back)
-        await self._async_run_schedules()
-        await self.covers.async_contacts_changed()  # a window may have been opened while we were away
-        self._sample_history(force=True)
+            await self._guarded(entity_id, self._async_startup_device(entity_id))
+        await self._guarded("vacation", self._async_sync_vacation())  # follow the configured entity (needs the desired state set up above)
+        await self._guarded("away", self._async_sync_away())  # nobody home while we were down (or somebody came back)
+        await self._guarded("schedules", self._async_run_schedules())
+        await self._guarded("contacts", self.covers.async_contacts_changed())  # a window may have been opened while we were away
+        try:
+            self._sample_history(force=True)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Climate Assistant start-up: sampling the history failed")
         self._notify()
 
     async def async_stop(self) -> None:
@@ -721,7 +736,11 @@ class ClimateManager:
         await self._store.async_save(self._data)  # a change of the last second must survive a reload
 
     async def async_reconfigure(self) -> None:
-        """Options changed: re-subscribe and re-evaluate (no reload needed)."""
+        """Options changed: re-subscribe and re-evaluate (no reload needed). Two saves in a row are handled one after the other."""
+        async with self._reconfigure_lock:
+            await self._async_reconfigure()
+
+    async def _async_reconfigure(self) -> None:
         self._rebuild_areas()
         await self.heating.async_refresh_energy()  # a changed gas choice or Energy dashboard: watch the right meter
         self._resubscribe_state()
@@ -804,7 +823,8 @@ class ClimateManager:
         self._listeners.append(listener)
 
         def _remove() -> None:
-            self._listeners.remove(listener)
+            if listener in self._listeners:
+                self._listeners.remove(listener)
 
         return _remove
 
@@ -822,7 +842,8 @@ class ClimateManager:
         self._log_listeners.append(listener)
 
         def _remove() -> None:
-            self._log_listeners.remove(listener)
+            if listener in self._log_listeners:
+                self._log_listeners.remove(listener)
 
         return _remove
 

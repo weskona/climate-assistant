@@ -120,3 +120,37 @@ async def test_without_awnings_nothing_happens(hass, make_manager, cover_calls):
     manager = await make_manager({}, start=False)
     await manager.awnings.async_evaluate()
     assert manager.awnings.ids() == [] and manager.awnings.snapshot() == [] and manager.awnings.watched() == []
+
+
+async def test_wind_retracts_even_while_the_awning_is_still_moving_or_was_just_moved_by_hand(hass, make_manager, cover_calls):
+    sun(hass, 45, 180)
+    hass.states.async_set(WIND, "5", {"unit_of_measurement": "km/h"})
+    hass.states.async_set(RAIN, "off")
+    manager = await awning_manager(hass, make_manager, wind_duration=0)
+    now = await tick(manager, dt_util.utcnow(), 0)
+    hass.states.async_set(AWN, "opening", {"current_position": 60, "supported_features": 4})  # a gust while it is still extending
+    hass.states.async_set(WIND, "80", {"unit_of_measurement": "km/h"})
+    now = await tick(manager, now, 1)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": AWN, "position": 0})
+    # someone extends it by hand during the lock: it is retracted again, no manual pause starts
+    cover_calls.clear()
+    cover_state(hass, 100, AWN)
+    now = await tick(manager, now, 2)
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": AWN, "position": 0})
+    assert "manual_until" not in manager.awnings._st(AWN)
+
+
+async def test_a_shorter_wind_lock_does_not_cut_a_longer_rain_lock_and_a_stale_command_is_no_manual_move(hass, make_manager, cover_calls):
+    cover_state(hass, 0, AWN)
+    sun(hass, 10, 180)
+    hass.states.async_set(WIND, "5", {"unit_of_measurement": "km/h"})
+    hass.states.async_set(RAIN, "on")
+    manager = await awning_manager(hass, make_manager, wind_duration=0, wind_hold=5, rain_hold=60)
+    now = await tick(manager, dt_util.utcnow(), 0)
+    until = manager.awnings._st(AWN)["lock_until"]
+    hass.states.async_set(RAIN, "off")
+    hass.states.async_set(WIND, "80", {"unit_of_measurement": "km/h"})
+    manager.awnings._st(AWN)["cmd"], manager.awnings._st(AWN)["cmd_ts"] = 100.0, now.timestamp()
+    now = await tick(manager, now, 1)
+    assert manager.awnings._st(AWN)["lock_until"] == until  # the rain lock stays (the wind hold of 5 minutes is shorter)
+    assert "cmd" not in manager.awnings._st(AWN)

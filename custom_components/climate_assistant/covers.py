@@ -315,7 +315,9 @@ class CoverController:
         local = dt_util.as_local(now)
         workday = self.is_workday(local)
         events = self._vacation_events(entity_id, local, self.events(entity_id, local, workday))
-        closing = max((m for m, kind, _ in events if kind == "close"), default=None)
+        first_open = min((m for m, kind, _ in events if kind == "open"), default=None)
+        # today's closing: a close before the first opening is the end of an entry that began yesterday (07:00-02:00 closes at 02:00), not today's
+        closing = max((m for m, kind, _ in events if kind == "close" and first_open is not None and m > first_open), default=None)
         st = self._st(entity_id)
         minute_now = local.hour * 60 + local.minute
         past = [e for e in events if e[0] <= minute_now]
@@ -442,6 +444,10 @@ class CoverController:
             st["guard_pos"] = position  # the highest position seen while the door is open is the one to keep
             return
         now_ts = dt_util.utcnow().timestamp()
+        cmd = st.get("cmd")
+        if cmd is not None and cmd < ref - _TOLERANCE and (now_ts - st.get("cmd_ts", 0) <= _SETTLE or abs(position - cmd) <= _TOLERANCE):
+            st["guard_pos"] = cmd  # our own move down (the closing to the ventilation position): that is where it stays, not a lock-out
+            return
         if position < ref - _TOLERANCE and now_ts - st.get("guard_ts", 0) > 20:
             st["guard_ts"] = now_ts
             self._cancel(entity_id)
