@@ -1247,3 +1247,45 @@ async def test_early_shading_when_a_hot_day_is_forecast(hass, make_manager, cove
     manager.options["cover_settings"] = {**manager.options["cover_settings"], "forecast_high": ""}
     await manager.covers._async_refresh_forecast(t1 + timedelta(hours=5))
     assert manager.covers._forecast_high is None and manager.covers._forecast_allows(20.0) is False
+
+
+async def test_tv_shading_follows_the_sun_range_and_the_tv(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    sun(hass, 40, 300)  # not in front of the window (south), but on the TV
+    hass.states.async_set("media_player.tv", "off")
+    manager = await make_manager(options(cover={"tv_entity": "media_player.tv", "tv_from": 280, "tv_to": 320, "tv_position": 20}), start=False)
+    t0 = at(MON, 17, 0)
+    await manager.covers.async_evaluate(t0)
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=6))
+    assert cover_calls == []  # the TV is off
+    hass.states.async_set("media_player.tv", "playing")
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=7))
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=13))
+    assert cover_calls == [("set_cover_position", {"entity_id": COVER, "position": 20})]
+    assert manager.snapshot()["covers"][0]["mode"] == "shaded"
+    cover_state(hass, 20)
+    hass.states.async_set("media_player.tv", "off")
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=14))
+    await manager.covers.async_evaluate(t0 + timedelta(minutes=30))
+    assert cover_calls[-1] == ("set_cover_position", {"entity_id": COVER, "position": 100})  # back to where it was
+
+
+async def test_tv_range_over_north_and_the_other_entity_kinds(hass, make_manager, cover_calls):
+    cover_state(hass, 100)
+    manager = await make_manager(options(cover={"tv_entity": "sensor.tv_power", "tv_from": 340, "tv_to": 20, "tv_position": 10, "tv_power_min": 30}), start=False)
+    hass.states.async_set("sensor.tv_power", "45")
+    sun(hass, 40, 5)
+    assert manager.covers.tv_shading(COVER) is True
+    hass.states.async_set("sensor.tv_power", "12")
+    assert manager.covers.tv_shading(COVER) is False
+    hass.states.async_set("sensor.tv_power", "45")
+    sun(hass, 40, 100)
+    assert manager.covers.tv_shading(COVER) is False  # the sun is elsewhere
+    sun(hass, 5, 5)
+    assert manager.covers.tv_shading(COVER) is False  # too low
+    sun(hass, 40, 5)
+    hass.states.async_set("sensor.tv_power", "abc")
+    assert manager.covers.tv_shading(COVER) is False
+    manager.options["covers"][COVER]["tv_entity"] = "switch.tv"
+    hass.states.async_set("switch.tv", "on")
+    assert manager.covers.tv_shading(COVER) is True

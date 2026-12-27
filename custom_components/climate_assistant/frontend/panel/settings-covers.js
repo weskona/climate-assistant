@@ -104,6 +104,14 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="azdiag">${this._azimuthDiagram(cfg.azimuth, cfg.azimuth_left, cfg.azimuth_right, cfg.min_elevation)}</div>
         <div class="sub" style="margin:2px 0 8px">${this.t("cvAngleHint")}</div>
         <div class="in2">${this._degIn(this.t("cvElevation"), bind("min_elevation"), cfg.min_elevation, { min: 0, max: 60, placeholder: "10°" })}${this._posIn(this.t("cvShadePos"), bind("shade_position"), cfg.shade_position, 30)}</div></div>
+      <div class="sec"><h4>${this.t("cvTvTitle")}</h4>
+        <div class="sub" style="margin:0 0 8px">${this.t("cvTvHint")}</div>
+        <span class="lbl">${this.t("cvTvEntity")}</span>
+        <select data-bind="${bind("tv_entity")}" data-rerender="1"><option value="">${this.t("none")}</option>
+          ${this._tvEntities(cfg.tv_entity).map((x) => `<option value="${esc(x)}" ${cfg.tv_entity === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
+        ${cfg.tv_entity ? `<div class="inrow" style="margin-top:8px">${this._degIn(this.t("cvTvFrom"), bind("tv_from"), cfg.tv_from, { min: 0, max: 360, int: true, placeholder: "°" })}${this._degIn(this.t("cvTvTo"), bind("tv_to"), cfg.tv_to, { min: 0, max: 360, int: true, placeholder: "°" })}</div>
+        <div class="in2" style="margin-top:8px">${this._posIn(this.t("cvTvPos"), bind("tv_position"), cfg.tv_position)}
+          ${cfg.tv_entity.startsWith("sensor.") ? this._numIn(this.t("cvTvPower"), bind("tv_power_min"), cfg.tv_power_min, { type: "float", min: 0, max: 5000, step: 5, unit: "W", placeholder: "20" }) : ""}</div>` : ""}</div>
       <div class="sec"><h4>${this.t("cvVentTitle")}</h4>
         <div class="in2">${this._posIn(this.t("cvVentPos"), bind("vent_position"), cfg.vent_position)}</div>
         <div class="sub">${this.t("cvVentHint")}</div>
@@ -137,6 +145,14 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="in2" style="margin-top:6px">${this._numIn(this.t("cvVacJitter"), bind("vacation_jitter"), cfg.vacation_jitter, { type: "int", min: 0, max: 120, step: 5, unit: "min", placeholder: "0" })}</div>
         <div class="sub">${this.t("cvVacJitterHint")}</div>` : ""}</div>
     </div>`;
+  }
+
+  /** What can tell that the TV is on: media players, switches and power sensors. */
+  _tvEntities(current) {
+    const st = this._hass.states;
+    const ids = Object.keys(st).filter((x) => x.startsWith("media_player.") || x.startsWith("switch.") || (x.startsWith("sensor.") && st[x].attributes.device_class === "power"));
+    if (current && !ids.includes(current)) ids.push(current);
+    return ids.sort((a, b) => (a.startsWith("media_player.") ? 0 : 1) - (b.startsWith("media_player.") ? 0 : 1) || this._name(a).localeCompare(this._name(b)));
   }
 
   _posIn(label, bind, value, fallback = "") {
