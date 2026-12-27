@@ -147,6 +147,13 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     </div>`;
   }
 
+  /** The weather entities (their forecast gives the high of the day). */
+  _weatherEntities(current) {
+    const ids = Object.keys(this._hass.states).filter((x) => x.startsWith("weather."));
+    if (current && !ids.includes(current)) ids.push(current);
+    return ids.sort((a, b) => this._name(a).localeCompare(this._name(b)));
+  }
+
   /** What can tell that the TV is on: media players, switches and power sensors. */
   _tvEntities(current) {
     const st = this._hass.states;
@@ -355,6 +362,9 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         ${outdoor.map((x) => `<option value="${esc(x)}" ${cs.outdoor_sensor === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvOutdoorMin"), "outdoor_min", { min: -30, max: 50, step: 1, placeholder: String(this._recommendedOutdoorMin()) })}</div>
       <div class="sub">${this.t("cvOutdoorHint")}</div>
+      <span class="lbl" style="margin-top:14px">${this.t("cvFcWeather")}</span>
+      <select data-bind="cover_settings/forecast_weather"><option value="">${this.t("cvFcWeatherDefault")}</option>
+        ${this._weatherEntities(cs.forecast_weather).map((x) => `<option value="${esc(x)}" ${cs.forecast_weather === x ? "selected" : ""}>${esc(this._name(x))} (${esc(x)})</option>`).join("")}</select>
       <div class="in2" style="margin-top:8px">${n(this.t("cvFcHigh"), "forecast_high", { min: -30, max: 60, step: 1, unit: "°C", placeholder: "—" })}
         ${n(this.t("cvFcOutdoor"), "forecast_outdoor_min", { min: -30, max: 50, step: 1, unit: "°C", placeholder: "18" })}</div>
       <label class="in" style="margin-top:8px"><span>${this.t("cvFcFrom")}</span><input type="time" data-bind="cover_settings/forecast_from" value="${esc(cs.forecast_from || "")}" placeholder="10:00"></label>

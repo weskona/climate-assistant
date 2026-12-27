@@ -60,6 +60,7 @@ from .const import (
     COVER_FORECAST_FROM,
     COVER_FORECAST_HIGH,
     COVER_FORECAST_OUTDOOR,
+    COVER_FORECAST_WEATHER,
     COVER_OUTDOOR_MIN,
     COVER_OUTDOOR_SENSOR,
     COVER_MIN_ELEVATION,
@@ -702,7 +703,7 @@ class CoverController:
         if self._forecast_asked is not None and (now - self._forecast_asked).total_seconds() < 1800:
             return
         self._forecast_asked = now
-        entity = self.m.options.get(CONF_WEATHER) or (self.settings().get(COVER_OUTDOOR_SENSOR) if str(self.settings().get(COVER_OUTDOOR_SENSOR) or "").startswith("weather.") else None)
+        entity = self.settings().get(COVER_FORECAST_WEATHER) or self.m.options.get(CONF_WEATHER) or (self.settings().get(COVER_OUTDOOR_SENSOR) if str(self.settings().get(COVER_OUTDOOR_SENSOR) or "").startswith("weather.") else None)
         self._forecast_high = None
         if not entity:
             return

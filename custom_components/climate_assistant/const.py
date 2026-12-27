@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.36"
+VERSION = "0.58.0-beta.37"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -62,6 +62,7 @@ COVER_NO_CONTACTS = "no_contacts"  # this shutter has no contact of its own: it 
 COVER_CONTACTS = "contacts"  # contacts of this cover's window; unset = all contacts of its area
 COVER_OUTDOOR_SENSOR = "outdoor_sensor"  # outdoor temperature (a temperature sensor or a weather entity): shade only when it is warm outside
 COVER_FORECAST_HIGH = "forecast_high"  # shade early: the forecast high of today is above this (empty = off)
+COVER_FORECAST_WEATHER = "forecast_weather"  # ... the weather entity whose forecast high counts (else the general weather entity, else the outdoor source if it is one)
 COVER_FORECAST_FROM = "forecast_from"  # ... from this time of day (HH:MM)
 COVER_FORECAST_OUTDOOR = "forecast_outdoor_min"  # ... and the outdoor temperature is at least this
 COVER_OUTDOOR_MIN = "outdoor_min"  # minimum outdoor temperature for shading
