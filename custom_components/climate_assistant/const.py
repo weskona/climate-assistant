@@ -6,7 +6,7 @@ DOMAIN = "climate_assistant"
 # Name of the integration before it was renamed; used to import old settings and state
 LEGACY_DOMAIN = "heat_assistant"
 LEGACY_STORAGE_KEY = f"{LEGACY_DOMAIN}.state"
-VERSION = "0.58.0-beta.31"
+VERSION = "0.58.0-beta.32"
 
 CONF_ENTITIES = "entities"
 CONF_PROFILES = "profiles"
@@ -51,6 +51,11 @@ COVER_RANGE = "azimuth_range"  # legacy: the same number of degrees to both side
 COVER_LEFT = "azimuth_left"  # degrees the sun may be left (counterclockwise) of the window direction
 COVER_RIGHT = "azimuth_right"  # degrees the sun may be right (clockwise) of the window direction
 COVER_MIN_ELEVATION = "min_elevation"  # sun must be at least this high (degrees)
+COVER_TV_ENTITY = "tv_entity"  # per shutter: a media player, switch or power sensor that tells the TV is on (TV shading; off while empty)
+COVER_TV_FROM = "tv_from"  # sun azimuth range (degrees, may wrap past north) in which the sun shines on the TV, independent of the window direction
+COVER_TV_TO = "tv_to"
+COVER_TV_POSITION = "tv_position"  # position while the sun shines on the TV and it is on
+COVER_TV_POWER = "tv_power_min"  # a power sensor counts as "on" from this many watts (default 20)
 COVER_SHADE_POSITION = "shade_position"  # position (0 closed .. 100 open) while shading
 COVER_VENT_POSITION = "vent_position"  # position while a window is open (unset = no ventilation position)
 COVER_NO_CONTACTS = "no_contacts"  # this shutter has no contact of its own: it ignores the contacts of its room

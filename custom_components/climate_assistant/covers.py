@@ -69,6 +69,11 @@ from .const import (
     COVER_RIGHT,
     COVER_SHADE_DELAY,
     COVER_SHADE_POSITION,
+    COVER_TV_ENTITY,
+    COVER_TV_FROM,
+    COVER_TV_POSITION,
+    COVER_TV_POWER,
+    COVER_TV_TO,
     COVER_VENT_POSITION,
     DEFAULT_COVER,
     DEFAULT_COVER_SETTINGS,
@@ -472,7 +477,7 @@ class CoverController:
     async def _async_daily_move(self, entity_id: str, kind: str, position: float, workday: bool, override: float | None = None, at: str | None = None) -> bool:
         target = float(override) if override is not None else self._target_of(entity_id, kind)
         st = self._st(entity_id)
-        for key in ("mode", "shade_prev", "vent_prev", "vent_from", "manual_until"):
+        for key in ("mode", "tv", "shade_prev", "vent_prev", "vent_from", "manual_until"):
             st.pop(key, None)  # the daily time wins over shading and a manual pause
         self._cancel(entity_id)
         self._want.pop(entity_id, None)
@@ -604,6 +609,31 @@ class CoverController:
         # where the sun is relative to the window direction: negative = to the left (counterclockwise), positive = to the right
         offset = (azimuth - float(cfg[COVER_AZIMUTH]) + 540) % 360 - 180
         return -left <= offset <= right
+
+    def tv_shading(self, entity_id: str) -> bool:
+        """TV shading: the sun is in the shutter's own TV azimuth range (independent of the window) and the TV is on."""
+        cfg = self.cfg(entity_id)
+        if not cfg.get(COVER_TV_ENTITY) or any(cfg.get(k) in (None, "") for k in (COVER_TV_FROM, COVER_TV_TO, COVER_TV_POSITION)):
+            return False
+        sun = self.sun()
+        if sun is None or sun[0] < float(cfg[COVER_MIN_ELEVATION]):
+            return False
+        start, end = float(cfg[COVER_TV_FROM]) % 360, float(cfg[COVER_TV_TO]) % 360
+        azimuth = sun[1] % 360
+        if not (start <= azimuth <= end if start <= end else azimuth >= start or azimuth <= end):
+            return False
+        state = self.hass.states.get(cfg[COVER_TV_ENTITY])
+        if state is None or state.state in _UNKNOWN:
+            return False
+        domain = cfg[COVER_TV_ENTITY].split(".")[0]
+        if domain == "media_player":
+            return state.state not in ("off", "standby")
+        if domain == "sensor":
+            try:
+                return float(state.state) >= float(cfg.get(COVER_TV_POWER) or 20)
+            except ValueError:
+                return False
+        return state.state == "on"
 
     def sides(self, entity_id: str) -> tuple[float, float]:
         """Degrees the sun may be left and right of the window direction (a single old value counts for both)."""
@@ -818,7 +848,7 @@ class CoverController:
         # right after a restart the shutter may still report a stale position: no manual-move detection until it settled
         if not self.starting and cmd is not None and now_ts - st.get("cmd_ts", 0) > _SETTLE and abs(position - cmd) > _TOLERANCE:
             pause = int(self.settings()[COVER_MANUAL_PAUSE])
-            for key in ("mode", "cmd", "shade_prev", "vent_prev", "vent_from"):
+            for key in ("mode", "tv", "cmd", "shade_prev", "vent_prev", "vent_from"):
                 st.pop(key, None)
             st["manual_until"] = now_ts + pause * 60
             self._cancel(entity_id)
@@ -834,23 +864,33 @@ class CoverController:
         # Once per day: shading starts when the sun hits the window (and it is bright and warm enough) and ends when the
         # sun has moved on. Clouds or a cooling room do not matter in between, and it does not start again that day.
         today = dt_util.as_local(now).date().isoformat()
+        tv = self.tv_shading(entity_id)
         if st.get("mode") == "shaded":
-            wanted = self.sun_hits(entity_id)
+            wanted = tv if st.get("tv") else self.sun_hits(entity_id) or tv
         else:
-            wanted = self.sun_hits(entity_id) and self.shade_conditions(entity_id) and st.get("shaded_on") != today
+            wanted = (self.sun_hits(entity_id) and self.shade_conditions(entity_id) and st.get("shaded_on") != today) or tv
         last, since = self._want.get(entity_id, (wanted, now_ts))  # the conditions have to hold for a while first
         if wanted != last:
             since = now_ts
         self._want[entity_id] = (wanted, since)
         settings = self.settings()
         if st.get("mode") != "shaded":
-            shade = float(self.cfg(entity_id)[COVER_SHADE_POSITION])
+            cfg = self.cfg(entity_id)
+            normal = self.sun_hits(entity_id) and self.shade_conditions(entity_id) and st.get("shaded_on") != today
+            shade = float(cfg[COVER_SHADE_POSITION]) if normal else float(cfg[COVER_TV_POSITION]) if tv else float(cfg[COVER_SHADE_POSITION])
+            if normal and tv:
+                shade = min(shade, float(cfg[COVER_TV_POSITION]))  # both: the more closed one
             if wanted and now_ts - since >= int(settings[COVER_SHADE_DELAY]) * 60 and position > shade + 1 and not self.door_unreachable(entity_id):
-                st["shade_prev"], st["mode"], st["shaded_on"] = position, "shaded", today
+                st["shade_prev"], st["mode"] = position, "shaded"
+                if normal:
+                    st["shaded_on"] = today
+                else:
+                    st["tv"] = True  # the TV: it follows the TV only, and may start again that day
                 await self._move(entity_id, shade, "cover_shade", previous=round(position))
         elif not wanted and now_ts - since >= int(settings[COVER_OPEN_DELAY]) * 60:
             previous = st.pop("shade_prev", 100.0)
             st["mode"] = None
+            st.pop("tv", None)
             await self._move(entity_id, previous, "cover_unshade")
 
     def status(self) -> dict[str, list[str]]:
