@@ -140,17 +140,20 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     if (win && !C.LOAD_GLAZING[c.load_glazing]) missing.push("loadMissGlazing");
     if (!c.load_ceiling) missing.push("loadMissCeiling");
     if (!c.load_floor) missing.push("loadMissFloor");
-    const wallA = Math.max(0, len * h - win);
+    const attic = c.load_attic === true; // only a room that is ticked as under the roof / with dormers uses the two areas
+    const dormer = attic && Number(c.load_dormer_m2) > 0 ? Number(c.load_dormer_m2) : 0; // dormer walls count as outside wall
+    const roof = attic && Number(c.load_roof_m2) > 0 ? Number(c.load_roof_m2) : area; // a room under the roof: the sloping roof area, not the floor area
+    const wallA = Math.max(0, len * h + dormer - win);
     const [uc, fc] = C.LOAD_CEILING[c.load_ceiling] || [0, 0], [uf, ff] = C.LOAD_FLOOR[c.load_floor] || [0, 0];
     const parts = {
       wall: (uWall || 0) * wallA * dT * (C.LOAD_WALL_SHARE[c.load_wall] ?? 1), window: (C.LOAD_GLAZING[c.load_glazing] || 0) * win * dT,
-      ceiling: uc * fc * area * dT, floor: uf * ff * area * dT, vent: 0.34 * 0.5 * area * h * dT, // air change 0.5 per hour
+      ceiling: uc * fc * roof * dT, floor: uf * ff * area * dT, vent: 0.34 * 0.5 * area * h * dT, // air change 0.5 per hour
     };
     const total = Object.values(parts).reduce((a, b) => a + b, 0);
     return { parts, total, wm2: total / area, missing, complete: !missing.length };
   }
 
-  static LOAD_KEYS = ["load_watt", "load_wall_len", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"];
+  static LOAD_KEYS = ["load_watt", "load_wall_len", "load_attic", "load_roof_m2", "load_dormer_m2", "load_window_m2", "load_wall", "load_wall_u", "load_glazing", "load_ceiling", "load_floor"];
 
   /** The rooms for the heat load: every Home Assistant area (with or without a thermostat) and every thermostat that has no area. */
   _loadRooms(src = this._draft) {
@@ -226,6 +229,10 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
         <div class="in2" style="margin-top:8px">${this._numIn(this.t("loadWallU"), bind("load_wall_u"), cfg.load_wall_u, { type: "float", min: 0.1, max: 4, step: 0.05, unit: "W/m²K", placeholder: "–" })}</div>
         ${sel("load_glazing", C.LOAD_GLAZING, "loadGlazing", { single: "lgSingle", double_old: "lgDoubleOld", double_low: "lgDoubleLow", triple: "lgTriple" })}
         ${sel("load_ceiling", C.LOAD_CEILING, "loadCeiling", { heated: "lcHeated", attic: "lcAttic", roof_ins: "lcRoofIns", flat: "lcFlat" })}
+        ${base.startsWith("room_loads/") ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-type="bool" data-rerender="1" data-bind="${bind("load_attic")}" ${cfg.load_attic ? "checked" : ""}> ${this.t("loadAttic")}</label>
+        ${cfg.load_attic ? `<div class="in2" style="margin-top:8px">${this._numIn(this.t("loadRoof"), bind("load_roof_m2"), cfg.load_roof_m2, { type: "float", min: 0, max: 300, step: 0.5, unit: "m²", placeholder: "–" })}
+          ${this._numIn(this.t("loadDormer"), bind("load_dormer_m2"), cfg.load_dormer_m2, { type: "float", min: 0, max: 80, step: 0.5, unit: "m²", placeholder: "–" })}</div>
+        <div class="sub">${this.t("loadRoofHint")}</div>` : ""}` : ""}
         ${sel("load_floor", C.LOAD_FLOOR, "loadFloor", { heated: "lfHeated", cellar: "lfCellar", ground: "lfGround", outside: "lfOutside" })}
         ${parts ? `<div class="sub radres">${parts}</div>` : ""}${vs}
         ${calc.missing && calc.missing.length ? `<div class="sub">${this.t("loadMissing").replace("{list}", calc.missing.map((k) => this.t(k)).join(", "))}</div>` : ""}</${plain ? "div" : "details"}>`;

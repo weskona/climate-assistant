@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
+import voluptuous as vol
 
 from custom_components.climate_assistant import websocket_api as api
 from custom_components.climate_assistant.const import DOMAIN
@@ -493,3 +494,12 @@ async def test_a_small_room_such_as_a_bathroom_can_be_saved(hass, panel):
     assert not saved.errors
     config = (await call(hass, api.ws_get_config)).results[0][1]
     assert config["room_loads"]["bad"]["room_area"] == 1.29 and config["devices"]["climate.trv"]["room_area"] == 1.29
+
+
+async def test_roof_and_dormer_areas_of_a_room_are_saved(hass, panel):
+    saved = await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21},
+                       room_loads={"dach": {"include": True, "load_attic": True, "load_roof_m2": 22.5, "load_dormer_m2": 5}})
+    assert not saved.errors
+    assert (await call(hass, api.ws_get_config)).results[0][1]["room_loads"]["dach"] == {"include": True, "load_attic": True, "load_roof_m2": 22.5, "load_dormer_m2": 5.0}
+    with pytest.raises(vol.Invalid):
+        await call(hass, api.ws_set_config, entities=["climate.trv"], profiles={"comfort": 21}, room_loads={"dach": {"load_roof_m2": -1}})

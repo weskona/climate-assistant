@@ -980,3 +980,19 @@ test("panel: an error while saving the panel title is shown, and Escape from ano
   assert.deepEqual(S.errors, []);
   await S.page.close();
 });
+
+test("heat load: the roof and dormer fields appear only when the room is ticked as under the roof", async () => {
+  await begin();
+  await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "load"; e._renderSettings(); });
+  const count = () => root((r) => r.querySelectorAll('input[data-bind$="/load_roof_m2"]').length);
+  const box = 'input[data-bind$="/load_attic"]';
+  assert.equal(await root((r) => !!r.querySelector('input[data-bind$="/load_attic"]')), true);
+  assert.equal(await count(), 0);
+  await S.page.evaluate(() => { const c = window.__el.shadowRoot.querySelector('input[data-bind$="/load_attic"]'); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
+  await S.page.waitForTimeout(200);
+  assert.equal(await count() > 0, true);
+  assert.equal(await root((r) => !!r.querySelector('input[data-bind$="/load_dormer_m2"]')), true);
+  assert.ok(box);
+  assert.deepEqual(S.errors, []);
+  await S.page.close();
+});

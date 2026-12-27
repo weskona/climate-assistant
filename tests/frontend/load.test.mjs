@@ -135,3 +135,16 @@ test("a basement wall against the ground loses less heat than the same wall in t
   assert.ok(Math.abs(earth - air * 0.45) < 1e-6, `${earth} vs ${air}`); // the same U (0.3), 45 % of the temperature difference
   assert.ok(p._loadCalc({ ...full, load_wall: "earth" }).parts.wall > earth); // not insulated: more
 });
+
+test("a room under the roof: the sloping roof area replaces the floor area as the ceiling and dormer walls count as outside wall", () => {
+  const p = makePanel();
+  const attic = { ...full, load_ceiling: "roof_ins", load_attic: true };
+  const flat = p._loadCalc(attic);
+  near(flat.parts.ceiling, 0.25 * 1 * 16 * 32); // as before: the floor area (U 0.25, whole temperature difference)
+  const roofed = p._loadCalc({ ...attic, load_roof_m2: 22, load_dormer_m2: 5 });
+  near(roofed.parts.ceiling, 0.25 * 22 * 32);
+  near(roofed.parts.wall, (4 * 2.5 + 5 - 2) * 1.6 * 32); // the dormer walls are added to the outside wall, the windows come off
+  near(roofed.total - flat.total, (22 - 16) * 0.25 * 32 + 5 * 1.6 * 32);
+  assert.deepEqual(p._loadCalc({ ...attic, load_roof_m2: "", load_dormer_m2: 0 }), flat); // empty or 0: exactly as before
+  assert.deepEqual(p._loadCalc({ ...attic, load_attic: false, load_roof_m2: 22, load_dormer_m2: 5 }), flat); // without the tick the two areas are not used
+});
