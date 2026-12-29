@@ -447,3 +447,21 @@ async def test_an_own_weather_station_gives_the_outdoor_temperature_and_humidity
     assert info["out_h"] == 88 and info["out_t"] == 1.5
     hass.states.async_set("sensor.station_h", "unavailable", {"device_class": "humidity"})  # a silent station: the weather entity takes over
     assert manager.outdoor_humidity() == 10
+
+
+async def test_the_humidity_limits_can_be_set_in_the_comfort_settings(hass, make_manager):
+    trv_state(hass, "heat", target=21, cur=21.0)
+    hum(hass, 66)
+    hass.states.async_set("weather.home", "cloudy", {"humidity": 40, "temperature": 5})
+    hass.states.async_set("sensor.aussen", "5")
+    manager = await make_manager({"devices": {TRV: {DEV_HUM_SENSOR: HUM}}, "weather_entity": "weather.home", "heating": {"outdoor": "sensor.aussen"}})
+    manager._entity_area[TRV] = "bad"
+    device = manager.snapshot()["devices"][0]
+    assert device["hum_limit"] == 70.0 and device["vent_hint"] is True  # by default: too humid from 70 %, airing advised from 60 %
+    manager.options["comfort"] = {"hum_high": 65, "vent_rh": 68}
+    device = manager.snapshot()["devices"][0]
+    assert device["hum_limit"] == 65.0 and device["vent_hint"] is False  # 66 % is below the new airing limit of 68 %
+    assert manager.vent_info(TRV, 66.0, 21.0)["verdict"] == "dry_room"
+    manager.options["comfort_rooms"] = {"bad": {"vent_rh": 55, "hum_high": 80}}  # the room's own setting wins
+    assert manager.hum_limit(TRV) == 80.0 and manager.vent_info(TRV, 66.0, 21.0)["verdict"] == "yes"
+    assert manager.air_report(1)["limits"]["hum_high"] == 65.0

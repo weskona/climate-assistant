@@ -408,7 +408,7 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
       m.ac_hold ? `<span class="mini typ" title="${esc(this.t("acHoldTitle"))}">❄ ${this.t("acHoldBadge")}</span>` : "",
       m.device_type === "ac" && m.run_today ? `<span class="mini typ" title="${esc(this.t("acRunTitle"))}">⏱ ${(m.run_today / 60).toFixed(1)} h</span>` : "",
       m.unreachable ? `<span class="mini lowbat" title="${esc(this.t("noAnswerTitle"))}">⚠ ${this.t("noAnswer")}</span>` : "",
-      m.humidity != null ? `<span class="mini hum ${m.humidity >= 70 ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= 70 ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %${m.hum_boost ? ` <b title="${esc(this.t("humBoostBadge"))}">+1</b>` : ""}</span>` : "",
+      m.humidity != null ? `<span class="mini hum ${m.humidity >= (m.hum_limit || 70) ? "high" : ""}" title="${esc(this.t("humTitle").replace("{h}", Math.round(m.humidity)).replace("{d}", m.dew_point ?? "–"))}${m.humidity >= (m.hum_limit || 70) ? " · " + esc(this.t("humHigh")) : ""}">💧 ${Math.round(m.humidity)} %${m.hum_boost ? ` <b title="${esc(this.t("humBoostBadge"))}">+1</b>` : ""}</span>` : "",
       m.co2 != null ? `<span class="mini co2 ${esc(m.co2_level || "")}" title="${esc(this.t("co2Title").replace("{v}", m.co2).replace("{l}", this.t({ good: "co2Good", mid: "co2Mid", bad: "co2Bad" }[m.co2_level] || "co2Good")))}">CO₂ ${m.co2}</span>` : "",
       m.voc != null ? `<span class="mini voc" title="${esc(this.t("vocTitle").replace("{v}", m.voc).replace("{u}", m.voc_unit || ""))}">VOC ${m.voc}</span>` : "",
       m.vent_info ? this._ventInfo(m.vent_info) : "",

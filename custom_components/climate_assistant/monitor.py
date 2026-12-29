@@ -124,7 +124,8 @@ class ProblemMonitor:
         humidity = self.m.humidity(entity_id)
         if humidity is None:
             return None
-        limit = HUM_MOULD_CLEAR if (entity_id, "mould") in self._seen else HUM_MOULD  # hysteresis: once reported it stays until clearly dry
+        high = self.m.hum_limit(entity_id)
+        limit = high - (HUM_MOULD - HUM_MOULD_CLEAR) if (entity_id, "mould") in self._seen else high  # hysteresis: once reported it stays until clearly dry
         if humidity < limit:
             return None
         areas.add(key)

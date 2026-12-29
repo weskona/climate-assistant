@@ -50,12 +50,12 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const cards = rooms.map((r) => {
       const n = r.now || {}, st = r.stats || {};
       const tiles = [
-        n.hum != null ? `<div class="at"><span>${this.t("airHum")}</span><b class="${n.hum >= (lim.hum_high || 70) ? "bad" : n.hum < (lim.hum_low || 35) ? "mid" : ""}">${Math.round(n.hum)} %</b>${n.dew != null ? `<small>${this.t("airDew").replace("{d}", n.dew)}</small>` : ""}</div>` : "",
+        n.hum != null ? `<div class="at"><span>${this.t("airHum")}</span><b class="${n.hum >= (r.hum_limit || lim.hum_high || 70) ? "bad" : n.hum < (lim.hum_low || 35) ? "mid" : ""}">${Math.round(n.hum)} %</b>${n.dew != null ? `<small>${this.t("airDew").replace("{d}", n.dew)}</small>` : ""}</div>` : "",
         n.co2 != null ? `<div class="at"><span>${this.t("airCo2")}</span><b class="${n.co2 >= (lim.co2_bad || 1400) ? "bad" : n.co2 >= (lim.co2_mid || 1000) ? "mid" : ""}">${Math.round(n.co2)} ppm</b></div>` : "",
         n.voc != null ? `<div class="at"><span>${this.t("airVoc")}</span><b>${Math.round(n.voc)} ${esc(n.voc_unit || "")}</b></div>` : "",
         n.temp != null ? `<div class="at"><span>${this.t("airTemp")}</span><b>${n.temp.toFixed(1)}${this._hass.config.unit_system.temperature}</b></div>` : "",
       ].join("");
-      const ch1 = this._airChart(r.series, 1, [{ v: lim.hum_high || 70, cls: "bad" }], "%"), ch2 = this._airChart(r.series, 2, [{ v: lim.co2_mid || 1000, cls: "mid" }, { v: lim.co2_bad || 1400, cls: "bad" }], "ppm");
+      const ch1 = this._airChart(r.series, 1, [{ v: r.hum_limit || lim.hum_high || 70, cls: "bad" }], "%"), ch2 = this._airChart(r.series, 2, [{ v: lim.co2_mid || 1000, cls: "mid" }, { v: lim.co2_bad || 1400, cls: "bad" }], "ppm");
       const charts = (ch1 ? `<div class="airl">${this.t("airHum")} · ${this.t("airLast24")}</div>${ch1}` : "") + (ch2 ? `<div class="airl">${this.t("airCo2")} · ${this.t("airLast24")}</div>${ch2}` : "");
       const lines = [
         st.hum_avg != null ? this.t("airStatHum").replace("{a}", Math.round(st.hum_avg)).replace("{lo}", Math.round(st.hum_min)).replace("{hi}", Math.round(st.hum_max)).replace("{h}", pct(st.hum_high)).replace("{l}", pct(st.hum_low)) : "",

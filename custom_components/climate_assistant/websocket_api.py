@@ -474,6 +474,8 @@ _COMFORT = vol.Schema({
     vol.Optional("grace"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=360))),
     vol.Optional("skip_off"): vol.Any(None, "", cv.boolean),
     vol.Optional("long_windows"): vol.Any(None, "", cv.boolean),
+    vol.Optional("hum_high"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=50, max=90))),
+    vol.Optional("vent_rh"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=40, max=85))),
     vol.Optional("yellow"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=10, max=100))),
     vol.Optional("red"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=99))),
 })

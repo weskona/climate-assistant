@@ -1468,6 +1468,15 @@ class ClimateManager:
     def co2_level(ppm: float | None) -> str | None:
         return None if ppm is None else "good" if ppm < CO2_MID else "mid" if ppm < CO2_BAD else "bad"
 
+    def room_comfort(self, entity_id: str) -> dict[str, Any]:
+        """The comfort settings that count for the room of a device: the defaults, the general setting, then the room's own."""
+        key = self._entity_area.get(entity_id)
+        return roomstats.comfort_settings(self.options.get(CONF_COMFORT), (self.options.get(CONF_COMFORT_ROOMS) or {}).get(key))
+
+    def hum_limit(self, entity_id: str) -> float:
+        """From which relative humidity a room counts as too humid (mould risk): setting "hum_high", default 70 %."""
+        return float(self.room_comfort(entity_id)["hum_high"])
+
     def vent_info(self, entity_id: str, humidity: float | None, room: float | None) -> dict[str, Any] | None:
         """The numbers behind the airing advice: water in the air inside and outside (g/m3) and the verdict (yes / dry_room / outside_wetter / window_open / no_outdoor)."""
         if humidity is None or room is None:
@@ -1481,14 +1490,14 @@ class ClimateManager:
             return info
         outside = self.absolute_humidity(out_t, out_h)
         info["abs_out"], info["gain"] = round(outside, 1), round(inside - outside, 1)
-        info["verdict"] = ("window_open" if self.window_open(entity_id) else "dry_room" if humidity < VENT_MIN_RH
+        info["verdict"] = ("window_open" if self.window_open(entity_id) else "dry_room" if humidity < float(self.room_comfort(entity_id)["vent_rh"])
                            else "yes" if inside - outside >= VENT_GAIN else "outside_wetter")
         return info
 
     def vent_hint(self, entity_id: str, humidity: float | None, room: float | None) -> bool:
         """Airing out would dry the room: it is humid inside and the air outside holds clearly less water than the air inside."""
         out_t, out_h = self.outdoor_now(), self.outdoor_humidity()
-        if humidity is None or room is None or out_t is None or out_h is None or humidity < VENT_MIN_RH or self.window_open(entity_id):
+        if humidity is None or room is None or out_t is None or out_h is None or humidity < float(self.room_comfort(entity_id)["vent_rh"]) or self.window_open(entity_id):
             return False
         return self.absolute_humidity(room, humidity) - self.absolute_humidity(out_t, out_h) >= VENT_GAIN
 
@@ -1610,11 +1619,11 @@ class ClimateManager:
                     (humidity is not None or silent) and self.device_type(entity_id) != "ac" and self._is_heater(entity_id)
                     and dev.get("mode") != HVACMode.OFF and not dev.get("paused") and dev.get("target") is not None
                 )
-                if eligible and not on and humidity is not None and humidity >= HUM_MOULD:
+                if eligible and not on and humidity is not None and humidity >= self.hum_limit(entity_id):
                     self._hum_boost.add(entity_id)
                     changed.append(entity_id)
                     self._event(entity_id, "hum_boost_on", humidity=round(humidity), delta=HUM_BOOST_K)
-                elif on and (not eligible or (humidity is not None and humidity < HUM_MOULD_CLEAR)):
+                elif on and (not eligible or (humidity is not None and humidity < self.hum_limit(entity_id) - (HUM_MOULD - HUM_MOULD_CLEAR))):
                     self._hum_boost.discard(entity_id)
                     changed.append(entity_id)
                     self._event(entity_id, "hum_boost_off")
@@ -2619,13 +2628,14 @@ class ClimateManager:
             rows = [r for r in self._data.get("air_history", {}).get(key, []) if r[0] >= cutoff]
             if now["hum"] is None and now["co2"] is None and now["voc"] is None and not rows:
                 continue
+            hum_limit = self.hum_limit(devices[0]) if devices else HUM_MOULD
             hum = [r[2] for r in rows if r[2] is not None]
             co2 = [r[3] for r in rows if r[3] is not None]
             share = lambda vals, test: round(sum(1 for v in vals if test(v)) / len(vals), 3) if vals else None  # noqa: E731
             stats: dict[str, Any] = {"samples": len(rows), "hours": round(len(rows) * _HISTORY_STEP / 60, 1)}
             if hum:
                 stats.update(hum_avg=round(sum(hum) / len(hum), 1), hum_min=round(min(hum), 1), hum_max=round(max(hum), 1),
-                             hum_high=share(hum, lambda v: v >= HUM_MOULD), hum_low=share(hum, lambda v: v < HUM_DRY))
+                             hum_high=share(hum, lambda v: v >= hum_limit), hum_low=share(hum, lambda v: v < HUM_DRY))
             if co2:
                 stats.update(co2_avg=round(sum(co2) / len(co2)), co2_max=round(max(co2)), co2_mid=share(co2, lambda v: v >= CO2_MID),
                              co2_bad=share(co2, lambda v: v >= CO2_BAD))
@@ -2634,7 +2644,7 @@ class ClimateManager:
             if hum and enough:
                 if stats["hum_high"] >= 0.2:
                     flags.append(["mould", "bad"])
-                elif stats["hum_high"] >= 0.05 or stats["hum_avg"] >= 60:
+                elif stats["hum_high"] >= 0.05 or stats["hum_avg"] >= hum_limit - 10:
                     flags.append(["humid", "mid"])
                 if stats["hum_avg"] < HUM_DRY and stats["hum_low"] >= 0.5:
                     flags.append(["dry", "mid"])
@@ -2649,12 +2659,12 @@ class ClimateManager:
             dew = None if now["hum"] is None or now["temp"] is None else self.dew_point(now["temp"], now["hum"])
             rooms.append({
                 "venting": self._venting(devices, rows),
-                "key": key, "name": self._room_name(key, devices), "devices": devices,
+                "key": key, "name": self._room_name(key, devices), "devices": devices, "hum_limit": hum_limit,
                 "now": {**now, "dew": None if dew is None else round(dew, 1)}, "stats": stats, "flags": flags, "verdict": verdict,
                 "series": [[r[0], r[2], r[3]] for r in day[::step]],
             })
         rooms.sort(key=lambda r: ({"bad": 0, "mid": 1, "good": 2, None: 3}[r["verdict"]], r["name"].lower()))
-        return {"rooms": rooms, "days": days, "limits": {"hum_high": HUM_MOULD, "hum_low": HUM_DRY, "co2_mid": CO2_MID, "co2_bad": CO2_BAD}}
+        return {"rooms": rooms, "days": days, "limits": {"hum_high": float(roomstats.comfort_settings(self.options.get(CONF_COMFORT))["hum_high"]), "hum_low": HUM_DRY, "co2_mid": CO2_MID, "co2_bad": CO2_BAD}}
 
     def device_history(self, hours: float = 24) -> dict[str, list[list[float | None]]]:
         cutoff = dt_util.utcnow().timestamp() - hours * 3600
@@ -2843,6 +2853,7 @@ class ClimateManager:
                     "hum_boost": entity_id in self._hum_boost,
                     "boost_until": (self._data.get("boost") or {}).get(entity_id, {}).get("until"),
                     "humidity": None if humidity is None else round(humidity, 1),
+                    "hum_limit": self.hum_limit(entity_id),
                     "dew_point": None if humidity is None or room is None or (dp := self.dew_point(room, humidity)) is None else round(dp, 1),
                     "vent_hint": self.vent_hint(entity_id, humidity, room) or (co2 is not None and co2 >= CO2_BAD and not self.window_open(entity_id)),
                     "vent_info": self.vent_info(entity_id, humidity, room),
