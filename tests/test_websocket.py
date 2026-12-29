@@ -522,3 +522,11 @@ async def test_set_config_stores_the_own_weather_station(hass, panel):
 async def test_set_config_stores_long_windows_per_room(hass, panel):
     opts = await _save(hass, comfort={"long_windows": False}, comfort_rooms={"schlafzimmer": {"long_windows": True}})
     assert opts["comfort_rooms"] == {"schlafzimmer": {"long_windows": True}} and opts["comfort"] == {"long_windows": False}
+
+
+async def test_set_config_stores_the_humidity_limits_and_refuses_silly_ones(hass, panel):
+    opts = await _save(hass, comfort={"hum_high": 65, "vent_rh": 55}, comfort_rooms={"bad": {"hum_high": 75}})
+    assert opts["comfort"] == {"hum_high": 65.0, "vent_rh": 55.0} and opts["comfort_rooms"] == {"bad": {"hum_high": 75.0}}
+    for bad in ({"hum_high": 20}, {"vent_rh": 95}):
+        with pytest.raises(Exception):
+            await _save(hass, comfort=bad)

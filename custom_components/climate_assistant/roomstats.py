@@ -25,7 +25,8 @@ UNDER_FULL = 72  # wide-open valve samples (6 hours) from which the "not reached
 
 
 COMFORT_DEFAULTS: dict[str, Any] = {"tol": COMFORT_TOL, "night_mode": "rate", "night_from": NIGHT_FROM, "night_to": NIGHT_TO,
-                                    "grace": GRACE // 60, "skip_off": True, "yellow": 80, "red": 60, "long_windows": False}
+                                    "grace": GRACE // 60, "skip_off": True, "yellow": 80, "red": 60, "long_windows": False,
+                                    "hum_high": 70.0, "vent_rh": 60.0}
 
 
 def comfort_settings(*layers: dict[str, Any] | None) -> dict[str, Any]:
