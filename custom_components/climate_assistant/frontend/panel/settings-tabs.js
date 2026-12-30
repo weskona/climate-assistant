@@ -77,8 +77,8 @@ export default function ({ esc, clone, I18N, CSS, LOGO }, ClimateAssistantPanel)
     const num = (label, key, o, def) => this._numIn(label, `${base}/${key}`, cfg[key], { placeholder: String(ph(key, def)), ...o });
     const tri = (label, key, def) => `<label class="in"><span>${label}</span><select data-bind="${base}/${key}" data-type="tri" data-pk="0"><option value="">${room ? this.t("cfFollow") : this.t("cfDefault")}</option>
       <option value="1" ${cfg[key] === true ? "selected" : ""}>${this.t("cfYes")}</option><option value="0" ${cfg[key] === false ? "selected" : ""}>${this.t("cfNo")}</option></select></label>`;
-    const mode = `<label class="in"><span>${this.t("cfNight")}</span><select data-bind="${base}/night_mode" data-pk="0"><option value="">${room ? this.t("cfFollow") : this.t("cfNightRate")}</option>
-      ${["rate", "skip"].map((m) => `<option value="${m}" ${cfg.night_mode === m ? "selected" : ""}>${this.t(m === "rate" ? "cfNightRate" : "cfNightSkip")}</option>`).join("")}</select></label>`;
+    const mode = `<label class="in"><span>${this.t("cfNight")}</span><select data-bind="${base}/night_mode" data-pk="0">${room ? `<option value="">${this.t("cfFollow")}</option>` : ""}
+      ${["rate", "skip"].map((m) => `<option value="${m}" ${cfg.night_mode === m || (!room && m === "rate" && cfg.night_mode !== "skip") ? "selected" : ""}>${this.t(m === "rate" ? "cfNightRate" : "cfNightSkip")}</option>`).join("")}</select></label>`;
     return `<div class="inrow">${num(this.t("cfTol"), "tol", { min: 0.3, max: 5, step: 0.1 }, 1)}${num(this.t("cfGrace"), "grace", { type: "int", min: 0, max: 360, step: 5, unit: "min" }, 120)}</div>
       <div class="inrow">${mode}${tri(this.t("cfSkipOff"), "skip_off", true)}</div>
       <div class="inrow">${num(this.t("cfHumHigh"), "hum_high", { min: 50, max: 90, step: 1, unit: "%" }, 70)}${num(this.t("cfVentRh"), "vent_rh", { min: 40, max: 85, step: 1, unit: "%" }, 60)}</div>
