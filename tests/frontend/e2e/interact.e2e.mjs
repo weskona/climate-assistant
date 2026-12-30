@@ -695,6 +695,9 @@ test("the comfort settings can be set generally and per room and are sent when s
   await begin();
   await S.page.evaluate(() => { const e = window.__el; e._openSettings(); e._tab = "general"; e._genTab = "comfort"; e._renderSettings(); });
   const setVal = (sel, val, evt = "change") => S.page.evaluate(([s, v, ev]) => { const i = window.__el.shadowRoot.querySelector(s); i.value = v; i.dispatchEvent(new Event(ev, { bubbles: true })); }, [sel, val, evt]);
+  const opts = await S.page.evaluate(() => [...window.__el.shadowRoot.querySelectorAll('select[data-bind="comfort/night_mode"] option')].map((o) => o.textContent.trim()));
+  assert.equal(opts.length, new Set(opts).size); // no entry twice (it was "Rate like the day" two times)
+  assert.equal(opts.length, 2);
   await setVal('[data-bind="comfort/tol"]', "2", "input");
   await setVal('select[data-bind="comfort/night_mode"]', "skip");
   await setVal('select[data-bind="comfort/skip_off"]', "0");

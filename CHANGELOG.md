@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- Comfort settings: the general choice for the night no longer lists "Rate like the day" twice (the empty default entry is only there for a room, where it means "as general"). (Doppelter Eintrag bei „Nacht“.)
 - Room evaluation: a window that is open (or tilted) right now counts with its whole time so far, also when it was already open at the start of Home Assistant; before, an opening was only recorded when the window was closed again, so a window tilted for a day did not show in "Windows". The note for such a window no longer calls it forgotten but says it was open for over 2 hours and can be ignored if intended. (Dauerhaft gekipptes Fenster in der Raumbewertung.)
 - Own weather station: derived temperatures of the device (feels-like, dew point, wind chill, humidex ...) are no longer taken for the outdoor temperature; the readings of the station are listed in a tidy grid without the device name in front and without unavailable values.
 - Room size: rooms smaller than 2 m² (a bathroom of 1.29 m²) can be saved; the smallest accepted size is 0.5 m² (saving failed with "not a valid value at room_loads.….room_area"). (Kleine Räume speichern.)
